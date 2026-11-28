@@ -140,6 +140,17 @@ public class NewTalksActivity extends Activity {
     private boolean ntSwipeRightOk45 = false;
     private int ntSwipeSlop45 = -1;
     private android.animation.ValueAnimator ntSwipeSettle45 = null;
+    // v16.14 (slice 2411, D4): pull-to-refresh on the New talks list — the Talks v15.34 idiom, now on this screen: a downward pull at the very top grows a small gold header (the Talks retry button's own text, no new strings) and, past the threshold, re-runs the EXISTING refresh() — the pick is re-read from the cache files, the played/resume sets are re-read, the header count + total re-paint, the search/sort re-apply — never a second fetch path. The header IS the load indicator while it runs: refresh() is synchronous, so the finish is posted 350ms later (the spinner + settle read as a real reload instead of a 0ms flash). The listener never consumes an event — row taps, long-press menu and the swipe (v15.97) all keep working; a pull simply never starts while a refresh is in flight. Damped 0.5, threshold 72dp, cap 144dp, settle 56dp, collapse 200ms Decelerate — the app's own melt rhythm (v2.60/v2.79). Rotation restores the list, never a pull in flight (v1.53): the fresh instance starts GONE.
+    private android.view.View ntPullHeader2411 = null;
+    private android.widget.ProgressBar ntPullSpinner2411 = null;
+    private android.widget.TextView ntPullLabel2411 = null;
+    private float ntPullStartY2411 = -1f;
+    private float ntPullLastY2411 = -1f;
+    private boolean ntPullTracking2411 = false;
+    private boolean ntPullArmed2411 = false;
+    private boolean ntPullRefreshing2411 = false;
+    private android.animation.ValueAnimator ntPullHeightAnim2411 = null;
+    private Runnable ntPullFinishRun2411 = null;
     // v15.65 (slice 2047): "Play all new" on this screen (the
     // chooser's v13.76 Play All + the library's v15.50
     // play-listened + Favourites' v15.64 play-all, the fourth list
@@ -238,10 +249,12 @@ public class NewTalksActivity extends Activity {
             // v15.97 (slice 2245): the swipe owns this list's touch stream — one listener, so the swipe and the tap / long-press / scroll never fight over it. A swipe DOWN records its candidate and returns false, so the tap, the long-press menu and the scroll still track; a swipe that arms consumes the gesture from there, so the list never scrolls under the travelling card.
             listView.setOnTouchListener(new View.OnTouchListener() {
                 @Override public boolean onTouch(View v, android.view.MotionEvent ev) {
-                    return ntSwipeOnTouch45(ev);
+                    // v16.14 (slice 2411, D4): the swipe claims horizontal-dominant drags first, the pull claims the rest — one listener owns the list, so the two gestures chain here instead of fighting over it. A swipe DOWN records its candidate and returns false, so the pull still tracks; a swipe that arms stands the pull down first and consumes the gesture, so the pull never sees it.
+                    return ntSwipeOnTouch45(ev) || ntPullOnTouch2411(ev);
                 }
             });
         }
+        wireNtPullRefresh2411(); // v16.14 (slice 2411): pull-to-refresh on this list, before the first refresh
         wireNewSearch(); // v15.64 (slice 2045): search on this screen, before the first refresh
         wireNewSort(); // v15.66 (slice 2057): sort on this screen, before the first refresh
         wireNewJumpBtn(); // v15.67 (slice 2061): jump-to-playing button on this list
@@ -296,6 +309,9 @@ public class NewTalksActivity extends Activity {
         // Talks v13.08) — the drawable pins the dead view + its destroyed
         // activity otherwise.
         GlassBlur.detach(findViewById(R.id.nowStrip));
+        // v16.14 (slice 2411, D4): a posted pull finish must not
+        // outlive the activity (the 350ms reload beat).
+        if (listView != null && ntPullFinishRun2411 != null) listView.removeCallbacks(ntPullFinishRun2411);
     }
 
 // v16.06 (slice 2307): the header carries the list total time — the 2298/2300/2301/2304/2305/2306 total-time block, now on the New talks screen: the header already names its count (2237), so the total rides beside it over the SAME unfiltered pick (newAllItems), summed through the row resolver newRowDurMs (the 2176 two-leg resolve — stream identity URL, then the row's own URL) and formatted by this screen's own qTotalFmtDur2307 (the 2295 idiom verbatim — "2h 15m" with hs_hour/hs_min/hs_sec, Myanmar digits in Burmese), so no new Lang key; hidden-when-0, an unknown total reads "" and a list with no banked lengths keeps exactly today's header; one length per listed entry — the count's population, like 2304/2305/2306; one paint site (refresh(), beside the count) — the search never re-totals, the header stays the unfiltered pick's total like the count.
@@ -3339,6 +3355,10 @@ public class NewTalksActivity extends Activity {
                 if (under == null || card == null) { ntSwipeReset45(); return false; }
                 ntSwipeArmed45 = true;
                 ntSwipeDir45 = dir;
+                // v16.14 (slice 2411, D4): the pull stands down first — a swipe that arms owns the gesture from here, so the pull header collapses and its tracking stops instead of growing under the travelling card.
+                ntPullTracking2411 = false;
+                ntPullSetHeight2411(0);
+                ntPullSetArmed2411(false);
                 // The row lifts into its card as the drag starts:
                 // at rest the row is plain text on the gradient,
                 // so the gold strip would show through it — the
@@ -3374,6 +3394,152 @@ public class NewTalksActivity extends Activity {
             android.view.View wrap = ntSwipeWrap45();
             ntSwipeSettle45(wrap == null ? null : wrap.findViewById(R.id.ntSwipeCard45), ntSwipeDir45, null, false);
             return true;
+        }
+        return false;
+    }
+
+    // v16.14 (slice 2411, D4): pull-to-refresh — see the fields above.
+    private void wireNtPullRefresh2411() {
+        ntPullHeader2411 = findViewById(R.id.ntPullHeader2411);
+        ntPullSpinner2411 = findViewById(R.id.ntPullSpinner2411);
+        ntPullLabel2411 = findViewById(R.id.ntPullLabel2411);
+        if (listView == null || ntPullHeader2411 == null) return;
+    }
+
+    private boolean ntPullAtTop2411() {
+        if (listView == null) return false;
+        if (listView.getFirstVisiblePosition() != 0) return false;
+        android.view.View first = listView.getChildAt(0);
+        return first == null || first.getTop() >= 0;
+    }
+
+    private int ntPullDp2411(float dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
+    private int ntPullMutedColor2411() {
+        return android.graphics.Color.parseColor(Prefs.isNight(NewTalksActivity.this) ? "#AAAAAA" : "#7A6A58");
+    }
+
+    private void ntPullSetHeight2411(int px) {
+        if (ntPullHeader2411 == null) return;
+        android.view.ViewGroup.LayoutParams lp = ntPullHeader2411.getLayoutParams();
+        lp.height = px;
+        ntPullHeader2411.setLayoutParams(lp);
+        ntPullHeader2411.setVisibility(px > 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+    }
+
+    private void ntPullSetArmed2411(boolean armed) {
+        if (ntPullArmed2411 == armed) return;
+        ntPullArmed2411 = armed;
+        if (ntPullLabel2411 == null) return;
+        Fx.crossfadeTextColor(ntPullLabel2411, armed
+                ? android.graphics.Color.parseColor("#C9A227")
+                : ntPullMutedColor2411());
+    }
+
+    private void ntPullHeightTo2411(int px, long durationMs) {
+        if (ntPullHeader2411 == null) return;
+        if (ntPullHeightAnim2411 != null) ntPullHeightAnim2411.cancel();
+        final int start = ntPullHeader2411.getHeight();
+        if (start == px) return;
+        final android.animation.ValueAnimator anim =
+                android.animation.ValueAnimator.ofInt(start, px);
+        ntPullHeightAnim2411 = anim;
+        anim.setDuration(durationMs);
+        anim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                ntPullSetHeight2411((Integer) a.getAnimatedValue());
+            }
+        });
+        anim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator a) {
+                if (ntPullHeightAnim2411 == anim) ntPullHeightAnim2411 = null;
+            }
+        });
+        anim.start();
+    }
+
+    private void ntPullCollapse2411() {
+        if (ntPullHeader2411 == null || ntPullHeader2411.getVisibility() != android.view.View.VISIBLE) return;
+        ntPullHeightTo2411(0, 200);
+    }
+
+    private void ntPullFinish2411() {
+        if (!ntPullRefreshing2411) return;
+        ntPullRefreshing2411 = false;
+        if (ntPullSpinner2411 != null) ntPullSpinner2411.setVisibility(android.view.View.GONE);
+        if (ntPullLabel2411 != null) Fx.setTextColorNow(ntPullLabel2411, ntPullMutedColor2411());
+        ntPullCollapse2411();
+    }
+
+    private boolean ntPullOnTouch2411(android.view.MotionEvent ev) {
+        if (listView == null || ntPullHeader2411 == null) return false;
+        int action = ev.getActionMasked();
+        if (action == android.view.MotionEvent.ACTION_DOWN) {
+            if (ntPullRefreshing2411) return false;
+            if (!ntPullAtTop2411()) return false;
+            ntPullStartY2411 = ev.getY();
+            ntPullLastY2411 = ev.getY();
+            ntPullTracking2411 = true;
+            return false;
+        }
+        if (action == android.view.MotionEvent.ACTION_MOVE) {
+            float y = ev.getY();
+            if (!ntPullTracking2411) {
+                // Scrolled up to the top inside this same gesture:
+                // arm here, so a continuous scroll-then-pull works
+                // like the platform pull (no lift needed).
+                if (ntPullRefreshing2411) { ntPullLastY2411 = y; return false; }
+                if (ntPullAtTop2411() && y > ntPullLastY2411) {
+                    ntPullStartY2411 = y;
+                    ntPullTracking2411 = true;
+                }
+                ntPullLastY2411 = y;
+                return false;
+            }
+            ntPullLastY2411 = y;
+            float dy = y - ntPullStartY2411;
+            if (dy <= 0) {
+                ntPullSetHeight2411(0);
+                ntPullSetArmed2411(false);
+                return false;
+            }
+            if (ntPullHeightAnim2411 != null) { ntPullHeightAnim2411.cancel(); ntPullHeightAnim2411 = null; }
+            int h = Math.min((int) (dy * 0.5f), ntPullDp2411(144));
+            ntPullSetHeight2411(h);
+            ntPullSetArmed2411(h >= ntPullDp2411(72));
+            return false;
+        }
+        if (action == android.view.MotionEvent.ACTION_UP
+                || action == android.view.MotionEvent.ACTION_CANCEL) {
+            if (!ntPullTracking2411) return false;
+            ntPullTracking2411 = false;
+            ntPullStartY2411 = -1f;
+            ntPullLastY2411 = -1f;
+            if (action == android.view.MotionEvent.ACTION_CANCEL || !ntPullArmed2411) {
+                ntPullSetArmed2411(false);
+                ntPullCollapse2411();
+                return false;
+            }
+            ntPullArmed2411 = false;
+            ntPullRefreshing2411 = true;
+            if (ntPullSpinner2411 != null) ntPullSpinner2411.setVisibility(android.view.View.VISIBLE);
+            ntPullHeightTo2411(ntPullDp2411(56), 200);
+            refresh();
+            // refresh() is synchronous — the finish is posted,
+            // not called, so the spinner + settle read as a real
+            // reload instead of a 0ms flash.
+            if (ntPullFinishRun2411 == null) {
+                ntPullFinishRun2411 = new Runnable() {
+                    @Override public void run() {
+                        ntPullFinish2411();
+                    }
+                };
+            }
+            if (listView != null) listView.postDelayed(ntPullFinishRun2411, 350);
+            return false;
         }
         return false;
     }

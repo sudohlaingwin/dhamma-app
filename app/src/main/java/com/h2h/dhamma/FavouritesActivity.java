@@ -38,6 +38,17 @@ public class FavouritesActivity extends Activity {
     private TextView emptyText;
     private java.util.List<FavTalkRail.Card> items =
             new java.util.ArrayList<FavTalkRail.Card>();
+    // v16.14 (slice 2412, D5): the display list the adapter
+    // reads — the shown cards with sayadaw-group header markers
+    // interleaved (a String sayadaw name for a header row, a
+    // FavTalkRail.Card for a talk row). items stays the
+    // card-only shown run, so shuffle / play-all / play-from-here /
+    // queue-from-here and the jump-target scan keep reading
+    // it unchanged; only the adapter and the position-based
+    // tap / long-press / swipe / jump paths read favDisplay,
+    // through favCardAtDisplayPos / favDisplayPosForEntryIdx.
+    private java.util.List<Object> favDisplay =
+            new java.util.ArrayList<Object>();
     // v15.65 (slice 2048): the search keeps the unfiltered pick
     // beside the shown list — a keystroke re-filters in memory
     // (the Downloaded applyDlFilter shape), never re-reading the
@@ -194,12 +205,24 @@ public class FavouritesActivity extends Activity {
             headerTitle.setTextColor(night ? 0xFFC9A227 : 0xFF7A2E1F);
         }
         adapter = new BaseAdapter() {
-            @Override public int getCount() { return items.size(); }
-            @Override public Object getItem(int position) { return items.get(position); }
+            @Override public int getCount() { return favDisplay.size(); }
+            @Override public Object getItem(int position) { return favDisplay.get(position); }
             @Override public long getItemId(int position) { return position; }
+            @Override public int getViewTypeCount() { return 2; }
+            @Override public int getItemViewType(int position) {
+                Object o12 = (position >= 0 && position < favDisplay.size()) ? favDisplay.get(position) : null;
+                return (o12 instanceof FavTalkRail.Card) ? 1 : 0;
+            }
+            @Override public boolean areAllItemsEnabled() { return false; }
+            @Override public boolean isEnabled(int position) {
+                return favCardAtDisplayPos(position) != null;
+            }
             @Override public View getView(int position, View convertView,
                     android.view.ViewGroup parent) {
-                return itemRow(position);
+                Object o12 = favDisplay.get(position);
+                if (o12 instanceof String)
+                    return favSayadawHeaderRow12((String) o12);
+                return itemRow((FavTalkRail.Card) o12);
             }
         };
         if (listView != null) {
@@ -207,8 +230,9 @@ public class FavouritesActivity extends Activity {
             listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
                 @Override public void onItemClick(AdapterView<?> p, View v,
                         int pos, long id) {
-                    if (pos < 0 || pos >= items.size()) return;
-                    playFav(items.get(pos), v);
+                    FavTalkRail.Card c12 = favCardAtDisplayPos(pos);
+                    if (c12 == null) return; // v16.14 (slice 2412, D5): a sayadaw-group header is never tappable/playable.
+                    playFav(c12, v);
                 }
             });
             // v15.68 (slice 2069): the row's long-press menu — tap
@@ -217,9 +241,10 @@ public class FavouritesActivity extends Activity {
             // v13.77 shape: Fx.tap blip, then the menu, return true.
             listView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
                 @Override public boolean onItemLongClick(AdapterView<?> p, View v, int pos, long id) {
-                    if (pos < 0 || pos >= items.size()) return false;
+                    FavTalkRail.Card c12 = favCardAtDisplayPos(pos);
+                    if (c12 == null) return false; // v16.14 (slice 2412, D5): a sayadaw-group header opens no row menu.
                     Fx.tap(FavouritesActivity.this);
-                    showFavRowMenu(items.get(pos));
+                    showFavRowMenu(c12);
                     return true;
                 }
             });
@@ -360,6 +385,7 @@ public class FavouritesActivity extends Activity {
         // run follows the sorted list (the 2047 rule): the shown run
         // is the run, in the chosen order.
         items = FavSort.sort(FavSearch.filter(favAllItems, favQuery), favSortMode);
+        favBuildDisplay12(); // v16.14 (slice 2412, D5): headers over the shown list, after the sort.
         if (adapter != null) adapter.notifyDataSetChanged();
         refreshFavClear(favSearchKeystroke);
         if (emptyText == null) return;
@@ -373,6 +399,86 @@ public class FavouritesActivity extends Activity {
         paintFavJumpBtnFromList();
         // v15.75 (slice 2108): a search / refresh can land the list deep without a scroll event — repaint the top button from the new position too (the 2003 shape).
         paintFavTopBtnFromList();
+    }
+
+    // v16.14 (slice 2412, D5): sayadaw-group headers over the
+    // shown list — one gold bold sayadaw-name row above each
+    // sayadaw's starred talks. The headers appear ONLY under
+    // the sayadaw sort (favSortMode == 2, sayadaw A-Z): under
+    // recent (0) / oldest (1) the display list is the flat card
+    // run, so a header never sits over a non-sayadaw order.
+    // The build walks the shown list (search filter + sort
+    // already applied) and emits a header only when the sayadaw
+    // CHANGES, so a sayadaw with no rows never shows a header,
+    // and each header labels exactly the rows beneath it. The
+    // change test is equalsIgnoreCase — the same grouping
+    // FavSort's compareToIgnoreCase comparator makes — and the
+    // header carries the first card's spelling. A blank sayadaw
+    // never gets a header. An empty search keeps exactly
+    // today's empty state: items empty means favDisplay empty,
+    // and the emptyText branch above is untouched. A header row
+    // is built in code in the itemRow style — gold bold 13sp,
+    // no new layout file, no sticky behaviour, no new Lang key.
+    private void favBuildDisplay12() {
+        favDisplay.clear();
+        if (favSortMode != 2) {
+            for (FavTalkRail.Card c12 : items) favDisplay.add(c12);
+            return;
+        }
+        String lastSd12 = null;
+        for (FavTalkRail.Card c12 : items) {
+            String sd12 = (c12 == null || c12.e == null || c12.e.sayadaw == null) ? "" : c12.e.sayadaw;
+            if (sd12.length() > 0 && !sd12.equalsIgnoreCase(lastSd12)) {
+                favDisplay.add(sd12);
+                lastSd12 = sd12;
+            }
+            favDisplay.add(c12);
+        }
+    }
+
+    // v16.14 (slice 2412, D5): the card at a DISPLAY position
+    // — null for a header row or an out-of-range position, so
+    // every position-based path (tap, long-press, swipe DOWN,
+    // swipe re-resolve) treats a header as a no-op instead of
+    // playing the wrong talk.
+    private FavTalkRail.Card favCardAtDisplayPos(int pos) {
+        if (pos < 0 || pos >= favDisplay.size()) return null;
+        Object o12 = favDisplay.get(pos);
+        return (o12 instanceof FavTalkRail.Card) ? (FavTalkRail.Card) o12 : null;
+    }
+
+    // v16.14 (slice 2412, D5): the DISPLAY position of the
+    // card at an ENTRY-list index (the favJumpTargetIdx /
+    // findShownIndex index into items) — the headers above it
+    // shift it down, so the jump tap and the jump-button painter
+    // convert before comparing against ListView positions.
+    // -1 when the index has no row (no sounding talk).
+    private int favDisplayPosForEntryIdx(int entryIdx) {
+        if (entryIdx < 0) return -1;
+        int seen12 = 0;
+        for (int i12 = 0; i12 < favDisplay.size(); i12++) {
+            if (favDisplay.get(i12) instanceof FavTalkRail.Card) {
+                if (seen12 == entryIdx) return i12;
+                seen12++;
+            }
+        }
+        return -1;
+    }
+
+    // v16.14 (slice 2412, D5): the header row itself — a bare
+    // gold bold TextView, built in code like the item rows; the
+    // adapter's isEnabled keeps it untappable, so it needs no
+    // click handling of its own. The text is the sayadaw name
+    // itself — data, never a new string.
+    private View favSayadawHeaderRow12(String sayadaw) {
+        float d12 = getResources().getDisplayMetrics().density;
+        TextView tv12 = new TextView(this);
+        tv12.setText(sayadaw);
+        tv12.setTextColor(goldColor());
+        tv12.setTextSize(13);
+        tv12.setTypeface(null, android.graphics.Typeface.BOLD);
+        tv12.setPadding((int) (16 * d12), (int) (12 * d12), (int) (16 * d12), (int) (4 * d12));
+        return tv12;
     }
 
     // v15.65 (slice 2048): search on this screen — the Downloaded
@@ -529,9 +635,14 @@ public class FavouritesActivity extends Activity {
                         android.widget.Toast.makeText(FavouritesActivity.this, Lang.t(FavouritesActivity.this, "no_talk_playing"), android.widget.Toast.LENGTH_SHORT).show();
                         return;
                     }
+                    int dispTarget12 = favDisplayPosForEntryIdx(target); // v16.14 (slice 2412, D5): headers above the row shift its ListView position.
+                    if (dispTarget12 < 0) {
+                        android.widget.Toast.makeText(FavouritesActivity.this, Lang.t(FavouritesActivity.this, "no_talk_playing"), android.widget.Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     Fx.tap(FavouritesActivity.this);
                     Fx.morph(v);
-                    listView.smoothScrollToPosition(target);
+                    listView.smoothScrollToPosition(dispTarget12);
                 } catch (Exception ignored) {}
             }
         });
@@ -561,8 +672,9 @@ public class FavouritesActivity extends Activity {
     // so the button hides within a tick of the session ending.
     private void paintFavJumpBtn(int firstVisible, int lastVisible) {
         if (favPlayingBtn == null) return;
-        boolean want = favJumpTargetIdx >= 0
-                && JumpPlaying.wantShown(favJumpTargetIdx, firstVisible, lastVisible);
+        int targetDisp12 = favDisplayPosForEntryIdx(favJumpTargetIdx); // v16.14 (slice 2412, D5): first/lastVisible are ListView (display) positions.
+        boolean want = targetDisp12 >= 0
+                && JumpPlaying.wantShown(targetDisp12, firstVisible, lastVisible);
         if (want == favPlayingShown) return;
         favPlayingShown = want;
         if (want) {
@@ -654,8 +766,7 @@ public class FavouritesActivity extends Activity {
         return "";
     }
 
-    private View itemRow(final int position) {
-        final FavTalkRail.Card c = items.get(position);
+    private View itemRow(final FavTalkRail.Card c) {
         final Prefs.HistEntry e = c.e;
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1105,8 +1216,8 @@ public class FavouritesActivity extends Activity {
             favSwipeReset44();
             int pos = listView.pointToPosition((int) ev.getX(), (int) ev.getY());
             if (pos == android.widget.AdapterView.INVALID_POSITION) return false;
-            if (pos < 0 || pos >= items.size()) return false;
-            FavTalkRail.Card c = items.get(pos);
+            FavTalkRail.Card c = favCardAtDisplayPos(pos);
+            if (c == null) return false; // v16.14 (slice 2412, D5): a sayadaw-group header never arms a swipe.
             if (c == null || c.e == null || c.e.url == null || c.e.url.length() == 0) return false;
             String stream = favStreamUrlFor(c.e);
             if (stream == null || stream.length() == 0) return false;
@@ -1272,8 +1383,8 @@ public class FavouritesActivity extends Activity {
         if (listView == null || favSwipeRow44 == null) return null;
         int pos = listView.pointToPosition((int) favSwipeDownX44, (int) favSwipeDownY44);
         if (pos == android.widget.AdapterView.INVALID_POSITION) return null;
-        if (pos < 0 || pos >= items.size()) return null;
-        FavTalkRail.Card cur = items.get(pos);
+        FavTalkRail.Card cur = favCardAtDisplayPos(pos); // v16.14 (slice 2412, D5): a header resolves to null here, ending the drag.
+        if (cur == null) return null;
         if (cur != favSwipeRow44) return null;
         return listView.getChildAt(pos - listView.getFirstVisiblePosition());
     }

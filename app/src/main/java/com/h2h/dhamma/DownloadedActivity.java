@@ -1503,6 +1503,9 @@ public class DownloadedActivity extends Activity {
             new java.util.ArrayList<DlProgJob98>();
     private String dlProgJobsSig98 = "";
     private String dlProgJobsPainted98 = null;
+    // v16.14 (slice 2413, R1): storage-usage bar state — dlStoragePainted13 is the last painted signature (used|capacity; null = never painted, so a show always repaints); dlStorageFading13 guards the 200ms hide fade (the footer's fade-out flag idiom).
+    private String dlStoragePainted13 = null;
+    private boolean dlStorageFading13 = false;
     private String dlDirPendingSig = null;
     private int dlDirPendingTicks = 0;
     private boolean dlLiveArrival = false;
@@ -6219,6 +6222,77 @@ public class DownloadedActivity extends Activity {
         return row98;
     }
 
+    // v16.14 (slice 2413, R1): repaint the storage-usage bar under the footer — used is the footer's own total (the unfiltered library sum updateTotal passes in, never a second scan), capacity is a StatFs read on the download dir (the dlDirSignature path — the same volume the downloads live on). The bar fills used/capacity on the strip's 1000-scale; the label reuses the footer's own "%.1f MB" for the used figure (byte-equal to the footer line above it) and "%.1f GB" for the capacity, prefixed by the shipped dl_total_prefix word — no new Lang key. Shown only while the library is non-empty and the capacity read succeeds; a StatFs failure (a missing dir on a fresh install) hides the bar and leaves the footer byte-untouched (fail open). Visibility/alpha are corrected on every call (a hide-fade in flight is cancelled by a show, a show resets alpha); the progress + label writes are gated on the painted signature, so a steady library touches no view. The hide fades 200ms decelerate like the footer's own fade-out; an already-hidden bar stays hidden with no animation.
+    private void refreshDlStorageBar13(long usedBytes, boolean empty) {
+        android.view.View bar = findViewById(R.id.dlStorageBar);
+        if (bar == null) return;
+        android.widget.ProgressBar fill = findViewById(R.id.dlStorageBarFill);
+        android.widget.TextView label = findViewById(R.id.dlStorageBarLabel);
+        if (fill == null || label == null) return;
+        long cap13 = -1;
+        if (!empty && usedBytes > 0) cap13 = dlStorageCapacity13();
+        if (empty || usedBytes <= 0 || cap13 <= 0) {
+            dlStoragePainted13 = null;
+            if (bar.getVisibility() == android.view.View.VISIBLE) {
+                if (!dlStorageFading13) {
+                    dlStorageFading13 = true;
+                    bar.animate().cancel();
+                    bar.animate().alpha(0f).setDuration(200)
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                            .withEndAction(new Runnable() {
+                                @Override public void run() {
+                                    if (!dlStorageFading13) return;
+                                    dlStorageFading13 = false;
+                                    bar.setVisibility(android.view.View.GONE);
+                                    bar.setAlpha(1f);
+                                }
+                            }).start();
+                }
+            } else {
+                bar.animate().cancel();
+                bar.setAlpha(1f);
+                bar.setVisibility(android.view.View.GONE);
+            }
+            return;
+        }
+        if (dlStorageFading13) dlStorageFading13 = false;
+        bar.animate().cancel();
+        bar.setAlpha(1f);
+        bar.setVisibility(android.view.View.VISIBLE);
+        int f13 = Prefs.fontSize(this);
+        label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, f13 == 0 ? 12 : (f13 == 1 ? 13 : 16));
+        String sig13 = usedBytes + "|" + cap13;
+        if (sig13.equals(dlStoragePainted13)) return;
+        dlStoragePainted13 = sig13;
+        int prog13 = (int) (usedBytes * 1000 / cap13);
+        if (prog13 < 0) prog13 = 0;
+        if (prog13 > 1000) prog13 = 1000;
+        fill.setProgress(prog13);
+        label.setText(Lang.t(this, "dl_total_prefix")
+                + String.format("%.1f MB", usedBytes / 1048576.0)
+                + " / " + String.format("%.1f GB", cap13 / 1073741824.0));
+    }
+
+    // v16.14 (slice 2413, R1): the download dir's total storage capacity via StatFs — the Dhamma dir first (the dlDirSignature path), the public Downloads dir as fallback; -1 when neither can be statted (fail open — the bar hides, the footer is untouched).
+    private long dlStorageCapacity13() {
+        try {
+            java.io.File dir13 = new java.io.File(
+                    android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
+            android.os.StatFs sf13 = new android.os.StatFs(dir13.getAbsolutePath());
+            long total13 = sf13.getTotalBytes();
+            if (total13 > 0) return total13;
+        } catch (Exception ignored) {}
+        try {
+            android.os.StatFs sf13 = new android.os.StatFs(
+                    android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_DOWNLOADS).getAbsolutePath());
+            long total13 = sf13.getTotalBytes();
+            if (total13 > 0) return total13;
+        } catch (Exception ignored) {}
+        return -1;
+    }
+
     // v16.13 (slice 2398, D2): the fallback title for a job whose DownloadManager title column is empty — the filename (local URI basename first, else the dlMap name for the source URL, identity form per the v13.60 rule), decoded the Entry way, so the row names its talk exactly the way the library row will once it lands. "" when no name exists anywhere (never a raw URL as a title).
     private String dlProgJobTitle98(String local, String src) {
         if (local != null) {
@@ -9886,6 +9960,8 @@ public class DownloadedActivity extends Activity {
             int f = Prefs.fontSize(this);
             tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, f == 0 ? 13 : (f == 1 ? 14 : 17));
         }
+        // v16.14 (slice 2413, R1): the storage bar rides the footer's own refresh — same total, same cadence; the bar hides with the empty library (its own fade, beside the footer's).
+        refreshDlStorageBar13(total, entries.isEmpty());
     }
 
     // v16.05 (slice 2301): the Downloaded footer's list-total formatter — the Room pair (2295) restated here: h/m with Myanmar digits on the Burmese UI, Latin digits otherwise; seconds-only past the minute floor read as seconds, like History.
@@ -9967,6 +10043,8 @@ public class DownloadedActivity extends Activity {
         }
         TextView total = findViewById(R.id.totalText);
         if (total != null) total.setTextColor(muted);
+        android.widget.TextView storageLabel13 = findViewById(R.id.dlStorageBarLabel);
+        if (storageLabel13 != null) storageLabel13.setTextColor(muted); // v16.14 (slice 2413, R1): the storage label follows the theme like the footer total above it; the bar's gold tints are theme-independent, like the strip progress.
         android.widget.EditText search = findViewById(R.id.searchDl);
         if (search != null) {
             // v1.99: the search box kept the default light-theme

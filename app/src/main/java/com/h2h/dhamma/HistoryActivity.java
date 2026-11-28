@@ -831,6 +831,31 @@ public class HistoryActivity extends Activity {
         return "";
     }
 
+    // v16.14 (slice 2417): the History row gains its "% listened"
+    // — the row already paints the listened fraction on the gold
+    // hairline (v15.91, slice 2204) and names the time left
+    // (v16.07, slice 2313); this appends the same fraction as a
+    // number ("47%") over the SAME bind, computed from the
+    // hairline's own inputs (resume spot over the 2178 total,
+    // the 2337 Downloaded precedent), so the text and the bar
+    // can never disagree; hidden-when-0 (no fraction, unknown
+    // total, or a spot at or below 5s keeps exactly today's
+    // text — never " · 0%", never a guessed number); never the
+    // playing row (its live position is on the strip, the 2204
+    // gate). The suffix carries NO leading separator — it rides
+    // inside hsPrefix77 after hsResume07, which always ends
+    // with " · " when non-empty, so a leading " · " would
+    // double the separator ("↺ 12:34 · 29:41 left ·  · 47%");
+    // one paint site (itemRow(), beside the resume prefix) —
+    // the % rides the existing change detection (the 1s tick
+    // rebinds rows when the snapshots move), so no new timer,
+    // no new key; the 2313 remaining, the 2178 clock, the 2204
+    // hairline and the 2163 sub-line stay untouched.
+    private String qTotalPctSuf2417(float frac) {
+        if (frac > 0f) return Math.round(frac * 100) + "% · ";
+        return "";
+    }
+
     private View itemRow(final Prefs.HistEntry e) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -874,17 +899,34 @@ public class HistoryActivity extends Activity {
         int hsRowPos07 = histRowPosMs(e);
         // v16.07 (slice 2313): the remaining time — total length minus the resume spot, via the 2178 resolver; null/<=0/overrun all read 0, so the row keeps today's text; never the playing row (its live position is on the strip, the 2204 hairline rule).
         long hsRemMs13 = 0;
+        int hsRowDur13 = 0;
         if (!hsRowPlaying && hsRowPos07 > 5000) {
-            int hsRowDur13 = histRowDurMs(e);
+            hsRowDur13 = histRowDurMs(e);
             if (hsRowDur13 > 0) hsRemMs13 = (long) hsRowDur13 - hsRowPos07;
             if (hsRemMs13 < 0) hsRemMs13 = 0;
         }
+        // v16.14 (slice 2417): the % fraction, computed HERE —
+        // before the title is painted (the hairline computes its
+        // own fraction below, after the title setText, so it
+        // cannot feed the title). Same inputs as the hairline:
+        // the resume spot (hsRowPos07) over the 2178 total
+        // (hsRowDur13, hoisted out of the remaining block, the
+        // 2313 second-lookup precedent) through the same pure
+        // RailHair.fraction, so the number and the bar can never
+        // disagree; 0 for the playing row, a spot at or below
+        // 5s, or an unknown total. The hairline block itself is
+        // untouched. frac > 0 implies pos > 5000 (the RailHair
+        // MIN_POS_MS gate), which implies hsResume07 non-empty
+        // and ending with " · ", so the suffix needs no
+        // leading separator.
+        float hsPctFrac17 = hsRowPlaying ? 0f : RailHair.fraction(hsRowPos07, hsRowDur13);
         String hsResume07 = hsRowPos07 > 5000 ? "↺ " + FavTalkRail.fmtTime(hsRowPos07) + " · " + qTotalRemainSuf2313(hsRemMs13) : "";
         String hsPrefix77 = (hsRowPlaying ? "▶ " : "")
                 + (histRowFav(e) ? "★ " : "")
                 + (hsRowDl93 ? "⬇ " : "")
                 + (hsRowPlayed72 ? "✓ " : "")
-                + hsResume07;
+                + hsResume07
+                + qTotalPctSuf2417(hsPctFrac17);
         tv.setText(hsPrefix77 + (e.title.length() > 0 ? e.title : e.url));
         tv.setTextColor((hsRowPlaying || histRowFav(e)) ? goldColor() : titleColor());
         tv.setTextSize(16);

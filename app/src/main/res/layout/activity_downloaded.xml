@@ -139,6 +139,31 @@
         android:layout_marginTop="4dp"
         android:textColor="@color/muted"
         android:textSize="13sp" />
+    <!-- v16.14 (slice 2413, R1): storage-usage bar — the downloaded total (the footer's own sum) against the device's storage capacity (StatFs on the download dir): a thin gold bar (the strip's 4dp shape) + a small muted line "Total X MB / Y GB". GONE unless the library is non-empty and the capacity read succeeds; refreshDlStorageBar13 owns it. -->
+    <LinearLayout
+        android:id="@+id/dlStorageBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+        <ProgressBar
+            android:id="@+id/dlStorageBarFill"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:max="1000"
+            android:progress="0"
+            android:progressBackgroundTint="#40C9A227"
+            android:progressTint="#C9A227" />
+        <TextView
+            android:id="@+id/dlStorageBarLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
+    </LinearLayout>
     <TextView
         android:id="@+id/emptyText"
         android:layout_width="match_parent"

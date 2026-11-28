@@ -33,6 +33,17 @@ public class BookmarksActivity extends Activity {
     private TextView emptyText;
     private java.util.List<BmAll.Row> items =
             new java.util.ArrayList<BmAll.Row>();
+    // v16.14 (slice 2414, R2): the display list the adapter
+    // reads — the shown rows with sayadaw-group header markers
+    // interleaved (a String sayadaw name for a header row, a
+    // BmAll.Row for a mark row). items stays the row-only shown
+    // run, so shuffle / play-all / play-from-here /
+    // queue-from-here and the jump-target scan keep reading
+    // it unchanged; only the adapter and the position-based
+    // tap / long-press / swipe / jump paths read bmDisplay,
+    // through bmRowAtDisplayPos / bmDisplayPosForEntryIdx.
+    private java.util.List<Object> bmDisplay =
+            new java.util.ArrayList<Object>();
     // v15.65 (slice 2049): the search keeps the unfiltered pick
     // beside the shown list — a keystroke re-filters in memory
     // (the Downloaded applyDlFilter shape), never re-reading the
@@ -189,12 +200,24 @@ public class BookmarksActivity extends Activity {
             headerTitle.setTextColor(night ? 0xFFC9A227 : 0xFF7A2E1F);
         }
         adapter = new BaseAdapter() {
-            @Override public int getCount() { return items.size(); }
-            @Override public Object getItem(int position) { return items.get(position); }
+            @Override public int getCount() { return bmDisplay.size(); }
+            @Override public Object getItem(int position) { return bmDisplay.get(position); }
             @Override public long getItemId(int position) { return position; }
+            @Override public int getViewTypeCount() { return 2; }
+            @Override public int getItemViewType(int position) {
+                Object o14 = (position >= 0 && position < bmDisplay.size()) ? bmDisplay.get(position) : null;
+                return (o14 instanceof BmAll.Row) ? 1 : 0;
+            }
+            @Override public boolean areAllItemsEnabled() { return false; }
+            @Override public boolean isEnabled(int position) {
+                return bmRowAtDisplayPos(position) != null;
+            }
             @Override public View getView(int position, View convertView,
                     android.view.ViewGroup parent) {
-                return itemRow(position);
+                Object o14 = bmDisplay.get(position);
+                if (o14 instanceof String)
+                    return bmSayadawHeaderRow14((String) o14);
+                return itemRow((BmAll.Row) o14);
             }
         };
         if (listView != null) {
@@ -202,8 +225,9 @@ public class BookmarksActivity extends Activity {
             listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
                 @Override public void onItemClick(AdapterView<?> p, View v,
                         int pos, long id) {
-                    if (pos < 0 || pos >= items.size()) return;
-                    playBookmark(items.get(pos), v);
+                    BmAll.Row r14 = bmRowAtDisplayPos(pos);
+                    if (r14 == null) return; // v16.14 (slice 2414, R2): a sayadaw-group header is never tappable/playable.
+                    playBookmark(r14, v);
                 }
             });
             // v15.69 (slice 2072): the row's long-press menu — tap
@@ -212,9 +236,10 @@ public class BookmarksActivity extends Activity {
             // shape: Fx.tap blip, then the menu, return true.
             listView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
                 @Override public boolean onItemLongClick(AdapterView<?> p, View v, int pos, long id) {
-                    if (pos < 0 || pos >= items.size()) return false;
+                    BmAll.Row r14 = bmRowAtDisplayPos(pos);
+                    if (r14 == null) return false; // v16.14 (slice 2414, R2): a sayadaw-group header opens no row menu.
                     Fx.tap(BookmarksActivity.this);
-                    showBmRowMenu(items.get(pos));
+                    showBmRowMenu(r14);
                     return true;
                 }
             });
@@ -349,6 +374,7 @@ public class BookmarksActivity extends Activity {
         // needs nothing here, like the search (2049): itemRow
         // re-reads the sounding identities per bind.
         items = BmSort.sort(BmSearch.filter(bmAllItems, bmQuery), bmSortMode);
+        bmBuildDisplay14(); // v16.14 (slice 2414, R2): headers over the shown list, after the sort.
         bmItems = buildBmItems(items);
         syncBmPlayAllBtn(true); // v15.66 (slice 2055): Play-all follows the FILTERED list — the shown run is the run. First paint here (refresh() calls applyBmSearch), and every keystroke re-syncs it with the shown run; instant, never faded, the clear-X silent-pass rule.
         // v15.67 (slice 2062): a search / sort / refresh re-shows the list — the jump button's cached target moves with it (new list, new filter), so refresh the target and repaint from the new position.
@@ -363,6 +389,86 @@ public class BookmarksActivity extends Activity {
         emptyText.setVisibility(empty ? View.VISIBLE : View.GONE);
         if (empty) emptyText.setText(Lang.t(this,
                 bmQuery.length() > 0 ? "no_search_match" : "bm_all_empty"));
+    }
+
+    // v16.14 (slice 2414, R2): sayadaw-group headers over the
+    // shown list — one gold bold sayadaw-name row above each
+    // sayadaw's saved minutes. The headers appear ONLY under
+    // the sayadaw sort (bmSortMode == 2, sayadaw A-Z): under
+    // recent (0) / oldest (1) the display list is the flat row
+    // run, so a header never sits over a non-sayadaw order.
+    // The build walks the shown list (search filter + sort
+    // already applied) and emits a header only when the sayadaw
+    // CHANGES, so a sayadaw with no rows never shows a header,
+    // and each header labels exactly the rows beneath it. The
+    // change test is equalsIgnoreCase — the same grouping
+    // BmSort's compareToIgnoreCase comparator makes — and the
+    // header carries the first row's spelling. A blank sayadaw
+    // never gets a header. An empty search keeps exactly
+    // today's empty state: items empty means bmDisplay empty,
+    // and the emptyText branch above is untouched. A header row
+    // is built in code in the itemRow style — gold bold 13sp,
+    // no new layout file, no sticky behaviour, no new Lang key.
+    private void bmBuildDisplay14() {
+        bmDisplay.clear();
+        if (bmSortMode != 2) {
+            for (BmAll.Row r14 : items) bmDisplay.add(r14);
+            return;
+        }
+        String lastSd14 = null;
+        for (BmAll.Row r14 : items) {
+            String sd14 = (r14 == null || r14.e == null || r14.e.sayadaw == null) ? "" : r14.e.sayadaw;
+            if (sd14.length() > 0 && !sd14.equalsIgnoreCase(lastSd14)) {
+                bmDisplay.add(sd14);
+                lastSd14 = sd14;
+            }
+            bmDisplay.add(r14);
+        }
+    }
+
+    // v16.14 (slice 2414, R2): the row at a DISPLAY position
+    // — null for a header row or an out-of-range position, so
+    // every position-based path (tap, long-press, swipe DOWN,
+    // swipe re-resolve) treats a header as a no-op instead of
+    // playing the wrong mark.
+    private BmAll.Row bmRowAtDisplayPos(int pos) {
+        if (pos < 0 || pos >= bmDisplay.size()) return null;
+        Object o14 = bmDisplay.get(pos);
+        return (o14 instanceof BmAll.Row) ? (BmAll.Row) o14 : null;
+    }
+
+    // v16.14 (slice 2414, R2): the DISPLAY position of the
+    // row at an ENTRY-list index (the bmJumpTargetIdx /
+    // findShownIndex index into items) — the headers above it
+    // shift it down, so the jump tap and the jump-button painter
+    // convert before comparing against ListView positions.
+    // -1 when the index has no row (no sounding talk).
+    private int bmDisplayPosForEntryIdx(int entryIdx) {
+        if (entryIdx < 0) return -1;
+        int seen14 = 0;
+        for (int i14 = 0; i14 < bmDisplay.size(); i14++) {
+            if (bmDisplay.get(i14) instanceof BmAll.Row) {
+                if (seen14 == entryIdx) return i14;
+                seen14++;
+            }
+        }
+        return -1;
+    }
+
+    // v16.14 (slice 2414, R2): the header row itself — a bare
+    // gold bold TextView, built in code like the item rows; the
+    // adapter's isEnabled keeps it untappable, so it needs no
+    // click handling of its own. The text is the sayadaw name
+    // itself — data, never a new string.
+    private View bmSayadawHeaderRow14(String sayadaw) {
+        float d14 = getResources().getDisplayMetrics().density;
+        TextView tv14 = new TextView(this);
+        tv14.setText(sayadaw);
+        tv14.setTextColor(goldColor());
+        tv14.setTextSize(13);
+        tv14.setTypeface(null, android.graphics.Typeface.BOLD);
+        tv14.setPadding((int) (16 * d14), (int) (12 * d14), (int) (16 * d14), (int) (4 * d14));
+        return tv14;
     }
 
     // v15.65 (slice 2049): search on this screen — the Downloaded
@@ -519,9 +625,14 @@ public class BookmarksActivity extends Activity {
                         android.widget.Toast.makeText(BookmarksActivity.this, Lang.t(BookmarksActivity.this, "no_talk_playing"), android.widget.Toast.LENGTH_SHORT).show();
                         return;
                     }
+                    int dispTarget14 = bmDisplayPosForEntryIdx(target); // v16.14 (slice 2414, R2): headers above the row shift its ListView position.
+                    if (dispTarget14 < 0) {
+                        android.widget.Toast.makeText(BookmarksActivity.this, Lang.t(BookmarksActivity.this, "no_talk_playing"), android.widget.Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     Fx.tap(BookmarksActivity.this);
                     Fx.morph(v);
-                    listView.smoothScrollToPosition(target);
+                    listView.smoothScrollToPosition(dispTarget14);
                 } catch (Exception ignored) {}
             }
         });
@@ -551,8 +662,9 @@ public class BookmarksActivity extends Activity {
     // so the button hides within a tick of the session ending.
     private void paintBmJumpBtn(int firstVisible, int lastVisible) {
         if (bmPlayingBtn == null) return;
-        boolean want = bmJumpTargetIdx >= 0
-                && JumpPlaying.wantShown(bmJumpTargetIdx, firstVisible, lastVisible);
+        int targetDisp14 = bmDisplayPosForEntryIdx(bmJumpTargetIdx); // v16.14 (slice 2414, R2): first/lastVisible are ListView (display) positions.
+        boolean want = targetDisp14 >= 0
+                && JumpPlaying.wantShown(targetDisp14, firstVisible, lastVisible);
         if (want == bmPlayingShown) return;
         bmPlayingShown = want;
         if (want) {
@@ -636,8 +748,7 @@ public class BookmarksActivity extends Activity {
         return "";
     }
 
-    private View itemRow(final int position) {
-        final BmAll.Row r = items.get(position);
+    private View itemRow(final BmAll.Row r) {
         final Prefs.HistEntry e = r.e;
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1141,8 +1252,8 @@ public class BookmarksActivity extends Activity {
             bmSwipeReset43();
             int pos = listView.pointToPosition((int) ev.getX(), (int) ev.getY());
             if (pos == android.widget.AdapterView.INVALID_POSITION) return false;
-            if (pos < 0 || pos >= items.size()) return false;
-            BmAll.Row r = items.get(pos);
+            BmAll.Row r = bmRowAtDisplayPos(pos);
+            if (r == null) return false; // v16.14 (slice 2414, R2): a sayadaw-group header never arms a swipe.
             if (r == null || r.e == null || r.e.url == null || r.e.url.length() == 0) return false;
             String stream = streamUrlFor(r.e);
             if (stream == null || stream.length() == 0) return false;
@@ -1308,8 +1419,8 @@ public class BookmarksActivity extends Activity {
         if (listView == null || bmSwipeRow43 == null) return null;
         int pos = listView.pointToPosition((int) bmSwipeDownX43, (int) bmSwipeDownY43);
         if (pos == android.widget.AdapterView.INVALID_POSITION) return null;
-        if (pos < 0 || pos >= items.size()) return null;
-        BmAll.Row cur = items.get(pos);
+        BmAll.Row cur = bmRowAtDisplayPos(pos); // v16.14 (slice 2414, R2): a header resolves to null here, ending the drag.
+        if (cur == null) return null;
         if (cur != bmSwipeRow43) return null;
         return listView.getChildAt(pos - listView.getFirstVisiblePosition());
     }

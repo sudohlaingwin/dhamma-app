@@ -80,6 +80,34 @@
             android:text="✕"
             android:visibility="gone" />
     </LinearLayout>
+    <!-- v16.14 (slice 2411, D4): pull-to-refresh header — 0dp + GONE
+         until a downward pull at the top of the list grows it (see
+         NewTalksActivity ntPullOnTouch2411); the label reuses the
+         Talks retry button's own text, no new strings; the small
+         spinner is gold like the strip progress. -->
+    <LinearLayout
+        android:id="@+id/ntPullHeader2411"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:visibility="gone">
+        <ProgressBar
+            android:id="@+id/ntPullSpinner2411"
+            style="?android:attr/progressBarStyleSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:indeterminateTint="@color/gold"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/ntPullLabel2411"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="↻ ပြန်ဆွဲထုတ်မယ်"
+            android:textColor="@color/muted"
+            android:textSize="14sp" />
+    </LinearLayout>
     <!-- v14.06 (F5, sixth pass slice 5): the empty text used to sit AFTER the weight-1 list in History, so it rendered at the very bottom of the screen. The FrameLayout centers it in the list area instead; same shape here. -->
     <FrameLayout
         android:layout_width="match_parent"
