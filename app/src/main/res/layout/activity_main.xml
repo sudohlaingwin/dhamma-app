@@ -69,6 +69,16 @@
         android:layout_height="0dp"
         android:layout_marginTop="12dp"
         android:layout_weight="1">
+        <!-- v16.13 (slice 2400, D4): the pull-to-refresh spinner — first child of the grid frame so the grid (drawn after it) covers it at rest; GONE until a pull reveals it, so it can never peek through the card gaps. Gold indeterminate ring, the nowStripProgress gold (#C9A227) at spinner scale. -->
+        <ProgressBar
+            android:id="@+id/pullRefreshSpinner2400"
+            style="?android:attr/progressBarStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="64dp"
+            android:layout_gravity="top|center_horizontal"
+            android:indeterminate="true"
+            android:indeterminateTint="@color/gold"
+            android:visibility="gone" />
         <GridView
             android:id="@+id/grid"
             android:layout_width="match_parent"

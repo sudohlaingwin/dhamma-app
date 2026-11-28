@@ -3378,6 +3378,48 @@ public class Fx {
         }
     }
 
+    // v16.13 (slice 2399, D3): the search-match highlight — gold on the matched query substring inside a title (or a sayadaw name), at bind time, so a searched-for word is visible in the results like every streaming app shows it. Formatting only: a translucent-gold wash (BackgroundColorSpan 0x55C9A227, the hairline track's own gold at a readable alpha) over the match, the text itself untouched — it reads on white day cards and dark night cards alike, and on the gold playing card it simply adds nothing (that title is gold already). Only the [start, end) region is ever spanned, so a caller can highlight the title inside a longer composed row (marks ahead, suffixes behind) without touching either. ALL occurrences, not just the first; a recycled row rebinds its spans on every bind, so a highlight can never leak onto the next talk. Matching is best-effort on the literal substring: raw indexOf first (Burmese-safe, no folding at all), then one case-insensitive pass (Locale.ROOT, length-guarded, so a folding expansion can never shift the offsets back onto the original text). A query titleMatches found another way (Zawgyi reading, digit fold, whitespace strip) simply shows no highlight — the row still appears, unhighlighted. Empty query, null text, or no match returns the plain text.
+    public static CharSequence highlightQueryIn(String full, int start, int end, String query) {
+        if (full == null) return "";
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(full);
+        if (query == null) return sb;
+        String q = query.trim();
+        if (q.length() == 0) return sb;
+        if (start < 0) start = 0;
+        if (end > full.length()) end = full.length();
+        if (start >= end) return sb;
+        String hay = full.substring(start, end);
+        java.util.ArrayList<Integer> hits = highlightIdx(hay, q);
+        if (hits == null) {
+            String hayLow = hay.toLowerCase(java.util.Locale.ROOT);
+            String qLow = q.toLowerCase(java.util.Locale.ROOT);
+            if (hayLow.length() == hay.length() && qLow.length() == q.length()) hits = highlightIdx(hayLow, qLow);
+        }
+        if (hits == null) return sb;
+        for (int i = 0; i < hits.size(); i++) {
+            int h = hits.get(i).intValue();
+            sb.setSpan(new android.text.style.BackgroundColorSpan(0x55C9A227),
+                    start + h, start + h + q.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sb;
+    }
+
+    // v16.13 (slice 2399, D3): every non-overlapping occurrence of needle in hay, as start offsets — null when none. One pass, no regex (a query with regex metacharacters must match literally, never throw).
+    private static java.util.ArrayList<Integer> highlightIdx(String hay, String needle) {
+        if (hay == null || needle == null || needle.length() == 0) return null;
+        java.util.ArrayList<Integer> out = null;
+        int from = 0;
+        while (true) {
+            int idx = hay.indexOf(needle, from);
+            if (idx < 0) break;
+            if (out == null) out = new java.util.ArrayList<Integer>();
+            out.add(Integer.valueOf(idx));
+            from = idx + needle.length();
+        }
+        return out;
+    }
+
     // v4.75: the mini-player's favourite — the strip's title suffix
     // (v4.26) reads favTalks, but every activity re-derived the
     // sounding talk's URL its own way (lastUrl for Room, a dlMap

@@ -8839,7 +8839,10 @@ public class TalksActivity extends Activity {
             // no label fade (v14.16 idiom).
             String newMark = (!rowPlaying && !rowPlayingLib && !rowListened && resumeMark.length() == 0
                     && newTalkUrls != null && newTalkUrls.contains(SiteHttp.identityUrl(rowUrl))) ? "● " : "";
-            if (titleView != null) titleView.setText((held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying || rowPlayingLib, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(TalksActivity.this, "notif_state_buffering") : "", "\u25B6") + qMark + favMark + offMark + playedMark + newMark + talks.get(talkIdx).title + resumeMark + remSuf2322 + pctSuf2336);
+            // v16.13 (slice 2399, D3): the search-match highlight — the matched query substring inside the talk title turns gold (Fx.highlightQueryIn, a translucent-gold wash), on every bind, so a recycled row rebinds its spans here and a highlight can never leak onto the next talk. Only the title region is spanned: the prefix (held / sounding / queue / fav / download / played / new marks) is measured from the same concatenation, so the span can never swallow a mark, and the resume/remaining/% suffixes behind the title stay plain. String.valueOf keeps the old null-title rendering ("null") instead of NPEing on the length.
+            String prefix99 = (held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying || rowPlayingLib, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(TalksActivity.this, "notif_state_buffering") : "", "\u25B6") + qMark + favMark + offMark + playedMark + newMark;
+            String title99 = String.valueOf(talks.get(talkIdx).title);
+            if (titleView != null) titleView.setText(Fx.highlightQueryIn(prefix99 + title99 + resumeMark + remSuf2322 + pctSuf2336, prefix99.length(), prefix99.length() + title99.length(), searchQuery));
             // v1.52: rows fade + rise in once when first shown
             if (pos > lastAnimPos) {
                 lastAnimPos = pos;
@@ -8948,7 +8951,10 @@ public class TalksActivity extends Activity {
             if (titleView != null && !rowPlaying && !rowPlayingLib
                     && upNextRowUrl.length() > 0
                     && SiteHttp.sameTalk(rowUrl, upNextRowUrl)) {
-                titleView.setText("▸ " + titleView.getText().toString());
+                // v16.13 (slice 2399, D3): the Up Next mark keeps the highlight spans — a bare setText("▸ " + getText().toString()) strips every span the bind just painted, so the mark is inserted into a copy of the spanned text instead (spans shift by 2, none lost).
+                android.text.SpannableStringBuilder sb99 = new android.text.SpannableStringBuilder(titleView.getText());
+                sb99.insert(0, "▸ ");
+                titleView.setText(sb99);
             }
             android.view.View card = v.findViewById(R.id.cardInner);
             // v13.83 (slice 1075): the playing row is a raised gold

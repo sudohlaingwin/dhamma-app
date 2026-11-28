@@ -1485,6 +1485,24 @@ public class DownloadedActivity extends Activity {
     private String dlProgFirstTitle = "";
     private int dlProgFirstPct = -1;
     private String dlProgSig = "";
+    // v16.13 (slice 2398, D2): the live-download jobs behind the
+    // "Downloading" section — one DlProgJob98 (title + pct) per
+    // job, built in the SAME scanDlProgress pass that feeds the
+    // footer, so the section's row count can never disagree with
+    // the footer "⏳ N" (one scan, one job set). dlProgJobsSig98
+    // is the painted signature the section refresh gates on
+    // (count + every title + every pct); dlProgJobsPainted98 is
+    // the last signature painted (null = never painted, so a
+    // theme flip repaints by clearing it).
+    private static class DlProgJob98 {
+        final String title;
+        final int pct;
+        DlProgJob98(String t, int p) { title = t; pct = p; }
+    }
+    private java.util.List<DlProgJob98> dlProgJobs98 =
+            new java.util.ArrayList<DlProgJob98>();
+    private String dlProgJobsSig98 = "";
+    private String dlProgJobsPainted98 = null;
     private String dlDirPendingSig = null;
     private int dlDirPendingTicks = 0;
     private boolean dlLiveArrival = false;
@@ -6022,6 +6040,8 @@ public class DownloadedActivity extends Activity {
             // set changed, so percents tick up without touching
             // the delete/return fade guards in updateTotal.
             try { if (scanDlProgress()) updateTotal(); } catch (Exception ignored) {}
+            // v16.13 (slice 2398, D2): the Downloading section repaints on its own jobs gate beside the footer scan above — a second job's percent can move while the first job's does not, so the footer's changed-flag cannot gate it; the refresh itself no-ops when the jobs signature is unchanged.
+            try { refreshDlDownloadingSection98(); } catch (Exception ignored) {}
             } finally { refreshHandler.postDelayed(this, 1000); }
         }
     };
@@ -6058,6 +6078,7 @@ public class DownloadedActivity extends Activity {
         int count = 0;
         String firstTitle = "";
         int firstPct = -1;
+        java.util.List<DlProgJob98> jobs98 = new java.util.ArrayList<DlProgJob98>();
         try {
             java.util.Set<String> dlUrls = null;
             try {
@@ -6096,6 +6117,13 @@ public class DownloadedActivity extends Activity {
                                 || (src != null && dlUrls != null && (dlUrls.contains(src) || dlUrls.contains(SiteHttp.identityUrl(src))));
                         if (!ours) continue;
                         count++;
+                        // v16.13 (slice 2398, D2): one section row per job — the title is the DownloadManager title (the talk title the enqueue set, the footer's own source); an empty title falls back to the filename (local URI basename, else the dlMap name for the source URL), decoded the Entry way, so the row still names its talk. The pct is the footer's own done/total, -1 while the total is unknown (a PENDING job whose headers have not arrived) — the row then shows no number and no bar, the footer's bare-⏳ rule. The footer derivation below is byte-untouched.
+                        String jobTitle98 = titleCol >= 0 && c.getString(titleCol) != null ? c.getString(titleCol) : "";
+                        long jobDone98 = doneCol >= 0 ? c.getLong(doneCol) : -1;
+                        long jobTot98 = totalCol >= 0 ? c.getLong(totalCol) : -1;
+                        int jobPct98 = (jobDone98 >= 0 && jobTot98 > 0) ? (int) (jobDone98 * 100 / jobTot98) : -1;
+                        if (jobTitle98.length() == 0) jobTitle98 = dlProgJobTitle98(local, src);
+                        jobs98.add(new DlProgJob98(jobTitle98, jobPct98));
                         if (firstTitle.length() == 0) {
                             firstTitle = titleCol >= 0 && c.getString(titleCol) != null ? c.getString(titleCol) : "";
                             long done = doneCol >= 0 ? c.getLong(doneCol) : -1;
@@ -6112,7 +6140,122 @@ public class DownloadedActivity extends Activity {
         dlProgCount = count;
         dlProgFirstTitle = firstTitle;
         dlProgFirstPct = firstPct;
+        // v16.13 (slice 2398, D2): publish the jobs + their own signature — the section refresh gates on this (count + every title + every pct), so a second job's percent ticking repaints the section even when the footer's first-job sig above did not change. A failed query leaves jobs98 empty, so the section hides — the fail-open rule.
+        dlProgJobs98 = jobs98;
+        StringBuilder sig98 = new StringBuilder();
+        sig98.append(count);
+        for (DlProgJob98 j98 : jobs98) sig98.append('|').append(j98.title).append('|').append(j98.pct);
+        dlProgJobsSig98 = sig98.toString();
         return changed;
+    }
+
+    // v16.13 (slice 2398, D2): repaint the "Downloading" section — the header ("⏳ N" + the footer's own dl_downloading_suffix word) + one row per live job from the scanDlProgress pass above. Change-gated on the jobs signature (count + every title + every pct): a percent ticking repaints only while it moves, a steady download touches no view, and an empty job list hides the section (GONE takes no space). Rows are built in code and carry NO click / long-press / swipe handling — no file exists yet, so a tap can never play a dead file; a landing job drops out of this list on the next scan and appears as a normal library row on the next loadList.
+    private void refreshDlDownloadingSection98() {
+        android.view.View section = findViewById(R.id.dlDownloadingSection);
+        if (section == null || !(section instanceof android.view.ViewGroup)) return;
+        if (dlProgJobsSig98.equals(dlProgJobsPainted98)) return;
+        dlProgJobsPainted98 = dlProgJobsSig98;
+        android.view.ViewGroup g98 = (android.view.ViewGroup) section;
+        g98.removeAllViews();
+        if (dlProgJobs98 == null || dlProgJobs98.isEmpty()) {
+            section.setVisibility(android.view.View.GONE);
+            return;
+        }
+        section.setVisibility(android.view.View.VISIBLE);
+        boolean night = cachedDlNight;
+        float d98 = getResources().getDisplayMetrics().density;
+        android.widget.TextView h98 = new android.widget.TextView(this);
+        h98.setText("⏳ " + dlProgJobs98.size() + Lang.t(this, "dl_downloading_suffix"));
+        h98.setTextColor(android.graphics.Color.parseColor("#C9A227"));
+        h98.setTextSize(13);
+        h98.setTypeface(null, android.graphics.Typeface.BOLD);
+        h98.setPadding(0, (int) (2 * d98), 0, (int) (6 * d98));
+        g98.addView(h98);
+        for (DlProgJob98 j98 : dlProgJobs98) g98.addView(dlProgRow98(j98, night, d98));
+    }
+
+    // v16.13 (slice 2398, D2): one downloading row — title (15sp, the Play-new / Continue row size; single line, ellipsised) + live "N%" in gold beside it, over a thin gold bar (the v13.97 listened-hairline shape: 3dp track #33C9A227, gold fill weighted pct/100). An unknown pct (PENDING, no total yet) shows no number and no bar — the footer's bare-⏳ rule — never a guessed 0%.
+    private android.view.View dlProgRow98(DlProgJob98 job98, boolean night, float d98) {
+        android.widget.LinearLayout row98 = new android.widget.LinearLayout(this);
+        row98.setOrientation(android.widget.LinearLayout.VERTICAL);
+        row98.setPadding(0, (int) (6 * d98), 0, (int) (6 * d98));
+        android.widget.LinearLayout line98 = new android.widget.LinearLayout(this);
+        line98.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        android.widget.TextView t98 = new android.widget.TextView(this);
+        t98.setText(job98.title);
+        t98.setTextColor(night ? android.graphics.Color.WHITE : android.graphics.Color.parseColor("#3B2314"));
+        t98.setTextSize(15);
+        t98.setSingleLine(true);
+        t98.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        android.widget.LinearLayout.LayoutParams lp98 = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        line98.addView(t98, lp98);
+        if (job98.pct >= 0) {
+            android.widget.TextView p98 = new android.widget.TextView(this);
+            p98.setText(job98.pct + "%");
+            p98.setTextColor(android.graphics.Color.parseColor("#C9A227"));
+            p98.setTextSize(14);
+            android.widget.LinearLayout.LayoutParams pp98 = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+            pp98.leftMargin = (int) (8 * d98);
+            line98.addView(p98, pp98);
+        }
+        row98.addView(line98);
+        if (job98.pct >= 0) {
+            android.widget.LinearLayout track98 = new android.widget.LinearLayout(this);
+            track98.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            track98.setWeightSum(1f);
+            track98.setBackgroundColor(android.graphics.Color.parseColor("#33C9A227"));
+            android.widget.LinearLayout.LayoutParams tp98 = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (3 * d98));
+            tp98.topMargin = (int) (4 * d98);
+            float frac98 = job98.pct / 100f;
+            if (frac98 < 0f) frac98 = 0f;
+            if (frac98 > 1f) frac98 = 1f;
+            android.view.View fill98 = new android.view.View(this);
+            fill98.setBackgroundColor(android.graphics.Color.parseColor("#C9A227"));
+            track98.addView(fill98, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, frac98));
+            android.view.View space98 = new android.view.View(this);
+            track98.addView(space98, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - frac98));
+            row98.addView(track98, tp98);
+        }
+        return row98;
+    }
+
+    // v16.13 (slice 2398, D2): the fallback title for a job whose DownloadManager title column is empty — the filename (local URI basename first, else the dlMap name for the source URL, identity form per the v13.60 rule), decoded the Entry way, so the row names its talk exactly the way the library row will once it lands. "" when no name exists anywhere (never a raw URL as a title).
+    private String dlProgJobTitle98(String local, String src) {
+        if (local != null) {
+            String dec = android.net.Uri.decode(local);
+            if (dec != null) {
+                int slash = dec.lastIndexOf('/');
+                if (slash >= 0 && slash + 1 < dec.length()) {
+                    String t98 = dlProgTitleFromFilename98(dec.substring(slash + 1));
+                    if (t98.length() > 0) return t98;
+                }
+            }
+        }
+        try {
+            if (src != null) {
+                org.json.JSONObject map = new org.json.JSONObject(
+                        getSharedPreferences("dhamma", MODE_PRIVATE).getString("dlMap", "{}"));
+                String fn98 = map.optString(SiteHttp.identityUrl(src), "");
+                if (fn98 == null || fn98.length() == 0) fn98 = map.optString(src, "");
+                if (fn98 != null && fn98.length() > 0) {
+                    String t98 = dlProgTitleFromFilename98(fn98);
+                    if (t98.length() > 0) return t98;
+                }
+            }
+        } catch (Exception ignored) {}
+        return "";
+    }
+
+    // v16.13 (slice 2398, D2): a download filename as a talk title — the Entry title steps (strip .mp3, %XX-decode keeping '+' literal, '_'/'-' to spaces, strip a trailing " _8-hex" collision suffix).
+    private static String dlProgTitleFromFilename98(String fn) {
+        if (fn == null) return "";
+        String n = fn;
+        if (n.toLowerCase().endsWith(".mp3")) n = n.substring(0, n.length() - 4);
+        try { n = java.net.URLDecoder.decode(n.replace("+", "%2B"), "UTF-8"); }
+        catch (Exception ignored) {}
+        n = n.replace('_', ' ').replace('-', ' ').trim();
+        n = n.replaceAll(" [0-9a-f]{8}$", "");
+        return n;
     }
 
     private final ServiceConnection connection = new ServiceConnection() {
@@ -8329,6 +8472,7 @@ public class DownloadedActivity extends Activity {
         // onto an in-progress download used to say "nothing downloaded yet"
         // while the footer already showed ⏳.
         try { scanDlProgress(); } catch (Exception ignored) {}
+        try { refreshDlDownloadingSection98(); } catch (Exception ignored) {} // v16.13 (slice 2398, D2): first paint on a fresh open, beside the loadList scan above.
         // v12.37: filter first, footer second — updateTotal's Up Next
         // line reads shownDl, but this used to run before applyDlFilter
         // rebuilt it, so a sort tap named the next file under the OLD
@@ -9908,6 +10052,9 @@ public class DownloadedActivity extends Activity {
         applyShuffleMark();
         origEmptyText = Lang.t(this, "dl_empty");
         refreshDlFilterChips(); // v13.75: chip labels follow the language
+        // v16.13 (slice 2398, D2): the Downloading section's rows carry theme colours (title white/ink) — a day/night flip must repaint them, so drop the painted gate and rebuild now (the next tick would do it anyway, but applyTheme repaints everything else at once).
+        dlProgJobsPainted98 = null;
+        try { refreshDlDownloadingSection98(); } catch (Exception ignored) {}
     }
 
     // v1.98: prune the Room's URL->filename map ("dlMap", v1.90) for

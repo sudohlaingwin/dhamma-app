@@ -100,6 +100,15 @@ public class MainActivity extends Activity {
     private Button themeToggle;
     private EditText searchField;
     private GridView gridView;
+    // v16.13 (slice 2400, D4): pull-to-refresh on Main — the one gesture every streaming app has, which this grid never offered (zero pull-refresh widgets in the tree, and none is available: the manual build links android.jar only, no support libraries). A custom at-top drag: the grid follows the finger down with resistance, the gold spinner (activity_main.xml, first child of the grid frame, GONE at rest so it can never peek through the card gaps) is revealed at the top, and releasing past the threshold runs the EXISTING reload — all.clear() + loadCatalog() + applyFilter(false) — never a second fetch path; a reload already in flight is a no-op, not a second reload. Silent pass (allowToast false): no pour reset, no scroll-to-top, no toast, no empty-state change — the query in the field is kept and the shown set is rebuilt from the re-read catalog.
+    private android.widget.ProgressBar pullSpinner2400;
+    private boolean pullRefreshing2400 = false;
+    private boolean pullDragging2400 = false;
+    private float pullStartY2400 = 0f;
+    private float pullOffset2400 = 0f;
+    private int pullThreshold2400 = 0;
+    private int pullMax2400 = 0;
+    private int pullSlop2400 = 0;
     // v2.03: row-bind cache — getView used to read SharedPreferences
     // (isNight + three size lookups, each a fontSize() call) for
     // every row on every scroll bind. applyThemeAndFont() already
@@ -164,6 +173,8 @@ public class MainActivity extends Activity {
     // resume) until the next flip. Tracked beside the other
     // tick trackers; steady ticks never touch the grid.
     private boolean mainGridPlaying = false;
+    // v16.13 (slice 2401, D5): the title the grid rows were last bound against (null = no card shows one) — the v12.38/v14.05/v15.33 twin for the title class: a talk can change under the same sayadaw (auto-advance), which moves no sounding name / ended / error / buffering / playing flag, so the tick never rebound and the card's title would go stale until the next scroll. Tracked beside the other tick trackers; steady ticks never touch the grid.
+    private String mainGridTitle2401 = null;
     // v15.41 (slice 1921): Main-grid new-talk dot — the pageUrls
     // whose card wears a ● before the name: sayadaws with new
     // talks since the last visit that nobody started or
@@ -528,7 +539,7 @@ public class MainActivity extends Activity {
         refreshGridNewDots(); // v15.41 (slice 1921): dots fresh before the rebind below
         if (adapter != null) adapter.notifyDataSetChanged();
         // v12.38: the grid was just rebound with the current
-        // marks — seed all five tick trackers here (onResume and
+        // marks — seed all six tick trackers here (onResume and
         // the theme-dip swap), so the tick's rebind check
         // below never fires on a return with a live session.
         mainGridEnded = AudioService.liveEnded;
@@ -536,6 +547,7 @@ public class MainActivity extends Activity {
         mainGridFailed = AudioService.liveTrackError; // v14.05
         mainGridBuffering = AudioService.liveBuffering; // v14.06
         mainGridPlaying = AudioService.livePlaying; // v15.33 (slice 1838)
+        mainGridTitle2401 = mainGridSounding == null ? null : AudioService.liveTitle; // v16.13 (slice 2401, D5)
         // v15.98 (slice 2254): the jump button is gone on his order.
     }
 
@@ -1911,17 +1923,22 @@ public class MainActivity extends Activity {
                     // tracked beside it; a change rebinds once,
                     // steady ticks still never touch the grid.
                     String sndNow38 = AudioService.liveEnded ? null : soundingSayadawNameVisual();
+                    // v16.13 (slice 2401, D5): the title the sounding card would show — a talk can change under the same sayadaw (auto-advance), which moves no sounding name / ended / error / buffering / playing flag, so without this leg the card's title would go stale until the next scroll; null when nothing sounds, so the hide leg is the same comparison.
+                    String titleNow2401 = sndNow38 == null ? null : AudioService.liveTitle;
                     if (AudioService.liveEnded != mainGridEnded
                             || (sndNow38 == null ? mainGridSounding != null
                                     : !sndNow38.equals(mainGridSounding))
                             || AudioService.liveTrackError != mainGridFailed
                             || AudioService.liveBuffering != mainGridBuffering
-                            || AudioService.livePlaying != mainGridPlaying) {
+                            || AudioService.livePlaying != mainGridPlaying
+                            || (titleNow2401 == null ? mainGridTitle2401 != null
+                                    : !titleNow2401.equals(mainGridTitle2401))) {
                         mainGridEnded = AudioService.liveEnded;
                         mainGridSounding = sndNow38;
                         mainGridFailed = AudioService.liveTrackError;
                         mainGridBuffering = AudioService.liveBuffering;
                         mainGridPlaying = AudioService.livePlaying;
+                        mainGridTitle2401 = titleNow2401;
                         // v15.42 (slice 1926): a finished new talk
                         // drops its sayadaw from the dot set, so the
                         // card loses its dot on the rebind below.
@@ -2724,6 +2741,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        bindPullRefresh2400();
         loadCatalog();
 
         // v12.45: re-read favs after the catalog load — loadCatalog
@@ -3183,10 +3201,10 @@ public class MainActivity extends Activity {
             }
             TalkIndex.Entry hit2353 = talkHits2353.get(pos);
             holder2353[0].setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkTitleSp2353);
-            holder2353[0].setText(hit2353.title);
+            holder2353[0].setText(Fx.highlightQueryIn(hit2353.title, 0, hit2353.title == null ? 0 : hit2353.title.length(), query)); // v16.13 (slice 2399, D3): the matched query substring turns gold in the result title (the same helper as the Talks rows; the sayadaw sub-line below matches the same way).
             holder2353[0].setTextColor(cachedNight ? android.graphics.Color.WHITE : android.graphics.Color.parseColor("#3B2314"));
             holder2353[1].setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkSubSp2353);
-            holder2353[1].setText(hit2353.sayadaw);
+            holder2353[1].setText(Fx.highlightQueryIn(hit2353.sayadaw, 0, hit2353.sayadaw == null ? 0 : hit2353.sayadaw.length(), query)); // v16.13 (slice 2399, D3): the match inside the sayadaw name highlights too — TalkIndex.search matches title AND sayadaw, so a query naming the sayadaw must read as a match on the sub-line as well.
             holder2353[1].setTextColor(cachedNight ? android.graphics.Color.parseColor("#AAAAAA") : android.graphics.Color.parseColor("#7A6A58"));
             return v;
         }
@@ -3523,6 +3541,104 @@ public class MainActivity extends Activity {
         gridListenedFrac2360 = computeGridListenedFrac2360(shown);
     }
 
+    // v16.13 (slice 2400, D4): pull-to-refresh — see the fields above.
+    private void bindPullRefresh2400() {
+        pullSpinner2400 = findViewById(R.id.pullRefreshSpinner2400);
+        float density = getResources().getDisplayMetrics().density;
+        pullThreshold2400 = (int) (120 * density + 0.5f);
+        pullMax2400 = (int) (200 * density + 0.5f);
+        pullSlop2400 = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+        if (gridView == null) return;
+        gridView.setOnTouchListener(new android.view.View.OnTouchListener() {
+            @Override public boolean onTouch(android.view.View v, android.view.MotionEvent ev) {
+                if (pullRefreshing2400) return false;
+                if (gridView == null || gridView.getVisibility() != android.view.View.VISIBLE) return false;
+                int action = ev.getActionMasked();
+                if (action == android.view.MotionEvent.ACTION_DOWN) {
+                    gridView.animate().cancel(); // a glide home still running must not fight the drag
+                    pullStartY2400 = ev.getY();
+                    pullDragging2400 = false;
+                    pullOffset2400 = 0f;
+                    return false;
+                }
+                if (action == android.view.MotionEvent.ACTION_MOVE) {
+                    float dy = ev.getY() - pullStartY2400;
+                    if (!pullDragging2400) {
+                        int slop = pullSlop2400;
+                        if (dy > slop && gridAtTop2400()) {
+                            pullDragging2400 = true;
+                        } else {
+                            return false;
+                        }
+                    }
+                    float offset = (dy - pullSlop2400) * 0.5f;
+                    if (offset < 0f) offset = 0f;
+                    if (offset > pullMax2400) offset = pullMax2400;
+                    pullOffset2400 = offset;
+                    gridView.setTranslationY(offset);
+                    if (pullSpinner2400 != null) {
+                        pullSpinner2400.setVisibility(android.view.View.VISIBLE);
+                        pullSpinner2400.setAlpha(Math.min(1f, offset / (float) pullThreshold2400));
+                    }
+                    return true;
+                }
+                if (action == android.view.MotionEvent.ACTION_UP) {
+                    if (pullDragging2400) {
+                        pullDragging2400 = false;
+                        boolean fire = pullOffset2400 >= pullThreshold2400;
+                        pullOffset2400 = 0f;
+                        if (fire) {
+                            pullRefreshing2400 = true;
+                            if (pullSpinner2400 != null) pullSpinner2400.setAlpha(1f);
+                            all.clear(); // loadCatalog only ever appends — a second load without this doubles the grid
+                            loadCatalog();
+                            applyFilter(false);
+                            gridView.animate().translationY(0f).setDuration(250)
+                                    .withEndAction(new Runnable() {
+                                        @Override public void run() {
+                                            pullRefreshing2400 = false;
+                                            if (pullSpinner2400 != null) pullSpinner2400.setVisibility(android.view.View.GONE);
+                                        }
+                                    }).start();
+                        } else {
+                            gridView.animate().translationY(0f).setDuration(200)
+                                    .withEndAction(new Runnable() {
+                                        @Override public void run() {
+                                            if (pullSpinner2400 != null) pullSpinner2400.setVisibility(android.view.View.GONE);
+                                        }
+                                    }).start();
+                        }
+                        return true;
+                    }
+                    return false;
+                }
+                if (action == android.view.MotionEvent.ACTION_CANCEL) {
+                    if (pullDragging2400) {
+                        pullDragging2400 = false;
+                        pullOffset2400 = 0f;
+                        gridView.animate().translationY(0f).setDuration(200)
+                                .withEndAction(new Runnable() {
+                                    @Override public void run() {
+                                        if (pullSpinner2400 != null) pullSpinner2400.setVisibility(android.view.View.GONE);
+                                    }
+                                }).start();
+                        return true;
+                    }
+                    return false;
+                }
+                return false;
+            }
+        });
+    }
+
+    // v16.13 (slice 2400, D4): at-top for the pull — first row fully in view (or an empty grid, which has no first child and is always at its top).
+    private boolean gridAtTop2400() {
+        if (gridView == null) return false;
+        if (gridView.getFirstVisiblePosition() != 0) return false;
+        android.view.View first = gridView.getChildAt(0);
+        return first == null || first.getTop() >= 0;
+    }
+
     // v16.11 (slice 2360, C5): the Main-grid listened-progress pass — one pass over the shown sayadaws per rebind cycle, the computeNewDotUrls shape: playedTalks loaded once and the talk-position blob parsed once (Prefs.talkPosKeysOver, the v5.69 shape), one cache load per sayadaw, then plain membership per cached talk. Fraction = listened talks / baked Sayadaw.talks (the 2339 count the card already shows), clamped to 1, never below the RailHair 0.03 sliver, hidden-when-0 (no map entry). A cached talk counts as listened when its identity URL is in playedTalks (finished — AudioService.markPlayedForCurrent banks the canonical identity only on natural completion, so a partly-heard talk is NOT there) OR in the resume-keys set (saved spot over 5s, i.e. started — the leg that catches the partly-heard talk; hasUnseenNew's played ∪ resumeKeys gate, verbatim). Identity-compared both legs: playedTalks holds canonical https (every writer banks SiteHttp.identityUrl, v13.66 migrates legacy http rows) and the resume keys carry both the raw and the identity form (v13.65), so plain membership on the identity URL is exact. A sayadaw with no cached list (unvisited) or talks <= 0 gets no entry — fraction unknown, bar hidden, never guessed.
     private java.util.Map<String, Float> computeGridListenedFrac2360(java.util.List<Sayadaw> list) {
         java.util.Map<String, Float> out = new java.util.HashMap<String, Float>();
@@ -3686,6 +3802,20 @@ public class MainActivity extends Activity {
             com.h2h.dhamma.EqBarsView eqBars = eqBadge == null ? null : (com.h2h.dhamma.EqBarsView) eqBadge.findViewById(R.id.eqBars);
             if (eqBars != null) eqBars.setPlaying(gridPlaying && AudioService.livePlaying);
             if (eqBadge != null) Fx.crossfadeEqBadge(eqBadge, gridPlaying);
+            // v16.13 (slice 2401, D5): the sounding card names its talk — the strip below names it, the card never did. The title rides AudioService.liveTitle (the static mirror, set in play() beside liveUrl/currentTitle and cleared on stop, read with no bind like the other live* statics; room AND lib sessions both go through play(), so both kinds name their talk — NOT the prefs lastTitle/lastLibTitle, which persist as "last" after a stop while liveTitle nulls). Shown only while gridPlaying (the same boolean as the tile, the mark and the EQ badge, so the four can never disagree); a failed or buffering talk still shows its title (the card still marks the sayadaw, the strip shows the title with its mark too) and a paused session still shows it (liveSession counts paused as live). Change-only text (the heardCount2384 idiom); visibility set on every bind, so a recycled card rebinds its line and a title can never leak onto another sayadaw. The 1s tick rebinds on a title change (mainGridTitle2401), so an auto-advance under the same sayadaw renames the card within a tick.
+            android.widget.TextView playingTitle2401 = v.findViewById(R.id.playingTitle2401);
+            if (playingTitle2401 != null) {
+                String title2401 = (gridPlaying && AudioService.liveTitle != null && AudioService.liveTitle.length() > 0)
+                        ? AudioService.liveTitle : null;
+                if (title2401 != null) {
+                    if (!title2401.equals(playingTitle2401.getText().toString()))
+                        playingTitle2401.setText(title2401);
+                    if (playingTitle2401.getVisibility() != android.view.View.VISIBLE)
+                        playingTitle2401.setVisibility(android.view.View.VISIBLE);
+                } else if (playingTitle2401.getVisibility() != android.view.View.GONE) {
+                    playingTitle2401.setVisibility(android.view.View.GONE);
+                }
+            }
             String g = s.group == null ? "" : s.group;
             // v1.92: the tap guard below already refuses a literal
             // "null" page_url, but this suffix missed it — such a

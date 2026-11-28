@@ -51,6 +51,17 @@ public class HistoryActivity extends Activity {
     private TextView emptyText;
     private java.util.List<Prefs.HistEntry> items =
             new java.util.ArrayList<Prefs.HistEntry>();
+    // v16.13 (slice 2397, D1): the display list the adapter
+    // reads — the shown entries with day-group header markers
+    // interleaved (an Integer bucket 0-3 from HistDayBucket,
+    // a HistEntry for a talk row). items stays the entry-only
+    // shown run, so shuffle / play-all / play-from-here /
+    // queue-from-here and the jump-target scan keep reading
+    // it unchanged; only the adapter and the position-based
+    // tap / long-press / swipe / jump paths read hsDisplay,
+    // through hsEntryAtDisplayPos / hsDisplayPosForEntryIdx.
+    private java.util.List<Object> hsDisplay =
+            new java.util.ArrayList<Object>();
     // v15.65 (slice 2050): the search keeps the unfiltered pick
     // beside the shown list — a keystroke re-filters in memory
     // (the Downloaded applyDlFilter shape), never re-reading the
@@ -202,19 +213,33 @@ public class HistoryActivity extends Activity {
         if (topLabel != null) topLabel.setText(Lang.t(this, "hs_top_label"));
         if (recentLabel != null) recentLabel.setText(Lang.t(this, "hs_recent"));
         adapter = new BaseAdapter() {
-            @Override public int getCount() { return items.size(); }
-            @Override public Object getItem(int p) { return items.get(p); }
+            @Override public int getCount() { return hsDisplay.size(); }
+            @Override public Object getItem(int p) { return hsDisplay.get(p); }
             @Override public long getItemId(int p) { return p; }
+            @Override public int getViewTypeCount() { return 2; }
+            @Override public int getItemViewType(int p) {
+                Object o97 = (p >= 0 && p < hsDisplay.size()) ? hsDisplay.get(p) : null;
+                return (o97 instanceof Prefs.HistEntry) ? 1 : 0;
+            }
+            @Override public boolean areAllItemsEnabled() { return false; }
+            @Override public boolean isEnabled(int p) {
+                return hsEntryAtDisplayPos(p) != null;
+            }
             @Override public View getView(final int position,
                     View convertView, android.view.ViewGroup parent) {
-                return itemRow(position);
+                Object o97 = hsDisplay.get(position);
+                if (o97 instanceof Integer)
+                    return hsDayHeaderRow97(((Integer) o97).intValue());
+                return itemRow((Prefs.HistEntry) o97);
             }
         };
         if (listView != null) {
             listView.setAdapter(adapter);
             listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
                 @Override public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
-                    playRecent(items.get(pos));
+                    Prefs.HistEntry e97 = hsEntryAtDisplayPos(pos);
+                    if (e97 == null) return; // v16.13 (slice 2397, D1): a day-group header is never tappable/playable.
+                    playRecent(e97);
                 }
             });
             // v13.77 (slice 1069): the recent row's long-press menu —
@@ -222,9 +247,10 @@ public class HistoryActivity extends Activity {
             // queue / download / remove-from-history (showHistRowMenu).
             listView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
                 @Override public boolean onItemLongClick(AdapterView<?> p, View v, int pos, long id) {
-                    if (pos < 0 || pos >= items.size()) return false;
+                    Prefs.HistEntry e97 = hsEntryAtDisplayPos(pos);
+                    if (e97 == null) return false; // v16.13 (slice 2397, D1): a day-group header opens no row menu.
                     Fx.tap(HistoryActivity.this);
-                    showHistRowMenu(items.get(pos));
+                    showHistRowMenu(e97);
                     return true;
                 }
             });
@@ -429,9 +455,14 @@ public class HistoryActivity extends Activity {
                         android.widget.Toast.makeText(HistoryActivity.this, Lang.t(HistoryActivity.this, "no_talk_playing"), android.widget.Toast.LENGTH_SHORT).show();
                         return;
                     }
+                    int dispTarget97 = hsDisplayPosForEntryIdx(target); // v16.13 (slice 2397, D1): headers above the row shift its ListView position.
+                    if (dispTarget97 < 0) {
+                        android.widget.Toast.makeText(HistoryActivity.this, Lang.t(HistoryActivity.this, "no_talk_playing"), android.widget.Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     Fx.tap(HistoryActivity.this);
                     Fx.morph(v);
-                    listView.smoothScrollToPosition(target);
+                    listView.smoothScrollToPosition(dispTarget97);
                 } catch (Exception ignored) {}
             }
         });
@@ -461,8 +492,9 @@ public class HistoryActivity extends Activity {
     // so the button hides within a tick of the session ending.
     private void paintHsJumpBtn(int firstVisible, int lastVisible) {
         if (hsPlayingBtn == null) return;
-        boolean want = hsJumpTargetIdx >= 0
-                && JumpPlaying.wantShown(hsJumpTargetIdx, firstVisible, lastVisible);
+        int targetDisp97 = hsDisplayPosForEntryIdx(hsJumpTargetIdx); // v16.13 (slice 2397, D1): first/lastVisible are ListView (display) positions.
+        boolean want = targetDisp97 >= 0
+                && JumpPlaying.wantShown(targetDisp97, firstVisible, lastVisible);
         if (want == hsPlayingShown) return;
         hsPlayingShown = want;
         if (want) {
@@ -688,6 +720,7 @@ public class HistoryActivity extends Activity {
         // stay unfiltered — the sort orders only the recent list
         // beneath them.
         items = HistSort.sort(HistSearch.filter(hsAllItems, hsQuery), hsSortMode);
+        hsBuildDisplay97(); // v16.13 (slice 2397, D1): headers over the shown list, after the sort.
         if (adapter != null) adapter.notifyDataSetChanged();
         refreshHsClear(hsSearchKeystroke);
         if (emptyText == null) return;
@@ -706,14 +739,99 @@ public class HistoryActivity extends Activity {
         refreshHsPlayAllBtn();
     }
 
+    // v16.13 (slice 2397, D1): day-group headers over the shown
+    // list — Today / Yesterday / This week / Earlier, from each
+    // row's lastMs against the device day (HistDayBucket). The
+    // headers appear ONLY under the recency sort (hsSortMode ==
+    // 0, most-recent first): under oldest (1) / sayadaw (2) the
+    // display list is the flat entry run, so a "Today" header
+    // never sits over a non-recency order. The build walks the
+    // shown list (search filter + sort already applied) and
+    // emits a header only when the bucket CHANGES, so a bucket
+    // with no rows never shows a header, and each header labels
+    // exactly the rows beneath it. An empty search keeps exactly
+    // today's empty state: items empty means hsDisplay empty,
+    // and the emptyText branch above is untouched. A header row
+    // is built in code in the itemRow style — gold bold 13sp,
+    // no new layout file, no sticky behaviour.
+    private void hsBuildDisplay97() {
+        hsDisplay.clear();
+        if (hsSortMode != 0) {
+            for (Prefs.HistEntry e97 : items) hsDisplay.add(e97);
+            return;
+        }
+        int lastBucket97 = -1;
+        for (Prefs.HistEntry e97 : items) {
+            int b97 = HistDayBucket.bucket(e97 == null ? 0 : e97.lastMs);
+            if (b97 != lastBucket97) {
+                hsDisplay.add(Integer.valueOf(b97));
+                lastBucket97 = b97;
+            }
+            hsDisplay.add(e97);
+        }
+    }
+
+    // v16.13 (slice 2397, D1): the entry at a DISPLAY position
+    // — null for a header row or an out-of-range position, so
+    // every position-based path (tap, long-press, swipe DOWN,
+    // swipe re-resolve) treats a header as a no-op instead of
+    // playing the wrong talk.
+    private Prefs.HistEntry hsEntryAtDisplayPos(int pos) {
+        if (pos < 0 || pos >= hsDisplay.size()) return null;
+        Object o97 = hsDisplay.get(pos);
+        return (o97 instanceof Prefs.HistEntry) ? (Prefs.HistEntry) o97 : null;
+    }
+
+    // v16.13 (slice 2397, D1): the DISPLAY position of the
+    // entry at an ENTRY-list index (the hsJumpTargetIdx /
+    // findShownIndex index into items) — the headers above it
+    // shift it down, so the jump tap and the jump-button painter
+    // convert before comparing against ListView positions.
+    // -1 when the index has no row (no sounding talk).
+    private int hsDisplayPosForEntryIdx(int entryIdx) {
+        if (entryIdx < 0) return -1;
+        int seen97 = 0;
+        for (int i97 = 0; i97 < hsDisplay.size(); i97++) {
+            if (hsDisplay.get(i97) instanceof Prefs.HistEntry) {
+                if (seen97 == entryIdx) return i97;
+                seen97++;
+            }
+        }
+        return -1;
+    }
+
+    // v16.13 (slice 2397, D1): the header label for a bucket —
+    // the four new hs_day_* Lang keys, Burmese proven from the
+    // shipped corpus (see the patch header).
+    private String hsDayHeaderLabel97(int bucket) {
+        if (bucket == HistDayBucket.YESTERDAY) return Lang.t(this, "hs_day_yesterday");
+        if (bucket == HistDayBucket.WEEK) return Lang.t(this, "hs_day_week");
+        if (bucket == HistDayBucket.EARLIER) return Lang.t(this, "hs_day_earlier");
+        return Lang.t(this, "hs_day_today");
+    }
+
+    // v16.13 (slice 2397, D1): the header row itself — a bare
+    // gold bold TextView, built in code like the item rows; the
+    // adapter's isEnabled keeps it untappable, so it needs no
+    // click handling of its own.
+    private View hsDayHeaderRow97(int bucket) {
+        float d97 = getResources().getDisplayMetrics().density;
+        TextView tv97 = new TextView(this);
+        tv97.setText(hsDayHeaderLabel97(bucket));
+        tv97.setTextColor(goldColor());
+        tv97.setTextSize(13);
+        tv97.setTypeface(null, android.graphics.Typeface.BOLD);
+        tv97.setPadding((int) (16 * d97), (int) (12 * d97), (int) (16 * d97), (int) (4 * d97));
+        return tv97;
+    }
+
 // v16.07 (slice 2313): the History row gains its remaining time — the row already names its resume spot (2207, "↺ 12:34 · title") and its total length (2178, the right-edge clock); this appends the time still to go after the resume prefix ("↺ 12:34 · 29:41 left · ", remaining = total length − resume spot) over the SAME row, resolved through the 2178 resolver (histRowDurMs, the snapshot read the clock uses — a second map lookup, never a Prefs parse) and formatted by the EXISTING FavTalkRail.fmtTime (the resume prefix's own formatter, mm:ss — the 2301 "2h 15m" idiom is the wrong shape beside "↺ 12:34", and HistoryActivity's own fmtDur is the heard-time idiom), so no new formatter and no new Lang key; hidden-when-0, an unknown total, a spot at or below 5s, or a remaining <= 0 keeps exactly today's row text — never a guessed time, never "· 0:00", never "left" with no number; never the playing row (its live position is on the strip, the 2204 hairline rule — the resume spot itself still shows there, the 2207 shape); one paint site (itemRow(), beside the resume prefix) — the remaining rides the existing change detection (the 1s tick rebinds rows when the snapshots move), so no new timer, no new key; the 2304 header total, the 2178 clock, the 2172 tick, the 2204 hairline and the 2163 sub-line stay untouched.
     private String qTotalRemainSuf2313(long remMs13) {
         if (remMs13 > 0) return FavTalkRail.fmtTime((int) remMs13) + " left · ";
         return "";
     }
 
-    private View itemRow(final int position) {
-        final Prefs.HistEntry e = items.get(position);
+    private View itemRow(final Prefs.HistEntry e) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -882,8 +1000,8 @@ public class HistoryActivity extends Activity {
             hsSwipeReset42();
             int pos = listView.pointToPosition((int) ev.getX(), (int) ev.getY());
             if (pos == android.widget.AdapterView.INVALID_POSITION) return false;
-            if (pos < 0 || pos >= items.size()) return false;
-            Prefs.HistEntry e = items.get(pos);
+            Prefs.HistEntry e = hsEntryAtDisplayPos(pos);
+            if (e == null) return false; // v16.13 (slice 2397, D1): a day-group header never arms a swipe.
             if (e == null || e.url == null || e.url.length() == 0) return false;
             String stream = histStreamUrlFor(e);
             if (stream.length() == 0) return false;
@@ -1066,8 +1184,8 @@ public class HistoryActivity extends Activity {
         if (listView == null || hsSwipeEntry42 == null) return null;
         int pos = listView.pointToPosition((int) hsSwipeDownX42, (int) hsSwipeDownY42);
         if (pos == android.widget.AdapterView.INVALID_POSITION) return null;
-        if (pos < 0 || pos >= items.size()) return null;
-        Prefs.HistEntry cur = items.get(pos);
+        Prefs.HistEntry cur = hsEntryAtDisplayPos(pos); // v16.13 (slice 2397, D1): a header resolves to null here, ending the drag.
+        if (cur == null) return null;
         if (cur != hsSwipeEntry42) return null;
         return listView.getChildAt(pos - listView.getFirstVisiblePosition());
     }

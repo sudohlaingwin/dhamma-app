@@ -241,6 +241,16 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.13 (slice 2398, D2): the "Downloading" section — one row per live download (title + live % + thin gold bar), built in code by refreshDlDownloadingSection98 on the 1s tick. It sits above the list, under the Continue row (the Play-new / Continue slot — the same glass card, the same 8dp step), so it never touches the ListView: display positions stay pure row positions, and the rows are not playable / deletable / swipeable like library rows. GONE unless a download is in progress. -->
+    <LinearLayout
+        android:id="@+id/dlDownloadingSection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:visibility="gone" />
     <!-- v15.57 (slice 2002): the list now sits in a FrameLayout so the jump-to-playing-file button can float over its bottom-end corner (the Talks 1994 shape) — the ListView keeps its id, divider and fast-scroll; the weight + top margin move to the frame, so the strip below still pins the same way. -->
     <FrameLayout
         android:layout_width="match_parent"
