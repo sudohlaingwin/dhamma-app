@@ -2124,6 +2124,121 @@ public class DownloadedActivity extends Activity {
     private android.widget.TextView dlQueueAllTitle = null;
     private String dlQueueAllPickKey = "";
     private long lastDlQueueAllMs = 0;
+    // v16.20 (slice 2487): "Unqueue shown" row — one tap
+    // removes every queued shown download from the queue,
+    // without playing anything — the v6.41 menu verb's
+    // visible twin (same pick, same verb, same toasts).
+    // The pick is the queued shown subset
+    // (computeDlUnqueueShownEntries: display order, in
+    // libQueueCache, minus sounding), so the row count can
+    // never disagree with the menu offer (the offer reads
+    // the same queue copy, :11961). Same shape as the
+    // Queue-all row above, except the row STAYS visible
+    // on an empty pick ("0 <word>", the 2476 scope: the
+    // tap refuses with not_in_queue instead) and hides
+    // only while no list has landed; own 700ms debounce
+    // clock, and it reuses the Play-new row's count word
+    // (same "N <word>") with NO total time — nothing
+    // plays.
+    private android.view.View dlUnqueueShownRow = null;
+    private android.widget.TextView dlUnqueueShownTitle = null;
+    private String dlUnqueueShownPickKey = "";
+    private long lastDlUnqueueShownMs = 0;
+    // v16.20 (slice 2488): "Favourite shown" row — one tap
+    // stars every shown non-favourite download, without
+    // playing anything — the v6.42 menu verb's visible twin
+    // (same pick, same verb, same toasts). The pick is the
+    // non-favourite shown subset
+    // (computeDlFavShownEntries: display order, dlMap
+    // source URL with exactly one claimant, not already in
+    // favTalks), so the row count can never disagree with
+    // the menu offer (the offer reads the same prefs,
+    // :12590). NO sounding skip: the v6.42 handler never
+    // skips the sounding file and the v7.05 comment says
+    // starring it is what the strip star does — the
+    // sounding skip is a queue-verb rule only. Same shape
+    // as the Unqueue-shown row above, except the row STAYS
+    // visible on an empty pick ("0 <word>", the 2476 scope:
+    // the tap refuses with fav_already_starred instead)
+    // and hides only while no list has landed; own 700ms
+    // debounce clock, and it reuses the Play-new row's
+    // count word (same "N <word>") with NO total time —
+    // nothing plays.
+    private android.view.View dlFavShownRow = null;
+    private android.widget.TextView dlFavShownTitle = null;
+    private String dlFavShownPickKey = "";
+    private long lastDlFavShownMs = 0;
+    // v16.20 (slice 2489): "Unfavourite shown" row — one tap
+    // removes every shown favourite download from
+    // favourites, without playing anything — the v6.43
+    // menu verb's visible twin (same pick, same verb,
+    // same toasts). The pick is the favourite shown
+    // subset (computeDlUnfavShownEntries: display order,
+    // dlMap source URL with exactly one claimant, in
+    // favTalks under either form), so the row count can
+    // never disagree with the menu verb (the verb reads
+    // the same prefs, :14718). NO sounding skip: the
+    // v6.43 handler never skips the sounding file and
+    // the v7.05 comment says the fav pair has no
+    // playing-file skip — the sounding skip is a
+    // queue-verb rule only. Same shape as the
+    // Favourite-shown row above, except the row STAYS
+    // visible on an empty pick ("0 <word>", the 2476
+    // scope: the tap refuses with not_in_fav instead)
+    // and hides only while no list has landed; own 700ms
+    // debounce clock, and it reuses the Play-new row's
+    // count word (same "N <word>") with NO total time —
+    // nothing plays.
+    private android.view.View dlUnfavShownRow = null;
+    private android.widget.TextView dlUnfavShownTitle = null;
+    private String dlUnfavShownPickKey = "";
+    private long lastDlUnfavShownMs = 0;
+    // v16.20 (slice 2490): "Unqueue shown new" row — one tap
+    // removes every queued AND unlistened shown download
+    // from the queue, without playing anything — the v7.00
+    // menu verb's visible twin (same pick, same verb,
+    // same toasts). The pick is the queued unlistened
+    // shown subset (computeDlUnqueueShownNewEntries:
+    // display order, in libQueueCache, absent from
+    // libListenedFiles, minus sounding), so the row count
+    // can never disagree with the menu verb (the handler
+    // reads the same queue + listened cache + sounding,
+    // :14872). Same shape as the Unqueue-shown row above,
+    // except the row STAYS visible on an empty pick
+    // ("0 <word>", the 2476 scope: the tap refuses with
+    // not_in_queue instead) and hides only while no list
+    // has landed; own 700ms debounce clock, and it reuses
+    // the Play-new row's count word (same "N <word>")
+    // with NO total time — nothing plays.
+    private android.view.View dlUnqueueShownNewRow = null;
+    private android.widget.TextView dlUnqueueShownNewTitle = null;
+    private String dlUnqueueShownNewPickKey = "";
+    private long lastDlUnqueueShownNewMs = 0;
+    // v16.20 (slice 2491): "Favourite shown new" row — one tap
+    // stars every shown unlistened non-favourite download,
+    // without playing anything — the v7.05 menu verb's
+    // visible twin (same pick, same verb, same toasts).
+    // The pick is the unlistened non-favourite shown
+    // subset (computeDlFavShownNewEntries: display order,
+    // absent from libListenedFiles, dlMap source URL with
+    // exactly one claimant, not already in favTalks), so
+    // the row count can never disagree with the menu offer
+    // (the offer reads the same prefs, :13269-13330). NO
+    // sounding skip: the v7.05 handler never skips the
+    // sounding file and its comment says starring it is
+    // what the strip star does — the sounding skip is a
+    // queue-verb rule only. Same shape as the
+    // Favourite-shown row above, except the pick adds the
+    // unlistened filter; the row STAYS visible on an empty
+    // pick ("0 <word>", the 2476 scope: the tap refuses
+    // with fav_already_starred instead) and hides only
+    // while no list has landed; own 700ms debounce clock,
+    // and it reuses the Play-new row's count word (same
+    // "N <word>") with NO total time — nothing plays.
+    private android.view.View dlFavShownNewRow = null;
+    private android.widget.TextView dlFavShownNewTitle = null;
+    private String dlFavShownNewPickKey = "";
+    private long lastDlFavShownNewMs = 0;
     private java.util.List<Entry> computeDlPlayNewEntries() {
         java.util.ArrayList<Entry> out = new java.util.ArrayList<Entry>();
         if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return out;
@@ -2599,6 +2714,840 @@ public class DownloadedActivity extends Activity {
         android.widget.Toast.makeText(DownloadedActivity.this, added79 > 0
                 ? Lang.t(DownloadedActivity.this, "queue_plain_prefix") + added79 + Lang.t(DownloadedActivity.this, "queue_added_suffix")
                 : Lang.t(DownloadedActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.20 (slice 2487): the Unqueue-shown row — the
+    // v6.41 menu verb's visible twin. The pick is the QUEUED
+    // SHOWN subset in display order (computeDlUnqueueShownEntries
+    // — the libDisplayCount / libEntryAtDisplay mapping, the
+    // same list the v6.41 offer gate reads, minus the sounding
+    // file), so the row count can never disagree with the menu
+    // offer (the offer reads `queue`, a copy of libQueueCache,
+    // :11961). NOT the menu handler's bare display loop: the
+    // handler removes from its own working list, while the row
+    // needs the subset as a value (for the title, the gate and
+    // the tap). Title is count only ("N <word>", the Play-new
+    // row's count word, shared — no new parse, no new total
+    // fn: nothing plays).
+    // ROW STAYS (the 2476 scope, the S1/S2 shape): unlike its
+    // Play/Queue twins this row does NOT hide when the pick
+    // empties — it stays visible with a "0 <word>" title and
+    // the tap refuses with not_in_queue; it hides only while
+    // no list has landed (not loaded / empty shelf /
+    // queue-only view), and that branch runs UNGATED so a
+    // library with no downloads never shows a stale
+    // "0 <word>" row (the change-gate alone could not hide
+    // it: the empty-pick key "" equals the no-list key "").
+    // One paint site (refreshDlUnqueueShownRow(), beside the
+    // count).
+    private java.util.List<Entry> computeDlUnqueueShownEntries() {
+        java.util.ArrayList<Entry> out = new java.util.ArrayList<Entry>();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return out;
+        String cur81 = soundingLibPath();
+        for (int i = 0; i < libDisplayCount(); i++) {
+            Entry e81 = libEntryAtDisplay(i);
+            if (e81 == null || e81.file == null) continue;
+            String u81 = e81.file.getAbsolutePath();
+            if (u81.equals(cur81)) continue;
+            if (!libQueueCache.contains(u81)) continue;
+            out.add(e81);
+        }
+        return out;
+    }
+
+    private void refreshDlUnqueueShownRow() {
+        java.util.List<Entry> picked81 = computeDlUnqueueShownEntries();
+        StringBuilder kb81 = new StringBuilder();
+        for (Entry e81 : picked81) {
+            if (kb81.length() > 0) kb81.append(",");
+            kb81.append(e81 == null || e81.file == null ? "?" : e81.file.getAbsolutePath());
+        }
+        String key81 = kb81.toString();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) {
+            dlUnqueueShownPickKey = key81;
+            if (dlUnqueueShownRow == null) return;
+            if (dlUnqueueShownRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlUnqueueShownRow, 200);
+            return;
+        }
+        if (key81.equals(dlUnqueueShownPickKey)) return;
+        dlUnqueueShownPickKey = key81;
+        if (dlUnqueueShownRow == null) return;
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlUnqueueShownTitle != null)
+            dlUnqueueShownTitle.setText(picked81.size() + " " + dlPlayNewCountWord);
+        if (dlUnqueueShownRow.getVisibility() != android.view.View.VISIBLE) {
+            dlUnqueueShownRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlUnqueueShownRow, 250);
+        } else if (dlUnqueueShownRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlUnqueueShownRow, 250);
+        }
+    }
+
+    // v16.20 (slice 2487): remove the picked queued files from
+    // the queue — the queueDlAllShown mirror on the unqueue
+    // verb: same guards (empty list / no shown file refuse
+    // silently, the Downloaded play-tap idiom; the empty pick
+    // refuses with the shipped not_in_queue toast, the menu
+    // verb's own empty word for this exact pick), same 700ms
+    // debounce on its own clock (an invalid tap never consumes
+    // the window, v12.28 rule), same sounding skip (the
+    // v11.14/v13.17 rule: a sounding file never queues, so it
+    // is never unqueued), same saveLibQueue + updateTotal tail
+    // — but NO queue add, NO first-file block, NO service.play,
+    // NO glide and NO openRoom: the unqueue verb never starts
+    // playback, never opens the Room. The core is the v6.41
+    // menu verb itself (:14187) run over the pick — display
+    // order, q.remove per file, so the count is newly removed
+    // files only; queued files outside the shown set stay
+    // queued. The keep arg is null, the removal shape (the
+    // :8629 move tail passes null; saveLibQueue's adopt step
+    // already excludes the removed set via the lastSynced
+    // snapshot). The pick is re-resolved fresh here (see
+    // refreshDlUnqueueShownRow), so the tap never trusts a
+    // stale refresh. The effect reads on the shelf at once
+    // (saveLibQueue refreshes libQueueCache and rebinds, so
+    // every newly-unqueued row loses its ◈N mark at once,
+    // v5.82) and again on the next 1s tick (the row title
+    // repaints to the shrunken count, refreshLibQueuePreview
+    // re-reads the saved queue, v4.86) — the staging gate,
+    // proved first-hand in sim2487 G1.
+    private void unqueueDlShown(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return;
+        java.util.List<Entry> picked81 = computeDlUnqueueShownEntries();
+        if (picked81.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "not_in_queue"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now81 = android.os.SystemClock.uptimeMillis();
+        if (now81 - lastDlUnqueueShownMs < 700) return;
+        lastDlUnqueueShownMs = now81;
+        java.util.ArrayList<String> q81 = new java.util.ArrayList<String>(libQueueCache);
+        int removed81 = 0;
+        for (Entry e81 : picked81) {
+            if (e81 == null || e81.file == null) continue;
+            String u81 = e81.file.getAbsolutePath();
+            if (u81.equals(soundingLibPath())) continue;
+            if (q81.remove(u81)) removed81++;
+        }
+        saveLibQueue(q81, null, true);
+        updateTotal();
+        android.widget.Toast.makeText(DownloadedActivity.this, removed81 > 0
+                ? Lang.t(DownloadedActivity.this, "queue_remove_shown_prefix") + removed81 + Lang.t(DownloadedActivity.this, "removed_suffix")
+                : Lang.t(DownloadedActivity.this, "not_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.20 (slice 2488): the Favourite-shown row — the
+    // v6.42 menu verb's visible twin. The pick is the
+    // NON-FAVOURITE SHOWN subset in display order
+    // (computeDlFavShownEntries — the libDisplayCount /
+    // libEntryAtDisplay mapping, the same list the v6.42
+    // offer gate reads, minus files whose dlMap source URL
+    // (exactly one claimant, v8.47) is already in favTalks),
+    // so the row count can never disagree with the menu
+    // offer (the offer reads the same prefs, :12590). NOT
+    // the menu handler's bare display loop: the handler
+    // stars from its own working set, while the row needs
+    // the subset as a value (for the title, the gate and
+    // the tap). Title is count only ("N <word>", the
+    // Play-new row's count word, shared — no new parse,
+    // no new total fn: nothing plays). NO sounding skip:
+    // the v6.42 handler never skips the sounding file,
+    // the offer gate never checks it, and the v7.05
+    // comment says starring it is what the strip star
+    // does — the sounding skip is a queue-verb rule
+    // (v11.14/v13.17), not a fav-verb rule.
+    // ROW STAYS (the 2476 scope, the S1/S2/D1 shape):
+    // unlike its Play/Queue twins this row does NOT hide
+    // when the pick empties — it stays visible with a
+    // "0 <word>" title and the tap refuses with
+    // fav_already_starred; it hides only while no list
+    // has landed (not loaded / empty shelf /
+    // queue-only view), and that branch runs UNGATED so
+    // a library with no downloads never shows a stale
+    // "0 <word>" row (the change-gate alone could not
+    // hide it: the empty-pick key "" equals the no-list
+    // key ""). One paint site (refreshDlFavShownRow(),
+    // beside the count). The pick reads favTalks + dlMap
+    // from prefs on every 1s tick (the handler's own
+    // read, run per refresh instead of per menu-open) —
+    // there is no in-memory filename->URL map in the
+    // codebase to read instead; every dlMap site parses
+    // on demand.
+    private java.util.List<Entry> computeDlFavShownEntries() {
+        java.util.ArrayList<Entry> out = new java.util.ArrayList<Entry>();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return out;
+        try {
+            android.content.SharedPreferences sp82 =
+                    getSharedPreferences("dhamma", MODE_PRIVATE);
+            java.util.Set<String> ft82 = sp82.getStringSet("favTalks", null);
+            org.json.JSONObject map82 =
+                    new org.json.JSONObject(sp82.getString("dlMap", "{}"));
+            // v8.47: exactly-one claimant only (v8.41/v8.43 rule) — a dual-claimed
+            // filename resolves to no URL, never the first claimant.
+            java.util.HashMap<String, String> fn82 = new java.util.HashMap<String, String>();
+            java.util.HashMap<String, Integer> cnt82 = new java.util.HashMap<String, Integer>();
+            java.util.Iterator<String> keys82 = map82.keys();
+            while (keys82.hasNext()) {
+                String u82 = keys82.next();
+                String f82 = map82.optString(u82, "");
+                if (f82.length() > 0) { fn82.put(f82, u82); Integer c82 = cnt82.get(f82); cnt82.put(f82, c82 == null ? 1 : c82 + 1); }
+            }
+            for (String k82 : cnt82.keySet()) if (cnt82.get(k82) > 1) fn82.remove(k82);
+            for (int i = 0; i < libDisplayCount(); i++) {
+                Entry e82 = libEntryAtDisplay(i);
+                if (e82 == null || e82.file == null) continue;
+                String u82 = fn82.get(e82.file.getName());
+                if (u82 == null) continue;
+                String c82 = SiteHttp.identityUrl(u82);
+                if (c82 == null || c82.length() == 0) continue;
+                if (ft82 != null && ft82.contains(c82)) continue;
+                out.add(e82);
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    private void refreshDlFavShownRow() {
+        java.util.List<Entry> picked82 = computeDlFavShownEntries();
+        StringBuilder kb82 = new StringBuilder();
+        for (Entry e82 : picked82) {
+            if (kb82.length() > 0) kb82.append(",");
+            kb82.append(e82 == null || e82.file == null ? "?" : e82.file.getAbsolutePath());
+        }
+        String key82 = kb82.toString();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) {
+            dlFavShownPickKey = key82;
+            if (dlFavShownRow == null) return;
+            if (dlFavShownRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlFavShownRow, 200);
+            return;
+        }
+        if (key82.equals(dlFavShownPickKey)) return;
+        dlFavShownPickKey = key82;
+        if (dlFavShownRow == null) return;
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlFavShownTitle != null)
+            dlFavShownTitle.setText(picked82.size() + " " + dlPlayNewCountWord);
+        if (dlFavShownRow.getVisibility() != android.view.View.VISIBLE) {
+            dlFavShownRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlFavShownRow, 250);
+        } else if (dlFavShownRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlFavShownRow, 250);
+        }
+    }
+
+    // v16.20 (slice 2488): star the picked non-favourite
+    // files — the favDlShown mirror on the favourite verb:
+    // same guards (empty list / no shown file refuse
+    // silently, the Downloaded play-tap idiom; the empty
+    // pick refuses with the shipped fav_already_starred
+    // toast, the menu verb's own empty word for this exact
+    // pick), same 700ms debounce on its own clock (an
+    // invalid tap never consumes the window, v12.28 rule),
+    // same sounding NON-skip (the v6.42 handler stars the
+    // sounding file like the strip star does; the v7.05
+    // comment) — but NO queue add/remove, NO first-file
+    // block, NO service.play, NO glide and NO openRoom:
+    // the fav verb never starts playback, never opens the
+    // Room. The core is the v6.42 menu verb itself
+    // (:14438) run over the pick — display order, dlMap
+    // reverse lookup with the exactly-one rule, canonical
+    // identityUrl, next.add so the count is newly starred
+    // files only; libFavFiles updated in step; the prefs
+    // write is favTalks only. The pick is re-resolved
+    // fresh here (see refreshDlFavShownRow), so the tap
+    // never trusts a stale refresh, and the loop keeps the
+    // handler's next.add guard, so a concurrent star
+    // elsewhere cannot double-count. The tail reproduces
+    // the menu verb's visible effect with the S2 row-tap
+    // shape: refreshCardIfFlipped1023 (the v10.23 leg —
+    // rebuild the paused card at once if the sounding file
+    // was starred) + applyDlFilter() (re-pours shownDl,
+    // rebinds the rows with their new ★ marks at once,
+    // repaints the ★ chip count through its tail) +
+    // updateTotal() (the footer ★ count moves at once,
+    // v4.24). No saveLibQueue: the queue does not change.
+    // The effect reads on the shelf at once (every
+    // newly-starred row gains its ★ at once) and again on
+    // the next 1s tick (the row title repaints to the
+    // shrunken count) — the staging gate, proved
+    // first-hand in sim2488 G1.
+    private void favDlShown(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return;
+        java.util.List<Entry> picked82 = computeDlFavShownEntries();
+        if (picked82.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "fav_already_starred"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now82 = android.os.SystemClock.uptimeMillis();
+        if (now82 - lastDlFavShownMs < 700) return;
+        lastDlFavShownMs = now82;
+        int added82 = 0;
+        java.util.Set<String> flippedUrls82 = new java.util.HashSet<String>();
+        java.util.Set<String> flippedPaths82 = new java.util.HashSet<String>();
+        try {
+            android.content.SharedPreferences sp82 =
+                    getSharedPreferences("dhamma", MODE_PRIVATE);
+            java.util.Set<String> cur82 = sp82.getStringSet("favTalks", new java.util.HashSet<String>());
+            java.util.Set<String> next82 = new java.util.HashSet<String>(cur82);
+            org.json.JSONObject map82 =
+                    new org.json.JSONObject(sp82.getString("dlMap", "{}"));
+            // v8.47: exactly-one claimant only (v8.41/v8.43 rule) — a dual-claimed
+            // filename resolves to no URL, never the first claimant.
+            java.util.HashMap<String, String> fn82 = new java.util.HashMap<String, String>();
+            java.util.HashMap<String, Integer> cnt82 = new java.util.HashMap<String, Integer>();
+            java.util.Iterator<String> keys82 = map82.keys();
+            while (keys82.hasNext()) {
+                String u82 = keys82.next();
+                String f82 = map82.optString(u82, "");
+                if (f82.length() > 0) { fn82.put(f82, u82); Integer c82 = cnt82.get(f82); cnt82.put(f82, c82 == null ? 1 : c82 + 1); }
+            }
+            for (String k82 : cnt82.keySet()) if (cnt82.get(k82) > 1) fn82.remove(k82);
+            for (Entry e82 : picked82) {
+                if (e82 == null || e82.file == null) continue;
+                String u82 = fn82.get(e82.file.getName());
+                // v14.80 (slice 1738): bank the canonical form — the old raw add planted an http twin the row cache (canonical read) missed on the next loadList, so the ★ evaporated on reload.
+                String c82 = SiteHttp.identityUrl(u82);
+                if (u82 != null && c82 != null && c82.length() > 0 && next82.add(c82)) { added82++; libFavFiles.add(e82.file.getName()); flippedUrls82.add(c82); flippedPaths82.add(e82.file.getAbsolutePath()); }
+            }
+            sp82.edit().putStringSet("favTalks", next82).apply();
+        } catch (Exception ignored) {}
+        // v10.23: bulk star leg — rebuild the paused card at once if the sounding file was starred.
+        refreshCardIfFlipped1023(flippedUrls82, flippedPaths82);
+        applyDlFilter();
+        updateTotal();
+        android.widget.Toast.makeText(DownloadedActivity.this, added82 > 0
+                ? Lang.t(DownloadedActivity.this, "fav_shown_prefix") + added82 + Lang.t(DownloadedActivity.this, "queue_added_suffix")
+                : Lang.t(DownloadedActivity.this, "fav_already_starred"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.20 (slice 2489): the Unfavourite-shown row — the
+    // v6.43 menu verb's visible twin. The pick is the
+    // FAVOURITE SHOWN subset in display order
+    // (computeDlUnfavShownEntries — the libDisplayCount /
+    // libEntryAtDisplay mapping, the same list the v6.43
+    // handler reads, minus files whose dlMap source URL
+    // (exactly one claimant, v8.47) is NOT in favTalks),
+    // so the row count can never disagree with the menu
+    // verb (the verb reads the same prefs, :14718). The
+    // pick mirrors the HANDLER, not the offer gate's
+    // libFavFiles read: the handler removes BOTH the
+    // canonical and the raw URL (v14.80), so a legacy http
+    // twin in favTalks is un-starred by the tap even though
+    // the canonical-only row cache misses it — a
+    // libFavFiles pick would under-count the tap by one in
+    // that case. NOT the menu handler's bare display loop:
+    // the handler un-stars from its own working set, while
+    // the row needs the subset as a value (for the title,
+    // the gate and the tap). Title is count only ("N
+    // <word>", the Play-new row's count word, shared — no
+    // new parse, no new total fn: nothing plays). NO
+    // sounding skip: the v6.43 handler never skips the
+    // sounding file, the offer gate never checks it, and
+    // the v7.05 comment says the fav pair has no
+    // playing-file skip — the sounding skip is a
+    // queue-verb rule (v11.14/v13.17), not a fav-verb rule.
+    // ROW STAYS (the 2476 scope, the S1/S2/D1/D2 shape):
+    // unlike its Play/Queue twins this row does NOT hide
+    // when the pick empties — it stays visible with a
+    // "0 <word>" title and the tap refuses with
+    // not_in_fav; it hides only while no list has landed
+    // (not loaded / empty shelf / queue-only view), and
+    // that branch runs UNGATED so a library with no
+    // downloads never shows a stale "0 <word>" row (the
+    // change-gate alone could not hide it: the empty-pick
+    // key "" equals the no-list key ""). One paint site
+    // (refreshDlUnfavShownRow(), beside the count). The
+    // pick reads favTalks + dlMap from prefs on every 1s
+    // tick (the handler's own read, run per refresh
+    // instead of per menu-open) — there is no in-memory
+    // filename->URL map in the codebase to read instead;
+    // every dlMap site parses on demand.
+    private java.util.List<Entry> computeDlUnfavShownEntries() {
+        java.util.ArrayList<Entry> out = new java.util.ArrayList<Entry>();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return out;
+        try {
+            android.content.SharedPreferences sp83 =
+                    getSharedPreferences("dhamma", MODE_PRIVATE);
+            java.util.Set<String> ft83 = sp83.getStringSet("favTalks", null);
+            org.json.JSONObject map83 =
+                    new org.json.JSONObject(sp83.getString("dlMap", "{}"));
+            // v8.47: exactly-one claimant only (v8.41/v8.43 rule) — a dual-claimed
+            // filename resolves to no URL, never the first claimant.
+            java.util.HashMap<String, String> fn83 = new java.util.HashMap<String, String>();
+            java.util.HashMap<String, Integer> cnt83 = new java.util.HashMap<String, Integer>();
+            java.util.Iterator<String> keys83 = map83.keys();
+            while (keys83.hasNext()) {
+                String u83 = keys83.next();
+                String f83 = map83.optString(u83, "");
+                if (f83.length() > 0) { fn83.put(f83, u83); Integer c83 = cnt83.get(f83); cnt83.put(f83, c83 == null ? 1 : c83 + 1); }
+            }
+            for (String k83 : cnt83.keySet()) if (cnt83.get(k83) > 1) fn83.remove(k83);
+            for (int i = 0; i < libDisplayCount(); i++) {
+                Entry e83 = libEntryAtDisplay(i);
+                if (e83 == null || e83.file == null) continue;
+                String u83 = fn83.get(e83.file.getName());
+                if (u83 == null) continue;
+                String c83 = SiteHttp.identityUrl(u83);
+                if (c83 == null || c83.length() == 0) continue;
+                // v14.80: either form counts — the handler
+                // removes BOTH the canonical and the raw URL,
+                // so a legacy http twin in favTalks is un-starred
+                // by the tap even though the canonical-only row
+                // cache (libFavFiles, the offer gate's read)
+                // misses it. The pick mirrors the handler.
+                if (ft83 == null || !(ft83.contains(c83) || ft83.contains(u83))) continue;
+                out.add(e83);
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    private void refreshDlUnfavShownRow() {
+        java.util.List<Entry> picked83 = computeDlUnfavShownEntries();
+        StringBuilder kb83 = new StringBuilder();
+        for (Entry e83 : picked83) {
+            if (kb83.length() > 0) kb83.append(",");
+            kb83.append(e83 == null || e83.file == null ? "?" : e83.file.getAbsolutePath());
+        }
+        String key83 = kb83.toString();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) {
+            dlUnfavShownPickKey = key83;
+            if (dlUnfavShownRow == null) return;
+            if (dlUnfavShownRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlUnfavShownRow, 200);
+            return;
+        }
+        if (key83.equals(dlUnfavShownPickKey)) return;
+        dlUnfavShownPickKey = key83;
+        if (dlUnfavShownRow == null) return;
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlUnfavShownTitle != null)
+            dlUnfavShownTitle.setText(picked83.size() + " " + dlPlayNewCountWord);
+        if (dlUnfavShownRow.getVisibility() != android.view.View.VISIBLE) {
+            dlUnfavShownRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlUnfavShownRow, 250);
+        } else if (dlUnfavShownRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlUnfavShownRow, 250);
+        }
+    }
+
+    // v16.20 (slice 2489): un-star the picked favourite
+    // files — the unfavDlShown mirror on the un-favourite
+    // verb: same guards (empty list / no shown file refuse
+    // silently, the Downloaded play-tap idiom; the empty
+    // pick refuses with the shipped not_in_fav toast, the
+    // menu verb's own empty word for this exact pick),
+    // same 700ms debounce on its own clock (an invalid tap
+    // never consumes the window, v12.28 rule), same
+    // sounding NON-skip (the v6.43 handler un-stars the
+    // sounding file like the strip star toggle does; the
+    // v7.05 comment) — but NO queue add/remove, NO
+    // first-file block, NO service.play, NO glide and NO
+    // openRoom: the fav verb never starts playback, never
+    // opens the Room. The core is the v6.43 menu verb
+    // itself (:14718) run over the pick — display order,
+    // dlMap reverse lookup with the exactly-one rule,
+    // canonical identityUrl, remove BOTH forms so the count
+    // is newly un-starred files only; libFavFiles drops in
+    // step; the prefs write is favTalks only. The pick is
+    // re-resolved fresh here (see refreshDlUnfavShownRow),
+    // so the tap never trusts a stale refresh, and the loop
+    // keeps the handler's took guard, so a concurrent
+    // un-star elsewhere cannot double-count. The tail
+    // reproduces the menu verb's visible effect with the D2
+    // row-tap shape: refreshCardIfFlipped1023 (the v10.23
+    // leg — rebuild the paused card at once if the sounding
+    // file was un-starred) + applyDlFilter() (re-pours
+    // shownDl, rebinds the rows without their ★ marks at
+    // once, repaints the ★ chip count through its tail — in
+    // a ★-only view the un-starred rows drop at once, like
+    // the handler's own re-pour) + updateTotal() (the
+    // footer ★ count moves at once, v4.24). No saveLibQueue:
+    // the queue does not change. The effect reads on the
+    // shelf at once (every newly-un-starred row loses its ★
+    // at once) and again on the next 1s tick (the row title
+    // repaints to the shrunken count) — the staging gate,
+    // proved first-hand in sim2489 G1.
+    private void unfavDlShown(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return;
+        java.util.List<Entry> picked83 = computeDlUnfavShownEntries();
+        if (picked83.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "not_in_fav"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now83 = android.os.SystemClock.uptimeMillis();
+        if (now83 - lastDlUnfavShownMs < 700) return;
+        lastDlUnfavShownMs = now83;
+        int removed83 = 0;
+        java.util.Set<String> flippedUrls83 = new java.util.HashSet<String>();
+        java.util.Set<String> flippedPaths83 = new java.util.HashSet<String>();
+        try {
+            android.content.SharedPreferences sp83 =
+                    getSharedPreferences("dhamma", MODE_PRIVATE);
+            java.util.Set<String> cur83 = sp83.getStringSet("favTalks", new java.util.HashSet<String>());
+            java.util.Set<String> next83 = new java.util.HashSet<String>(cur83);
+            org.json.JSONObject map83 =
+                    new org.json.JSONObject(sp83.getString("dlMap", "{}"));
+            // v8.47: exactly-one claimant only (v8.41/v8.43 rule) — a dual-claimed
+            // filename resolves to no URL, never the first claimant.
+            java.util.HashMap<String, String> fn83 = new java.util.HashMap<String, String>();
+            java.util.HashMap<String, Integer> cnt83 = new java.util.HashMap<String, Integer>();
+            java.util.Iterator<String> keys83 = map83.keys();
+            while (keys83.hasNext()) {
+                String u83 = keys83.next();
+                String f83 = map83.optString(u83, "");
+                if (f83.length() > 0) { fn83.put(f83, u83); Integer c83 = cnt83.get(f83); cnt83.put(f83, c83 == null ? 1 : c83 + 1); }
+            }
+            for (String k83 : cnt83.keySet()) if (cnt83.get(k83) > 1) fn83.remove(k83);
+            for (Entry e83 : picked83) {
+                if (e83 == null || e83.file == null) continue;
+                String u83 = fn83.get(e83.file.getName());
+                if (u83 == null) continue;
+                // v14.80 (slice 1738): remove BOTH forms — a legacy http twin banked by the old raw verb must go too, or the ★ survives the un-star while the toast says it is gone.
+                String c83 = SiteHttp.identityUrl(u83);
+                boolean took83 = false;
+                if (c83 != null && next83.remove(c83)) took83 = true;
+                if (next83.remove(u83)) took83 = true;
+                if (took83) { removed83++; libFavFiles.remove(e83.file.getName()); if (c83 != null) flippedUrls83.add(c83); flippedPaths83.add(e83.file.getAbsolutePath()); }
+            }
+            sp83.edit().putStringSet("favTalks", next83).apply();
+        } catch (Exception ignored) {}
+        // v10.23: bulk un-star leg — rebuild the paused card at once if the sounding file was unstarred.
+        refreshCardIfFlipped1023(flippedUrls83, flippedPaths83);
+        applyDlFilter();
+        updateTotal();
+        android.widget.Toast.makeText(DownloadedActivity.this, removed83 > 0
+                ? Lang.t(DownloadedActivity.this, "fav_remove_shown_prefix") + removed83 + Lang.t(DownloadedActivity.this, "removed_suffix")
+                : Lang.t(DownloadedActivity.this, "not_in_fav"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.20 (slice 2490): the Unqueue-shown-new row — the
+    // v7.00 menu verb's visible twin. The pick is the QUEUED
+    // UNLISTENED SHOWN subset in display order
+    // (computeDlUnqueueShownNewEntries — the libDisplayCount /
+    // libEntryAtDisplay mapping, the same list the v7.00
+    // handler reads, minus listened files and minus the
+    // sounding file), so the row count can never disagree
+    // with the menu verb (the verb reads the same queue +
+    // listened cache + sounding, :14872). NOT the menu
+    // handler's bare display loop: the handler removes from
+    // its own working list, while the row needs the subset
+    // as a value (for the title, the gate and the tap).
+    // Title is count only ("N <word>", the Play-new row's
+    // count word, shared — no new parse, no new total fn:
+    // nothing plays). SOUNDING SKIPPED: the v7.00 handler
+    // itself skips the sounding file and the gate skips it
+    // too — the sounding skip is a queue-verb rule
+    // (v11.14/v13.17), and this IS a queue verb (unlike the
+    // D2/D3 fav verbs, which never skip it).
+    // ROW STAYS (the 2476 scope, the S1/S2/D1/D2/D3 shape):
+    // unlike its Play/Queue twins this row does NOT hide
+    // when the pick empties — it stays visible with a
+    // "0 <word>" title and the tap refuses with
+    // not_in_queue; it hides only while no list has landed
+    // (not loaded / empty shelf / queue-only view), and
+    // that branch runs UNGATED so a library with no
+    // downloads never shows a stale "0 <word>" row (the
+    // change-gate alone could not hide it: the empty-pick
+    // key "" equals the no-list key ""). One paint site
+    // (refreshDlUnqueueShownNewRow(), beside the count).
+    private java.util.List<Entry> computeDlUnqueueShownNewEntries() {
+        java.util.ArrayList<Entry> out = new java.util.ArrayList<Entry>();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return out;
+        String cur84 = soundingLibPath();
+        for (int i = 0; i < libDisplayCount(); i++) {
+            Entry e84 = libEntryAtDisplay(i);
+            if (e84 == null || e84.file == null) continue;
+            if (libListenedFiles.contains(e84.file.getName())) continue;
+            String u84 = e84.file.getAbsolutePath();
+            if (u84.equals(cur84)) continue;
+            if (!libQueueCache.contains(u84)) continue;
+            out.add(e84);
+        }
+        return out;
+    }
+
+    private void refreshDlUnqueueShownNewRow() {
+        java.util.List<Entry> picked84 = computeDlUnqueueShownNewEntries();
+        StringBuilder kb84 = new StringBuilder();
+        for (Entry e84 : picked84) {
+            if (kb84.length() > 0) kb84.append(",");
+            kb84.append(e84 == null || e84.file == null ? "?" : e84.file.getAbsolutePath());
+        }
+        String key84 = kb84.toString();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) {
+            dlUnqueueShownNewPickKey = key84;
+            if (dlUnqueueShownNewRow == null) return;
+            if (dlUnqueueShownNewRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlUnqueueShownNewRow, 200);
+            return;
+        }
+        if (key84.equals(dlUnqueueShownNewPickKey)) return;
+        dlUnqueueShownNewPickKey = key84;
+        if (dlUnqueueShownNewRow == null) return;
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlUnqueueShownNewTitle != null)
+            dlUnqueueShownNewTitle.setText(picked84.size() + " " + dlPlayNewCountWord);
+        if (dlUnqueueShownNewRow.getVisibility() != android.view.View.VISIBLE) {
+            dlUnqueueShownNewRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlUnqueueShownNewRow, 250);
+        } else if (dlUnqueueShownNewRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlUnqueueShownNewRow, 250);
+        }
+    }
+
+    // v16.20 (slice 2490): remove the picked queued unlistened
+    // files from the queue — the unqueueDlShown mirror on the
+    // v7.00 subset verb: same guards (empty list / no shown
+    // file refuse silently, the Downloaded play-tap idiom;
+    // the empty pick refuses with the shipped not_in_queue
+    // toast, the menu verb's own empty word for this exact
+    // pick), same 700ms debounce on its own clock (an invalid
+    // tap never consumes the window, v12.28 rule), same
+    // sounding skip (the v11.14/v13.17 rule: a sounding file
+    // never queues, so it is never unqueued), same
+    // saveLibQueue + updateTotal tail — but NO queue add, NO
+    // first-file block, NO service.play, NO glide and NO
+    // openRoom: the unqueue verb never starts playback, never
+    // opens the Room. The core is the v7.00 menu verb itself
+    // (:14872) run over the pick — display order, listened
+    // files skipped, sounding skipped, q.remove per file, so
+    // the count is newly removed files only; queued files
+    // outside the shown set stay queued, and queued LISTENED
+    // shown files stay queued. The keep arg is null, the
+    // removal shape (the :8629 move tail passes null;
+    // saveLibQueue's adopt step already excludes the removed
+    // set via the lastSynced snapshot). The pick is
+    // re-resolved fresh here (see
+    // refreshDlUnqueueShownNewRow), so the tap never trusts a
+    // stale refresh. The effect reads on the shelf at once
+    // (saveLibQueue refreshes libQueueCache and rebinds, so
+    // every newly-unqueued row loses its ◈N mark at once,
+    // v5.82) and again on the next 1s tick (the row title
+    // repaints to the shrunken count, refreshLibQueuePreview
+    // re-reads the saved queue, v4.86) — the staging gate,
+    // proved first-hand in sim2490 G1.
+    private void unqueueDlShownNew(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return;
+        java.util.List<Entry> picked84 = computeDlUnqueueShownNewEntries();
+        if (picked84.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "not_in_queue"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now84 = android.os.SystemClock.uptimeMillis();
+        if (now84 - lastDlUnqueueShownNewMs < 700) return;
+        lastDlUnqueueShownNewMs = now84;
+        java.util.ArrayList<String> q84 = new java.util.ArrayList<String>(libQueueCache);
+        int removed84 = 0;
+        for (Entry e84 : picked84) {
+            if (e84 == null || e84.file == null) continue;
+            String u84 = e84.file.getAbsolutePath();
+            if (u84.equals(soundingLibPath())) continue;
+            if (q84.remove(u84)) removed84++;
+        }
+        saveLibQueue(q84, null, true);
+        updateTotal();
+        android.widget.Toast.makeText(DownloadedActivity.this, removed84 > 0
+                ? Lang.t(DownloadedActivity.this, "queue_remove_shown_new_prefix") + removed84 + Lang.t(DownloadedActivity.this, "removed_suffix")
+                : Lang.t(DownloadedActivity.this, "not_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.20 (slice 2491): the Favourite-shown-new row — the
+    // v7.05 menu verb's visible twin. The pick is the
+    // UNLISTENED NON-FAVOURITE SHOWN subset in display order
+    // (computeDlFavShownNewEntries — the libDisplayCount /
+    // libEntryAtDisplay mapping, the same list the v7.05
+    // handler reads, minus listened files and minus files
+    // whose dlMap source URL (exactly one claimant, v8.47)
+    // is already in favTalks), so the row count can never
+    // disagree with the menu offer (the offer reads the same
+    // prefs, :13269-13330). NOT the menu handler's bare
+    // display loop: the handler stars from its own working
+    // set, while the row needs the subset as a value (for the
+    // title, the gate and the tap). Title is count only
+    // ("N <word>", the Play-new row's count word, shared —
+    // no new parse, no new total fn: nothing plays). NO
+    // sounding skip: the v7.05 handler never skips the
+    // sounding file, the offer gate never checks it, and the
+    // v7.05 comment says starring it is what the strip star
+    // does — the sounding skip is a queue-verb rule
+    // (v11.14/v13.17), not a fav-verb rule.
+    // ROW STAYS (the 2476 scope, the S1/S2/D1/D2/D3/D4 shape):
+    // unlike its Play/Queue twins this row does NOT hide
+    // when the pick empties — it stays visible with a
+    // "0 <word>" title and the tap refuses with
+    // fav_already_starred; it hides only while no list
+    // has landed (not loaded / empty shelf /
+    // queue-only view), and that branch runs UNGATED so
+    // a library with no downloads never shows a stale
+    // "0 <word>" row (the change-gate alone could not
+    // hide it: the empty-pick key "" equals the no-list
+    // key ""). One paint site (refreshDlFavShownNewRow(),
+    // beside the count). The pick reads favTalks + dlMap
+    // from prefs on every 1s tick (the handler's own
+    // read, run per refresh instead of per menu-open) —
+    // there is no in-memory filename->URL map in the
+    // codebase to read instead; every dlMap site parses
+    // on demand.
+    private java.util.List<Entry> computeDlFavShownNewEntries() {
+        java.util.ArrayList<Entry> out = new java.util.ArrayList<Entry>();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return out;
+        try {
+            android.content.SharedPreferences sp85 =
+                    getSharedPreferences("dhamma", MODE_PRIVATE);
+            java.util.Set<String> ft85 = sp85.getStringSet("favTalks", null);
+            org.json.JSONObject map85 =
+                    new org.json.JSONObject(sp85.getString("dlMap", "{}"));
+            // v8.47: exactly-one claimant only (v8.41/v8.43 rule) — a dual-claimed
+            // filename resolves to no URL, never the first claimant.
+            java.util.HashMap<String, String> fn85 = new java.util.HashMap<String, String>();
+            java.util.HashMap<String, Integer> cnt85 = new java.util.HashMap<String, Integer>();
+            java.util.Iterator<String> keys85 = map85.keys();
+            while (keys85.hasNext()) {
+                String u85 = keys85.next();
+                String f85 = map85.optString(u85, "");
+                if (f85.length() > 0) { fn85.put(f85, u85); Integer c85 = cnt85.get(f85); cnt85.put(f85, c85 == null ? 1 : c85 + 1); }
+            }
+            for (String k85 : cnt85.keySet()) if (cnt85.get(k85) > 1) fn85.remove(k85);
+            for (int i = 0; i < libDisplayCount(); i++) {
+                Entry e85 = libEntryAtDisplay(i);
+                if (e85 == null || e85.file == null) continue;
+                if (libListenedFiles.contains(e85.file.getName())) continue;
+                String u85 = fn85.get(e85.file.getName());
+                if (u85 == null) continue;
+                String c85 = SiteHttp.identityUrl(u85);
+                if (c85 == null || c85.length() == 0) continue;
+                if (ft85 != null && ft85.contains(c85)) continue;
+                out.add(e85);
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    private void refreshDlFavShownNewRow() {
+        java.util.List<Entry> picked85 = computeDlFavShownNewEntries();
+        StringBuilder kb85 = new StringBuilder();
+        for (Entry e85 : picked85) {
+            if (kb85.length() > 0) kb85.append(",");
+            kb85.append(e85 == null || e85.file == null ? "?" : e85.file.getAbsolutePath());
+        }
+        String key85 = kb85.toString();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) {
+            dlFavShownNewPickKey = key85;
+            if (dlFavShownNewRow == null) return;
+            if (dlFavShownNewRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlFavShownNewRow, 200);
+            return;
+        }
+        if (key85.equals(dlFavShownNewPickKey)) return;
+        dlFavShownNewPickKey = key85;
+        if (dlFavShownNewRow == null) return;
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlFavShownNewTitle != null)
+            dlFavShownNewTitle.setText(picked85.size() + " " + dlPlayNewCountWord);
+        if (dlFavShownNewRow.getVisibility() != android.view.View.VISIBLE) {
+            dlFavShownNewRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlFavShownNewRow, 250);
+        } else if (dlFavShownNewRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlFavShownNewRow, 250);
+        }
+    }
+
+    // v16.20 (slice 2491): star the picked unlistened
+    // non-favourite files — the favDlShown mirror on the
+    // v7.05 subset verb: same guards (empty list / no shown
+    // file refuse silently, the Downloaded play-tap idiom;
+    // the empty pick refuses with the shipped
+    // fav_already_starred toast, the menu verb's own empty
+    // word for this exact pick), same 700ms debounce on its
+    // own clock (an invalid tap never consumes the window,
+    // v12.28 rule), same sounding NON-skip (the v7.05
+    // comment says starring the sounding file is what the
+    // strip star does; the v7.05 handler stars it) — but NO
+    // queue add/remove, NO first-file block, NO service.play,
+    // NO glide and NO openRoom: the fav verb never starts
+    // playback, never opens the Room. The core is the v7.05
+    // menu verb itself (:15198) run over the pick — display
+    // order, listened files skipped, dlMap reverse lookup
+    // with the exactly-one rule, canonical identityUrl,
+    // next.add so the count is newly starred files only;
+    // libFavFiles updated in step; the prefs write is
+    // favTalks only. The pick is re-resolved fresh here (see
+    // refreshDlFavShownNewRow), so the tap never trusts a
+    // stale refresh, and the loop keeps the handler's
+    // next.add guard, so a concurrent star elsewhere cannot
+    // double-count. The tail reproduces the menu verb's
+    // visible effect with the S2/D2 row-tap shape:
+    // refreshCardIfFlipped1023 (the v10.23 leg — rebuild
+    // the paused card at once if the sounding file was
+    // starred) + applyDlFilter() (re-pours shownDl, rebinds
+    // the rows with their new star marks at once, repaints
+    // the star chip count through its tail) + updateTotal()
+    // (the footer star count moves at once, v4.24). No
+    // saveLibQueue: the queue does not change. The effect
+    // reads on the shelf at once (every newly-starred row
+    // gains its star at once) and again on the next 1s tick
+    // (the row title repaints to the shrunken count) — the
+    // staging gate, proved first-hand in sim2491 G1.
+    private void favDlShownNew(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return;
+        java.util.List<Entry> picked85 = computeDlFavShownNewEntries();
+        if (picked85.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "fav_already_starred"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now85 = android.os.SystemClock.uptimeMillis();
+        if (now85 - lastDlFavShownNewMs < 700) return;
+        lastDlFavShownNewMs = now85;
+        int added85 = 0;
+        java.util.Set<String> flippedUrls85 = new java.util.HashSet<String>();
+        java.util.Set<String> flippedPaths85 = new java.util.HashSet<String>();
+        try {
+            android.content.SharedPreferences sp85 =
+                    getSharedPreferences("dhamma", MODE_PRIVATE);
+            java.util.Set<String> cur85 = sp85.getStringSet("favTalks", new java.util.HashSet<String>());
+            java.util.Set<String> next85 = new java.util.HashSet<String>(cur85);
+            org.json.JSONObject map85 =
+                    new org.json.JSONObject(sp85.getString("dlMap", "{}"));
+            // v8.47: exactly-one claimant only (v8.41/v8.43 rule) — a dual-claimed
+            // filename resolves to no URL, never the first claimant.
+            java.util.HashMap<String, String> fn85 = new java.util.HashMap<String, String>();
+            java.util.HashMap<String, Integer> cnt85 = new java.util.HashMap<String, Integer>();
+            java.util.Iterator<String> keys85 = map85.keys();
+            while (keys85.hasNext()) {
+                String u85 = keys85.next();
+                String f85 = map85.optString(u85, "");
+                if (f85.length() > 0) { fn85.put(f85, u85); Integer c85 = cnt85.get(f85); cnt85.put(f85, c85 == null ? 1 : c85 + 1); }
+            }
+            for (String k85 : cnt85.keySet()) if (cnt85.get(k85) > 1) fn85.remove(k85);
+            for (Entry e85 : picked85) {
+                if (e85 == null || e85.file == null) continue;
+                String u85 = fn85.get(e85.file.getName());
+                // v14.80 (slice 1738): bank the canonical form — the old raw add planted an http twin the row cache (canonical read) missed on the next loadList, so the star evaporated on reload.
+                String c85 = SiteHttp.identityUrl(u85);
+                if (u85 != null && c85 != null && c85.length() > 0 && next85.add(c85)) { added85++; libFavFiles.add(e85.file.getName()); flippedUrls85.add(c85); flippedPaths85.add(e85.file.getAbsolutePath()); }
+            }
+            sp85.edit().putStringSet("favTalks", next85).apply();
+        } catch (Exception ignored) {}
+        // v10.23: bulk star-new leg — rebuild the paused card at once if the sounding file was starred.
+        refreshCardIfFlipped1023(flippedUrls85, flippedPaths85);
+        applyDlFilter();
+        updateTotal();
+        android.widget.Toast.makeText(DownloadedActivity.this, added85 > 0
+                ? Lang.t(DownloadedActivity.this, "fav_shown_new_prefix") + added85 + Lang.t(DownloadedActivity.this, "queue_added_suffix")
+                : Lang.t(DownloadedActivity.this, "fav_already_starred"), android.widget.Toast.LENGTH_SHORT).show();
         Fx.morph(v);
     }
 
@@ -6257,6 +7206,11 @@ public class DownloadedActivity extends Activity {
             refreshDlMarkShownRow(); // v16.19 (slice 2478): the Mark-shown row rides the same tick, right after the Play-new row (its pick twin)
             refreshDlQueueUnplayedRow(); // v16.17 (slice 2452): the Queue-unplayed row rides the same tick, after the Play-new row — the shown set is fresh for the tick by then
             refreshDlQueueAllRow(); // v16.19 (slice 2479): the Queue-all row rides the same tick, right after the Queue-unplayed row
+            refreshDlUnqueueShownRow(); // v16.20 (slice 2487): the Unqueue-shown row rides the same tick, right after the Queue-all row (its layout neighbour)
+            refreshDlFavShownRow(); // v16.20 (slice 2488): the Favourite-shown row rides the same tick, right after the Unqueue-shown row (its layout neighbour)
+            refreshDlUnfavShownRow(); // v16.20 (slice 2489): the Unfavourite-shown row rides the same tick, right after the Favourite-shown row (its layout neighbour)
+            refreshDlUnqueueShownNewRow(); // v16.20 (slice 2490): the Unqueue-shown-new row rides the same tick, right after the Unfavourite-shown row (its layout neighbour)
+            refreshDlFavShownNewRow(); // v16.20 (slice 2491): the Favourite-shown-new row rides the same tick, right after the Unqueue-shown-new row (its layout neighbour)
             refreshDlPlayListenedRow(); // v16.16 (slice 2442): the Play-listened row rides the same tick, after the Play-new row — the shown set is fresh for the tick by then
             refreshDlQueueListenedRow(); // v16.17 (slice 2453): the Queue-listened row rides the same tick, after the Play-listened row — the shown set is fresh for the tick by then
             refreshDlPlayStarredRow(); // v16.18 (slice 2461): the Play-starred row rides the same tick, after the Queue-listened row — the shown set is fresh for the tick by then
@@ -7861,6 +8815,89 @@ public class DownloadedActivity extends Activity {
                 hideKeyboard(v);
                 Fx.tap(DownloadedActivity.this);
                 queueDlAllShown(v);
+            }
+        });
+        // v16.20 (slice 2487): wire the Unqueue-shown row — one
+        // tap removes every queued shown download from the
+        // queue without starting playback (unqueueDlShown;
+        // the pick is re-resolved fresh at tap time, the
+        // empty case refuses with the not_in_queue toast
+        // and never consumes the 700ms guard, and nothing
+        // here opens the Room). A missing id simply never wires.
+        dlUnqueueShownRow = findViewById(R.id.dlUnqueueShownRow);
+        dlUnqueueShownTitle = findViewById(R.id.dlUnqueueShownTitle);
+        if (dlUnqueueShownRow != null) dlUnqueueShownRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                unqueueDlShown(v);
+            }
+        });
+        // v16.20 (slice 2488): wire the Favourite-shown row — one
+        // tap stars every shown non-favourite download without
+        // starting playback (favDlShown; the pick is
+        // re-resolved fresh at tap time, the empty case
+        // refuses with the fav_already_starred toast and never
+        // consumes the 700ms guard, and nothing here opens
+        // the Room). A missing id simply never wires.
+        dlFavShownRow = findViewById(R.id.dlFavShownRow);
+        dlFavShownTitle = findViewById(R.id.dlFavShownTitle);
+        if (dlFavShownRow != null) dlFavShownRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                favDlShown(v);
+            }
+        });
+        // v16.20 (slice 2489): wire the Unfavourite-shown row — one
+        // tap removes every shown favourite download from
+        // favourites without starting playback
+        // (unfavDlShown; the pick is re-resolved fresh at tap
+        // time, the empty case refuses with the not_in_fav
+        // toast and never consumes the 700ms guard, and
+        // nothing here opens the Room). A missing id simply
+        // never wires.
+        dlUnfavShownRow = findViewById(R.id.dlUnfavShownRow);
+        dlUnfavShownTitle = findViewById(R.id.dlUnfavShownTitle);
+        if (dlUnfavShownRow != null) dlUnfavShownRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                unfavDlShown(v);
+            }
+        });
+        // v16.20 (slice 2490): wire the Unqueue-shown-new row —
+        // one tap removes every queued unlistened shown
+        // download from the queue without starting playback
+        // (unqueueDlShownNew; the pick is re-resolved fresh
+        // at tap time, the empty case refuses with the
+        // not_in_queue toast and never consumes the 700ms
+        // guard, and nothing here opens the Room). A missing
+        // id simply never wires.
+        dlUnqueueShownNewRow = findViewById(R.id.dlUnqueueShownNewRow);
+        dlUnqueueShownNewTitle = findViewById(R.id.dlUnqueueShownNewTitle);
+        if (dlUnqueueShownNewRow != null) dlUnqueueShownNewRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                unqueueDlShownNew(v);
+            }
+        });
+        // v16.20 (slice 2491): wire the Favourite-shown-new row —
+        // one tap stars every shown unlistened non-favourite
+        // download without starting playback (favDlShownNew;
+        // the pick is re-resolved fresh at tap time, the
+        // empty case refuses with the fav_already_starred
+        // toast and never consumes the 700ms guard, and
+        // nothing here opens the Room). A missing id simply
+        // never wires.
+        dlFavShownNewRow = findViewById(R.id.dlFavShownNewRow);
+        dlFavShownNewTitle = findViewById(R.id.dlFavShownNewTitle);
+        if (dlFavShownNewRow != null) dlFavShownNewRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                favDlShownNew(v);
             }
         });
         // v16.16 (slice 2442): wire the Play-listened row — one tap
