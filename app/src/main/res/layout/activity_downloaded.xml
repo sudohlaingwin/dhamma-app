@@ -226,6 +226,47 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.17 (slice 2452): "Queue unplayed" — one tap queues
+         (enqueue only, no playback start) every shown
+         unlistened file, in display order. GONE until a list
+         lands AND such files exist; hidden in the queue-only
+         view (the Play-new rule — the pick itself returns
+         empty there). The verb is Lang.java's own attested
+         tokens (dl_queue_all_unplayed's Burmese minus its
+         "all queue" phrase + menu_queue_add's Burmese
+         verbatim, extracted by the patch, never hand-typed);
+         the count ("N <word>") is set in code from the
+         Play-new row's word, the 2308 total rides beside it.
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlQueueUnplayedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlQueueUnplayedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ မနားထောင်ရသေးတာ တန်းစီထဲ ထည့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlQueueUnplayedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.16 (slice 2442): "Play listened" row — one tap queues +
          plays only the shown listened files, in display order,
          the visible one-tap form of the hidden menu verb
@@ -257,6 +298,48 @@
             android:textStyle="bold" />
         <TextView
             android:id="@+id/dlPlayListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.17 (slice 2453): "Queue listened" — one tap queues
+         (enqueue only, no playback start) every shown
+         listened file, in display order. GONE until a list
+         lands AND such files exist; hidden in the queue-only
+         view (the Play-listened rule — the pick itself
+         returns empty there). The verb is Lang.java's own
+         attested tokens (dl_tag_shown_listened's Burmese
+         minus its leading "shown" phrase +
+         menu_queue_add's Burmese verbatim, extracted by the
+         patch, never hand-typed); the count ("N <word>")
+         is set in code from the Play-new row's word, the
+         2442 total rides beside it. nav_glass is reused,
+         no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlQueueListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlQueueListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ နားထောင်ပြီးသား တန်းစီထဲ ထည့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlQueueListenedTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"

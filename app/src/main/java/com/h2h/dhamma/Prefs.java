@@ -3015,6 +3015,37 @@ public class Prefs {
         try { return statsStarredCountPure(sp(c).getStringSet("favTalks", null)); }
         catch (Exception ignored) { return 0; }
     }
+    // Talks downloaded (v16.17, slice 2454, D4): the count of
+    // downloaded talks — the .mp3 files in Downloads/Dhamma,
+    // the dlDirSignature population (DownloadedActivity's
+    // v4.00 scan: isFile + ".mp3", case-insensitive) — the
+    // same source as the Downloaded footer's library total,
+    // read live, no new tracking. The Settings stats row
+    // reads the count through this, never the raw dir — the
+    // statsPlayedCount idiom (same null guard, same
+    // fail-open 0). The pure fn counts file names only; the
+    // reader applies the isFile filter first, so a stray
+    // directory named *.mp3 can never inflate the row.
+    public static int statsDownloadedCountPure(String[] names) {
+        if (names == null) return 0;
+        int n = 0;
+        for (String name : names)
+            if (name != null && name.toLowerCase().endsWith(".mp3")) n++;
+        return n;
+    }
+    public static int statsDownloadedCount() {
+        try {
+            java.io.File dir = new java.io.File(
+                    android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
+            java.io.File[] files = dir.isDirectory() ? dir.listFiles() : null;
+            if (files == null) return 0;
+            java.util.List<String> names = new java.util.ArrayList<String>();
+            for (java.io.File f : files)
+                if (f.isFile() && f.getName().toLowerCase().endsWith(".mp3")) names.add(f.getName());
+            return statsDownloadedCountPure(names.toArray(new String[0]));
+        } catch (Exception ignored) { return 0; }
+    }
     // Seconds listened on one "yyyy-MM-dd" day, or 0 for an invalid
     // day (v16.11, slice 2358: the stats rows read single days through
     // this, never the raw store — the pure core stays sim-mirrorable

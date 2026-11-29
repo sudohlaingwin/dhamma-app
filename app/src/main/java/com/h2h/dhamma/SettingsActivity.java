@@ -3536,6 +3536,31 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
             stV2441.setTextColor(Color.parseColor("#C9A227"));
             stV2441.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
         }
+        // v16.17 (slice 2454, D4): "Downloaded talks" — the
+        // downloaded-count row: the count of .mp3 files in
+        // Downloads/Dhamma (the public statsDownloadedCount
+        // reader — the dlDirSignature population, no new
+        // tracking), formatted with the section's own
+        // statsNum2292, the Heard row's own value shape (a
+        // bare count, no unit word); always shown, even at 0
+        // (the total/streak/today/heard/starred rows show 0
+        // the same way — a count that vanished at 0 would
+        // make the row count unstable across refreshes).
+        // The label is layout-static Burmese (derived from
+        // shipped fragments, never hand-typed — the D1/D2
+        // precedent): no Lang key carries "downloaded
+        // talks", so no code sets lblStatsDownloaded. Rides
+        // the same refreshStatsSection2292 funnel (fresh
+        // open, every onResume, every choice tap, clear), so
+        // no new call site is needed. The dir list is one
+        // listFiles call — the same scan the Downloaded
+        // footer does on its 1s tick.
+        TextView dlV2454 = findViewById(R.id.statsDownloadedValue);
+        if (dlV2454 != null) {
+            dlV2454.setText(statsNum2292(Prefs.statsDownloadedCount()));
+            dlV2454.setTextColor(Color.parseColor("#C9A227"));
+            dlV2454.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
+        }
         TextView pl2292 = findViewById(R.id.lblStatsTop);
         if (pl2292 != null) pl2292.setText(Lang.t(this, "hs_top_label"));
         TextView pv2292 = findViewById(R.id.statsTopValue);

@@ -1710,7 +1710,9 @@ public class TalksActivity extends Activity {
         refreshPlayUnplayedRow(); // v16.15 (slice 2429): the Play-unplayed row follows the same funnel, right after the Play-new row
         refreshQueueUnplayedRow(); // v16.16 (slice 2443): the Queue-unplayed row follows the same funnel, right after the Play-unplayed row
         refreshPlayStarredRow(); // v16.15 (slice 2430): the Play-starred row follows the same funnel, right after the Play-unplayed row
+        refreshQueueStarredRow(); // v16.17 (slice 2451): the Queue-starred row follows the same funnel, right after the Play-starred row
         refreshPlayDownloadedRow(); // v16.16 (slice 2439): the Play-downloaded row follows the same funnel, right after the Play-starred row
+        refreshQueueDownloadedRow(); // v16.17 (slice 2455): the Queue-downloaded row follows the same funnel, right after the Play-downloaded row
     }
     // v4.71: offline check for the chooser header's Up Next mark —
     // the Room's isDownloadedFile (v1.90 map + v1.82 candidates +
@@ -2103,6 +2105,21 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkPlayStarredTitle = null;
     private String playStarredPickKey = "";
     private long lastPlayStarredMs = 0;
+    // v16.17 (slice 2451): "Queue starred" row — one tap queues
+    // (enqueue only, no playback start) every starred talk —
+    // the D5 Play-starred pick exactly
+    // (computePlayStarredIdxs, shared, no new pick fn), so the
+    // row count can never disagree with the Star chip or
+    // the Play-starred row. Same shape as the Queue-unplayed
+    // row above: hides while a search or filter narrows the
+    // list, appears only when such talks exist, own 700ms
+    // debounce clock, and it reuses the Play-new row's count
+    // word (same "N <word>") and the D5 total-time block
+    // (same pick).
+    private android.view.View talkQueueStarredRow = null;
+    private android.widget.TextView talkQueueStarredTitle = null;
+    private String queueStarredPickKey = "";
+    private long lastQueueStarredMs = 0;
     // v16.16 (slice 2439): "Play downloaded" row — one tap queues +
     // plays every downloaded talk (the Dl chip's population:
     // isTalkDownloaded over the list, display order — the
@@ -2117,6 +2134,21 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkPlayDownloadedTitle = null;
     private String playDownloadedPickKey = "";
     private long lastPlayDownloadedMs = 0;
+    // v16.17 (slice 2455): "Queue downloaded" row — one tap queues
+    // (enqueue only, no playback start) every downloaded talk —
+    // the D1 Play-downloaded pick exactly
+    // (computePlayDownloadedIdxs, shared, no new pick fn), so the
+    // row count can never disagree with the Dl chip or
+    // the Play-downloaded row. Same shape as the Queue-starred
+    // row above: hides while a search or filter narrows the
+    // list, appears only when such talks exist, own 700ms
+    // debounce clock, and it reuses the Play-new row's count
+    // word (same "N <word>") and the D1 total-time block
+    // (same pick).
+    private android.view.View talkQueueDownloadedRow = null;
+    private android.widget.TextView talkQueueDownloadedTitle = null;
+    private String queueDownloadedPickKey = "";
+    private long lastQueueDownloadedMs = 0;
     private android.view.View talkPlayRow = null;
     // v14.45 (slice 1700): skip-first-fade flag — a rotation
     // restore must snap the Play All row back (the v1.53 rule,
@@ -3870,6 +3902,103 @@ public class TalksActivity extends Activity {
         if (!firstSounds30) openRoom(firstTi30);
     }
 
+    // v16.17 (slice 2451): the Queue-starred row — the D5
+    // Play-starred pick, queue verb instead of play. The pick
+    // is computePlayStarredIdxs() itself (shared — no new pick
+    // fn, so the row count can never disagree with the Star
+    // chip or the Play-starred row) and the title reuses the D5
+    // total-time block qTotalPlayStarredSuf2430 over the same
+    // pick (shared — no new total fn); hidden-when-0, an unknown
+    // total reads "" and a pick with no banked lengths keeps
+    // exactly today's title; one paint site
+    // (refreshQueueStarredRow(), beside the count).
+    private void refreshQueueStarredRow() {
+        java.util.List<Integer> picked = computePlayStarredIdxs();
+        StringBuilder kb51 = new StringBuilder();
+        for (Integer ti51 : picked) {
+            Talk t51 = talks.get(ti51.intValue());
+            if (kb51.length() > 0) kb51.append(",");
+            kb51.append(t51 == null ? "?" : SiteHttp.identityUrl(t51.url));
+        }
+        String key51 = kb51.toString();
+        if (key51.equals(queueStarredPickKey)) return;
+        queueStarredPickKey = key51;
+        if (talkQueueStarredRow == null) return;
+        if (picked.isEmpty()) {
+            if (talkQueueStarredRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkQueueStarredRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkQueueStarredTitle != null)
+            talkQueueStarredTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayStarredSuf2430(picked));
+        if (talkQueueStarredRow.getVisibility() != android.view.View.VISIBLE) {
+            talkQueueStarredRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkQueueStarredRow, 250);
+        } else if (talkQueueStarredRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkQueueStarredRow, 250);
+        }
+    }
+
+    // v16.17 (slice 2451): queue the picked starred talks — the
+    // queueUnplayedShown mirror on the starred pick: same guards
+    // (empty list / no shown talk refuse with the same words;
+    // the empty pick refuses with the shipped talks_none_starred
+    // toast, like playStarredShown — the starred set is empty
+    // for this sayadaw, not "all listened"), same 700ms debounce
+    // on its own clock (an invalid tap never consumes the window,
+    // v12.28 rule), same skips (sounding + already-queued), same
+    // keep-set through the funnel, same count toast, same morph,
+    // same immediate refreshQueueMarks + notifyDataSetChanged —
+    // but NO first-talk block and NO openRoom: the queue verb
+    // never starts playback, never opens the Room. The pick is
+    // re-resolved fresh here (see refreshQueueStarredRow), so the
+    // tap never trusts a stale refresh. The effect reads on the
+    // chooser at once (the tap's own refreshQueueMarks + rebind
+    // paints ◈N on every newly-queued row, v4.48) and again on
+    // the next 1s tick (syncTalksStrip rebinds on any queue
+    // change, v7.44; the header gains "· ◈ N", v4.65) — the
+    // staging gate, proved first-hand in sim2451 G1–G5.
+    private void queueStarredShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked51 = computePlayStarredIdxs();
+        if (picked51.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_starred"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now51 = android.os.SystemClock.uptimeMillis();
+        if (now51 - lastQueueStarredMs < 700) return;
+        lastQueueStarredMs = now51;
+        int added51 = 0;
+        java.util.Set<String> keep51 = new java.util.HashSet<String>();
+        for (Integer tiBox51 : picked51) {
+            int ti51 = tiBox51.intValue();
+            if (ti51 < 0 || ti51 >= talks.size()) continue;
+            Talk t51 = talks.get(ti51);
+            if (t51 == null || t51.url == null || t51.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t51.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t51.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t51.url)) continue;
+            talkQueue.add(t51.url);
+            keep51.add(t51.url);
+            added51++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep51);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added51 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added51 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
     // v16.16 (slice 2439): the Downloaded pick — every downloaded
     // talk, in display order. The Dl chip's population exactly
     // (rebuildFilter's mode-3 arm, over the full list):
@@ -4020,6 +4149,104 @@ public class TalksActivity extends Activity {
                 : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
         Fx.morph(v);
         if (!firstSounds31) openRoom(firstTi31);
+    }
+
+    // v16.17 (slice 2455): the Queue-downloaded row — the D1
+    // Play-downloaded pick, queue verb instead of play. The pick
+    // is computePlayDownloadedIdxs() itself (shared — no new pick
+    // fn, so the row count can never disagree with the Dl chip
+    // or the Play-downloaded row) and the title reuses the D1
+    // total-time block qTotalPlayDownloadedSuf2439 over the same
+    // pick (shared — no new total fn); hidden-when-0, an unknown
+    // total reads "" and a pick with no banked lengths keeps
+    // exactly today's title; one paint site
+    // (refreshQueueDownloadedRow(), beside the count).
+    private void refreshQueueDownloadedRow() {
+        java.util.List<Integer> picked = computePlayDownloadedIdxs();
+        StringBuilder kb52 = new StringBuilder();
+        for (Integer ti52 : picked) {
+            Talk t52 = talks.get(ti52.intValue());
+            if (kb52.length() > 0) kb52.append(",");
+            kb52.append(t52 == null ? "?" : SiteHttp.identityUrl(t52.url));
+        }
+        String key52 = kb52.toString();
+        if (key52.equals(queueDownloadedPickKey)) return;
+        queueDownloadedPickKey = key52;
+        if (talkQueueDownloadedRow == null) return;
+        if (picked.isEmpty()) {
+            if (talkQueueDownloadedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkQueueDownloadedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkQueueDownloadedTitle != null)
+            talkQueueDownloadedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayDownloadedSuf2439(picked));
+        if (talkQueueDownloadedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkQueueDownloadedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkQueueDownloadedRow, 250);
+        } else if (talkQueueDownloadedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkQueueDownloadedRow, 250);
+        }
+    }
+
+    // v16.17 (slice 2455): queue the picked downloaded talks — the
+    // queueStarredShown mirror on the downloaded pick: same guards
+    // (empty list / no shown talk refuse with the same words;
+    // the empty pick refuses with the shipped empty_no_downloaded
+    // toast, like playDownloadedShown — the downloaded set is
+    // empty for this sayadaw, not "all listened"), same 700ms
+    // debounce on its own clock (an invalid tap never consumes
+    // the window, v12.28 rule), same skips (sounding +
+    // already-queued), same keep-set through the funnel, same
+    // count toast, same morph, same immediate refreshQueueMarks
+    // + notifyDataSetChanged — but NO first-talk block and NO
+    // openRoom: the queue verb never starts playback, never
+    // opens the Room. The pick is re-resolved fresh here (see
+    // refreshQueueDownloadedRow), so the tap never trusts a
+    // stale refresh. The effect reads on the chooser at once
+    // (the tap's own refreshQueueMarks + rebind paints ◈N on
+    // every newly-queued row, v4.48) and again on the next 1s
+    // tick (syncTalksStrip rebinds on any queue change, v7.44;
+    // the header gains "· ◈ N", v4.65) — the staging gate,
+    // proved first-hand in sim2455 G1–G5.
+    private void queueDownloadedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked52 = computePlayDownloadedIdxs();
+        if (picked52.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "empty_no_downloaded"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now52 = android.os.SystemClock.uptimeMillis();
+        if (now52 - lastQueueDownloadedMs < 700) return;
+        lastQueueDownloadedMs = now52;
+        int added52 = 0;
+        java.util.Set<String> keep52 = new java.util.HashSet<String>();
+        for (Integer tiBox52 : picked52) {
+            int ti52 = tiBox52.intValue();
+            if (ti52 < 0 || ti52 >= talks.size()) continue;
+            Talk t52 = talks.get(ti52);
+            if (t52 == null || t52.url == null || t52.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t52.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t52.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t52.url)) continue;
+            talkQueue.add(t52.url);
+            keep52.add(t52.url);
+            added52++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep52);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added52 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added52 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
     }
 
     // v15.45 (slice 1942): play from here — the row menu's first
@@ -5741,6 +5968,21 @@ public class TalksActivity extends Activity {
                 playStarredShown(v);
             }
         });
+        // v16.17 (slice 2451): wire the Queue-starred row — one tap
+        // queues every starred talk without starting playback
+        // (queueStarredShown; the pick is re-resolved fresh at
+        // tap time, the empty case refuses with the
+        // talks_none_starred toast and never consumes the 700ms
+        // guard, and nothing here opens the Room). A missing id
+        // simply never wires.
+        talkQueueStarredRow = findViewById(R.id.talkQueueStarredRow);
+        talkQueueStarredTitle = findViewById(R.id.talkQueueStarredTitle);
+        if (talkQueueStarredRow != null) talkQueueStarredRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                queueStarredShown(v);
+            }
+        });
         // v16.16 (slice 2439): wire the Play-downloaded row — one tap
         // queues + plays every downloaded talk (playDownloadedShown;
         // the pick is re-resolved fresh at tap time, the empty case
@@ -5752,6 +5994,21 @@ public class TalksActivity extends Activity {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
                 playDownloadedShown(v);
+            }
+        });
+        // v16.17 (slice 2455): wire the Queue-downloaded row — one tap
+        // queues every downloaded talk without starting playback
+        // (queueDownloadedShown; the pick is re-resolved fresh at
+        // tap time, the empty case refuses with the
+        // empty_no_downloaded toast and never consumes the 700ms
+        // guard, and nothing here opens the Room). A missing id
+        // simply never wires.
+        talkQueueDownloadedRow = findViewById(R.id.talkQueueDownloadedRow);
+        talkQueueDownloadedTitle = findViewById(R.id.talkQueueDownloadedTitle);
+        if (talkQueueDownloadedRow != null) talkQueueDownloadedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                queueDownloadedShown(v);
             }
         });
         // v1.53: rotating the phone used to wipe the loaded list and

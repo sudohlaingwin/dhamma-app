@@ -657,6 +657,46 @@
         android:layout_height="1dp"
         android:background="#26C9A227" />
 
+    <!-- v16.17 (slice 2454, D4): "Downloaded talks" — the
+         downloaded-count row, directly under the Starred row
+         above (label + gold value, same shape, same 14dp
+         padding, same hairline); the value is set in
+         refreshStatsSection2292 from Downloads/Dhamma. The
+         label is layout-static Burmese, derived from shipped
+         fragments (filter_downloaded_only's noun + the Heard
+         label's "ပုဒ်"), never hand-typed — no Lang key
+         carries "downloaded talks". Always shown, even at 0
+         (the C3/D3 settled rule). -->
+    <LinearLayout
+        android:id="@+id/rowStatsDownloaded"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingVertical="14dp">
+        <TextView
+            android:id="@+id/lblStatsDownloaded"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="ဒေါင်းလုဒ်လုပ်ပြီးသား ပုဒ်"
+            android:textColor="@color/ink"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/statsDownloadedValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="#C9A227"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#26C9A227" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
