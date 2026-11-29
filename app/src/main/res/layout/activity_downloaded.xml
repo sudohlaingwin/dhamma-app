@@ -226,11 +226,51 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.16 (slice 2442): "Play listened" row — one tap queues +
+         plays only the shown listened files, in display order,
+         the visible one-tap form of the hidden menu verb
+         dl_menu_play_shown_listened (v15.50, slice 1967) and the
+         listened twin of the Play-new row above (v16.00, slice
+         2267). It sits under the Play-new row (the batch actions
+         together, the single resume second); GONE unless a
+         listened shown file exists (refreshDlPlayListenedRow owns
+         it); the label is the Play-new row's own shipped Burmese
+         shape, set in XML like the Play-new row's, so no new
+         Lang key. -->
+    <LinearLayout
+        android:id="@+id/dlPlayListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlPlayListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ နားထောင်ပြီးသား ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlPlayListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.00 (slice 2266): "Continue listening" row — the
          one-tap return to the most recently listened half-heard
          file, the Downloaded mirror of the Talks chooser's
          talkContinueRow (v15.43). It sits above the list, under
-         the Play-new row (the chooser's slot — the scout's
+         the Play-listened row (the chooser's slot — the scout's
          above-the-Sort-row sketch would push the whole action
          stack down whenever the row appears; this slot moves
          only the list). GONE unless a pick exists

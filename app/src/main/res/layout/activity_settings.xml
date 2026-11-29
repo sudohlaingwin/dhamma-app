@@ -513,6 +513,44 @@
         android:layout_height="1dp"
         android:background="#26C9A227" />
 
+    <!-- v16.16 (slice 2440, D2): "Longest streak" — the record
+         behind the current streak row above (label + gold value,
+         same shape, same 14dp padding, same hairline); the value
+         is set in refreshStatsSection2292 from the DAY store.
+         The label is layout-static Burmese, derived from shipped
+         fragments (hs_top_label's "most" token + hs_streak_label),
+         never hand-typed — no Lang key carries "longest streak".
+         Always shown, even at 0 (the C3/D3 settled rule). -->
+    <LinearLayout
+        android:id="@+id/rowStatsLongest"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingVertical="14dp">
+        <TextView
+            android:id="@+id/lblStatsLongest"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="အများဆုံး ရက် ဆက်တိုက်"
+            android:textColor="@color/ink"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/statsLongestValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="#C9A227"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#26C9A227" />
+
     <!-- v16.11 (slice 2358, C3): "listened today" — the fourth stat row,
          same shape as the streak row above (label + gold value); the
          value is set in refreshStatsSection2292 from the per-day store. -->
@@ -567,6 +605,46 @@
             android:textStyle="bold" />
         <TextView
             android:id="@+id/statsHeardValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="#C9A227"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#26C9A227" />
+
+    <!-- v16.16 (slice 2441, D3): "Starred talks" — the
+         starred-count row, directly under the Heard row above
+         (label + gold value, same shape, same 14dp padding,
+         same hairline); the value is set in
+         refreshStatsSection2292 from favTalks. The label is
+         layout-static Burmese, derived from shipped fragments
+         (the Heard label's "ပြီးသား ပုဒ်" + the starred stem
+         from talks_none_starred), never hand-typed — no Lang
+         key carries "starred talks". Always shown, even at 0
+         (the C3/D3 settled rule). -->
+    <LinearLayout
+        android:id="@+id/rowStatsStarred"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingVertical="14dp">
+        <TextView
+            android:id="@+id/lblStatsStarred"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="မှတ်ထားပြီးသား ပုဒ်"
+            android:textColor="@color/ink"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/statsStarredValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text=""

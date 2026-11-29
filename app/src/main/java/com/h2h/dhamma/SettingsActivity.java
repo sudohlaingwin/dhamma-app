@@ -3466,6 +3466,26 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
             sv2292.setTextColor(Color.parseColor("#C9A227"));
             sv2292.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
         }
+        // v16.16 (slice 2440, D2): "Longest streak" — the record
+        // behind the current streak row above: the longest run of
+        // consecutive qualifying days in the DAY store (the public
+        // statsLongestStreak reader — no new tracking), formatted
+        // with the section's own statsNum2292 + hs_days, the streak
+        // row's own value shape; always shown, even at 0 (the
+        // total/streak/today/heard rows show 0 the same way — a
+        // record that vanished at 0 would make the row count
+        // unstable across refreshes). The label is layout-static
+        // Burmese (derived from shipped fragments, never hand-typed
+        // — the D1 precedent): no Lang key carries "longest streak",
+        // so no code sets lblStatsLongest. Rides the same
+        // refreshStatsSection2292 funnel (fresh open, every onResume,
+        // every choice tap, clear), so no new call site is needed.
+        TextView lgV2440 = findViewById(R.id.statsLongestValue);
+        if (lgV2440 != null) {
+            lgV2440.setText(statsNum2292(Prefs.statsLongestStreak(this)) + " " + Lang.t(this, "hs_days"));
+            lgV2440.setTextColor(Color.parseColor("#C9A227"));
+            lgV2440.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
+        }
         // v16.11 (slice 2358, C3): "listened today" — the fourth stat row:
         // today's seconds from the same per-day store the streak reads
         // (the public statsDaySeconds reader, no new tracking), formatted
@@ -3493,6 +3513,28 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
             hdV2428.setText(statsNum2292(Prefs.statsPlayedCount(this)));
             hdV2428.setTextColor(Color.parseColor("#C9A227"));
             hdV2428.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
+        }
+        // v16.16 (slice 2441, D3): "Starred talks" — the
+        // starred-count row: the count of starred talks
+        // (favTalks.size(), the public statsStarredCount
+        // reader — no new tracking), formatted with the
+        // section's own statsNum2292, the Heard row's own
+        // value shape (a bare count, no unit word); always
+        // shown, even at 0 (the total/streak/today/heard rows
+        // show 0 the same way — a count that vanished at 0
+        // would make the row count unstable across refreshes).
+        // The label is layout-static Burmese (derived from
+        // shipped fragments, never hand-typed — the D1/D2
+        // precedent): no Lang key carries "starred talks",
+        // so no code sets lblStatsStarred. Rides the same
+        // refreshStatsSection2292 funnel (fresh open, every
+        // onResume, every choice tap, clear), so no new call
+        // site is needed.
+        TextView stV2441 = findViewById(R.id.statsStarredValue);
+        if (stV2441 != null) {
+            stV2441.setText(statsNum2292(Prefs.statsStarredCount(this)));
+            stV2441.setTextColor(Color.parseColor("#C9A227"));
+            stV2441.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
         }
         TextView pl2292 = findViewById(R.id.lblStatsTop);
         if (pl2292 != null) pl2292.setText(Lang.t(this, "hs_top_label"));

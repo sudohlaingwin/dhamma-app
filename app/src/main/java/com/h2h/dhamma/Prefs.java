@@ -2675,6 +2675,43 @@ public class Prefs {
         return n;
     }
 
+    // Longest run of consecutive qualifying days (>= 60 listened
+    // seconds) anywhere in the DAY store — the record behind the
+    // current streak (statsStreakPure only walks back from today).
+    // Same rule, same threshold, no new storage: the DAY lines are
+    // scanned, qualifying days collected into a sorted set
+    // (yyyy-MM-dd sorts chronologically), and runs counted with
+    // the statsPrevDayPure step. Ties need no tie-break (only the
+    // length is returned); an empty store, no qualifying day, or
+    // a malformed DAY line reads 0. Duplicate DAY lines for one
+    // day sum (statsDaySecondsPure), so a hand-edited store with
+    // two lines for one day still counts that day once it
+    // qualifies. The 400-day store cap (STATS_MAX_DAYS) lives on
+    // the write path — this scan reads whatever lines are banked.
+    static int statsLongestStreakPure(String raw) {
+        if (raw == null || raw.length() == 0) return 0;
+        java.util.TreeSet<String> days = new java.util.TreeSet<String>();
+        for (String line : raw.split("\n")) {
+            if (!line.startsWith("DAY\t")) continue;
+            String rest = line.substring(4);
+            int t = rest.indexOf('\t');
+            if (t <= 0) continue;
+            String d = rest.substring(0, t);
+            if (!statsDayValidPure(d)) continue;
+            if (statsDaySecondsPure(raw, d) >= STATS_STREAK_MIN_SEC) days.add(d);
+        }
+        int best = 0;
+        int run = 0;
+        String prev = null;
+        for (String d : days) {
+            if (prev != null && prev.equals(statsPrevDayPure(d))) run++;
+            else run = 1;
+            if (run > best) best = run;
+            prev = d;
+        }
+        return best;
+    }
+
     // {name, seconds} of the most-listened sayadaw, or null when
     // nothing has been listened to yet. Ties keep the first SAY
     // line in the store (most-listened first after a re-emit).
@@ -2933,6 +2970,15 @@ public class Prefs {
         catch (Exception ignored) { return 0; }
     }
 
+    // Longest streak (v16.16, slice 2440, D2): the longest run of
+    // consecutive qualifying days in the DAY store, or 0 — the
+    // record behind the current streak. The Settings stats row reads
+    // it through this, never the raw store — the statsDaySeconds idiom.
+    public static int statsLongestStreak(Context c) {
+        try { return statsLongestStreakPure(statsRaw(c)); }
+        catch (Exception ignored) { return 0; }
+    }
+
     // {name, seconds} of the most-listened sayadaw, or null.
     public static String[] statsTopSayadaw(Context c) {
         try { return statsTopSayadawPure(statsRaw(c)); }
@@ -2955,6 +3001,18 @@ public class Prefs {
     }
     public static int statsPlayedCount(Context c) {
         try { return statsPlayedCountPure(sp(c).getStringSet("playedTalks", null)); }
+        catch (Exception ignored) { return 0; }
+    }
+    // Talks starred (v16.16, slice 2441, D3): the count of starred
+    // talks — the favTalks set's size, or 0 for a null set (a
+    // fresh install, or a cleared list). The Settings stats row
+    // reads the count through this, never the raw store — the
+    // statsPlayedCount idiom (same set-read, same null guard).
+    public static int statsStarredCountPure(java.util.Set<String> favs) {
+        return favs == null ? 0 : favs.size();
+    }
+    public static int statsStarredCount(Context c) {
+        try { return statsStarredCountPure(sp(c).getStringSet("favTalks", null)); }
         catch (Exception ignored) { return 0; }
     }
     // Seconds listened on one "yyyy-MM-dd" day, or 0 for an invalid

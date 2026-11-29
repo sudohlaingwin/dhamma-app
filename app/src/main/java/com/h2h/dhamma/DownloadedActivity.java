@@ -2231,6 +2231,192 @@ public class DownloadedActivity extends Activity {
         Fx.morph(v);
     }
 
+    // v16.16 (slice 2442): "Play listened" row — one tap queues +
+    // plays only the shown listened files, in display order, the
+    // visible one-tap form of the hidden menu verb
+    // dl_menu_play_shown_listened (v15.50, slice 1967) and the
+    // listened twin of the Play-new row (v16.00, slice 2267).
+    // The pick is the menu verb's own pick — the shared
+    // DlPlayListened.pick over the shown names/paths + the rows'
+    // own listened cache (libListenedFiles), mapped back to
+    // display entries in display order — minus the sounding file
+    // (the Play-new rule, so the count names only files the tap
+    // will actually start). The row count and the menu offer
+    // share that one membership rule: the offer gate
+    // (DlPlayListened.hasPlayable, the same inputs + sounding)
+    // is true exactly when this pick is non-empty — the core's
+    // own contract (WgTest section 56: pick keeps a sounding
+    // listened file while hasPlayable refuses a subset whose
+    // only member sounds). Rides the 1s tick beside the
+    // Play-new row (load / return / tick), after it —
+    // soundingLibPath() reads the live session, so the pick is
+    // fresh for the tick by then. Hidden in the queue-only view
+    // (libQueueOnly — the shown set there is the queue, not the
+    // library, and the verb is never offered there); a search or
+    // filter only NARROWS the shown set, never hides the row
+    // (the pick IS the shown set). Change-gated on the joined
+    // picked paths, so steady ticks touch no view. Shows with
+    // the Play-new row's fade idiom (fadeIn 250 / fadeOut 200).
+    // The title names the count ("N <word> · 2h 15m") from the
+    // Play-new row's count word, parsed at runtime (shared —
+    // the same word for the same screen) + the 2308 total-time
+    // block over the same pick (see qTotalPlayListenedSuf2442);
+    // the tap re-resolves the pick fresh (see
+    // playDlListenedShown), so a state shift between refresh
+    // and tap can never queue a stale set.
+    private android.view.View dlPlayListenedRow = null;
+    private android.widget.TextView dlPlayListenedTitle = null;
+    private String dlPlayListenedPickKey = "";
+    private long lastDlPlayListenedMs = 0;
+    private java.util.List<Entry> computeDlPlayListenedEntries() {
+        java.util.ArrayList<Entry> out = new java.util.ArrayList<Entry>();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return out;
+        java.util.List<String> names42 = new java.util.ArrayList<String>();
+        java.util.List<String> paths42 = new java.util.ArrayList<String>();
+        for (int i = 0; i < libDisplayCount(); i++) {
+            Entry e42 = libEntryAtDisplay(i);
+            if (e42 == null || e42.file == null) continue;
+            names42.add(e42.file.getName());
+            paths42.add(e42.file.getAbsolutePath());
+        }
+        java.util.List<String> picked42 = DlPlayListened.pick(names42, paths42, libListenedFiles);
+        java.util.Set<String> pickedSet42 = new java.util.HashSet<String>(picked42);
+        String cur42 = soundingLibPath();
+        for (int i = 0; i < libDisplayCount(); i++) {
+            Entry e42 = libEntryAtDisplay(i);
+            if (e42 == null || e42.file == null) continue;
+            if (!pickedSet42.contains(e42.file.getAbsolutePath())) continue;
+            if (e42.file.getAbsolutePath().equals(cur42)) continue;
+            out.add(e42);
+        }
+        return out;
+    }
+    private void refreshDlPlayListenedRow() {
+        java.util.List<Entry> picked42 = computeDlPlayListenedEntries();
+        StringBuilder kb42 = new StringBuilder();
+        for (Entry e42 : picked42) {
+            if (kb42.length() > 0) kb42.append(",");
+            kb42.append(e42 == null || e42.file == null ? "?" : e42.file.getAbsolutePath());
+        }
+        String key42 = kb42.toString();
+        if (key42.equals(dlPlayListenedPickKey)) return;
+        dlPlayListenedPickKey = key42;
+        if (dlPlayListenedRow == null) return;
+        if (picked42.isEmpty()) {
+            if (dlPlayListenedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlPlayListenedRow, 200);
+            return;
+        }
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlPlayListenedTitle != null)
+            dlPlayListenedTitle.setText(picked42.size() + " " + dlPlayNewCountWord + qTotalPlayListenedSuf2442(picked42));
+        if (dlPlayListenedRow.getVisibility() != android.view.View.VISIBLE) {
+            dlPlayListenedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlPlayListenedRow, 250);
+        } else if (dlPlayListenedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlPlayListenedRow, 250);
+        }
+    }
+// v16.16 (slice 2442): the Play-listened row carries its total time — the 2308 total-time block, now on the Play-listened row: the row already names its count (2442), so the total rides beside it over the SAME pick (picked42 — the listened, non-sounding shown downloads computeDlPlayListenedEntries() returns), summed with the 2301 single-get idiom (libDurMap.get(e.file.getAbsolutePath()), null/<=0 skipped — the two-leg resolve is already folded into libDurMap at build time) and formatted by the EXISTING qTotalFmtDur2301 (the 2295 idiom — "2h 15m" with hs_hour/hs_min/hs_sec, Myanmar digits in Burmese), so no new formatter and no new Lang key; hidden-when-0, an unknown total reads "" and a pick with no banked lengths keeps exactly today's title; one length per picked entry — the count's population, like 2304/2305/2306/2307/2308; one paint site (refreshDlPlayListenedRow(), beside the count) — the pick-key change gate (dlPlayListenedPickKey) already limits repaints, so the total rides the same gate; the 2301 footer total (the whole shown list) and the 2308 Play-new total stay untouched.
+    private String qTotalPlayListenedSuf2442(java.util.List<Entry> picked42) {
+        if (picked42 == null || picked42.isEmpty()) return "";
+        long qTotMs2442 = 0;
+        for (Entry qTotE2442 : picked42) {
+            if (qTotE2442 == null || qTotE2442.file == null) continue;
+            Integer qTotDur2442 = libDurMap == null ? null : libDurMap.get(qTotE2442.file.getAbsolutePath());
+            if (qTotDur2442 != null && qTotDur2442.intValue() > 0) qTotMs2442 += qTotDur2442.intValue();
+        }
+        if (qTotMs2442 > 0) return " · " + qTotalFmtDur2301(qTotMs2442 / 1000);
+        return "";
+    }
+
+    // v16.16 (slice 2442): play the picked listened files — the
+    // v6.74 handler run from the row: same guards (empty list /
+    // no shown file refuse with the same words), same 700ms
+    // debounce on its own clock (an invalid tap never consumes
+    // the window, v12.28 rule), same skips (sounding +
+    // already-queued), same head-queue of the rest in display
+    // order, same saveLibQueue keep-set tail, same count toast,
+    // same glide to the first file. The pick is re-resolved
+    // fresh here (see refreshDlPlayListenedRow), so the tap never
+    // trusts a stale refresh. The first file plays with row-tap
+    // semantics (saveLastLibrary anchor, saved-spot resume, glide
+    // to its row; an unbound service queues through pendingDlPath
+    // like a row tap before the bind, so the tap is never
+    // dropped); if the first file is the one already sounding,
+    // nothing restarts — the rest are simply head-queued behind
+    // it, like v6.74's stay-put branch. The queue-ahead trim a
+    // row tap does is deliberately NOT applied, like v6.74. The
+    // empty pick refuses with the shipped hs_empty toast — the
+    // only shipped "nothing listened yet" string (the Play-new
+    // complement all_listened would state the opposite); the
+    // tag is the existing dl_tag_shown_listened key, so no new
+    // toast key. firstPlaying42 is defensive (the pick already
+    // excludes the sounding file, like playDlNewShown's
+    // firstPlaying67) — the stay-put branch stays for the
+    // handler's shape.
+    private void playDlListenedShown(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return;
+        java.util.List<Entry> picked42 = computeDlPlayListenedEntries();
+        if (picked42.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Entry first42 = picked42.get(0);
+        if (first42 == null || first42.file == null) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String firstPath42 = first42.file.getAbsolutePath();
+        String cur42 = soundingLibPath();
+        boolean firstPlaying42 = firstPath42.equals(cur42);
+        long now42 = android.os.SystemClock.uptimeMillis();
+        if (now42 - lastDlPlayListenedMs < 700) return;
+        lastDlPlayListenedMs = now42;
+        String tag42 = Lang.t(DownloadedActivity.this, "dl_tag_shown_listened");
+        int playable42 = 0;
+        for (Entry e42 : picked42)
+            if (!e42.file.getAbsolutePath().equals(cur42)) playable42++;
+        java.util.ArrayList<String> q42 = new java.util.ArrayList<String>(libQueueCache);
+        java.util.ArrayList<String> rest42 = new java.util.ArrayList<String>();
+        for (int k42 = 1; k42 < picked42.size(); k42++) {
+            String u42 = picked42.get(k42).file.getAbsolutePath();
+            if (u42.equals(cur42)) continue;
+            if (q42.contains(u42)) continue;
+            rest42.add(u42);
+        }
+        q42.remove(firstPath42);
+        if (!rest42.isEmpty()) q42.addAll(0, rest42);
+        java.util.Set<String> keep42 = new java.util.HashSet<String>(rest42);
+        saveLibQueue(q42, keep42, true);
+        updateTotal();
+        if (firstPlaying42) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    tag42 + " " + rest42.size() + Lang.t(DownloadedActivity.this, "dl_queued_count_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else if (service == null) {
+            pendingDlPath = firstPath42;
+            pendingDlTitle = first42.title;
+            pendingDlRestart = false;
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    tag42 + " " + Lang.t(DownloadedActivity.this, "dl_play_start_mid") + playable42 + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            saveLastLibrary(firstPath42, first42.title);
+            clearLibTrail13();
+            service.play(firstPath42, first42.title, savedPosForFile(firstPath42));
+            if (adapter != null) adapter.notifyDataSetChanged();
+            glideToDlPath(firstPath42);
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    tag42 + " " + Lang.t(DownloadedActivity.this, "dl_play_start_mid") + playable42 + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+    }
+
     // v15.57 (slice 2003): "Back to top" — the Downloaded list's floating gold ↑ button, the 1940 Talks mirror: the header tap (v4.13) already jumps to the top, but the header is off-screen exactly when the jump is needed, so deep in a long library the listener had to drag all the way back by hand. The button sits at the list's bottom-end corner (16dp, the Talks 1940 slot) and the ▶ jump button moves up to 88dp above it (the Talks stacking). Pure threshold logic lives in ScrollTop; the Activity owns the button, the scroll listener, the glide and the fade.
     private void wireDlTopBtn() {
         dlTopBtn = findViewById(R.id.dlTopBtn);
@@ -5306,6 +5492,7 @@ public class DownloadedActivity extends Activity {
             refreshLibQueuePreview(); // v4.86: queue preview rides the same tick
             refreshDlContinueRow(); // v16.00 (slice 2266): the Continue row rides the same tick, after the queue preview — libRowPlayingPath is fresh by then
             refreshDlPlayNewRow(); // v16.00 (slice 2267): the Play-new row rides the same tick, after the Continue row — the shown set is fresh for the tick by then
+            refreshDlPlayListenedRow(); // v16.16 (slice 2442): the Play-listened row rides the same tick, after the Play-new row — the shown set is fresh for the tick by then
             // v1.40: offline continuous play — when a downloaded file
             // ends, move to the next file in the shown list.
             // v1.55: end is the service's real completion flag, not
@@ -6859,6 +7046,21 @@ public class DownloadedActivity extends Activity {
                 hideKeyboard(v);
                 Fx.tap(DownloadedActivity.this);
                 playDlNewShown(v);
+            }
+        });
+        // v16.16 (slice 2442): wire the Play-listened row — one tap
+        // queues + plays only the shown listened files
+        // (playDlListenedShown; the pick is re-resolved fresh at tap
+        // time, the empty case refuses with the hs_empty toast and
+        // never consumes the 700ms guard). A missing id simply
+        // never wires.
+        dlPlayListenedRow = findViewById(R.id.dlPlayListenedRow);
+        dlPlayListenedTitle = findViewById(R.id.dlPlayListenedTitle);
+        if (dlPlayListenedRow != null) dlPlayListenedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                playDlListenedShown(v);
             }
         });
         // v1.30: delete the whole offline library at once (confirm
