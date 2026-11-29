@@ -575,6 +575,221 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.21 (slice 2497): "Unqueue shown listened" — one tap
+         removes every queued listened shown download
+         from the queue, without playing anything. The
+         v15.50 menu verb's visible twin (same pick, same
+         verb, same toasts). GONE until a list lands;
+         unlike its Play/Queue twins it STAYS visible on
+         an empty pick ("0 <word>", the 2476 scope — the
+         tap refuses with not_in_queue instead). The label
+         is dl_menu_unqueue_shown_listened's Burmese VERBATIM
+         (Lang.java:755, extracted by the patch, never
+         hand-typed); the count ("N <word>") is set in
+         code from the Play-new row's word — NO total
+         time, nothing plays. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlUnqueueShownListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlUnqueueShownListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ပြထားတဲ့ နားထောင်ပြီးသား တန်းစီမှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlUnqueueShownListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.21 (slice 2498): "Unqueue shown star" — one tap
+         removes every queued ★ shown download from the
+         queue, without playing anything. The v7.00 menu
+         verb's visible twin (same pick, same verb, same
+         toasts). GONE until a list lands; unlike its
+         Play/Queue twins it STAYS visible on an empty
+         pick ("0 <word>", the 2476 scope — the tap
+         refuses with not_in_queue instead). The label
+         is dl_menu_unqueue_shown_star's Burmese VERBATIM
+         (Lang.java:751, extracted by the patch, never
+         hand-typed); the count ("N <word>") is set in
+         code from the Play-new row's word — NO total
+         time, nothing plays. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlUnqueueShownStarRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlUnqueueShownStarLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ပြထားတဲ့ ★ တန်းစီမှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlUnqueueShownStarTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.21 (slice 2499): "Unfavourite shown new" — one tap
+         removes every shown ★ unlistened download from
+         favourites, without playing anything. The v7.05
+         menu verb's visible twin (same pick, same verb,
+         same toasts). GONE until a list lands; unlike its
+         Play/Queue twins it STAYS visible on an empty
+         pick ("0 <word>", the 2476 scope — the tap
+         refuses with not_in_fav instead). The label is
+         dl_menu_unfav_shown_new's Burmese VERBATIM
+         (Lang.java:781, extracted by the patch, never
+         hand-typed); the count ("N <word>") is set in
+         code from the Play-new row's word — NO total
+         time, nothing plays. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlUnfavShownNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlUnfavShownNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ ပြထားတဲ့ အသစ် အကြိုက်မှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlUnfavShownNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.21 (slice 2500): "Favourite shown listened" — one tap
+         stars every shown listened non-favourite download,
+         without playing anything. The v15.53 menu verb's
+         visible twin (same pick, same verb, same toasts).
+         GONE until a list lands; unlike its Play/Queue
+         twins it STAYS visible on an empty pick ("0
+         <word>", the 2476 scope — the tap refuses with
+         fav_already_starred instead). The label is
+         dl_menu_fav_shown_listened's Burmese VERBATIM
+         (Lang.java:779, extracted by the patch, never
+         hand-typed); the count ("N <word>") is set in
+         code from the Play-new row's word — NO total
+         time, nothing plays. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlFavShownListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlFavShownListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ ပြထားတဲ့ နားထောင်ပြီးသား အကြိုက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlFavShownListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.21 (slice 2501): "Unfavourite shown listened" — one tap
+         un-stars every shown starred listened download,
+         without playing anything. The v15.53 menu verb's
+         visible twin (same pick, same verb, same toasts).
+         GONE until a list lands; unlike its Play/Queue
+         twins it STAYS visible on an empty pick ("0
+         <word>", the 2476 scope — the tap refuses with
+         not_in_fav instead). The label is
+         dl_menu_unfav_shown_listened's Burmese VERBATIM
+         (Lang.java:783, extracted by the patch, never
+         hand-typed); the count ("N <word>") is set in
+         code from the Play-new row's word — NO total
+         time, nothing plays. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlUnfavShownListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlUnfavShownListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ ပြထားတဲ့ နားထောင်ပြီးသား အကြိုက်မှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlUnfavShownListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.16 (slice 2442): "Play listened" row — one tap queues +
          plays only the shown listened files, in display order,
          the visible one-tap form of the hidden menu verb
