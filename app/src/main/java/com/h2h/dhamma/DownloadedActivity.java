@@ -139,19 +139,25 @@ public class DownloadedActivity extends Activity {
     // unlistened only (a file whose name is not in the v4.24
     // libListenedFiles cache, i.e. its URL is not in
     // playedTalks — the same rule the chooser's mode 2 uses).
-    // The long-press gesture cycles 0 -> 1 -> 2 -> 0; every other
+    // v16.19 (slice 2470) adds 3 = listened only — the exact
+    // complement of mode 2 over the same libListenedFiles cache,
+    // so the chip count can never disagree with the New chip.
+    // The long-press gesture cycles 0 -> 1 -> 2 -> 3 -> 0; every other
     // consumer (search, sort, Play All, Random, Next/Prev) reads
     // shownDl, so they follow the filter with no further change.
     private int dlFilterMode = 0;
 
-    // v13.75 (slice 1066): visible library filter chips — the three
+    // v13.75 (slice 1066): visible library filter chips — the four
     // TextViews of dlFilterRow, painted by refreshDlFilterChips.
+    // v16.19 (slice 2470): the fourth chip is the Listened filter
+    // (mode 3) — same shape as its siblings, wired below.
     // Null until onCreate wires them (applyTheme and the first
     // loadList both run before that point, so every painter
     // null-guards).
     private android.widget.TextView chipDlAll = null;
     private android.widget.TextView chipDlStar = null;
     private android.widget.TextView chipDlNew = null;
+    private android.widget.TextView chipDlListened = null;
 
     // v15.45 (slice 1938): empty-library Browse button — null
     // until onCreate wires it; refreshDlEmptyCta re-finds it
@@ -2086,6 +2092,38 @@ public class DownloadedActivity extends Activity {
     private android.widget.TextView dlQueueUnplayedTitle = null;
     private String dlQueueUnplayedPickKey = "";
     private long lastDlQueueUnplayedMs = 0;
+    // v16.19 (slice 2478): "Mark shown as listened" row — one
+    // tap marks every shown unlistened download listened,
+    // without playing anything — the Play-new pick exactly
+    // (computeDlPlayNewEntries, shared, no new pick fn), so
+    // the row count can never disagree with the Play-new row,
+    // the Queue-unplayed row or the menu offer. Same shape as
+    // the Queue-unplayed row above, except the row STAYS
+    // visible on an empty pick ("0 <word>", the 2476 scope:
+    // the tap refuses with already_listened instead) and
+    // hides only while no list has landed; own 700ms
+    // debounce clock, and it reuses the Play-new row's count
+    // word (same "N <word>") with NO total time — nothing
+    // plays.
+    private android.view.View dlMarkShownRow = null;
+    private android.widget.TextView dlMarkShownTitle = null;
+    private String dlMarkShownPickKey = "";
+    private long lastDlMarkShownMs = 0;
+    // v16.19 (slice 2479): "Queue all shown" row — one tap
+    // queues the whole shown list without starting playback
+    // (the Play-all button's missing twin: same pick, queue
+    // verb). The pick is the whole DISPLAY list
+    // (computeDlQueueAllEntries, the libDisplayCount /
+    // libEntryAtDisplay mapping — the same list
+    // firstDisplayEntry plays from, so the row count can
+    // never disagree with Play-all), NOT the menu verb's
+    // `entries` full shelf. Hidden-when-0 like its Queue
+    // twins; own 700ms debounce clock; title is count +
+    // the 2319 Play-all total block over the same pick.
+    private android.view.View dlQueueAllRow = null;
+    private android.widget.TextView dlQueueAllTitle = null;
+    private String dlQueueAllPickKey = "";
+    private long lastDlQueueAllMs = 0;
     private java.util.List<Entry> computeDlPlayNewEntries() {
         java.util.ArrayList<Entry> out = new java.util.ArrayList<Entry>();
         if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return out;
@@ -2329,6 +2367,237 @@ public class DownloadedActivity extends Activity {
         updateTotal();
         android.widget.Toast.makeText(DownloadedActivity.this, added52 > 0
                 ? Lang.t(DownloadedActivity.this, "queue_shown_new_prefix") + added52 + Lang.t(DownloadedActivity.this, "queue_added_suffix")
+                : Lang.t(DownloadedActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.19 (slice 2478): the Mark-shown row — the
+    // Play-new pick, mark verb instead of play. The pick is
+    // computeDlPlayNewEntries() itself (shared — no new pick
+    // fn, so the row count can never disagree with the
+    // Play-new row, the Queue-unplayed row or the menu offer)
+    // and the title is count only ("N <word>", the Play-new
+    // row's count word, shared — no new parse, no new total
+    // fn: nothing plays).
+    // ROW STAYS (the 2476 scope, the S1 shape): unlike its
+    // Play/Queue twins this row does NOT hide when the pick
+    // empties — it stays visible with a "0 <word>" title and
+    // the tap refuses with already_listened; it hides only
+    // while no list has landed (not loaded / empty shelf /
+    // queue-only view), and that branch runs UNGATED so a
+    // library with no downloads never shows a stale
+    // "0 <word>" row (the change-gate alone could not hide
+    // it: the empty-pick key "" equals the no-list key "").
+    // One paint site (refreshDlMarkShownRow(), beside the
+    // count).
+    private void refreshDlMarkShownRow() {
+        java.util.List<Entry> picked78 = computeDlPlayNewEntries();
+        StringBuilder kb78 = new StringBuilder();
+        for (Entry e78 : picked78) {
+            if (kb78.length() > 0) kb78.append(",");
+            kb78.append(e78 == null || e78.file == null ? "?" : e78.file.getAbsolutePath());
+        }
+        String key78 = kb78.toString();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) {
+            dlMarkShownPickKey = key78;
+            if (dlMarkShownRow == null) return;
+            if (dlMarkShownRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlMarkShownRow, 200);
+            return;
+        }
+        if (key78.equals(dlMarkShownPickKey)) return;
+        dlMarkShownPickKey = key78;
+        if (dlMarkShownRow == null) return;
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlMarkShownTitle != null)
+            dlMarkShownTitle.setText(picked78.size() + " " + dlPlayNewCountWord);
+        if (dlMarkShownRow.getVisibility() != android.view.View.VISIBLE) {
+            dlMarkShownRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlMarkShownRow, 250);
+        } else if (dlMarkShownRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlMarkShownRow, 250);
+        }
+    }
+
+    // v16.19 (slice 2478): mark the picked unlistened files
+    // listened — the queueDlUnplayedShown mirror on the mark
+    // verb: same guards (empty list / no shown file refuse
+    // silently, the Downloaded play-tap idiom; the empty pick
+    // refuses with the shipped already_listened toast, the
+    // mark verb's own empty word for this exact pick), same
+    // 700ms debounce on its own clock (an invalid tap never
+    // consumes the window, v12.28 rule), same sounding skip
+    // (the v11.14 rule: a sounding file earns its mark by
+    // finishing), same immediate applyDlFilter re-pour — but
+    // NO queue write, NO first-file block, NO service.play, NO
+    // glide and NO openRoom: the mark verb never starts
+    // playback, never opens the Room. The core is the v6.44
+    // menu verb itself (:14308) run over the pick instead of
+    // the whole shown list — the dlMap reverse lookup
+    // (exactly-one claimant, v8.41/v8.43), the canonical
+    // identityUrl (v14.85), DlMark.mark for the changed-only
+    // count (so a tap-time already-marked file never inflates
+    // the count), one prefs write; libListenedFiles grows in
+    // step so the rows rebind with their tick at once, and
+    // applyDlFilter re-pours before the toast, so an
+    // unlistened-only view drops the marked rows at once.
+    // The pick is re-resolved fresh here (see
+    // refreshDlMarkShownRow), so the tap never trusts a stale
+    // refresh. The effect reads on the shelf at once (the
+    // re-pour rebinds every newly-marked row with its tick)
+    // and again on the next 1s tick (the row title repaints
+    // to the shrunken count) — the staging gate, proved
+    // first-hand in sim2478 G1.
+    private void markDlShownListened(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return;
+        java.util.List<Entry> picked78 = computeDlPlayNewEntries();
+        if (picked78.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "already_listened"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now78 = android.os.SystemClock.uptimeMillis();
+        if (now78 - lastDlMarkShownMs < 700) return;
+        lastDlMarkShownMs = now78;
+        int added78 = 0;
+        try {
+            android.content.SharedPreferences sp78 = getSharedPreferences("dhamma", MODE_PRIVATE);
+            java.util.Set<String> cur78 = sp78.getStringSet("playedTalks", new java.util.HashSet<String>());
+            java.util.Set<String> next78 = new java.util.HashSet<String>(cur78);
+            org.json.JSONObject map78 = new org.json.JSONObject(sp78.getString("dlMap", "{}"));
+            // v8.47: exactly-one claimant only (v8.41/v8.43 rule) — a dual-claimed
+            // filename resolves to no URL, never the first claimant.
+            java.util.HashMap<String, String> fn78 = new java.util.HashMap<String, String>();
+            java.util.HashMap<String, Integer> cnt78 = new java.util.HashMap<String, Integer>();
+            java.util.Iterator<String> keys78 = map78.keys();
+            while (keys78.hasNext()) {
+                String u78 = keys78.next();
+                String f78 = map78.optString(u78, "");
+                if (f78.length() > 0) { fn78.put(f78, u78); Integer c78 = cnt78.get(f78); cnt78.put(f78, c78 == null ? 1 : c78 + 1); }
+            }
+            for (String k78 : cnt78.keySet()) if (cnt78.get(k78) > 1) fn78.remove(k78);
+            String curPath78 = soundingLibPath();
+            for (Entry e78 : picked78) {
+                if (e78 == null || e78.file == null) continue;
+                if (e78.file.getAbsolutePath().equals(curPath78)) continue;
+                String u78 = fn78.get(e78.file.getName());
+                if (u78 == null) continue;
+                String c78 = SiteHttp.identityUrl(u78);
+                if (c78 == null || c78.length() == 0) continue;
+                DlMark.Result r78 = DlMark.mark(next78, c78);
+                next78 = r78.set;
+                if (r78.changed) { added78++; libListenedFiles.add(e78.file.getName()); }
+            }
+            sp78.edit().putStringSet("playedTalks", next78).apply();
+        } catch (Exception ignored) {}
+        applyDlFilter();
+        android.widget.Toast.makeText(DownloadedActivity.this, added78 > 0
+                ? Lang.t(DownloadedActivity.this, "shown_plain_prefix") + added78 + Lang.t(DownloadedActivity.this, "marked_count_suffix")
+                : Lang.t(DownloadedActivity.this, "already_listened"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.19 (slice 2479): the Queue-all row — the Play-all
+    // pick, queue verb instead of play. The pick is the WHOLE
+    // shown list in display order (computeDlQueueAllEntries —
+    // the libDisplayCount / libEntryAtDisplay mapping, the same
+    // list firstDisplayEntry plays from and the Play-all button
+    // counts, so the row count can never disagree with
+    // Play-all). NOT the dl_queue_all_list menu handler's pick:
+    // it iterates entries, the FULL shelf (:16147), and would
+    // queue talks the user filtered out. The title reuses the
+    // Play-new row's count word plus the 2319 Play-all total
+    // block qTotalPlayAllSuf2319 over the same population
+    // (shared — no new total fn; the scope's "2311" is a typo,
+    // no 2311 block exists). Hidden-when-0, like its Queue
+    // twins; one paint site (refreshDlQueueAllRow(), beside the
+    // count).
+    private java.util.List<Entry> computeDlQueueAllEntries() {
+        java.util.ArrayList<Entry> out = new java.util.ArrayList<Entry>();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return out;
+        for (int i = 0; i < libDisplayCount(); i++) {
+            Entry e79 = libEntryAtDisplay(i);
+            if (e79 == null || e79.file == null) continue;
+            out.add(e79);
+        }
+        return out;
+    }
+
+    private void refreshDlQueueAllRow() {
+        java.util.List<Entry> picked79 = computeDlQueueAllEntries();
+        StringBuilder kb79 = new StringBuilder();
+        for (Entry e79 : picked79) {
+            if (kb79.length() > 0) kb79.append(",");
+            kb79.append(e79 == null || e79.file == null ? "?" : e79.file.getAbsolutePath());
+        }
+        String key79 = kb79.toString();
+        if (key79.equals(dlQueueAllPickKey)) return;
+        dlQueueAllPickKey = key79;
+        if (dlQueueAllRow == null) return;
+        if (picked79.isEmpty()) {
+            if (dlQueueAllRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlQueueAllRow, 200);
+            return;
+        }
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlQueueAllTitle != null)
+            dlQueueAllTitle.setText(picked79.size() + " " + dlPlayNewCountWord + qTotalPlayAllSuf2319());
+        if (dlQueueAllRow.getVisibility() != android.view.View.VISIBLE) {
+            dlQueueAllRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlQueueAllRow, 250);
+        } else if (dlQueueAllRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlQueueAllRow, 250);
+        }
+    }
+
+    // v16.19 (slice 2479): queue the whole shown list — the
+    // queueDlUnplayedShown mirror on the all-population: same
+    // guards (empty list / no shown file refuse silently, the
+    // Downloaded play-tap idiom), same 700ms debounce on its own
+    // clock (an invalid tap never consumes the window, v12.28
+    // rule), same skips (sounding + already-queued), same
+    // saveLibQueue + updateTotal tail, same morph — but NO
+    // first-file block, NO service.play, NO glide and NO
+    // openRoom: the queue verb APPENDS to the end of the queue
+    // and never starts playback. The toast is the menu verb's
+    // own (queue_plain_prefix + added + queue_added_suffix,
+    // already_in_queue when nothing was added — the menu
+    // handler's idiom, :16147). The pick is re-resolved fresh
+    // here (see refreshDlQueueAllRow), so the tap never trusts a
+    // stale refresh. The effect reads on the shelf at once
+    // (saveLibQueue refreshes libQueueCache and rebinds, so every
+    // newly-queued row gains its ◈N mark, v5.82) and again on the
+    // next 1s tick (refreshLibQueuePreview re-reads the saved
+    // queue, v4.86) — the staging gate, proved first-hand in
+    // sim2479 G1.
+    private void queueDlAllShown(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return;
+        java.util.List<Entry> picked79 = computeDlQueueAllEntries();
+        if (picked79.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "already_in_queue"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String cur79 = soundingLibPath();
+        long now79 = android.os.SystemClock.uptimeMillis();
+        if (now79 - lastDlQueueAllMs < 700) return;
+        lastDlQueueAllMs = now79;
+        java.util.ArrayList<String> q79 = new java.util.ArrayList<String>(libQueueCache);
+        java.util.Set<String> keep79 = new java.util.HashSet<String>();
+        int added79 = 0;
+        for (Entry e79 : picked79) {
+            if (e79 == null || e79.file == null) continue;
+            String u79 = e79.file.getAbsolutePath();
+            if (u79.equals(cur79)) continue;
+            if (q79.contains(u79)) continue;
+            q79.add(u79);
+            keep79.add(u79);
+            added79++;
+        }
+        saveLibQueue(q79, keep79, true);
+        updateTotal();
+        android.widget.Toast.makeText(DownloadedActivity.this, added79 > 0
+                ? Lang.t(DownloadedActivity.this, "queue_plain_prefix") + added79 + Lang.t(DownloadedActivity.this, "queue_added_suffix")
                 : Lang.t(DownloadedActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
         Fx.morph(v);
     }
@@ -5985,7 +6254,9 @@ public class DownloadedActivity extends Activity {
             refreshLibQueuePreview(); // v4.86: queue preview rides the same tick
             refreshDlContinueRow(); // v16.00 (slice 2266): the Continue row rides the same tick, after the queue preview — libRowPlayingPath is fresh by then
             refreshDlPlayNewRow(); // v16.00 (slice 2267): the Play-new row rides the same tick, after the Continue row — the shown set is fresh for the tick by then
+            refreshDlMarkShownRow(); // v16.19 (slice 2478): the Mark-shown row rides the same tick, right after the Play-new row (its pick twin)
             refreshDlQueueUnplayedRow(); // v16.17 (slice 2452): the Queue-unplayed row rides the same tick, after the Play-new row — the shown set is fresh for the tick by then
+            refreshDlQueueAllRow(); // v16.19 (slice 2479): the Queue-all row rides the same tick, right after the Queue-unplayed row
             refreshDlPlayListenedRow(); // v16.16 (slice 2442): the Play-listened row rides the same tick, after the Play-new row — the shown set is fresh for the tick by then
             refreshDlQueueListenedRow(); // v16.17 (slice 2453): the Queue-listened row rides the same tick, after the Play-listened row — the shown set is fresh for the tick by then
             refreshDlPlayStarredRow(); // v16.18 (slice 2461): the Play-starred row rides the same tick, after the Queue-listened row — the shown set is fresh for the tick by then
@@ -7561,6 +7832,37 @@ public class DownloadedActivity extends Activity {
                 queueDlUnplayedShown(v);
             }
         });
+        // v16.19 (slice 2478): wire the Mark-shown row — one tap
+        // marks every shown unlistened download listened without
+        // starting playback (markDlShownListened; the pick is
+        // re-resolved fresh at tap time, the empty case refuses
+        // with the already_listened toast and never consumes
+        // the 700ms guard, and nothing here opens the Room).
+        // A missing id simply never wires.
+        dlMarkShownRow = findViewById(R.id.dlMarkShownRow);
+        dlMarkShownTitle = findViewById(R.id.dlMarkShownTitle);
+        if (dlMarkShownRow != null) dlMarkShownRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                markDlShownListened(v);
+            }
+        });
+        // v16.19 (slice 2479): wire the Queue-all row — one tap
+        // queues the whole shown list without starting playback
+        // (queueDlAllShown; the pick is re-resolved fresh at tap
+        // time, the empty case refuses with the already_in_queue
+        // toast and never consumes the 700ms guard, and nothing
+        // here opens the Room). A missing id simply never wires.
+        dlQueueAllRow = findViewById(R.id.dlQueueAllRow);
+        dlQueueAllTitle = findViewById(R.id.dlQueueAllTitle);
+        if (dlQueueAllRow != null) dlQueueAllRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                queueDlAllShown(v);
+            }
+        });
         // v16.16 (slice 2442): wire the Play-listened row — one tap
         // queues + plays only the shown listened files
         // (playDlListenedShown; the pick is re-resolved fresh at tap
@@ -8075,7 +8377,7 @@ public class DownloadedActivity extends Activity {
                     // v13.75 (slice 1066): the cycle now delegates to
                     // setDlFilterMode — the same body, so a chip tap
                     // and the long-press can never disagree.
-                    setDlFilterMode((dlFilterMode + 1) % 3, v);
+                    setDlFilterMode((dlFilterMode + 1) % 4, v);
                 }
                 return true;
             }
@@ -8088,6 +8390,7 @@ public class DownloadedActivity extends Activity {
         chipDlAll = findViewById(R.id.chipDlAll);
         chipDlStar = findViewById(R.id.chipDlStar);
         chipDlNew = findViewById(R.id.chipDlNew);
+        chipDlListened = findViewById(R.id.chipDlListened);
         if (chipDlAll != null) chipDlAll.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(DownloadedActivity.this);
@@ -8106,9 +8409,21 @@ public class DownloadedActivity extends Activity {
                 setDlFilterMode(2, v);
             }
         });
+        // v16.19 (slice 2470): the Listened chip — one tap shows
+        // just the listened talks (mode 3, the New chip's exact
+        // complement); same Fx.tap + setDlFilterMode shape as
+        // its siblings, so the toast, the pour and the chip
+        // melt all ride the same path.
+        if (chipDlListened != null) chipDlListened.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(DownloadedActivity.this);
+                setDlFilterMode(3, v);
+            }
+        });
         if (chipDlAll != null) Fx.press(chipDlAll);
         if (chipDlStar != null) Fx.press(chipDlStar);
         if (chipDlNew != null) Fx.press(chipDlNew);
+        if (chipDlListened != null) Fx.press(chipDlListened);
         refreshDlFilterChips();
         // v2.11: press feedback on the library header buttons —
         // the last header surface v2.08 missed (rows got it then).
@@ -9417,7 +9732,7 @@ public class DownloadedActivity extends Activity {
     }
 
     private void paintDlFilterChips(boolean animate) {
-        if (chipDlAll == null || chipDlStar == null || chipDlNew == null) return;
+        if (chipDlAll == null || chipDlStar == null || chipDlNew == null || chipDlListened == null) return;
         int f = cachedDlFont;
         float sz = f == 0 ? 12 : (f == 1 ? 14 : 16);
         int gold = android.graphics.Color.parseColor("#C9A227");
@@ -9435,7 +9750,11 @@ public class DownloadedActivity extends Activity {
         // like the footer counts. New is the filter's own rule
         // (applyDlFilter: entries NOT in libListenedFiles) — NOT
         // dlNewFiles, the newly-downloaded-since-last-visit set,
-        // which the New view never shows. Zero hides that chip's
+        // which the New view never shows. Listened (v16.19, slice
+        // 2470) is the direct complement — entries IN
+        // libListenedFiles, the same cache the New arm negates,
+        // so the two counts can never disagree. Zero hides that
+        // chip's
         // count (the footer idiom — "zero keeps the plain counts");
         // All shows its total whenever the list is loaded. No new
         // Lang key (the count is ASCII digits in parens), no Prefs
@@ -9451,18 +9770,29 @@ public class DownloadedActivity extends Activity {
         if (entries != null) for (Entry e : entries) if (libFavFiles.contains(e.file.getName())) chipDlStarN++;
         int chipDlNewN = 0;
         if (entries != null) for (Entry e : entries) if (!libListenedFiles.contains(e.file.getName())) chipDlNewN++;
+        // v16.19 (slice 2470): the Listened count is the filter's
+        // own population — entries IN libListenedFiles, the direct
+        // complement of the New count above (same cache, same
+        // loop), so the two counts can never disagree — including
+        // the null-entries case, where both stay 0.
+        int chipDlListenedN = 0;
+        if (entries != null) for (Entry e : entries) if (libListenedFiles.contains(e.file.getName())) chipDlListenedN++;
         chipDlAll.setText(Lang.t(DownloadedActivity.this, "repeat_all") + (chipDlAllN > 0 ? " (" + chipDlAllN + ")" : ""));
         chipDlStar.setText(Lang.t(DownloadedActivity.this, "filter_btn_star") + (chipDlStarN > 0 ? " (" + chipDlStarN + ")" : ""));
         chipDlNew.setText(Lang.t(DownloadedActivity.this, "filter_btn_new") + (chipDlNewN > 0 ? " (" + chipDlNewN + ")" : ""));
+        chipDlListened.setText(Lang.t(DownloadedActivity.this, "filter_btn_listened") + (chipDlListenedN > 0 ? " (" + chipDlListenedN + ")" : ""));
         chipDlAll.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipDlStar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipDlNew.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
+        chipDlListened.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         paintDlChipColor(chipDlAll, dlFilterMode == 0 ? gold : muted, animate);
         paintDlChipColor(chipDlStar, dlFilterMode == 1 ? gold : muted, animate);
         paintDlChipColor(chipDlNew, dlFilterMode == 2 ? gold : muted, animate);
+        paintDlChipColor(chipDlListened, dlFilterMode == 3 ? gold : muted, animate);
         paintDlChipWeight(chipDlAll, dlFilterMode == 0, animate);
         paintDlChipWeight(chipDlStar, dlFilterMode == 1, animate);
         paintDlChipWeight(chipDlNew, dlFilterMode == 2, animate);
+        paintDlChipWeight(chipDlListened, dlFilterMode == 3, animate);
     }
 
     // v14.40 (slice 1695): one writer for a library chip's colour,
@@ -9514,8 +9844,10 @@ public class DownloadedActivity extends Activity {
             Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "no_fav_talk"), Toast.LENGTH_SHORT).show();
         } else if (dlFilterMode == 2 && allDlListened()) {
             Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "all_listened"), Toast.LENGTH_SHORT).show();
+        } else if (dlFilterMode == 3 && libListenedFiles.isEmpty()) {
+            Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "empty_no_listened"), Toast.LENGTH_SHORT).show();
         } else {
-            Toast.makeText(DownloadedActivity.this, dlFilterMode == 1 ? Lang.t(DownloadedActivity.this, "filter_fav_only") : dlFilterMode == 2 ? Lang.t(DownloadedActivity.this, "filter_new_only") : Lang.t(DownloadedActivity.this, "filter_all"), Toast.LENGTH_SHORT).show();
+            Toast.makeText(DownloadedActivity.this, dlFilterMode == 1 ? Lang.t(DownloadedActivity.this, "filter_fav_only") : dlFilterMode == 2 ? Lang.t(DownloadedActivity.this, "filter_new_only") : dlFilterMode == 3 ? Lang.t(DownloadedActivity.this, "filter_listened_only") : Lang.t(DownloadedActivity.this, "filter_all"), Toast.LENGTH_SHORT).show();
         }
         hideKeyboard(v);
         applyDlFilter();
@@ -9622,15 +9954,20 @@ public class DownloadedActivity extends Activity {
                 java.text.Normalizer.Form.NFC).toLowerCase());
         for (Entry e : entries) {
             // v4.95: library filter views — mode 1 keeps only ★
-            // files, mode 2 keeps only unlistened files, both from
-            // the v4.24 per-load mark cache instead of re-parsing
-            // prefs per row. A typed query still narrows within
+            // files, mode 2 keeps only unlistened files, mode 3
+            // (v16.19, slice 2470) keeps only listened files,
+            // all from the v4.24 per-load mark cache instead of
+            // re-parsing prefs per row. A typed query still
+            // narrows within
             // the view, exactly like Main's v4.19 filter; sort,
             // Play All, Random and the Next/Prev stepping all read
             // shownDl, so they follow the filter with no further
             // change.
             if (dlFilterMode == 1 && !libFavFiles.contains(e.file.getName())) continue;
             if (dlFilterMode == 2 && libListenedFiles.contains(e.file.getName())) continue;
+            // v16.19 (slice 2470): mode 3 is the exact complement
+            // of mode 2 over libListenedFiles — listened only.
+            if (dlFilterMode == 3 && !libListenedFiles.contains(e.file.getName())) continue;
             // v8.04: search also matches the sayadaw name — every
             // row visibly shows it in its subtitle (libSayadawMap,
             // built per load by refreshLibMarkCache before this
@@ -9979,6 +10316,8 @@ public class DownloadedActivity extends Activity {
                         ? Lang.t(DownloadedActivity.this, "no_fav_talk")
                         : dlFilterMode == 2 && dlQuery.length() == 0
                         ? Lang.t(DownloadedActivity.this, "all_listened")
+                        : dlFilterMode == 3 && dlQuery.length() == 0
+                        ? Lang.t(DownloadedActivity.this, "empty_no_listened")
                         : Lang.t(DownloadedActivity.this, "no_search_match"));
                 if (wasGone && (dlSearchKeystroke || fadeEmpty || filterEmptyFade) && dlListLoaded) {
                     empty.setVisibility(android.view.View.VISIBLE);

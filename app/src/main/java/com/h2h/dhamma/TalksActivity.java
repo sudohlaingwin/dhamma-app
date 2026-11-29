@@ -1707,7 +1707,9 @@ public class TalksActivity extends Activity {
         refreshTalkRowMarks(false);
         refreshContinueRow(); // v15.43 (slice 1932): the Continue row follows the row marks (load / return / 1s tick), with the played + download caches fresh
         refreshPlayNewRow(); // v15.44 (slice 1933): the Play-new row follows the same funnel (load / return / 1s tick), with the played + download caches fresh
+        refreshQueueNewRow(); // v16.19 (slice 2472): the Queue-new row follows the same funnel, right after the Play-new row
         refreshPlayUnplayedRow(); // v16.15 (slice 2429): the Play-unplayed row follows the same funnel, right after the Play-new row
+        refreshMarkShownRow(); // v16.19 (slice 2477): the Mark-shown row follows the same funnel, right after the Play-unplayed row (its pick twin)
         refreshQueueUnplayedRow(); // v16.16 (slice 2443): the Queue-unplayed row follows the same funnel, right after the Play-unplayed row
         refreshPlayStarredRow(); // v16.15 (slice 2430): the Play-starred row follows the same funnel, right after the Play-unplayed row
         refreshPlayListenedRow(); // v16.18 (slice 2463): the Play-listened row follows the same funnel, right after the Play-starred row
@@ -2073,6 +2075,21 @@ public class TalksActivity extends Activity {
     private String playNewPickKey = "";
     private String playNewCountWord = null;
     private long lastPlayNewMs = 0;
+    // v16.19 (slice 2472): "Queue new" row — one tap queues
+    // (enqueue only, no playback start) every new talk —
+    // the Play-new pick exactly (computePlayNewIdxs,
+    // shared, no new pick fn), so the row count can never
+    // disagree with the ● dots, the header new-count or
+    // the Play-new row. Same shape as the Queue-listened
+    // row above: hides while a search or filter narrows the
+    // list, appears only when such talks exist, own 700ms
+    // debounce clock, and it reuses the Play-new row's count
+    // word (same "N <word>") and the Play-new total-time
+    // block (same pick).
+    private android.view.View talkQueueNewRow = null;
+    private android.widget.TextView talkQueueNewTitle = null;
+    private String queueNewPickKey = "";
+    private long lastQueueNewMs = 0;
     // v16.15 (slice 2429): "Play unplayed" row — one tap queues +
     // plays every talk not yet finished (the D2 chip's population:
     // not in playedTalks, display order — the looser shipped
@@ -2101,6 +2118,22 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkQueueUnplayedTitle = null;
     private String queueUnplayedPickKey = "";
     private long lastQueueUnplayedMs = 0;
+    // v16.19 (slice 2477): "Mark shown as listened" row — one
+    // tap marks every shown unplayed talk listened, without
+    // playing anything — the Play-unplayed pick exactly
+    // (computePlayUnplayedIdxs, shared, no new pick fn), so
+    // the row count can never disagree with the Unplayed chip
+    // or the Play/Queue-unplayed rows. Same shape as the
+    // Queue-unplayed row above, except the row STAYS visible
+    // on an empty pick ("0 <word>", the 2476 scope: the tap
+    // refuses with already_listened instead) and hides only
+    // while no list has landed; own 700ms debounce clock, and
+    // it reuses the Play-new row's count word (same "N
+    // <word>") with NO total time — nothing plays.
+    private android.view.View talkMarkShownRow = null;
+    private android.widget.TextView talkMarkShownTitle = null;
+    private String markShownPickKey = "";
+    private long lastMarkShownMs = 0;
     // v16.15 (slice 2430): "Play starred" row — one tap queues +
     // plays every starred talk (the Star chip's population:
     // favTalks contains the identity URL, display order — the
@@ -3564,6 +3597,103 @@ public class TalksActivity extends Activity {
         if (!firstSounds33) openRoom(firstTi33);
     }
 
+    // v16.19 (slice 2472): the Queue-new row — the Play-new
+    // pick, queue verb instead of play. The pick is
+    // computePlayNewIdxs() itself (shared — no new pick fn, so
+    // the row count can never disagree with the ● dots, the
+    // header new-count or the Play-new row) and the title reuses
+    // the Play-new total-time block qTotalPlayNewSuf2311 over the
+    // same pick (shared — no new total fn); hidden-when-0, an
+    // unknown total reads "" and a pick with no banked lengths
+    // keeps exactly today's title; one paint site
+    // (refreshQueueNewRow(), beside the count).
+    private void refreshQueueNewRow() {
+        java.util.List<Integer> picked = computePlayNewIdxs();
+        StringBuilder kb55 = new StringBuilder();
+        for (Integer ti55 : picked) {
+            Talk t55 = talks.get(ti55.intValue());
+            if (kb55.length() > 0) kb55.append(",");
+            kb55.append(t55 == null ? "?" : SiteHttp.identityUrl(t55.url));
+        }
+        String key55 = kb55.toString();
+        if (key55.equals(queueNewPickKey)) return;
+        queueNewPickKey = key55;
+        if (talkQueueNewRow == null) return;
+        if (picked.isEmpty()) {
+            if (talkQueueNewRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkQueueNewRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkQueueNewTitle != null)
+            talkQueueNewTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayNewSuf2311(picked));
+        if (talkQueueNewRow.getVisibility() != android.view.View.VISIBLE) {
+            talkQueueNewRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkQueueNewRow, 250);
+        } else if (talkQueueNewRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkQueueNewRow, 250);
+        }
+    }
+
+    // v16.19 (slice 2472): queue the picked new talks — the
+    // queueListenedShown mirror on the new pick: same guards
+    // (empty list / no shown talk refuse with the same words;
+    // the empty pick refuses with the shipped all_listened
+    // toast, like playNewShown — the Play-new row's own empty
+    // word for this exact pick), same 700ms debounce on its own
+    // clock (an invalid tap never consumes the window, v12.28
+    // rule), same skips (sounding + already-queued), same
+    // keep-set through the funnel, same count toast, same morph,
+    // same immediate refreshQueueMarks + notifyDataSetChanged —
+    // but NO first-talk block and NO openRoom: the queue verb
+    // never starts playback, never opens the Room. The pick is
+    // re-resolved fresh here (see refreshQueueNewRow), so the tap
+    // never trusts a stale refresh. The effect reads on the
+    // chooser at once (the tap's own refreshQueueMarks + rebind
+    // paints ◈N on every newly-queued row, v4.48) and again on
+    // the next 1s tick (syncTalksStrip rebinds on any queue
+    // change, v7.44; the header gains "· ◈ N", v4.65) — the
+    // staging gate, proved first-hand in sim2472 G1–G5.
+    private void queueNewShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked55 = computePlayNewIdxs();
+        if (picked55.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "all_listened"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now55 = android.os.SystemClock.uptimeMillis();
+        if (now55 - lastQueueNewMs < 700) return;
+        lastQueueNewMs = now55;
+        int added55 = 0;
+        java.util.Set<String> keep55 = new java.util.HashSet<String>();
+        for (Integer tiBox55 : picked55) {
+            int ti55 = tiBox55.intValue();
+            if (ti55 < 0 || ti55 >= talks.size()) continue;
+            Talk t55 = talks.get(ti55);
+            if (t55 == null || t55.url == null || t55.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t55.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t55.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t55.url)) continue;
+            talkQueue.add(t55.url);
+            keep55.add(t55.url);
+            added55++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep55);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added55 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added55 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
     // v16.15 (slice 2429): the Unplayed pick — every talk not in
     // playedTalks, in display order. The D2 chip's population
     // exactly (rebuildFilter's mode-2 else arm, over the full
@@ -3808,6 +3938,125 @@ public class TalksActivity extends Activity {
         android.widget.Toast.makeText(TalksActivity.this, added43 > 0
                 ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added43 + Lang.t(TalksActivity.this, "queue_added_suffix")
                 : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.19 (slice 2477): the Mark-shown row — the
+    // Play-unplayed pick, mark verb instead of play. The pick
+    // is computePlayUnplayedIdxs() itself (shared — no new pick
+    // fn, so the row count can never disagree with the Unplayed
+    // chip or the Play/Queue-unplayed rows) and the title is
+    // count only ("N <word>", the Play-new row's count word,
+    // shared — no new parse, no new total fn: nothing plays).
+    // ROW STAYS (the 2476 scope): unlike its Play/Queue twins
+    // this row does NOT hide when the pick empties — it stays
+    // visible with a "0 <word>" title and the tap refuses with
+    // already_listened; it hides only while no list has landed
+    // (talks null/empty), and that branch runs UNGATED so a
+    // sayadaw with no talks never shows a stale "0 <word>" row
+    // (the change-gate alone could not hide it: the empty-pick
+    // key "" equals the no-list key ""). One paint site
+    // (refreshMarkShownRow(), beside the count).
+    private void refreshMarkShownRow() {
+        java.util.List<Integer> picked = computePlayUnplayedIdxs();
+        StringBuilder kb78 = new StringBuilder();
+        for (Integer ti78 : picked) {
+            Talk t78 = talks.get(ti78.intValue());
+            if (kb78.length() > 0) kb78.append(",");
+            kb78.append(t78 == null ? "?" : SiteHttp.identityUrl(t78.url));
+        }
+        String key78 = kb78.toString();
+        if (talks == null || talks.isEmpty()) {
+            markShownPickKey = key78;
+            if (talkMarkShownRow == null) return;
+            if (talkMarkShownRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkMarkShownRow, 200);
+            return;
+        }
+        if (key78.equals(markShownPickKey)) return;
+        markShownPickKey = key78;
+        if (talkMarkShownRow == null) return;
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkMarkShownTitle != null)
+            talkMarkShownTitle.setText(picked.size() + " " + playNewCountWord);
+        if (talkMarkShownRow.getVisibility() != android.view.View.VISIBLE) {
+            talkMarkShownRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkMarkShownRow, 250);
+        } else if (talkMarkShownRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkMarkShownRow, 250);
+        }
+    }
+
+    // v16.19 (slice 2477): mark the picked unplayed talks
+    // listened — the queueUnplayedShown mirror on the mark verb:
+    // same guards (empty list / no shown talk refuse with the
+    // same words; the empty pick refuses with the shipped
+    // already_listened toast, the mark verb's own empty word
+    // for this exact pick), same 700ms debounce on its own
+    // clock (an invalid tap never consumes the window, v12.28
+    // rule), same sounding skip (the v11.14 rule: a sounding
+    // talk earns its mark by finishing), same immediate
+    // refreshTalkRowMarks + notifyDataSetChanged — but NO queue
+    // write, NO first-talk block and NO openRoom: the mark verb
+    // never starts playback, never opens the Room. The core is
+    // DlMark threaded through the pick (one prefs read, one
+    // write; the changed-only count, so a tap-time
+    // already-marked talk never inflates the count) plus the
+    // v15.51 dialog verb's post-steps (talkPlayedCache grows in
+    // step, refreshFavHeader drops the header new-count,
+    // rebuildFilter drops marked rows from an unlistened-only
+    // view at once). The pick is re-resolved fresh here (see
+    // refreshMarkShownRow), so the tap never trusts a stale
+    // refresh. The effect reads on the chooser at once (the
+    // tap's own refreshTalkRowMarks + rebind paints the tick on
+    // every newly-marked row, and rebuildFilter drops them from
+    // an unlistened-only view) and again on the next 1s tick
+    // (the header new-count drops, the row title repaints to
+    // the shrunken count) — the staging gate, proved first-hand
+    // in sim2477 G1–G5.
+    private void markUnplayedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked78 = computePlayUnplayedIdxs();
+        if (picked78.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "already_listened"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now78 = android.os.SystemClock.uptimeMillis();
+        if (now78 - lastMarkShownMs < 700) return;
+        lastMarkShownMs = now78;
+        int added78 = 0;
+        try {
+            android.content.SharedPreferences sp78 = getSharedPreferences("dhamma", MODE_PRIVATE);
+            java.util.Set<String> cur78 = sp78.getStringSet("playedTalks", new java.util.HashSet<String>());
+            java.util.Set<String> next78 = new java.util.HashSet<String>(cur78);
+            for (Integer tiBox78 : picked78) {
+                int ti78 = tiBox78.intValue();
+                if (ti78 < 0 || ti78 >= talks.size()) continue;
+                Talk t78 = talks.get(ti78);
+                if (t78 == null || t78.url == null || t78.url.length() == 0) continue;
+                if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t78.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t78.url, talkPlayingLibUrl))) continue;
+                String id78 = SiteHttp.identityUrl(t78.url);
+                if (id78 == null || id78.length() == 0) continue;
+                DlMark.Result r78 = DlMark.mark(next78, id78);
+                next78 = r78.set;
+                if (r78.changed) { added78++; talkPlayedCache.add(id78); }
+            }
+            sp78.edit().putStringSet("playedTalks", next78).apply();
+        } catch (Exception ignored) {}
+        refreshTalkRowMarks(true);
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (filterMode != 0) rebuildFilter();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added78 > 0
+                ? Lang.t(TalksActivity.this, "shown_plain_prefix") + added78 + Lang.t(TalksActivity.this, "marked_count_suffix")
+                : Lang.t(TalksActivity.this, "already_listened"), android.widget.Toast.LENGTH_SHORT).show();
         Fx.morph(v);
     }
 
@@ -6251,6 +6500,20 @@ public class TalksActivity extends Activity {
                 playNewShown(v);
             }
         });
+        // v16.19 (slice 2472): wire the Queue-new row — one tap
+        // queues every new talk without starting playback
+        // (queueNewShown; the pick is re-resolved fresh at
+        // tap time, the empty case refuses with the all_listened
+        // toast and never consumes the 700ms guard, and nothing
+        // here opens the Room). A missing id simply never wires.
+        talkQueueNewRow = findViewById(R.id.talkQueueNewRow);
+        talkQueueNewTitle = findViewById(R.id.talkQueueNewTitle);
+        if (talkQueueNewRow != null) talkQueueNewRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                queueNewShown(v);
+            }
+        });
         // v16.15 (slice 2429): wire the Play-unplayed row — one tap
         // queues + plays every unplayed talk (playUnplayedShown;
         // the pick is re-resolved fresh at tap time, the empty case
@@ -6276,6 +6539,21 @@ public class TalksActivity extends Activity {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
                 queueUnplayedShown(v);
+            }
+        });
+        // v16.19 (slice 2477): wire the Mark-shown row — one tap
+        // marks every shown unplayed talk listened without
+        // starting playback (markUnplayedShown; the pick is
+        // re-resolved fresh at tap time, the empty case refuses
+        // with the already_listened toast and never consumes
+        // the 700ms guard, and nothing here opens the Room).
+        // A missing id simply never wires.
+        talkMarkShownRow = findViewById(R.id.talkMarkShownRow);
+        talkMarkShownTitle = findViewById(R.id.talkMarkShownTitle);
+        if (talkMarkShownRow != null) talkMarkShownRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                markUnplayedShown(v);
             }
         });
         // v16.15 (slice 2430): wire the Play-starred row — one tap

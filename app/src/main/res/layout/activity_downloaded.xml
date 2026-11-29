@@ -80,11 +80,15 @@
     <!-- v13.75 (slice 1066): library filter chips — the ★ /
          unlistened filter views (v4.95) lived behind a long-press
          on the search field only: undiscoverable, and the active
-         mode showed only as a hint prefix. Three direct chips now
-         (All / ★ / New), same modes, same Lang keys the chooser's
-         filter button uses (repeat_all / filter_btn_star /
-         filter_btn_new); the layout texts are the shipped Burmese
-         values, asserted by the patch. -->
+         mode showed only as a hint prefix. Four direct chips now
+         (All / ★ / New / Listened), same modes, same Lang keys
+         the chooser's filter button uses (repeat_all /
+         filter_btn_star / filter_btn_new / filter_btn_listened);
+         the layout texts are the shipped Burmese values,
+         asserted by the patch — v16.19, slice 2470: the fourth
+         chip is the Listened filter, its count the
+         libListenedFiles scan beside chipDlNewN, so the two
+         counts are exact complements. -->
     <LinearLayout
         android:id="@+id/dlFilterRow"
         android:layout_width="match_parent"
@@ -116,6 +120,15 @@
             android:layout_weight="1"
             android:gravity="center"
             android:text="အသစ်သာ"
+            android:textColor="@color/muted"
+            android:textSize="14sp" />
+        <TextView
+            android:id="@+id/chipDlListened"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="နားထောင်ပြီးတာသာ"
             android:textColor="@color/muted"
             android:textSize="14sp" />
     </LinearLayout>
@@ -258,6 +271,86 @@
             android:textStyle="bold" />
         <TextView
             android:id="@+id/dlQueueUnplayedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.19 (slice 2478): "Mark shown as listened" — one
+         tap marks every shown unlistened download listened,
+         without playing anything. GONE until a list lands;
+         unlike its Play/Queue twins it STAYS visible on an
+         empty pick ("0 <word>", the 2476 scope — the tap
+         refuses with already_listened instead). The label is
+         dl_menu_mark_shown's Burmese VERBATIM incl. its own
+         checkmark (Lang.java:785, extracted by the patch,
+         never hand-typed); the count ("N <word>") is set in
+         code from the Play-new row's word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlMarkShownRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlMarkShownLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ ပြထားတာ နားထောင်ပြီးအဖြစ် မှတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlMarkShownTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.19 (slice 2479): "Queue all shown" — one tap
+         queues the whole shown list without starting
+         playback. The Play-all button's missing twin (same
+         pick, queue verb). GONE unless a shown file exists
+         (hidden-when-0, like its Queue twins). The label is
+         dl_queue_all_list's Burmese VERBATIM (Lang.java:731,
+         extracted by the patch, never hand-typed); the count
+         ("N <word> · total") is set in code from the
+         Play-new row's word + the 2319 Play-all total block
+         over the same pick. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlQueueAllRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlQueueAllLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="စာရင်းအားလုံး တန်းစီ"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlQueueAllTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
