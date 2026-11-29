@@ -176,17 +176,20 @@
         android:textColor="@color/muted"
         android:textSize="13sp"
         android:visibility="gone" />
-    <!-- v13.95 (slice 1090): chooser filter chips — the four
+    <!-- v13.95 (slice 1090): chooser filter chips — the five
          filter views (v4.94 all / ★ only / unlistened only,
-         v5.13 downloaded only) lived behind one cycling button in
+         v5.13 downloaded only, v16.18 listened only) lived behind one cycling button in
          the search row: undiscoverable, and the active mode showed
-         only as that button's label. Four direct chips now (All /
-         ★ / Unplayed / Downloaded), same modes, same Lang keys
+         only as that button's label. Five direct chips now (All /
+         ★ / Unplayed / Downloaded / Listened), same modes, same Lang keys
          (repeat_all / filter_btn_star / filter_btn_unplayed /
-         filter_btn_dl — v16.15, slice 2427: the mode-2 chip is the
+         filter_btn_dl / filter_btn_listened — v16.15, slice 2427: the mode-2 chip is the
          unlistened filter relabelled, its count now the unplayed
          count); the layout texts are the
-         shipped Burmese values, asserted by the patch. GONE until
+         shipped Burmese values, asserted by the patch — v16.18, slice
+         2465: the fifth chip is the Listened filter, its count the
+         playedTalks scan beside chipUnplayedN, so the two counts are
+         exact complements. GONE until
          a list lands, like the search row above. -->
     <LinearLayout
         android:id="@+id/talkFilterRow"
@@ -229,6 +232,15 @@
             android:layout_weight="1"
             android:gravity="center"
             android:text="⬇ သာ"
+            android:textColor="@color/muted"
+            android:textSize="14sp" />
+        <TextView
+            android:id="@+id/chipTalkListened"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="နားထောင်ပြီးတာသာ"
             android:textColor="@color/muted"
             android:textSize="14sp" />
     </LinearLayout>
@@ -428,6 +440,86 @@
             android:textStyle="bold" />
         <TextView
             android:id="@+id/talkPlayStarredTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.18 (slice 2463): "Play listened" — one tap queues +
+         plays every listened talk, in shown order. GONE
+         until a list lands AND such talks exist; hidden while a
+         search or filter narrows the list. The verb is Lang.java's
+         own attested tokens (dl_tag_shown_listened's Burmese
+         minus its "shown " phrase + pl_play_all's verb, extracted
+         by the patch, never hand-typed); the count ("N <word>") is
+         set in code from queue_added_suffix's own word, the
+         Play-new row's word. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/talkPlayListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkPlayListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ နားထောင်ပြီးသား ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkPlayListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.18 (slice 2464): "Queue listened" — one tap queues
+         (enqueue only, no playback start) every listened talk,
+         in shown order. GONE until a list lands AND such talks
+         exist; hidden while a search or filter narrows the
+         list. The verb is Lang.java's own attested tokens
+         (dl_tag_shown_listened's Burmese minus its "shown "
+         phrase + menu_queue_add's Burmese verbatim, extracted
+         by the patch, never hand-typed — it equals the
+         Downloaded Queue-listened row's own shipped label);
+         the count ("N <word>") is set in code from
+         queue_added_suffix's own word, the Play-new row's
+         word. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkQueueListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkQueueListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ နားထောင်ပြီးသား တန်းစီထဲ ထည့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkQueueListenedTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"

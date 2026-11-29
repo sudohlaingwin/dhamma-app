@@ -349,6 +349,87 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.18 (slice 2461): "Play starred" row — one tap queues +
+         plays every starred shown download, in display order,
+         the visible one-tap form of the hidden menu verb
+         dl_menu_play_shown_star (v6.74) and the starred twin of
+         the Play-listened row (v16.16, slice 2442). It sits under
+         the Queue-listened row (the batch actions together, the
+         single resume second), above the Continue row; GONE
+         unless a starred shown file exists
+         (refreshDlPlayStarredRow owns it); the label is the Talks
+         Play-starred row's own shipped Burmese, set in XML like
+         the Play-listened row's, so no new Lang key. -->
+    <LinearLayout
+        android:id="@+id/dlPlayStarredRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlPlayStarredLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ မှတ်ထားတာ ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlPlayStarredTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.18 (slice 2462): "Queue starred" — one tap queues
+         (enqueue only, no playback start) every starred shown
+         download, in display order. GONE until a list lands
+         AND such files exist; hidden in the queue-only view
+         (the Play-starred rule — the pick itself returns
+         empty there). The verb is Lang.java's own attested
+         tokens (filter_starred_only's Burmese noun minus its
+         trailing "only" particle + menu_queue_add's Burmese
+         verbatim, extracted by the patch, never hand-typed);
+         the count ("N <word>") is set in code from the
+         Play-new row's word, the 2461 total rides beside it.
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlQueueStarredRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlQueueStarredLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ မှတ်ထားတာ တန်းစီထဲ ထည့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlQueueStarredTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.00 (slice 2266): "Continue listening" row — the
          one-tap return to the most recently listened half-heard
          file, the Downloaded mirror of the Talks chooser's
