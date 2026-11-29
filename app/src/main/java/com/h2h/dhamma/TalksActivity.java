@@ -140,7 +140,7 @@ public class TalksActivity extends Activity {
     // http-spelled (absolute-http href, list parsed over the
     // v13.57 http retry, foreign queue-line talk) lost its
     // tick on the chooser row, the header count, the Up Next
-    // / foreign-head lines, the "New" filter and its rotation
+    // / foreign-head lines, the "Unplayed" filter and its rotation
     // restore — while its star stayed right on the same row.
     // All six read sites now compare SiteHttp.identityUrl()
     // — identity for https, so https talks read exactly as
@@ -1707,6 +1707,8 @@ public class TalksActivity extends Activity {
         refreshTalkRowMarks(false);
         refreshContinueRow(); // v15.43 (slice 1932): the Continue row follows the row marks (load / return / 1s tick), with the played + download caches fresh
         refreshPlayNewRow(); // v15.44 (slice 1933): the Play-new row follows the same funnel (load / return / 1s tick), with the played + download caches fresh
+        refreshPlayUnplayedRow(); // v16.15 (slice 2429): the Play-unplayed row follows the same funnel, right after the Play-new row
+        refreshPlayStarredRow(); // v16.15 (slice 2430): the Play-starred row follows the same funnel, right after the Play-unplayed row
     }
     // v4.71: offline check for the chooser header's Up Next mark —
     // the Room's isDownloadedFile (v1.90 map + v1.82 candidates +
@@ -1961,7 +1963,7 @@ public class TalksActivity extends Activity {
     // null-guards).
     private android.widget.TextView chipTalkAll = null;
     private android.widget.TextView chipTalkStar = null;
-    private android.widget.TextView chipTalkNew = null;
+    private android.widget.TextView chipTalkUnplayed = null;
     private android.widget.TextView chipTalkDl = null;
 
     // v13.76 (slice 1068): chooser Play All button — null until
@@ -2057,6 +2059,34 @@ public class TalksActivity extends Activity {
     private String playNewPickKey = "";
     private String playNewCountWord = null;
     private long lastPlayNewMs = 0;
+    // v16.15 (slice 2429): "Play unplayed" row — one tap queues +
+    // plays every talk not yet finished (the D2 chip's population:
+    // not in playedTalks, display order — the looser shipped
+    // definition, not the stricter PlayNewPick one: no new-set,
+    // no resume>5s rule, no sounding exclusion from the count,
+    // so the row count can never disagree with the Unplayed chip
+    // beside it). Same shape as the Play-new row above: hides
+    // while a search or filter narrows the list, appears only
+    // when such talks exist, own 700ms debounce clock, and it
+    // reuses the Play-new row's count word (same "N <word>").
+    private android.view.View talkPlayUnplayedRow = null;
+    private android.widget.TextView talkPlayUnplayedTitle = null;
+    private String playUnplayedPickKey = "";
+    private long lastPlayUnplayedMs = 0;
+    // v16.15 (slice 2430): "Play starred" row — one tap queues +
+    // plays every starred talk (the Star chip's population:
+    // favTalks contains the identity URL, display order — the
+    // filter's own definition, read fresh from prefs like the
+    // chip count, so the row count can never disagree with the
+    // Star chip beside it). Same shape as the Play-unplayed row
+    // above: hides while a search or filter narrows the list,
+    // appears only when such talks exist, own 700ms debounce
+    // clock, and it reuses the Play-new row's count word (same
+    // "N <word>").
+    private android.view.View talkPlayStarredRow = null;
+    private android.widget.TextView talkPlayStarredTitle = null;
+    private String playStarredPickKey = "";
+    private long lastPlayStarredMs = 0;
     private android.view.View talkPlayRow = null;
     // v14.45 (slice 1700): skip-first-fade flag — a rotation
     // restore must snap the Play All row back (the v1.53 rule,
@@ -2239,11 +2269,12 @@ public class TalksActivity extends Activity {
     // the four filter views (v4.94 + v5.13) lived behind one cycling
     // button in the search row: undiscoverable, and the active mode
     // showed only as that button's label. Four direct chips now
-    // (All / ★ / New / Downloaded), same modes, same Lang keys the
-    // button already used (repeat_all / filter_btn_star /
-    // filter_btn_new / filter_btn_dl) — no new key, no Burmese
-    // literal in code (the layout initial texts are the same
-    // shipped values, asserted by the patch). Active chip reads
+    // (All / ★ / Unplayed / Downloaded), same modes — the Unplayed
+    // chip carries the new filter_btn_unplayed key (v16.15, slice
+    // 2427), whose 12 values are the shipped filter_btn_new array
+    // with the Burmese rebuilt from shipped fragments (the patch
+    // derives it, never hand-types it); the layout initial text
+    // is that same value, asserted by the patch. Active chip reads
     // gold + bold, the others muted — the library chips' own
     // language (DownloadedActivity refreshDlFilterChips); size
     // follows the font setting on the chooser's old filter step
@@ -2274,7 +2305,7 @@ public class TalksActivity extends Activity {
     }
 
     private void paintTalkFilterChips(boolean animate) {
-        if (chipTalkAll == null || chipTalkStar == null || chipTalkNew == null || chipTalkDl == null) return;
+        if (chipTalkAll == null || chipTalkStar == null || chipTalkUnplayed == null || chipTalkDl == null) return;
         int f = Prefs.fontSize(TalksActivity.this);
         float sz = f == 0 ? 12 : (f == 1 ? 14 : 16);
         int gold = android.graphics.Color.parseColor("#C9A227");
@@ -2309,25 +2340,33 @@ public class TalksActivity extends Activity {
             java.util.Set<String> chipFt = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
             if (chipFt != null && talks != null) for (Talk t : talks) if (chipFt.contains(SiteHttp.identityUrl(t.url))) chipStarN++;
         } catch (Exception ignored) {}
-        int chipNewN = 0;
-        if (newTalkUrls != null && talks != null) for (Talk t : talks) if (newTalkUrls.contains(SiteHttp.identityUrl(t.url))) chipNewN++;
+        // v16.15 (slice 2427): the Unplayed count is the filter's own
+        // population — playedTalks fresh from prefs, the same source
+        // rebuildFilter reads, so the count can never disagree with
+        // the list the chip shows. The old new-talk count described
+        // a different set (newTalkUrls) than the filter ever showed.
+        int chipUnplayedN = 0;
+        try {
+            java.util.Set<String> chipPl = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("playedTalks", null);
+            if (talks != null) for (Talk t : talks) if (chipPl == null || !chipPl.contains(SiteHttp.identityUrl(t.url))) chipUnplayedN++;
+        } catch (Exception ignored) {}
         int chipDlN = 0;
         if (talks != null) for (Talk t : talks) try { if (isTalkDownloaded(t.url)) chipDlN++; } catch (Exception ignored) {}
         chipTalkAll.setText(Lang.t(TalksActivity.this, "repeat_all") + (chipAllN > 0 ? " (" + chipAllN + ")" : ""));
         chipTalkStar.setText(Lang.t(TalksActivity.this, "filter_btn_star") + (chipStarN > 0 ? " (" + chipStarN + ")" : ""));
-        chipTalkNew.setText(Lang.t(TalksActivity.this, "filter_btn_new") + (chipNewN > 0 ? " (" + chipNewN + ")" : ""));
+        chipTalkUnplayed.setText(Lang.t(TalksActivity.this, "filter_btn_unplayed") + (chipUnplayedN > 0 ? " (" + chipUnplayedN + ")" : ""));
         chipTalkDl.setText(Lang.t(TalksActivity.this, "filter_btn_dl") + (chipDlN > 0 ? " (" + chipDlN + ")" : ""));
         chipTalkAll.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipTalkStar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipTalkNew.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
+        chipTalkUnplayed.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipTalkDl.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         paintChipColor(chipTalkAll, filterMode == 0 ? gold : muted, animate);
         paintChipColor(chipTalkStar, filterMode == 1 ? gold : muted, animate);
-        paintChipColor(chipTalkNew, filterMode == 2 ? gold : muted, animate);
+        paintChipColor(chipTalkUnplayed, filterMode == 2 ? gold : muted, animate);
         paintChipColor(chipTalkDl, filterMode == 3 ? gold : muted, animate);
         paintChipWeight(chipTalkAll, filterMode == 0, animate);
         paintChipWeight(chipTalkStar, filterMode == 1, animate);
-        paintChipWeight(chipTalkNew, filterMode == 2, animate);
+        paintChipWeight(chipTalkUnplayed, filterMode == 2, animate);
         paintChipWeight(chipTalkDl, filterMode == 3, animate);
     }
 
@@ -2653,6 +2692,24 @@ public class TalksActivity extends Activity {
         if (newTv != null) {
             if (SayadawInfo.showNewLine(new41)) newTv.setText("\u25CF " + Lang.t(TalksActivity.this, "dl_hint_new_prefix") + new41 + " " + Lang.t(TalksActivity.this, "pl_talks"));
             else newTv.setVisibility(android.view.View.GONE);
+        }
+        // v16.15 (slice 2426): the "listened Xh" line — the
+        // sheet's own question, "how much have I listened to
+        // this sayadaw?", that no surface answers today (the
+        // Main card counts heard talks, History totals all
+        // sayadaws, Settings names only the top one). The
+        // seconds come from the SAY lines through the public
+        // reader (never the raw store); the label reuses the
+        // existing hs_total_label and the duration rides the
+        // chooser's own qTotalFmtDur2300 ("2h 15m", Myanmar
+        // digits in Burmese) — no new Lang key, no new
+        // formatter. Hidden-when-0 (the SayadawInfo gate), so
+        // a never-listened sayadaw keeps exactly today's sheet.
+        android.widget.TextView listenedTv = (android.widget.TextView) v.findViewById(R.id.infoListened);
+        if (listenedTv != null) {
+            long listenedSec26 = Prefs.statsSayadawSeconds(TalksActivity.this, sayadawName);
+            if (SayadawInfo.showListenedLine(listenedSec26)) listenedTv.setText(Lang.t(TalksActivity.this, "hs_total_label") + " " + qTotalFmtDur2300(listenedSec26));
+            else listenedTv.setVisibility(android.view.View.GONE);
         }
         // v15.46 (slice 1943): the original-page row — a gold
         // tappable link under the counts; hidden while the
@@ -3375,6 +3432,317 @@ public class TalksActivity extends Activity {
                 : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
         Fx.morph(v);
         if (!firstSounds33) openRoom(firstTi33);
+    }
+
+    // v16.15 (slice 2429): the Unplayed pick — every talk not in
+    // playedTalks, in display order. The D2 chip's population
+    // exactly (rebuildFilter's mode-2 else arm, over the full
+    // list): talkPlayedCache is the same set the chip count and
+    // the row marks read, so the row count can never disagree
+    // with the chip. No new-set (unlike computePlayNewIdxs),
+    // no resume>5s rule, no sounding exclusion — a sounding
+    // talk is unfinished, so it counts here and the tap loop
+    // below skips it like playNewShown skips sounding. Hidden
+    // while a search or filter narrows the list (visibleHits
+    // != null), the Play-new row's own rule.
+    private java.util.List<Integer> computePlayUnplayedIdxs() {
+        java.util.List<Integer> out = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty() || visibleHits != null) return out;
+        for (int d29 = 0; d29 < talks.size(); d29++) {
+            int ti29 = talkIndexAtDisplay(d29);
+            if (ti29 < 0 || ti29 >= talks.size()) continue;
+            Talk t29 = talks.get(ti29);
+            if (t29 == null || t29.url == null) continue;
+            String id29 = SiteHttp.identityUrl(t29.url);
+            if (id29 == null) continue;
+            if (talkPlayedCache != null && talkPlayedCache.contains(id29)) continue;
+            out.add(Integer.valueOf(ti29));
+        }
+        return out;
+    }
+
+    // v16.15 (slice 2429): the Play-unplayed row carries its total
+    // time — the 2311 total-time block over the D4 pick instead of
+    // the Play-new pick: same two-leg idiom (talkDurCache.get(url),
+    // downloaded-path fallback via talkDlCache/talkDlFileCache,
+    // null/<=0 skipped) and the same qTotalFmtDur2300, so no new
+    // formatter and no new Lang key; hidden-when-0, an unknown
+    // total reads "" and a pick with no banked lengths keeps
+    // exactly today's title; one length per picked talk — the
+    // count's population, like 2311; one paint site
+    // (refreshPlayUnplayedRow(), beside the count).
+    private String qTotalPlayUnplayedSuf2429(java.util.List<Integer> picked) {
+        if (picked == null || picked.isEmpty() || talks == null) return "";
+        long qTotMs2429 = 0;
+        for (Integer qTotTi2429 : picked) {
+            if (qTotTi2429 == null) continue;
+            int qTotIx2429 = qTotTi2429.intValue();
+            if (qTotIx2429 < 0 || qTotIx2429 >= talks.size()) continue;
+            Talk qTotTalk2429 = talks.get(qTotIx2429);
+            if (qTotTalk2429 == null || qTotTalk2429.url == null) continue;
+            String qTotUrl2429 = qTotTalk2429.url;
+            Integer qTotDur2429 = talkDurCache == null ? null : talkDurCache.get(qTotUrl2429);
+            if (qTotDur2429 == null && talkDurCache != null && talkDlCache.contains(qTotUrl2429)) {
+                String qTotDlFn2429 = talkDlFileCache.get(qTotUrl2429);
+                if (qTotDlFn2429 != null) {
+                    String qTotDlPath2429 = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma/" + qTotDlFn2429).getAbsolutePath();
+                    qTotDur2429 = talkDurCache.get(qTotDlPath2429);
+                }
+            }
+            if (qTotDur2429 != null && qTotDur2429.intValue() > 0) qTotMs2429 += qTotDur2429.intValue();
+        }
+        if (qTotMs2429 > 0) return " · " + qTotalFmtDur2300(qTotMs2429 / 1000);
+        return "";
+    }
+
+    private void refreshPlayUnplayedRow() {
+        java.util.List<Integer> picked = computePlayUnplayedIdxs();
+        StringBuilder kb29 = new StringBuilder();
+        for (Integer ti29 : picked) {
+            Talk t29 = talks.get(ti29.intValue());
+            if (kb29.length() > 0) kb29.append(",");
+            kb29.append(t29 == null ? "?" : SiteHttp.identityUrl(t29.url));
+        }
+        String key29 = kb29.toString();
+        if (key29.equals(playUnplayedPickKey)) return;
+        playUnplayedPickKey = key29;
+        if (talkPlayUnplayedRow == null) return;
+        if (picked.isEmpty()) {
+            if (talkPlayUnplayedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkPlayUnplayedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkPlayUnplayedTitle != null)
+            talkPlayUnplayedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayUnplayedSuf2429(picked));
+        if (talkPlayUnplayedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkPlayUnplayedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkPlayUnplayedRow, 250);
+        } else if (talkPlayUnplayedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkPlayUnplayedRow, 250);
+        }
+    }
+
+    // v16.15 (slice 2429): play the picked unplayed talks — the
+    // playAllShown shape (v13.76) restricted to the pick, the
+    // playNewShown mirror: same guards (empty list / no shown
+    // talk refuse with the same words), same 700ms debounce on
+    // its own clock (an invalid tap never consumes the window,
+    // v12.28 rule), same skips (sounding + already-queued), same
+    // keep-set through the funnel, same count toast, same
+    // openRoom(first picked) unless it already sounds. The pick
+    // is re-resolved fresh here (see refreshPlayUnplayedRow), so
+    // the tap never trusts a stale refresh.
+    private void playUnplayedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked29 = computePlayUnplayedIdxs();
+        if (picked29.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "all_listened"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int firstTi29 = picked29.get(0).intValue();
+        if (firstTi29 < 0 || firstTi29 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first29 = talks.get(firstTi29);
+        boolean firstSounds29 = first29 != null && first29.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first29.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first29.url, talkPlayingLibUrl)));
+        long now29 = android.os.SystemClock.uptimeMillis();
+        if (now29 - lastPlayUnplayedMs < 700) return;
+        lastPlayUnplayedMs = now29;
+        int added29 = 0;
+        java.util.Set<String> keep29 = new java.util.HashSet<String>();
+        for (Integer tiBox29 : picked29) {
+            int ti29 = tiBox29.intValue();
+            if (ti29 < 0 || ti29 >= talks.size()) continue;
+            Talk t29 = talks.get(ti29);
+            if (t29 == null || t29.url == null || t29.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t29.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t29.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t29.url)) continue;
+            talkQueue.add(t29.url);
+            keep29.add(t29.url);
+            added29++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep29);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added29 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added29 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+        if (!firstSounds29) openRoom(firstTi29);
+    }
+
+    // v16.15 (slice 2430): the Starred pick — every starred talk,
+    // in display order. The Star chip's population exactly
+    // (rebuildFilter's mode-1 arm, over the full list): favTalks
+    // read fresh from prefs, the same source the chip count reads
+    // (v16.00 slice 2264), so the row count can never disagree
+    // with the chip. No played-set, no new-set, no resume rule,
+    // no sounding exclusion — a sounding talk can be starred, so
+    // it counts here and the tap loop below skips it like
+    // playUnplayedShown skips sounding. Hidden while a search or
+    // filter narrows the list (visibleHits != null), the Play-new
+    // row's own rule.
+    private java.util.List<Integer> computePlayStarredIdxs() {
+        java.util.List<Integer> out = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty() || visibleHits != null) return out;
+        java.util.Set<String> ft30 = null;
+        try {
+            ft30 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
+        } catch (Exception ignored) {}
+        if (ft30 == null) return out;
+        for (int d30 = 0; d30 < talks.size(); d30++) {
+            int ti30 = talkIndexAtDisplay(d30);
+            if (ti30 < 0 || ti30 >= talks.size()) continue;
+            Talk t30 = talks.get(ti30);
+            if (t30 == null || t30.url == null) continue;
+            String id30 = SiteHttp.identityUrl(t30.url);
+            if (id30 == null) continue;
+            if (!ft30.contains(id30)) continue;
+            out.add(Integer.valueOf(ti30));
+        }
+        return out;
+    }
+
+    // v16.15 (slice 2430): the Play-starred row carries its total
+    // time — the 2311 total-time block over the D5 pick instead of
+    // the D4 pick: same two-leg idiom (talkDurCache.get(url),
+    // downloaded-path fallback via talkDlCache/talkDlFileCache,
+    // null/<=0 skipped) and the same qTotalFmtDur2300, so no new
+    // formatter and no new Lang key; hidden-when-0, an unknown
+    // total reads "" and a pick with no banked lengths keeps
+    // exactly today's title; one length per picked talk — the
+    // count's population, like 2311; one paint site
+    // (refreshPlayStarredRow(), beside the count).
+    private String qTotalPlayStarredSuf2430(java.util.List<Integer> picked) {
+        if (picked == null || picked.isEmpty() || talks == null) return "";
+        long qTotMs2430 = 0;
+        for (Integer qTotTi2430 : picked) {
+            if (qTotTi2430 == null) continue;
+            int qTotIx2430 = qTotTi2430.intValue();
+            if (qTotIx2430 < 0 || qTotIx2430 >= talks.size()) continue;
+            Talk qTotTalk2430 = talks.get(qTotIx2430);
+            if (qTotTalk2430 == null || qTotTalk2430.url == null) continue;
+            String qTotUrl2430 = qTotTalk2430.url;
+            Integer qTotDur2430 = talkDurCache == null ? null : talkDurCache.get(qTotUrl2430);
+            if (qTotDur2430 == null && talkDurCache != null && talkDlCache.contains(qTotUrl2430)) {
+                String qTotDlFn2430 = talkDlFileCache.get(qTotUrl2430);
+                if (qTotDlFn2430 != null) {
+                    String qTotDlPath2430 = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma/" + qTotDlFn2430).getAbsolutePath();
+                    qTotDur2430 = talkDurCache.get(qTotDlPath2430);
+                }
+            }
+            if (qTotDur2430 != null && qTotDur2430.intValue() > 0) qTotMs2430 += qTotDur2430.intValue();
+        }
+        if (qTotMs2430 > 0) return " · " + qTotalFmtDur2300(qTotMs2430 / 1000);
+        return "";
+    }
+
+    private void refreshPlayStarredRow() {
+        java.util.List<Integer> picked = computePlayStarredIdxs();
+        StringBuilder kb30 = new StringBuilder();
+        for (Integer ti30 : picked) {
+            Talk t30 = talks.get(ti30.intValue());
+            if (kb30.length() > 0) kb30.append(",");
+            kb30.append(t30 == null ? "?" : SiteHttp.identityUrl(t30.url));
+        }
+        String key30 = kb30.toString();
+        if (key30.equals(playStarredPickKey)) return;
+        playStarredPickKey = key30;
+        if (talkPlayStarredRow == null) return;
+        if (picked.isEmpty()) {
+            if (talkPlayStarredRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkPlayStarredRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkPlayStarredTitle != null)
+            talkPlayStarredTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayStarredSuf2430(picked));
+        if (talkPlayStarredRow.getVisibility() != android.view.View.VISIBLE) {
+            talkPlayStarredRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkPlayStarredRow, 250);
+        } else if (talkPlayStarredRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkPlayStarredRow, 250);
+        }
+    }
+
+    // v16.15 (slice 2430): play the picked starred talks — the
+    // playAllShown shape (v13.76) restricted to the pick, the
+    // playUnplayedShown mirror: same guards (empty list / no shown
+    // talk refuse with the same words), same 700ms debounce on
+    // its own clock (an invalid tap never consumes the window,
+    // v12.28 rule), same skips (sounding + already-queued), same
+    // keep-set through the funnel, same count toast, same
+    // openRoom(first picked) unless it already sounds. The pick
+    // is re-resolved fresh here (see refreshPlayStarredRow), so
+    // the tap never trusts a stale refresh. The empty pick
+    // refuses with the shipped talks_none_starred toast — the
+    // starred set is empty for this sayadaw, not "all listened".
+    private void playStarredShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked30 = computePlayStarredIdxs();
+        if (picked30.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_starred"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int firstTi30 = picked30.get(0).intValue();
+        if (firstTi30 < 0 || firstTi30 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first30 = talks.get(firstTi30);
+        boolean firstSounds30 = first30 != null && first30.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first30.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first30.url, talkPlayingLibUrl)));
+        long now30 = android.os.SystemClock.uptimeMillis();
+        if (now30 - lastPlayStarredMs < 700) return;
+        lastPlayStarredMs = now30;
+        int added30 = 0;
+        java.util.Set<String> keep30 = new java.util.HashSet<String>();
+        for (Integer tiBox30 : picked30) {
+            int ti30 = tiBox30.intValue();
+            if (ti30 < 0 || ti30 >= talks.size()) continue;
+            Talk t30 = talks.get(ti30);
+            if (t30 == null || t30.url == null || t30.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t30.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t30.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t30.url)) continue;
+            talkQueue.add(t30.url);
+            keep30.add(t30.url);
+            added30++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep30);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added30 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added30 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+        if (!firstSounds30) openRoom(firstTi30);
     }
 
     // v15.45 (slice 1942): play from here — the row menu's first
@@ -5054,6 +5422,32 @@ public class TalksActivity extends Activity {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
                 playNewShown(v);
+            }
+        });
+        // v16.15 (slice 2429): wire the Play-unplayed row — one tap
+        // queues + plays every unplayed talk (playUnplayedShown;
+        // the pick is re-resolved fresh at tap time, the empty case
+        // refuses with the all_listened toast and never consumes
+        // the 700ms guard). A missing id simply never wires.
+        talkPlayUnplayedRow = findViewById(R.id.talkPlayUnplayedRow);
+        talkPlayUnplayedTitle = findViewById(R.id.talkPlayUnplayedTitle);
+        if (talkPlayUnplayedRow != null) talkPlayUnplayedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                playUnplayedShown(v);
+            }
+        });
+        // v16.15 (slice 2430): wire the Play-starred row — one tap
+        // queues + plays every starred talk (playStarredShown;
+        // the pick is re-resolved fresh at tap time, the empty case
+        // refuses with the talks_none_starred toast and never consumes
+        // the 700ms guard). A missing id simply never wires.
+        talkPlayStarredRow = findViewById(R.id.talkPlayStarredRow);
+        talkPlayStarredTitle = findViewById(R.id.talkPlayStarredTitle);
+        if (talkPlayStarredRow != null) talkPlayStarredRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                playStarredShown(v);
             }
         });
         // v1.53: rotating the phone used to wipe the loaded list and
@@ -8467,7 +8861,7 @@ public class TalksActivity extends Activity {
         // rule as the search watcher).
         chipTalkAll = findViewById(R.id.chipTalkAll);
         chipTalkStar = findViewById(R.id.chipTalkStar);
-        chipTalkNew = findViewById(R.id.chipTalkNew);
+        chipTalkUnplayed = findViewById(R.id.chipTalkUnplayed);
         chipTalkDl = findViewById(R.id.chipTalkDl);
         if (chipTalkAll != null) chipTalkAll.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
@@ -8481,7 +8875,7 @@ public class TalksActivity extends Activity {
                 setTalkFilterMode(1);
             }
         });
-        if (chipTalkNew != null) chipTalkNew.setOnClickListener(new android.view.View.OnClickListener() {
+        if (chipTalkUnplayed != null) chipTalkUnplayed.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
                 Fx.tap(TalksActivity.this);
                 setTalkFilterMode(2);
@@ -8495,7 +8889,7 @@ public class TalksActivity extends Activity {
         });
         if (chipTalkAll != null) Fx.press(chipTalkAll);
         if (chipTalkStar != null) Fx.press(chipTalkStar);
-        if (chipTalkNew != null) Fx.press(chipTalkNew);
+        if (chipTalkUnplayed != null) Fx.press(chipTalkUnplayed);
         if (chipTalkDl != null) Fx.press(chipTalkDl);
         refreshTalkFilterChips();
         // applyTheme() already ran before this wire on first create,

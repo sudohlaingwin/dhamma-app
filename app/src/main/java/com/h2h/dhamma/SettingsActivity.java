@@ -703,6 +703,7 @@ public class SettingsActivity extends Activity {
                 for (String q59 : parsed59.searches) if (!merged59.contains(q59)) merged59.add(q59);
                 Prefs.setRecentSearches(SettingsActivity.this, merged59);
                 android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "restore_done"), android.widget.Toast.LENGTH_SHORT).show();
+                refreshStatsSection2292(); // v16.15 (slice 2428, D3): the restore can grow playedTalks — the Heard row repaints at once instead of waiting for a return
             }
         });
         // v1.36: the downloaded library lost its main-screen button in the
@@ -1504,6 +1505,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                                 .remove("playedTalks").apply();
                         android.widget.Toast.makeText(SettingsActivity.this,
                                 Lang.t(SettingsActivity.this, "toast_played"), android.widget.Toast.LENGTH_SHORT).show();
+                        refreshStatsSection2292(); // v16.15 (slice 2428, D3): the clear wipes playedTalks — without this the new Heard row would keep the pre-clear count until the next return (the :3343 history-clear precedent)
                     }
                 })
                 .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null)
@@ -3478,6 +3480,19 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                     this, Prefs.statsDayString())));
             tdV2358.setTextColor(Color.parseColor("#C9A227"));
             tdV2358.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
+        }
+        // v16.15 (slice 2428, D3): "Talks heard" — the fifth stat row:
+        // the count of finished talks (playedTalks.size(), the public
+        // statsPlayedCount reader — no new tracking), formatted with
+        // the section's own statsNum2292; always shown, even at 0
+        // (the total/streak/today rows show 0 the same way).
+        TextView hdL2428 = findViewById(R.id.lblStatsHeard);
+        if (hdL2428 != null) hdL2428.setText(Lang.t(this, "hs_heard_label"));
+        TextView hdV2428 = findViewById(R.id.statsHeardValue);
+        if (hdV2428 != null) {
+            hdV2428.setText(statsNum2292(Prefs.statsPlayedCount(this)));
+            hdV2428.setTextColor(Color.parseColor("#C9A227"));
+            hdV2428.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
         }
         TextView pl2292 = findViewById(R.id.lblStatsTop);
         if (pl2292 != null) pl2292.setText(Lang.t(this, "hs_top_label"));

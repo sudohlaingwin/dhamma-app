@@ -2698,6 +2698,34 @@ public class Prefs {
         return new String[]{best, Long.toString(bestSec)};
     }
 
+    // v16.15 (slice 2426): seconds listened to ONE sayadaw, or 0
+    // when no SAY line names them — the info sheet's "listened
+    // Xh" line. The name is playlistClean'd like the stored key,
+    // and the match is case-insensitive (the D5/R2 grouping
+    // precedent — equalsIgnoreCase, the sort's
+    // compareToIgnoreCase) so a renamed sayadaw still finds its
+    // banked seconds. Duplicates SUM, like the add path's own
+    // parse: a hand-edited store can hold two SAY lines for one
+    // sayadaw, and both were listened.
+    static long statsSayadawSecondsPure(String raw, String name) {
+        if (raw == null || raw.length() == 0) return 0;
+        String want = playlistClean(name);
+        if (want.length() == 0) return 0;
+        long total = 0;
+        for (String line : raw.split("\n")) {
+            if (!line.startsWith("SAY\t")) continue;
+            String rest = line.substring(4);
+            int t = rest.indexOf('\t');
+            if (t <= 0) continue;
+            String n = playlistClean(rest.substring(0, t));
+            if (n.length() == 0) continue;
+            if (!n.equalsIgnoreCase(want)) continue;
+            try { total += Long.parseLong(rest.substring(t + 1).trim()); }
+            catch (Exception ignored) {}
+        }
+        return Math.max(0, total);
+    }
+
     static java.util.List<HistEntry> statsRecentPure(String raw) {
         java.util.List<HistEntry> out = new java.util.ArrayList<HistEntry>();
         if (raw == null || raw.length() == 0) return out;
@@ -2909,6 +2937,25 @@ public class Prefs {
     public static String[] statsTopSayadaw(Context c) {
         try { return statsTopSayadawPure(statsRaw(c)); }
         catch (Exception ignored) { return null; }
+    }
+    // Seconds listened to one sayadaw, or 0 (v16.15, slice 2426:
+    // the info sheet reads one sayadaw through this, never the
+    // raw store — the statsDaySeconds idiom).
+    public static long statsSayadawSeconds(Context c, String name) {
+        try { return statsSayadawSecondsPure(statsRaw(c), name); }
+        catch (Exception ignored) { return 0; }
+    }
+    // Talks heard (v16.15, slice 2428, D3): the count of finished
+    // talks — the playedTalks set's size, or 0 for a null set (a
+    // fresh install, or a cleared list). The Settings stats row
+    // reads the count through this, never the raw store — the
+    // statsDaySeconds idiom.
+    public static int statsPlayedCountPure(java.util.Set<String> played) {
+        return played == null ? 0 : played.size();
+    }
+    public static int statsPlayedCount(Context c) {
+        try { return statsPlayedCountPure(sp(c).getStringSet("playedTalks", null)); }
+        catch (Exception ignored) { return 0; }
     }
     // Seconds listened on one "yyyy-MM-dd" day, or 0 for an invalid
     // day (v16.11, slice 2358: the stats rows read single days through

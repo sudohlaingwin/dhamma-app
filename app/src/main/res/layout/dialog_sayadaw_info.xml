@@ -2,7 +2,8 @@
 <!-- v15.45 (slice 1941): sayadaw info sheet — the about card
      for the sayadaw whose talks this screen lists: photo, name,
      tradition/group, total talks, the new-talk count, the
-     original-page link, and the home-screen shortcut. The
+     listened time, the original-page link, and the home-screen
+     shortcut. The
      counts deliberately do NOT repeat the header title's
      downloaded/finished/half-heard counts — the sheet shows
      only what no surface shows. Shown through the app's
@@ -51,6 +52,21 @@
 
     <TextView
         android:id="@+id/infoNew"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:textColor="@color/ink"
+        android:textSize="16sp" />
+
+    <!-- v16.15 (slice 2426): the listened-time line — a sixth
+         centred 16sp count under the new-talk count, GONE while
+         no seconds are banked for this sayadaw (the sheet's
+         SayadawInfo gate). The text is the existing
+         hs_total_label + the chooser's own qTotalFmtDur2300
+         ("2h 15m", Myanmar digits in Burmese), so no new key. -->
+    <TextView
+        android:id="@+id/infoListened"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"

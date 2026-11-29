@@ -31,6 +31,15 @@ public class SayadawInfo {
         return newCount > 0;
     }
 
+    // v16.15 (slice 2426): the "listened Xh" line shows only
+    // while banked seconds exist for this sayadaw — the same
+    // zero-guard idiom as showNewLine: a zero never earns a
+    // line, so a never-listened sayadaw keeps exactly today's
+    // sheet.
+    static boolean showListenedLine(long sec) {
+        return sec > 0;
+    }
+
     // The group line shows only when the opener sent a group
     // (Main always does; a Room/notification open may not) —
     // an empty group hides the line instead of printing a

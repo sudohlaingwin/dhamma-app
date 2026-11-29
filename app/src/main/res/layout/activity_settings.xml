@@ -546,6 +546,39 @@
         android:layout_height="1dp"
         android:background="#26C9A227" />
 
+    <!-- v16.15 (slice 2428, D3): "Talks heard" — the fifth stat row,
+         same shape as the today row above (label + gold value); the
+         value is set in refreshStatsSection2292 from playedTalks. -->
+    <LinearLayout
+        android:id="@+id/rowStatsHeard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingVertical="14dp">
+        <TextView
+            android:id="@+id/lblStatsHeard"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="နားထောင်ပြီးသား ပုဒ်"
+            android:textColor="@color/ink"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/statsHeardValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="#C9A227"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#26C9A227" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
