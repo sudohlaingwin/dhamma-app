@@ -1712,6 +1712,9 @@ public class TalksActivity extends Activity {
         refreshPlayUnplayedRow(); // v16.15 (slice 2429): the Play-unplayed row follows the same funnel, right after the Play-new row
         refreshShuffleUnplayedRow(); // v16.25 (slice 2544): the Shuffle-shown-unplayed row follows the same funnel, right after the Play-unplayed row
         refreshMarkShownRow(); // v16.19 (slice 2477): the Mark-shown row follows the same funnel, right after the Play-unplayed row (its pick twin)
+        refreshUnmarkShownRow(); // v16.27 (slice 2565): the Unmark-shown row follows the same funnel, right after the Mark-shown row (its pick twin)
+        refreshFavShownRow(); // v16.27 (slice 2567): the Fav-shown row follows the same funnel, right after the Unmark-shown row (the mark family)
+        refreshUnfavShownRow(); // v16.27 (slice 2568): the Unfav-shown row follows the same funnel, right after the Fav-shown row (the fav family)
         refreshQueueUnplayedRow(); // v16.16 (slice 2443): the Queue-unplayed row follows the same funnel, right after the Play-unplayed row
         refreshPlayStarredRow(); // v16.15 (slice 2430): the Play-starred row follows the same funnel, right after the Play-unplayed row
         refreshShuffleStarredRow(); // v16.25 (slice 2545): the Shuffle-shown-starred row follows the same funnel, right after the Play-starred row
@@ -1726,7 +1729,9 @@ public class TalksActivity extends Activity {
         refreshReverseUnplayedRow(); // v16.26 (slice 2555): the Reverse-shown-unplayed row follows the same funnel, right after the Reverse-shown-new row
         refreshReverseStarredRow(); // v16.26 (slice 2556): the Reverse-shown-starred row follows the same funnel, right after the Reverse-shown-unplayed row
         refreshReverseListenedRow(); // v16.26 (slice 2557): the Reverse-shown-listened row follows the same funnel, right after the Reverse-shown-starred row
+        refreshReverseDownloadedRow(); // v16.27 (slice 2566): the Reverse-shown-downloaded row follows the same funnel, right after the Reverse-shown-listened row
         refreshQueueDownloadedRow(); // v16.17 (slice 2455): the Queue-downloaded row follows the same funnel, right after the Play-downloaded row
+        refreshQueueShownRow(); // v16.27 (slice 2564): the Queue-shown row follows the same funnel, right after the Queue-downloaded row (the last queue call)
     }
     // v4.71: offline check for the chooser header's Up Next mark —
     // the Room's isDownloadedFile (v1.90 map + v1.82 candidates +
@@ -2170,6 +2175,55 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkMarkShownTitle = null;
     private String markShownPickKey = "";
     private long lastMarkShownMs = 0;
+    // v16.27 (slice 2565): "Unmark shown" row — one tap
+    // un-marks every shown listened talk (the Mark-shown
+    // inverse over computePlayListenedIdxs, shared — no new
+    // pick fn, so the row count can never disagree with the
+    // Listened chip or the Play/Queue-listened rows). Same
+    // shape as the Mark-shown row beside it: the row STAYS
+    // visible on an empty pick ("0 <word>", the mark twin's
+    // 2476 scope — the tap refuses with nothing_to_unmark
+    // instead) and hides only while no list has landed; own
+    // 700ms debounce clock, and it reuses the Play-new row's
+    // count word (same "N <word>") with NO total time —
+    // nothing plays.
+    private android.view.View talkUnmarkShownRow = null;
+    private android.widget.TextView talkUnmarkShownTitle = null;
+    private String unmarkShownPickKey = "";
+    private long lastUnmarkShownMs = 0;
+    // v16.27 (slice 2567): "Fav shown" row — one tap stars
+    // every shown talk that is not starred yet (the
+    // non-favourite shown subset in display order — the
+    // complement of the Play-starred pick inside the shown
+    // list, so the row count can never disagree with the
+    // Star chip or the Play-starred row). The Downloaded
+    // Fav-shown row's visible twin on the chooser (v16.20,
+    // slice 2488): the row STAYS visible on an empty pick
+    // ("0 <word>", the 2476 scope — the tap refuses with
+    // fav_already_starred instead) and hides only while no
+    // list has landed; own 700ms debounce clock, and it
+    // reuses the Play-new row's count word (same "N <word>")
+    // with NO total time — nothing plays.
+    private android.view.View talkFavShownRow = null;
+    private android.widget.TextView talkFavShownTitle = null;
+    private String favShownPickKey = "";
+    private long lastFavShownMs = 0;
+    // v16.27 (slice 2568): "Unfav shown" row — one tap removes
+    // every shown talk that is starred from favourites (the
+    // favourite shown subset in display order — the Play-starred
+    // pick itself, shared, so the row count can never disagree
+    // with the Star chip or the Play-starred row). The Downloaded
+    // Unfavourite-shown row's visible twin on the chooser (v16.20,
+    // slice 2489): the row STAYS visible on an empty pick
+    // ("0 <word>", the 2476 scope — the tap refuses with
+    // not_in_fav instead) and hides only while no list has
+    // landed; own 700ms debounce clock, and it reuses the
+    // Play-new row's count word (same "N <word>") with NO total
+    // time — nothing plays.
+    private android.view.View talkUnfavShownRow = null;
+    private android.widget.TextView talkUnfavShownTitle = null;
+    private String unfavShownPickKey = "";
+    private long lastUnfavShownMs = 0;
     // v16.15 (slice 2430): "Play starred" row — one tap queues +
     // plays every starred talk (the Star chip's population:
     // favTalks contains the identity URL, display order — the
@@ -2358,6 +2412,22 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkReverseListenedTitle = null;
     private String reverseListenedPickKey = "";
     private long lastReverseListenedMs = 0;
+    // v16.27 (slice 2566): "Reverse shown downloaded" row — one tap
+    // reverse-plays only this sayadaw's downloaded talks.
+    // The pick is the Play-downloaded pick exactly
+    // (computePlayDownloadedIdxs, shared, no new pick fn), so the row
+    // count can never disagree with the
+    // Play-downloaded row. Hides under 2 talks (the
+    // 2+ rule); own 700ms debounce clock, and it reuses the
+    // Play-new row's count word and the Play-downloaded total-time
+    // block. The tap is the D1 verb's shape (reversePlayShown)
+    // over this pick — see the file header note on why a
+    // literal call to reversePlayShown(v) cannot carry a
+    // subset pick.
+    private android.view.View talkReverseDownloadedRow = null;
+    private android.widget.TextView talkReverseDownloadedTitle = null;
+    private String reverseDownloadedPickKey = "";
+    private long lastReverseDownloadedMs = 0;
     // v16.17 (slice 2455): "Queue downloaded" row — one tap queues
     // (enqueue only, no playback start) every downloaded talk —
     // the D1 Play-downloaded pick exactly
@@ -2373,6 +2443,24 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkQueueDownloadedTitle = null;
     private String queueDownloadedPickKey = "";
     private long lastQueueDownloadedMs = 0;
+    // v16.27 (slice 2564): "Queue shown" row — one tap queues
+    // (enqueue only, no playback start) the whole shown list,
+    // in display order (the Play-all population — visibleHits
+    // via talkIndexAtDisplay, the same pick reversePlayShown
+    // and shufflePlayShown queue from, so the row count can
+    // never disagree with the Play All button). The visible
+    // promotion of the hidden long-press "queue all from here"
+    // (menu_queue_from_here, v13.04 — queues from the tapped
+    // talk onward); this row lines up the WHOLE list for later
+    // without starting playback. Hides under 2 talks (the 2+
+    // rule, the whole-shown family) and while narrowed; own
+    // 700ms debounce clock, and it reuses the Play-new row's
+    // count word and the Play-all total-time block
+    // (qTotalPlayAllSuf2302, no-arg over the same shown list).
+    private android.view.View talkQueueShownRow = null;
+    private android.widget.TextView talkQueueShownTitle = null;
+    private String queueShownPickKey = "";
+    private long lastQueueShownMs = 0;
     private android.view.View talkPlayRow = null;
     // v14.45 (slice 1700): skip-first-fade flag — a rotation
     // restore must snap the Play All row back (the v1.53 rule,
@@ -4433,6 +4521,465 @@ public class TalksActivity extends Activity {
         android.widget.Toast.makeText(TalksActivity.this, added78 > 0
                 ? Lang.t(TalksActivity.this, "shown_plain_prefix") + added78 + Lang.t(TalksActivity.this, "marked_count_suffix")
                 : Lang.t(TalksActivity.this, "already_listened"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.27 (slice 2565): the "Unmark shown" row — refresh over
+    // the listened pick (computePlayListenedIdxs, shared — no new
+    // pick fn, so the row count can never disagree with the
+    // Listened chip or the Play/Queue-listened rows) and the
+    // title is count only ("N <word>", the Play-new row's count
+    // word, shared — no new parse, no new total fn: nothing
+    // plays). ROW STAYS (the Mark-shown twin's 2476 scope):
+    // unlike its Play/Queue twins this row does NOT hide when
+    // the pick empties — it stays visible with a "0 <word>"
+    // title and the tap refuses with nothing_to_unmark; it
+    // hides only while no list has landed (talks null/empty),
+    // and that branch runs UNGATED so a sayadaw with no talks
+    // never shows a stale "0 <word>" row (the change-gate
+    // alone could not hide it: the empty-pick key "" equals
+    // the no-list key ""). One paint site
+    // (refreshUnmarkShownRow(), beside the count).
+    private void refreshUnmarkShownRow() {
+        java.util.List<Integer> picked = computePlayListenedIdxs();
+        StringBuilder kb79 = new StringBuilder();
+        for (Integer ti79 : picked) {
+            Talk t79 = talks.get(ti79.intValue());
+            if (kb79.length() > 0) kb79.append(",");
+            kb79.append(t79 == null ? "?" : SiteHttp.identityUrl(t79.url));
+        }
+        String key79 = kb79.toString();
+        if (talks == null || talks.isEmpty()) {
+            unmarkShownPickKey = key79;
+            if (talkUnmarkShownRow == null) return;
+            if (talkUnmarkShownRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkUnmarkShownRow, 200);
+            return;
+        }
+        if (key79.equals(unmarkShownPickKey)) return;
+        unmarkShownPickKey = key79;
+        if (talkUnmarkShownRow == null) return;
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkUnmarkShownTitle != null)
+            talkUnmarkShownTitle.setText(picked.size() + " " + playNewCountWord);
+        if (talkUnmarkShownRow.getVisibility() != android.view.View.VISIBLE) {
+            talkUnmarkShownRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkUnmarkShownRow, 250);
+        } else if (talkUnmarkShownRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkUnmarkShownRow, 250);
+        }
+    }
+
+    // v16.27 (slice 2565): un-mark the picked listened talks —
+    // the markUnplayedShown mirror on the unmark verb: same
+    // guards (empty list / no shown talk refuse with the same
+    // words; the empty pick refuses with the shipped
+    // nothing_to_unmark toast, the unmark verb's own empty word
+    // for this exact pick), same 700ms debounce on its own
+    // clock (an invalid tap never consumes the window, v12.28
+    // rule), same sounding skip (the v11.14 rule: a sounding
+    // talk keeps its mark while it plays), same immediate
+    // refreshTalkRowMarks + notifyDataSetChanged — but NO queue
+    // write, NO first-talk block and NO openRoom: the unmark
+    // verb never starts playback, never opens the Room. The
+    // core is DlMark.unmark threaded through the pick (one
+    // prefs read, one write; the changed-only count, so a
+    // tap-time already-unmarked talk never inflates the count;
+    // the v14.85 both-forms removal, so a legacy http twin
+    // banked by the old raw verb goes too) plus the v15.51
+    // dialog verb's post-steps (talkPlayedCache drops both
+    // forms in step, refreshFavHeader raises the header
+    // new-count, rebuildFilter returns unmarked rows to an
+    // unlistened-only view at once). The pick is re-resolved
+    // fresh here (see refreshUnmarkShownRow), so the tap never
+    // trusts a stale refresh. The effect reads on the chooser
+    // at once (the tap's own refreshTalkRowMarks + rebind
+    // drops the tick from every newly-unmarked row, and
+    // rebuildFilter returns them to an unlistened-only view)
+    // and again on the next 1s tick (the header new-count
+    // rises, the row title repaints to the shrunken count) —
+    // the staging gate, proved first-hand in sim2565 G1–G5.
+    private void unmarkListenedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked79 = computePlayListenedIdxs();
+        if (picked79.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "nothing_to_unmark"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now79 = android.os.SystemClock.uptimeMillis();
+        if (now79 - lastUnmarkShownMs < 700) return;
+        lastUnmarkShownMs = now79;
+        int added79 = 0;
+        try {
+            android.content.SharedPreferences sp79 = getSharedPreferences("dhamma", MODE_PRIVATE);
+            java.util.Set<String> cur79 = sp79.getStringSet("playedTalks", new java.util.HashSet<String>());
+            java.util.Set<String> next79 = new java.util.HashSet<String>(cur79);
+            for (Integer tiBox79 : picked79) {
+                int ti79 = tiBox79.intValue();
+                if (ti79 < 0 || ti79 >= talks.size()) continue;
+                Talk t79 = talks.get(ti79);
+                if (t79 == null || t79.url == null || t79.url.length() == 0) continue;
+                if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t79.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t79.url, talkPlayingLibUrl))) continue;
+                String id79 = SiteHttp.identityUrl(t79.url);
+                if (id79 == null || id79.length() == 0) continue;
+                DlMark.Result r79 = DlMark.unmark(next79, id79, t79.url);
+                next79 = r79.set;
+                if (r79.changed) { added79++; talkPlayedCache.remove(id79); talkPlayedCache.remove(t79.url); }
+            }
+            sp79.edit().putStringSet("playedTalks", next79).apply();
+        } catch (Exception ignored) {}
+        refreshTalkRowMarks(true);
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (filterMode != 0) rebuildFilter();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added79 > 0
+                ? Lang.t(TalksActivity.this, "shown_plain_prefix") + added79 + Lang.t(TalksActivity.this, "unmarked_count_suffix")
+                : Lang.t(TalksActivity.this, "nothing_to_unmark"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.27 (slice 2567): the Fav-shown pick — the
+    // NON-FAVOURITE SHOWN subset in display order: the Play-all
+    // population (visibleHits == null means un-narrowed,
+    // talkIndexAtDisplay walks the display order — the D1
+    // shape), minus talks whose canonical identity URL is
+    // already in favTalks (read fresh from prefs on every
+    // call, the Downloaded computeDlFavShownEntries shape, so
+    // the pick can never disagree with the tap, which reads
+    // prefs fresh too). The pick returns empty while a search
+    // or filter narrows the list (visibleHits != null), so the
+    // row hides while narrowed automatically, like its Play
+    // twin — and empty while every shown talk is already
+    // starred, which is the row's "0 <word>" state, not a
+    // hide. No new total fn: nothing plays.
+    private java.util.List<Integer> computeFavShownIdxs() {
+        java.util.List<Integer> out = new java.util.ArrayList<Integer>();
+        if (visibleHits != null || talks == null) return out;
+        java.util.Set<String> ft85 = null;
+        try {
+            ft85 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
+        } catch (Exception ignored) {}
+        for (int dp85 = 0; dp85 < talks.size(); dp85++) {
+            int ti85 = talkIndexAtDisplay(dp85);
+            if (ti85 < 0 || ti85 >= talks.size()) continue;
+            Talk t85 = talks.get(ti85);
+            if (t85 == null || t85.url == null || t85.url.length() == 0) continue;
+            String id85 = SiteHttp.identityUrl(t85.url);
+            if (id85 == null || id85.length() == 0) continue;
+            if (ft85 != null && ft85.contains(id85)) continue;
+            out.add(Integer.valueOf(ti85));
+        }
+        return out;
+    }
+
+    // v16.27 (slice 2567): the "Fav shown" row — refresh over
+    // the non-favourite shown pick (computeFavShownIdxs, new —
+    // the complement of the Play-starred pick inside the shown
+    // list) and the title is count only ("N <word>", the
+    // Play-new row's count word, shared — no new parse, no new
+    // total fn: nothing plays). ROW STAYS (the Downloaded
+    // Fav-shown twin's 2476 scope): unlike its Play/Queue
+    // twins this row does NOT hide when the pick empties — it
+    // stays visible with a "0 <word>" title and the tap
+    // refuses with fav_already_starred; it hides only while
+    // no list has landed (talks null/empty), and that branch
+    // runs UNGATED so a sayadaw with no talks never shows a
+    // stale "0 <word>" row (the change-gate alone could not
+    // hide it: the empty-pick key "" equals the no-list key
+    // ""). One paint site (refreshFavShownRow(), beside the
+    // count).
+    private void refreshFavShownRow() {
+        java.util.List<Integer> picked = computeFavShownIdxs();
+        StringBuilder kb85 = new StringBuilder();
+        for (Integer ti85 : picked) {
+            Talk t85 = talks.get(ti85.intValue());
+            if (kb85.length() > 0) kb85.append(",");
+            kb85.append(t85 == null ? "?" : SiteHttp.identityUrl(t85.url));
+        }
+        String key85 = kb85.toString();
+        if (talks == null || talks.isEmpty()) {
+            favShownPickKey = key85;
+            if (talkFavShownRow == null) return;
+            if (talkFavShownRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkFavShownRow, 200);
+            return;
+        }
+        if (key85.equals(favShownPickKey)) return;
+        favShownPickKey = key85;
+        if (talkFavShownRow == null) return;
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkFavShownTitle != null)
+            talkFavShownTitle.setText(picked.size() + " " + playNewCountWord);
+        if (talkFavShownRow.getVisibility() != android.view.View.VISIBLE) {
+            talkFavShownRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkFavShownRow, 250);
+        } else if (talkFavShownRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkFavShownRow, 250);
+        }
+    }
+
+    // v16.27 (slice 2567): star the picked not-yet-starred talks
+    // — the Downloaded favDlShown mirror on the chooser: same
+    // guards (empty list / no shown talk refuse with the same
+    // words; the empty pick refuses with the shipped
+    // fav_already_starred toast, the menu verb's own empty word
+    // for this exact pick), same 700ms debounce on its own
+    // clock (an invalid tap never consumes the window, v12.28
+    // rule), same NO sounding skip (the fav-verb rule — the
+    // v6.42 handler stars the sounding file like the strip star
+    // does, the v7.05 comment; the sounding skip is a queue-verb
+    // rule, v11.14) — but NO queue write, NO first-talk block,
+    // NO openRoom and NO service.play: the fav verb never
+    // starts playback, never opens the Room. The core is one
+    // prefs read of favTalks, next.add of the canonical
+    // identityUrl (the v14.80 rule — bank the canonical form,
+    // never the raw spelling), one prefs write (favTalks only);
+    // the next.add guard keeps the count newly-starred only, so
+    // a concurrent star elsewhere cannot double-count. The
+    // pick is re-resolved fresh here (see refreshFavShownRow),
+    // so the tap never trusts a stale refresh. Post-steps are
+    // the dialog fav verb's (refreshTalkRowMarks reloads
+    // talkFavCache synchronously, the v10.88 idiom, so the 1s
+    // tick snapshots the new state and sees no change;
+    // refreshFavHeader raises the header star count;
+    // rebuildFilter returns newly-starred rows to a star-only
+    // view at once; the v10.03 paused-card star sync when a
+    // newly-starred talk is the card talk). The effect reads on
+    // the chooser at once (the tap's own refreshTalkRowMarks +
+    // rebind paints the star on every newly-starred row) and
+    // again on the next 1s tick (the header star count moves,
+    // the row title repaints to the shrunken count) — the
+    // staging gate, proved first-hand in sim2567 G1–G5.
+    private void favShownShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked85 = computeFavShownIdxs();
+        if (picked85.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "fav_already_starred"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now85 = android.os.SystemClock.uptimeMillis();
+        if (now85 - lastFavShownMs < 700) return;
+        lastFavShownMs = now85;
+        int added85 = 0;
+        java.util.Set<String> flipped85 = new java.util.HashSet<String>();
+        java.util.List<String> flippedRaw85 = new java.util.ArrayList<String>();
+        try {
+            android.content.SharedPreferences sp85 = getSharedPreferences("dhamma", MODE_PRIVATE);
+            java.util.Set<String> cur85 = sp85.getStringSet("favTalks", new java.util.HashSet<String>());
+            java.util.Set<String> next85 = new java.util.HashSet<String>(cur85);
+            for (Integer tiBox85 : picked85) {
+                int ti85 = tiBox85.intValue();
+                if (ti85 < 0 || ti85 >= talks.size()) continue;
+                Talk t85 = talks.get(ti85);
+                if (t85 == null || t85.url == null || t85.url.length() == 0) continue;
+                String id85 = SiteHttp.identityUrl(t85.url);
+                if (id85 == null || id85.length() == 0) continue;
+                if (next85.add(id85)) { added85++; flipped85.add(id85); flippedRaw85.add(t85.url); }
+            }
+            sp85.edit().putStringSet("favTalks", next85).apply();
+        } catch (Exception ignored) {}
+        // v10.03: paused-card star sync, the dialog fav verb's leg
+        // — the card reads favTalks at rebuild and rebuilds only
+        // every 15s while playing, so a paused card kept the old
+        // star after a fav flip here. If any newly-starred talk is
+        // the card talk (its canonical url sounds, or its dlMap
+        // file is the library file playing), refresh the card at
+        // once via ACTION_REFRESH_NOTIFICATION.
+        try {
+            android.content.SharedPreferences rsp85 =
+                    getSharedPreferences("dhamma", MODE_PRIVATE);
+            String lastUrl85 = rsp85.getString("lastUrl", "");
+            String lastLib85 = rsp85.getString("lastLibPath", "");
+            org.json.JSONObject map85 = new org.json.JSONObject(rsp85.getString("dlMap", "{}"));
+            boolean card85 = false;
+            for (String u85 : flipped85) {
+                if (u85 != null && lastUrl85.length() > 0 && SiteHttp.sameTalk(u85, lastUrl85)) { card85 = true; break; }
+            }
+            if (!card85 && lastLib85.length() > 0) {
+                for (String r85 : flippedRaw85) {
+                    String fn85 = map85.optString(r85, "");
+                    if (fn85.length() > 0 && fn85.equals(new java.io.File(lastLib85).getName())) { card85 = true; break; }
+                }
+            }
+            if (card85) {
+                android.content.Intent rsv85 = new android.content.Intent(TalksActivity.this, AudioService.class);
+                rsv85.setAction(AudioService.ACTION_REFRESH_NOTIFICATION);
+                startService(rsv85);
+            }
+        } catch (Exception ignored) {}
+        refreshTalkRowMarks(true);
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (filterMode != 0) rebuildFilter();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added85 > 0
+                ? Lang.t(TalksActivity.this, "fav_shown_prefix") + added85 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "fav_already_starred"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.27 (slice 2568): the "Unfav shown" row — refresh over
+    // the favourite shown pick (computePlayStarredIdxs, shared —
+    // no new pick fn: the Shuffle/Reverse-starred rows already
+    // share it) and the title is count only ("N <word>", the
+    // Play-new row's count word, shared — no new parse, no new
+    // total fn: nothing plays). ROW STAYS (the Downloaded
+    // Unfavourite-shown twin's 2476 scope): unlike its Play/Queue
+    // twins this row does NOT hide when the pick empties — it
+    // stays visible with a "0 <word>" title and the tap
+    // refuses with not_in_fav; it hides only while no list has
+    // landed (talks null/empty), and that branch runs UNGATED so
+    // a sayadaw with no talks never shows a stale "0 <word>" row
+    // (the change-gate alone could not hide it: the empty-pick
+    // key "" equals the no-list key ""). One paint site
+    // (refreshUnfavShownRow(), beside the count).
+    private void refreshUnfavShownRow() {
+        java.util.List<Integer> picked = computePlayStarredIdxs();
+        StringBuilder kb85 = new StringBuilder();
+        for (Integer ti85 : picked) {
+            Talk t85 = talks.get(ti85.intValue());
+            if (kb85.length() > 0) kb85.append(",");
+            kb85.append(t85 == null ? "?" : SiteHttp.identityUrl(t85.url));
+        }
+        String key85 = kb85.toString();
+        if (talks == null || talks.isEmpty()) {
+            unfavShownPickKey = key85;
+            if (talkUnfavShownRow == null) return;
+            if (talkUnfavShownRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkUnfavShownRow, 200);
+            return;
+        }
+        if (key85.equals(unfavShownPickKey)) return;
+        unfavShownPickKey = key85;
+        if (talkUnfavShownRow == null) return;
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkUnfavShownTitle != null)
+            talkUnfavShownTitle.setText(picked.size() + " " + playNewCountWord);
+        if (talkUnfavShownRow.getVisibility() != android.view.View.VISIBLE) {
+            talkUnfavShownRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkUnfavShownRow, 250);
+        } else if (talkUnfavShownRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkUnfavShownRow, 250);
+        }
+    }
+
+    // v16.27 (slice 2568): un-star the picked starred talks —
+    // the Downloaded unfavDlShown mirror on the chooser: same
+    // guards (empty list / no shown talk refuse with the same
+    // words; the empty pick refuses with the shipped
+    // not_in_fav toast, the menu verb's own empty word for this
+    // exact pick), same 700ms debounce on its own clock (an
+    // invalid tap never consumes the window, v12.28 rule), same
+    // NO sounding skip (the fav-verb rule — the v6.43 handler
+    // un-stars the sounding file like the strip star does, the
+    // v7.05 comment; the sounding skip is a queue-verb rule,
+    // v11.14) — but NO queue write, NO first-talk block, NO
+    // openRoom and NO service.play: the fav verb never starts
+    // playback, never opens the Room. The core is one prefs read
+    // of favTalks, next.remove of the canonical identityUrl AND
+    // the raw url (the v14.80/v14.85 both-forms rule — a legacy
+    // http twin banked by the old raw verb must go too, or the ★
+    // survives the un-star while the toast says it is gone), one
+    // prefs write (favTalks only); the took guard keeps the count
+    // newly-unstarred only, so a concurrent un-star elsewhere
+    // cannot double-count. The pick is re-resolved fresh here
+    // (see refreshUnfavShownRow), so the tap never trusts a stale
+    // refresh. Post-steps are the dialog fav verb's
+    // (refreshTalkRowMarks reloads talkFavCache synchronously, the
+    // v10.88 idiom; refreshFavHeader drops the header star count;
+    // rebuildFilter drops newly-unstarred rows from a ★-only view
+    // at once; the v10.03 paused-card star sync when a
+    // newly-unstarred talk is the card talk). The effect reads on
+    // the chooser at once (the tap's own refreshTalkRowMarks +
+    // rebind strips the star from every newly-unstarred row) and
+    // again on the next 1s tick (the header star count moves,
+    // the row title repaints to the shrunken count) — the
+    // staging gate, proved first-hand in sim2568 G1–G5.
+    private void unfavShownShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked85 = computePlayStarredIdxs();
+        if (picked85.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "not_in_fav"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now85 = android.os.SystemClock.uptimeMillis();
+        if (now85 - lastUnfavShownMs < 700) return;
+        lastUnfavShownMs = now85;
+        int removed85 = 0;
+        java.util.Set<String> flipped85 = new java.util.HashSet<String>();
+        java.util.List<String> flippedRaw85 = new java.util.ArrayList<String>();
+        try {
+            android.content.SharedPreferences sp85 = getSharedPreferences("dhamma", MODE_PRIVATE);
+            java.util.Set<String> cur85 = sp85.getStringSet("favTalks", new java.util.HashSet<String>());
+            java.util.Set<String> next85 = new java.util.HashSet<String>(cur85);
+            for (Integer tiBox85 : picked85) {
+                int ti85 = tiBox85.intValue();
+                if (ti85 < 0 || ti85 >= talks.size()) continue;
+                Talk t85 = talks.get(ti85);
+                if (t85 == null || t85.url == null || t85.url.length() == 0) continue;
+                String id85 = SiteHttp.identityUrl(t85.url);
+                if (id85 == null || id85.length() == 0) continue;
+                boolean took85 = false;
+                if (next85.remove(id85)) took85 = true;
+                if (next85.remove(t85.url)) took85 = true;
+                if (took85) { removed85++; flipped85.add(id85); flippedRaw85.add(t85.url); }
+            }
+            sp85.edit().putStringSet("favTalks", next85).apply();
+        } catch (Exception ignored) {}
+        // v10.03: paused-card star sync, the dialog fav verb's leg
+        // — the card reads favTalks at rebuild and rebuilds only
+        // every 15s while playing, so a paused card kept the old
+        // star after a fav flip here. If any newly-unstarred talk is
+        // the card talk (its canonical url sounds, or its dlMap
+        // file is the library file playing), refresh the card at
+        // once via ACTION_REFRESH_NOTIFICATION.
+        try {
+            android.content.SharedPreferences rsp85 =
+                    getSharedPreferences("dhamma", MODE_PRIVATE);
+            String lastUrl85 = rsp85.getString("lastUrl", "");
+            String lastLib85 = rsp85.getString("lastLibPath", "");
+            org.json.JSONObject map85 = new org.json.JSONObject(rsp85.getString("dlMap", "{}"));
+            boolean card85 = false;
+            for (String u85 : flipped85) {
+                if (u85 != null && lastUrl85.length() > 0 && SiteHttp.sameTalk(u85, lastUrl85)) { card85 = true; break; }
+            }
+            if (!card85 && lastLib85.length() > 0) {
+                for (String r85 : flippedRaw85) {
+                    String fn85 = map85.optString(r85, "");
+                    if (fn85.length() > 0 && fn85.equals(new java.io.File(lastLib85).getName())) { card85 = true; break; }
+                }
+            }
+            if (card85) {
+                android.content.Intent rsv85 = new android.content.Intent(TalksActivity.this, AudioService.class);
+                rsv85.setAction(AudioService.ACTION_REFRESH_NOTIFICATION);
+                startService(rsv85);
+            }
+        } catch (Exception ignored) {}
+        refreshTalkRowMarks(true);
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (filterMode != 0) rebuildFilter();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, removed85 > 0
+                ? Lang.t(TalksActivity.this, "fav_remove_shown_prefix") + removed85 + Lang.t(TalksActivity.this, "removed_suffix")
+                : Lang.t(TalksActivity.this, "not_in_fav"), android.widget.Toast.LENGTH_SHORT).show();
         Fx.morph(v);
     }
 
@@ -7248,6 +7795,22 @@ public class TalksActivity extends Activity {
                 reverseListenedShown(v);
             }
         });
+        // v16.27 (slice 2566): wire the Reverse-shown-downloaded row — one
+        // tap reverse-plays only this sayadaw's downloaded talks
+        // (reverseDownloadedShown; the pick is re-resolved fresh at tap
+        // time, the empty case refuses with the empty_no_downloaded
+        // toast and never consumes the 700ms guard, and the
+        // first reversed talk opens the Room unless it already
+        // sounds). A missing id simply never wires.
+        talkReverseDownloadedRow = findViewById(R.id.talkReverseDownloadedRow);
+        talkReverseDownloadedTitle = findViewById(R.id.talkReverseDownloadedTitle);
+        if (talkReverseDownloadedRow != null) talkReverseDownloadedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                reverseDownloadedShown(v);
+            }
+        });
         // v15.43 (slice 1931): wire the Sort button the same
         // way — one tap reverses the shown list between the
         // site order and oldest-first (toggleTalkSort); the
@@ -7383,6 +7946,51 @@ public class TalksActivity extends Activity {
                 markUnplayedShown(v);
             }
         });
+        // v16.27 (slice 2565): wire the Unmark-shown row — one
+        // tap un-marks every shown listened talk without
+        // starting playback (unmarkListenedShown; the pick is
+        // re-resolved fresh at tap time, the empty case refuses
+        // with the nothing_to_unmark toast and never consumes
+        // the 700ms guard, and nothing here opens the Room).
+        // A missing id simply never wires.
+        talkUnmarkShownRow = findViewById(R.id.talkUnmarkShownRow);
+        talkUnmarkShownTitle = findViewById(R.id.talkUnmarkShownTitle);
+        if (talkUnmarkShownRow != null) talkUnmarkShownRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                unmarkListenedShown(v);
+            }
+        });
+        // v16.27 (slice 2567): wire the Fav-shown row — one tap
+        // stars every shown talk that is not starred yet without
+        // starting playback (favShownShown; the pick is
+        // re-resolved fresh at tap time, the empty case refuses
+        // with the fav_already_starred toast and never consumes
+        // the 700ms guard, and nothing here opens the Room).
+        // A missing id simply never wires.
+        talkFavShownRow = findViewById(R.id.talkFavShownRow);
+        talkFavShownTitle = findViewById(R.id.talkFavShownTitle);
+        if (talkFavShownRow != null) talkFavShownRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                favShownShown(v);
+            }
+        });
+        // v16.27 (slice 2568): wire the Unfav-shown row — one tap
+        // removes every shown starred talk from favourites without
+        // starting playback (unfavShownShown; the pick is
+        // re-resolved fresh at tap time, the empty case refuses
+        // with the not_in_fav toast and never consumes the 700ms
+        // guard, and nothing here opens the Room).
+        // A missing id simply never wires.
+        talkUnfavShownRow = findViewById(R.id.talkUnfavShownRow);
+        talkUnfavShownTitle = findViewById(R.id.talkUnfavShownTitle);
+        if (talkUnfavShownRow != null) talkUnfavShownRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                unfavShownShown(v);
+            }
+        });
         // v16.15 (slice 2430): wire the Play-starred row — one tap
         // queues + plays every starred talk (playStarredShown;
         // the pick is re-resolved fresh at tap time, the empty case
@@ -7512,6 +8120,21 @@ public class TalksActivity extends Activity {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
                 queueDownloadedShown(v);
+            }
+        });
+        // v16.27 (slice 2564): wire the Queue-shown row — one
+        // tap queues the whole shown list without starting
+        // playback (queueShownShown; the pick is re-resolved
+        // fresh at tap time, the empty case refuses with the
+        // talks_none_for_sayadaw / no_search_match toasts and
+        // never consumes the 700ms guard, and nothing here
+        // opens the Room). A missing id simply never wires.
+        talkQueueShownRow = findViewById(R.id.talkQueueShownRow);
+        talkQueueShownTitle = findViewById(R.id.talkQueueShownTitle);
+        if (talkQueueShownRow != null) talkQueueShownRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                queueShownShown(v);
             }
         });
         // v1.53: rotating the phone used to wipe the loaded list and
@@ -8584,6 +9207,235 @@ public class TalksActivity extends Activity {
                 : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
         Fx.morph(v);
         if (!firstSounds53) openRoom(firstTi53);
+    }
+
+    // v16.27 (slice 2566): the "Reverse shown downloaded" row — the
+    // D1 reverse verb (reversePlayShown) over the Play-downloaded pick
+    // (computePlayDownloadedIdxs, shared — no new pick fn, so the row
+    // count can never disagree with the Play-downloaded row). Title
+    // is count + the Play-new row's cached count word + the
+    // shared 2439 total block over the same pick
+    // (qTotalPlayDownloadedSuf2439). The row HIDES while the pick
+    // has fewer than 2 talks (the 2+ rule — reversing one talk
+    // is just the Play-downloaded row's tap again, the Play/Shuffle
+    // convention, the scope's D3 rule); the pick returns empty
+    // while a search or filter narrows the list, so the row hides
+    // while narrowed automatically, like its Play twin. One paint
+    // site (refreshReverseDownloadedRow(), beside the count).
+    private void refreshReverseDownloadedRow() {
+        java.util.List<Integer> picked = computePlayDownloadedIdxs();
+        StringBuilder kb56 = new StringBuilder();
+        for (Integer ti56 : picked) {
+            Talk t56 = talks.get(ti56.intValue());
+            if (kb56.length() > 0) kb56.append(",");
+            kb56.append(t56 == null ? "?" : SiteHttp.identityUrl(t56.url));
+        }
+        String key56 = kb56.toString();
+        if (key56.equals(reverseDownloadedPickKey)) return;
+        reverseDownloadedPickKey = key56;
+        if (talkReverseDownloadedRow == null) return;
+        if (picked.size() < 2) {
+            if (talkReverseDownloadedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkReverseDownloadedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkReverseDownloadedTitle != null)
+            talkReverseDownloadedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayDownloadedSuf2439(picked));
+        if (talkReverseDownloadedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkReverseDownloadedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkReverseDownloadedRow, 250);
+        } else if (talkReverseDownloadedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkReverseDownloadedRow, 250);
+        }
+    }
+
+    // v16.27 (slice 2566): reverse-play the picked downloaded talks —
+    // the D1 reverse verb's shape (reversePlayShown) over the
+    // pick: same guards (empty list / no shown talk refuse
+    // with the same words, the empty pick with empty_no_downloaded,
+    // the Play-downloaded row's own empty word for this exact pick,
+    // read first-hand from playDownloadedShown and
+    // shuffleDownloadedShown), same 700ms debounce on its own clock
+    // (an invalid tap never consumes the window, v12.28 rule),
+    // same skips (sounding + already-queued), same keep-set
+    // through the funnel, same count toast, same openRoom(first
+    // reversed) unless it already sounds (the firstSounds branch
+    // — the downloaded pick does NOT exclude the sounding talk,
+    // a sounding talk can be downloaded, so the branch is LIVE
+    // here, like the D4 starred row). The pick is re-resolved fresh
+    // here (see refreshReverseDownloadedRow), so the tap never trusts
+    // a stale refresh; the subset is reversed in a COPY, the shown
+    // list is never reordered.
+    private void reverseDownloadedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked56 = computePlayDownloadedIdxs();
+        if (picked56.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "empty_no_downloaded"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.ArrayList<Integer> order56 = new java.util.ArrayList<Integer>(picked56);
+        java.util.Collections.reverse(order56);
+        int firstTi56 = order56.get(0);
+        if (firstTi56 < 0 || firstTi56 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first56 = talks.get(firstTi56);
+        boolean firstSounds56 = first56 != null && first56.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first56.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first56.url, talkPlayingLibUrl)));
+        long now56 = android.os.SystemClock.uptimeMillis();
+        if (now56 - lastReverseDownloadedMs < 700) return;
+        lastReverseDownloadedMs = now56;
+        int added56 = 0;
+        java.util.Set<String> keep56 = new java.util.HashSet<String>();
+        for (int ti56 : order56) {
+            Talk t56 = talks.get(ti56);
+            if (t56 == null || t56.url == null || t56.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t56.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t56.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t56.url)) continue;
+            talkQueue.add(t56.url);
+            keep56.add(t56.url);
+            added56++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep56);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added56 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added56 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+        if (!firstSounds56) openRoom(firstTi56);
+    }
+
+    // v16.27 (slice 2564): the "Queue shown" row — refresh over
+    // the whole shown list (the Play-all population: visibleHits
+    // == null means un-narrowed, talkIndexAtDisplay walks the
+    // display order — the refreshReverseShownRow shape, the
+    // whole-shown family). Title is count + the Play-new row's
+    // cached count word + the shared Play-all total block
+    // (qTotalPlayAllSuf2302, no-arg over the same shown list —
+    // the row only ever paints un-narrowed, where the two
+    // populations are identical). Hides under 2 talks (the 2+
+    // rule — queueing one talk is the Play-all row's tap minus
+    // playback, the whole-shown convention); the pick is EMPTY
+    // while a search or filter narrows the list (visibleHits !=
+    // null), so the row hides while narrowed automatically,
+    // like its Play/Shuffle/Reverse twins. One paint site
+    // (refreshQueueShownRow(), beside the count).
+    private void refreshQueueShownRow() {
+        java.util.List<Integer> picked = new java.util.ArrayList<Integer>();
+        if (visibleHits == null && talks != null) {
+            for (int dp54 = 0; dp54 < talks.size(); dp54++) {
+                int ti54 = talkIndexAtDisplay(dp54);
+                if (ti54 < 0 || ti54 >= talks.size()) continue;
+                picked.add(Integer.valueOf(ti54));
+            }
+        }
+        StringBuilder kb54 = new StringBuilder();
+        for (Integer ti54 : picked) {
+            Talk t54 = talks.get(ti54.intValue());
+            if (kb54.length() > 0) kb54.append(",");
+            kb54.append(t54 == null ? "?" : SiteHttp.identityUrl(t54.url));
+        }
+        String key54 = kb54.toString();
+        if (key54.equals(queueShownPickKey)) return;
+        queueShownPickKey = key54;
+        if (talkQueueShownRow == null) return;
+        if (picked.size() < 2) {
+            if (talkQueueShownRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkQueueShownRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkQueueShownTitle != null)
+            talkQueueShownTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayAllSuf2302());
+        if (talkQueueShownRow.getVisibility() != android.view.View.VISIBLE) {
+            talkQueueShownRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkQueueShownRow, 250);
+        } else if (talkQueueShownRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkQueueShownRow, 250);
+        }
+    }
+
+    // v16.27 (slice 2564): queue the shown list — the
+    // playAllShown population (dispCount + talkIndexAtDisplay,
+    // the whole shown list in display order) with the
+    // queueDownloadedShown tail: same guards (empty list / no
+    // shown talk refuse with the same words, in playAllShown
+    // order), same 700ms debounce on its own clock (an invalid
+    // tap never consumes the window, v12.28 rule), same skips
+    // (sounding + already-queued), same keep-set through the
+    // funnel, same count toast, same morph, same immediate
+    // refreshQueueMarks + notifyDataSetChanged — but NO
+    // first-talk block and NO openRoom: the queue verb never
+    // starts playback, never opens the Room. The pick is
+    // re-resolved fresh here (see refreshQueueShownRow), so the
+    // tap never trusts a stale refresh. The effect reads on the
+    // chooser at once (the tap's own refreshQueueMarks + rebind
+    // paints ◈N on every newly-queued row, v4.48) and again on
+    // the next 1s tick (syncTalksStrip rebinds on any queue
+    // change, v7.44; the header gains "· ◈ N", v4.65) — the
+    // staging gate, proved first-hand in sim2564 G1–G5.
+    private void queueShownShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int dispCount54 = visibleHits != null ? visibleHits.size() : talks.size();
+        if (dispCount54 <= 0) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.ArrayList<Integer> order54 = new java.util.ArrayList<Integer>();
+        for (int dp54 = 0; dp54 < dispCount54; dp54++) {
+            int ti54 = talkIndexAtDisplay(dp54);
+            if (ti54 < 0 || ti54 >= talks.size()) continue;
+            order54.add(ti54);
+        }
+        if (order54.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now54 = android.os.SystemClock.uptimeMillis();
+        if (now54 - lastQueueShownMs < 700) return;
+        lastQueueShownMs = now54;
+        int added54 = 0;
+        java.util.Set<String> keep54 = new java.util.HashSet<String>();
+        for (int ti54 : order54) {
+            Talk t54 = talks.get(ti54);
+            if (t54 == null || t54.url == null || t54.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t54.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t54.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t54.url)) continue;
+            talkQueue.add(t54.url);
+            keep54.add(t54.url);
+            added54++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep54);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added54 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added54 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
     }
 
     private void openRoom(int idx) {
