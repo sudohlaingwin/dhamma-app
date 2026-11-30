@@ -1007,6 +1007,226 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.23 (slice 2519): "Reverse shown" — one tap
+         plays the whole shown set backwards from its last
+         file, the rest head-queued in reversed order. The
+         v6.48 menu verb's visible twin (same pick, same
+         verb, same toasts). GONE until a list lands;
+         unlike its Mark/Unmark state-verb twins it HIDES
+         while the pick has fewer than 2 files (the 2+
+         rule — reversing one file is just D4 again).
+         The label is dl_menu_reverse_shown's Burmese
+         VERBATIM (Lang.java:815, extracted by the patch,
+         never hand-typed); the title ("N <word> · 2h
+         15m") is set in code from the Play-new row's
+         word + the 2319 Play-all total block over the
+         same population. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlReverseShownRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlReverseShownLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ ပြထားတာ ပြောင်းပြန် ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlReverseShownTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.23 (slice 2520): "Play queued" — one tap
+         plays the hand queue from its head, the rest
+         walking in order after it. The v6.77 menu verb's
+         visible twin (same pick, same verb, same toasts).
+         GONE until a list lands; unlike its Mark/Unmark
+         state-verb twins it HIDES on an empty queue and
+         while the queue head sounds (the v6.77 gate's
+         live-session test, carried into the row). The
+         label is dl_menu_play_queued's Burmese VERBATIM
+         (Lang.java:823, extracted by the patch, never
+         hand-typed); the title ("N <word> · 2h 15m") is
+         set in code from the Play-new row's word + the
+         2308 Play-new total block over the same
+         population. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlPlayQueuedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlPlayQueuedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ အစကနေ ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlPlayQueuedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.23 (slice 2521): "Shuffle queued" — one tap
+         shuffle-plays the hand queue, the shuffled rest
+         replacing the queue. The v6.88 menu verb's visible
+         twin (same pick, same verb, same toasts). GONE
+         until a list lands; unlike its Mark/Unmark
+         state-verb twins it HIDES under 2 on-shelf queued
+         files (the 2+ rule — with 2+ files a non-playing
+         file always exists, so the hide subsumes the menu's
+         non-playing rule). The label is
+         dl_menu_shuffle_queued's Burmese VERBATIM
+         (Lang.java:825, extracted by the patch, never
+         hand-typed); the title ("N <word> · 2h 15m") is
+         set in code from the Play-new row's word + the
+         2308 Play-new total block over the same
+         population. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlShuffleQueuedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlShuffleQueuedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 တန်းစီထားတာ ကျပန်း ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlShuffleQueuedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.23 (slice 2522): "Reverse queued" — one tap
+         reverse-plays the hand queue, the reversed rest
+         replacing the queue. The v6.88 menu verb's visible
+         twin (same pick, same verb, same toasts). GONE
+         until a list lands; unlike its Mark/Unmark
+         state-verb twins it HIDES under 2 on-shelf queued
+         files (the 2+ rule — with 2+ files a non-playing
+         file always exists, so the hide subsumes the menu's
+         non-playing rule). The label is
+         dl_menu_reverse_queued's Burmese VERBATIM
+         (Lang.java:827, extracted by the patch, never
+         hand-typed); the title ("N <word> · 2h 15m") is
+         set in code from the Play-new row's word + the
+         2308 Play-new total block over the same
+         population. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlReverseQueuedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlReverseQueuedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ ပြောင်းပြန် ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlReverseQueuedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.23 (slice 2523): "Clear queue" — one tap
+         empties the hand queue, the held move arm cleared
+         too. The menu verb's visible twin (same pick, same
+         verb, same toast — NO confirm, the menu shape:
+         clearing a queue deletes no files). GONE until
+         the queue holds 2 files (the 2+ rule — the menu
+         gate itself, carried into the row). The label is
+         dl_menu_clear_queue's Burmese VERBATIM
+         (Lang.java:833, extracted by the patch, never
+         hand-typed); the title ("N <word>") is set in code
+         from the Play-new row's word over the raw queue
+         (count-only, NO total — clearing plays nothing).
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlClearQueueRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlClearQueueLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="တန်းစီအားလုံး ရှင်း"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlClearQueueTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.16 (slice 2442): "Play listened" row — one tap queues +
          plays only the shown listened files, in display order,
          the visible one-tap form of the hidden menu verb
