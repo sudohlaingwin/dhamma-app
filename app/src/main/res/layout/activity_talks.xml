@@ -293,6 +293,216 @@
             android:text="↕"
             android:textColor="@color/muted" />
     </LinearLayout>
+    <!-- v16.25 (slice 2543): "Shuffle shown new" — one tap
+         shuffle-plays only this sayadaw's new (dotted) talks,
+         in shuffled order. GONE until a list lands AND at
+         least 2 such talks exist (the 2+ rule — shuffling one
+         talk is just the Play-new row's tap again); hidden
+         while a search or filter narrows the list. The label
+         is composed from attested tokens extracted by the
+         patch, never hand-typed (the Play-new subset word +
+         the Shuffle button's shuffle word + the play verb);
+         the count ("N <word>") is set in code from the
+         Play-new row's count word + the shared 2311 total
+         block over the same pick. nav_glass is reused, no
+         new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkShuffleNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkShuffleNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 အသစ် ကျပန်း ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkShuffleNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.25 (slice 2544): "Shuffle shown unplayed" — one tap
+         shuffle-plays only this sayadaw's unplayed talks, in
+         shuffled order. GONE until a list lands AND at least 2
+         such talks exist (the 2+ rule — shuffling one talk is
+         just the Play-unplayed row's tap again); hidden while
+         a search or filter narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Play-unplayed subset word +
+         the Shuffle button's shuffle word + the play verb);
+         the count ("N <word>") is set in code from the
+         Play-new row's count word + the shared 2429 total
+         block over the same pick. nav_glass is reused, no
+         new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkShuffleUnplayedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkShuffleUnplayedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 မနားထောင်ရသေးတာ ကျပန်း ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkShuffleUnplayedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.25 (slice 2545): "Shuffle shown starred" — one tap
+         shuffle-plays only this sayadaw's starred talks, in
+         shuffled order. GONE until a list lands AND at least 2
+         such talks exist (the 2+ rule — shuffling one talk is
+         just the Play-starred row's tap again); hidden while
+         a search or filter narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Play-starred subset word +
+         the Shuffle button's shuffle word + the play verb);
+         the count ("N <word>") is set in code from the
+         Play-new row's count word + the shared 2430 total
+         block over the same pick. nav_glass is reused, no
+         new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkShuffleStarredRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkShuffleStarredLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 မှတ်ထားတာ ကျပန်း ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkShuffleStarredTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.25 (slice 2546): "Shuffle shown listened" — one tap
+         shuffle-plays only this sayadaw's listened talks, in
+         shuffled order. GONE until a list lands AND at least 2
+         such talks exist (the 2+ rule — shuffling one talk is
+         just the Play-listened row's tap again); hidden while
+         a search or filter narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Play-listened subset word +
+         the Shuffle button's shuffle word + the play verb);
+         the count ("N <word>") is set in code from the
+         Play-new row's count word + the shared 2463 total
+         block over the same pick. nav_glass is reused, no
+         new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkShuffleListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkShuffleListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 နားထောင်ပြီးသား ကျပန်း ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkShuffleListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.25 (slice 2547): "Shuffle shown downloaded" — one tap
+         shuffle-plays only this sayadaw's downloaded talks, in
+         shuffled order. GONE until a list lands AND at least 2
+         such talks exist (the 2+ rule — shuffling one talk is
+         just the Play-downloaded row's tap again); hidden while
+         a search or filter narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Play-downloaded subset word +
+         the Shuffle button's shuffle word + the play verb);
+         the count ("N <word>") is set in code from the
+         Play-new row's count word + the shared 2439 total
+         block over the same pick. nav_glass is reused, no
+         new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkShuffleDownloadedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkShuffleDownloadedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 ဒေါင်းလုဒ်လုပ်ပြီးသား ကျပန်း ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkShuffleDownloadedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v15.44 (slice 1933): "Play new" — one tap queues +
          plays only this sayadaw's new (●-dotted) talks, in
          shown order. GONE until a list lands AND such talks

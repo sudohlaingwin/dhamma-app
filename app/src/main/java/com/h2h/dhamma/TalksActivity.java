@@ -1707,15 +1707,20 @@ public class TalksActivity extends Activity {
         refreshTalkRowMarks(false);
         refreshContinueRow(); // v15.43 (slice 1932): the Continue row follows the row marks (load / return / 1s tick), with the played + download caches fresh
         refreshPlayNewRow(); // v15.44 (slice 1933): the Play-new row follows the same funnel (load / return / 1s tick), with the played + download caches fresh
+        refreshShuffleNewRow(); // v16.25 (slice 2543): the Shuffle-shown-new row follows the same funnel, right after the Play-new row
         refreshQueueNewRow(); // v16.19 (slice 2472): the Queue-new row follows the same funnel, right after the Play-new row
         refreshPlayUnplayedRow(); // v16.15 (slice 2429): the Play-unplayed row follows the same funnel, right after the Play-new row
+        refreshShuffleUnplayedRow(); // v16.25 (slice 2544): the Shuffle-shown-unplayed row follows the same funnel, right after the Play-unplayed row
         refreshMarkShownRow(); // v16.19 (slice 2477): the Mark-shown row follows the same funnel, right after the Play-unplayed row (its pick twin)
         refreshQueueUnplayedRow(); // v16.16 (slice 2443): the Queue-unplayed row follows the same funnel, right after the Play-unplayed row
         refreshPlayStarredRow(); // v16.15 (slice 2430): the Play-starred row follows the same funnel, right after the Play-unplayed row
+        refreshShuffleStarredRow(); // v16.25 (slice 2545): the Shuffle-shown-starred row follows the same funnel, right after the Play-starred row
         refreshPlayListenedRow(); // v16.18 (slice 2463): the Play-listened row follows the same funnel, right after the Play-starred row
+        refreshShuffleListenedRow(); // v16.25 (slice 2546): the Shuffle-shown-listened row follows the same funnel, right after the Play-listened row
         refreshQueueListenedRow(); // v16.18 (slice 2464): the Queue-listened row follows the same funnel, right after the Play-listened row
         refreshQueueStarredRow(); // v16.17 (slice 2451): the Queue-starred row follows the same funnel, right after the Play-starred row
         refreshPlayDownloadedRow(); // v16.16 (slice 2439): the Play-downloaded row follows the same funnel, right after the Play-starred row
+        refreshShuffleDownloadedRow(); // v16.25 (slice 2547): the Shuffle-shown-downloaded row follows the same funnel, right after the Play-downloaded row
         refreshQueueDownloadedRow(); // v16.17 (slice 2455): the Queue-downloaded row follows the same funnel, right after the Play-downloaded row
     }
     // v4.71: offline check for the chooser header's Up Next mark —
@@ -2075,6 +2080,19 @@ public class TalksActivity extends Activity {
     private String playNewPickKey = "";
     private String playNewCountWord = null;
     private long lastPlayNewMs = 0;
+    // v16.25 (slice 2543): "Shuffle shown new" row — one tap
+    // shuffle-plays only this sayadaw's new (●-dotted) talks.
+    // The pick is the Play-new pick exactly
+    // (computePlayNewIdxs, shared, no new pick fn), so the row
+    // count can never disagree with the ● dots, the header
+    // new-count or the Play-new row. Hides under 2 talks (the
+    // 2+ rule); own 700ms debounce clock, and it reuses the
+    // Play-new row's count word and the Play-new total-time
+    // block.
+    private android.view.View talkShuffleNewRow = null;
+    private android.widget.TextView talkShuffleNewTitle = null;
+    private String shuffleNewPickKey = "";
+    private long lastShuffleNewMs = 0;
     // v16.19 (slice 2472): "Queue new" row — one tap queues
     // (enqueue only, no playback start) every new talk —
     // the Play-new pick exactly (computePlayNewIdxs,
@@ -2104,6 +2122,19 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkPlayUnplayedTitle = null;
     private String playUnplayedPickKey = "";
     private long lastPlayUnplayedMs = 0;
+    // v16.25 (slice 2544): "Shuffle shown unplayed" row — one tap
+    // shuffle-plays only this sayadaw's unplayed talks.
+    // The pick is the Play-unplayed pick exactly
+    // (computePlayUnplayedIdxs, shared, no new pick fn), so the row
+    // count can never disagree with the Unplayed chip or the
+    // Play-unplayed row. Hides under 2 talks (the 2+ rule); own
+    // 700ms debounce clock, and it reuses the Play-new row's
+    // count word (shared — the Play-unplayed row itself reuses
+    // it) and the Play-unplayed total-time block.
+    private android.view.View talkShuffleUnplayedRow = null;
+    private android.widget.TextView talkShuffleUnplayedTitle = null;
+    private String shuffleUnplayedPickKey = "";
+    private long lastShuffleUnplayedMs = 0;
     // v16.16 (slice 2443): "Queue unplayed" row — one tap queues
     // (enqueue only, no playback start) every talk not yet
     // finished — the D4 Play-unplayed pick exactly
@@ -2148,6 +2179,19 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkPlayStarredTitle = null;
     private String playStarredPickKey = "";
     private long lastPlayStarredMs = 0;
+    // v16.25 (slice 2545): "Shuffle shown starred" row — one tap
+    // shuffle-plays only this sayadaw's starred talks.
+    // The pick is the Play-starred pick exactly
+    // (computePlayStarredIdxs, shared, no new pick fn), so the row
+    // count can never disagree with the Star chip or the
+    // Play-starred row. Hides under 2 talks (the 2+ rule); own
+    // 700ms debounce clock, and it reuses the Play-new row's
+    // count word (shared — the Play-starred row itself reuses
+    // it) and the Play-starred total-time block.
+    private android.view.View talkShuffleStarredRow = null;
+    private android.widget.TextView talkShuffleStarredTitle = null;
+    private String shuffleStarredPickKey = "";
+    private long lastShuffleStarredMs = 0;
     // v16.18 (slice 2463): "Play listened" row — one tap queues +
     // plays every listened talk (the exact complement of the
     // Play-unplayed pick over talkPlayedCache, display order —
@@ -2162,6 +2206,19 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkPlayListenedTitle = null;
     private String playListenedPickKey = "";
     private long lastPlayListenedMs = 0;
+    // v16.25 (slice 2546): "Shuffle shown listened" row — one tap
+    // shuffle-plays only this sayadaw's listened talks.
+    // The pick is the Play-listened pick exactly
+    // (computePlayListenedIdxs, shared, no new pick fn), so the row
+    // count can never disagree with the Unplayed chip or the
+    // Play-listened row. Hides under 2 talks (the 2+ rule); own
+    // 700ms debounce clock, and it reuses the Play-new row's
+    // count word (shared — the Play-listened row itself reuses
+    // it) and the Play-listened total-time block.
+    private android.view.View talkShuffleListenedRow = null;
+    private android.widget.TextView talkShuffleListenedTitle = null;
+    private String shuffleListenedPickKey = "";
+    private long lastShuffleListenedMs = 0;
     // v16.18 (slice 2464): "Queue listened" row — one tap queues
     // (enqueue only, no playback start) every listened talk —
     // the D3 Play-listened pick exactly
@@ -2206,6 +2263,19 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkPlayDownloadedTitle = null;
     private String playDownloadedPickKey = "";
     private long lastPlayDownloadedMs = 0;
+    // v16.25 (slice 2547): "Shuffle shown downloaded" row — one tap
+    // shuffle-plays only this sayadaw's downloaded talks.
+    // The pick is the Play-downloaded pick exactly
+    // (computePlayDownloadedIdxs, shared, no new pick fn), so the row
+    // count can never disagree with the Dl chip or the
+    // Play-downloaded row. Hides under 2 talks (the 2+ rule); own
+    // 700ms debounce clock, and it reuses the Play-new row's
+    // count word (shared — the Play-downloaded row itself reuses
+    // it) and the Play-downloaded total-time block.
+    private android.view.View talkShuffleDownloadedRow = null;
+    private android.widget.TextView talkShuffleDownloadedTitle = null;
+    private String shuffleDownloadedPickKey = "";
+    private long lastShuffleDownloadedMs = 0;
     // v16.17 (slice 2455): "Queue downloaded" row — one tap queues
     // (enqueue only, no playback start) every downloaded talk —
     // the D1 Play-downloaded pick exactly
@@ -3597,6 +3667,118 @@ public class TalksActivity extends Activity {
         if (!firstSounds33) openRoom(firstTi33);
     }
 
+    // v16.25 (slice 2543): the "Shuffle shown new" row — the
+    // v13.93 Shuffle verb (shufflePlayShown) restricted to the
+    // Play-new pick (computePlayNewIdxs, shared — no new pick
+    // fn, so the row count can never disagree with the ● dots,
+    // the header new-count or the Play-new row). Title is count
+    // + the Play-new row's cached count word + the shared 2311
+    // total block over the same pick (qTotalPlayNewSuf2311).
+    // The row HIDES while the pick has fewer than 2 talks (the
+    // 2+ rule — shuffling one talk is just the Play-new row's
+    // tap again, the Play/Shuffle convention, the scope's D1
+    // rule); the pick returns empty while a search or filter
+    // narrows the list, so the row hides while narrowed
+    // automatically, like its Play twin. One paint site
+    // (refreshShuffleNewRow(), beside the count).
+    private void refreshShuffleNewRow() {
+        java.util.List<Integer> picked = computePlayNewIdxs();
+        StringBuilder kb43 = new StringBuilder();
+        for (Integer ti43 : picked) {
+            Talk t43 = talks.get(ti43.intValue());
+            if (kb43.length() > 0) kb43.append(",");
+            kb43.append(t43 == null ? "?" : SiteHttp.identityUrl(t43.url));
+        }
+        String key43 = kb43.toString();
+        if (key43.equals(shuffleNewPickKey)) return;
+        shuffleNewPickKey = key43;
+        if (talkShuffleNewRow == null) return;
+        if (picked.size() < 2) {
+            if (talkShuffleNewRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkShuffleNewRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkShuffleNewTitle != null)
+            talkShuffleNewTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayNewSuf2311(picked));
+        if (talkShuffleNewRow.getVisibility() != android.view.View.VISIBLE) {
+            talkShuffleNewRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkShuffleNewRow, 250);
+        } else if (talkShuffleNewRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkShuffleNewRow, 250);
+        }
+    }
+
+    // v16.25 (slice 2543): shuffle-play the picked new talks —
+    // the shufflePlayShown shape (v13.93) restricted to the
+    // pick: same guards (empty list / no shown talk refuse
+    // with the same words, the empty pick with all_listened,
+    // the Play-new row's own empty word for this exact pick),
+    // same 700ms debounce on its own clock (an invalid tap
+    // never consumes the window, v12.28 rule), same skips
+    // (sounding + already-queued), same keep-set through the
+    // funnel, same count toast, same openRoom(first shuffled)
+    // unless it already sounds (the firstSounds branch — the
+    // pick never contains the sounding talk, so the branch
+    // is a stay-put safety net, uniform with the other
+    // shuffle rows). The pick is re-resolved fresh here (see
+    // refreshShuffleNewRow), so the tap never trusts a stale
+    // refresh; the subset is shuffled in a COPY, the shown
+    // list is never reordered.
+    private void shuffleNewShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked43 = computePlayNewIdxs();
+        if (picked43.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "all_listened"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.ArrayList<Integer> order43 = new java.util.ArrayList<Integer>(picked43);
+        java.util.Collections.shuffle(order43, new java.util.Random());
+        int firstTi43 = order43.get(0).intValue();
+        if (firstTi43 < 0 || firstTi43 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first43 = talks.get(firstTi43);
+        boolean firstSounds43 = first43 != null && first43.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first43.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first43.url, talkPlayingLibUrl)));
+        long now43 = android.os.SystemClock.uptimeMillis();
+        if (now43 - lastShuffleNewMs < 700) return;
+        lastShuffleNewMs = now43;
+        int added43 = 0;
+        java.util.Set<String> keep43 = new java.util.HashSet<String>();
+        for (Integer tiBox43 : order43) {
+            int ti43 = tiBox43.intValue();
+            if (ti43 < 0 || ti43 >= talks.size()) continue;
+            Talk t43 = talks.get(ti43);
+            if (t43 == null || t43.url == null || t43.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t43.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t43.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t43.url)) continue;
+            talkQueue.add(t43.url);
+            keep43.add(t43.url);
+            added43++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep43);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added43 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added43 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+        if (!firstSounds43) openRoom(firstTi43);
+    }
+
     // v16.19 (slice 2472): the Queue-new row — the Play-new
     // pick, queue verb instead of play. The pick is
     // computePlayNewIdxs() itself (shared — no new pick fn, so
@@ -3844,6 +4026,118 @@ public class TalksActivity extends Activity {
                 : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
         Fx.morph(v);
         if (!firstSounds29) openRoom(firstTi29);
+    }
+
+    // v16.25 (slice 2544): the "Shuffle shown unplayed" row — the
+    // v13.93 Shuffle verb (shufflePlayShown) restricted to the
+    // Play-unplayed pick (computePlayUnplayedIdxs, shared — no new
+    // pick fn, so the row count can never disagree with the
+    // Unplayed chip or the Play-unplayed row). Title is count
+    // + the Play-new row's cached count word + the shared 2429
+    // total block over the same pick (qTotalPlayUnplayedSuf2429).
+    // The row HIDES while the pick has fewer than 2 talks (the
+    // 2+ rule — shuffling one talk is just the Play-unplayed
+    // row's tap again, the Play/Shuffle convention, the scope's
+    // D2 rule); the pick returns empty while a search or filter
+    // narrows the list, so the row hides while narrowed
+    // automatically, like its Play twin. One paint site
+    // (refreshShuffleUnplayedRow(), beside the count).
+    private void refreshShuffleUnplayedRow() {
+        java.util.List<Integer> picked = computePlayUnplayedIdxs();
+        StringBuilder kb45 = new StringBuilder();
+        for (Integer ti45 : picked) {
+            Talk t45 = talks.get(ti45.intValue());
+            if (kb45.length() > 0) kb45.append(",");
+            kb45.append(t45 == null ? "?" : SiteHttp.identityUrl(t45.url));
+        }
+        String key45 = kb45.toString();
+        if (key45.equals(shuffleUnplayedPickKey)) return;
+        shuffleUnplayedPickKey = key45;
+        if (talkShuffleUnplayedRow == null) return;
+        if (picked.size() < 2) {
+            if (talkShuffleUnplayedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkShuffleUnplayedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkShuffleUnplayedTitle != null)
+            talkShuffleUnplayedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayUnplayedSuf2429(picked));
+        if (talkShuffleUnplayedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkShuffleUnplayedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkShuffleUnplayedRow, 250);
+        } else if (talkShuffleUnplayedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkShuffleUnplayedRow, 250);
+        }
+    }
+
+    // v16.25 (slice 2544): shuffle-play the picked unplayed talks —
+    // the shufflePlayShown shape (v13.93) restricted to the
+    // pick: same guards (empty list / no shown talk refuse
+    // with the same words, the empty pick with all_listened,
+    // the Play-unplayed row's own empty word for this exact pick),
+    // same 700ms debounce on its own clock (an invalid tap
+    // never consumes the window, v12.28 rule), same skips
+    // (sounding + already-queued), same keep-set through the
+    // funnel, same count toast, same openRoom(first shuffled)
+    // unless it already sounds (the firstSounds branch — the
+    // pick does NOT exclude the sounding talk, so the branch
+    // is live here, uniform with the other shuffle rows). The
+    // pick is re-resolved fresh here (see
+    // refreshShuffleUnplayedRow), so the tap never trusts a stale
+    // refresh; the subset is shuffled in a COPY, the shown
+    // list is never reordered.
+    private void shuffleUnplayedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked45 = computePlayUnplayedIdxs();
+        if (picked45.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "all_listened"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.ArrayList<Integer> order45 = new java.util.ArrayList<Integer>(picked45);
+        java.util.Collections.shuffle(order45, new java.util.Random());
+        int firstTi45 = order45.get(0).intValue();
+        if (firstTi45 < 0 || firstTi45 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first45 = talks.get(firstTi45);
+        boolean firstSounds45 = first45 != null && first45.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first45.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first45.url, talkPlayingLibUrl)));
+        long now45 = android.os.SystemClock.uptimeMillis();
+        if (now45 - lastShuffleUnplayedMs < 700) return;
+        lastShuffleUnplayedMs = now45;
+        int added45 = 0;
+        java.util.Set<String> keep45 = new java.util.HashSet<String>();
+        for (Integer tiBox45 : order45) {
+            int ti45 = tiBox45.intValue();
+            if (ti45 < 0 || ti45 >= talks.size()) continue;
+            Talk t45 = talks.get(ti45);
+            if (t45 == null || t45.url == null || t45.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t45.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t45.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t45.url)) continue;
+            talkQueue.add(t45.url);
+            keep45.add(t45.url);
+            added45++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep45);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added45 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added45 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+        if (!firstSounds45) openRoom(firstTi45);
     }
 
     // v16.16 (slice 2443): the Queue-unplayed row — the D4
@@ -4219,6 +4513,118 @@ public class TalksActivity extends Activity {
         if (!firstSounds30) openRoom(firstTi30);
     }
 
+    // v16.25 (slice 2545): the "Shuffle shown starred" row — the
+    // v13.93 Shuffle verb (shufflePlayShown) restricted to the
+    // Play-starred pick (computePlayStarredIdxs, shared — no new
+    // pick fn, so the row count can never disagree with the
+    // Star chip or the Play-starred row). Title is count
+    // + the Play-new row's cached count word + the shared 2430
+    // total block over the same pick (qTotalPlayStarredSuf2430).
+    // The row HIDES while the pick has fewer than 2 talks (the
+    // 2+ rule — shuffling one talk is just the Play-starred
+    // row's tap again, the Play/Shuffle convention, the scope's
+    // D3 rule); the pick returns empty while a search or filter
+    // narrows the list, so the row hides while narrowed
+    // automatically, like its Play twin. One paint site
+    // (refreshShuffleStarredRow(), beside the count).
+    private void refreshShuffleStarredRow() {
+        java.util.List<Integer> picked = computePlayStarredIdxs();
+        StringBuilder kb46 = new StringBuilder();
+        for (Integer ti46 : picked) {
+            Talk t46 = talks.get(ti46.intValue());
+            if (kb46.length() > 0) kb46.append(",");
+            kb46.append(t46 == null ? "?" : SiteHttp.identityUrl(t46.url));
+        }
+        String key46 = kb46.toString();
+        if (key46.equals(shuffleStarredPickKey)) return;
+        shuffleStarredPickKey = key46;
+        if (talkShuffleStarredRow == null) return;
+        if (picked.size() < 2) {
+            if (talkShuffleStarredRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkShuffleStarredRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkShuffleStarredTitle != null)
+            talkShuffleStarredTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayStarredSuf2430(picked));
+        if (talkShuffleStarredRow.getVisibility() != android.view.View.VISIBLE) {
+            talkShuffleStarredRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkShuffleStarredRow, 250);
+        } else if (talkShuffleStarredRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkShuffleStarredRow, 250);
+        }
+    }
+
+    // v16.25 (slice 2545): shuffle-play the picked starred talks —
+    // the shufflePlayShown shape (v13.93) restricted to the
+    // pick: same guards (empty list / no shown talk refuse
+    // with the same words, the empty pick with the
+    // Play-starred row's own empty word for this exact pick),
+    // same 700ms debounce on its own clock (an invalid tap
+    // never consumes the window, v12.28 rule), same skips
+    // (sounding + already-queued), same keep-set through the
+    // funnel, same count toast, same openRoom(first shuffled)
+    // unless it already sounds (the firstSounds branch — the
+    // pick does NOT exclude the sounding talk, so the branch
+    // is live here, uniform with the other shuffle rows). The
+    // pick is re-resolved fresh here (see
+    // refreshShuffleStarredRow), so the tap never trusts a stale
+    // refresh; the subset is shuffled in a COPY, the shown
+    // list is never reordered.
+    private void shuffleStarredShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked46 = computePlayStarredIdxs();
+        if (picked46.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_starred"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.ArrayList<Integer> order46 = new java.util.ArrayList<Integer>(picked46);
+        java.util.Collections.shuffle(order46, new java.util.Random());
+        int firstTi46 = order46.get(0).intValue();
+        if (firstTi46 < 0 || firstTi46 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first46 = talks.get(firstTi46);
+        boolean firstSounds46 = first46 != null && first46.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first46.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first46.url, talkPlayingLibUrl)));
+        long now46 = android.os.SystemClock.uptimeMillis();
+        if (now46 - lastShuffleStarredMs < 700) return;
+        lastShuffleStarredMs = now46;
+        int added46 = 0;
+        java.util.Set<String> keep46 = new java.util.HashSet<String>();
+        for (Integer tiBox46 : order46) {
+            int ti46 = tiBox46.intValue();
+            if (ti46 < 0 || ti46 >= talks.size()) continue;
+            Talk t46 = talks.get(ti46);
+            if (t46 == null || t46.url == null || t46.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t46.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t46.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t46.url)) continue;
+            talkQueue.add(t46.url);
+            keep46.add(t46.url);
+            added46++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep46);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added46 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added46 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+        if (!firstSounds46) openRoom(firstTi46);
+    }
+
     // v16.18 (slice 2463): the Listened pick — every listened talk,
     // in display order. The exact complement of
     // computePlayUnplayedIdxs over talkPlayedCache (the unplayed
@@ -4373,6 +4779,231 @@ public class TalksActivity extends Activity {
                 : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
         Fx.morph(v);
         if (!firstSounds31) openRoom(firstTi31);
+    }
+
+    // v16.25 (slice 2546): the "Shuffle shown listened" row — the
+    // v13.93 Shuffle verb (shufflePlayShown) restricted to the
+    // Play-listened pick (computePlayListenedIdxs, shared — no new
+    // pick fn, so the row count can never disagree with the
+    // Unplayed chip or the Play-listened row). Title is count
+    // + the Play-new row's cached count word + the shared 2463
+    // total block over the same pick (qTotalPlayListenedSuf2463).
+    // The row HIDES while the pick has fewer than 2 talks (the
+    // 2+ rule — shuffling one talk is just the Play-listened
+    // row's tap again, the Play/Shuffle convention, the scope's
+    // D4 rule); the pick returns empty while a search or filter
+    // narrows the list, so the row hides while narrowed
+    // automatically, like its Play twin. One paint site
+    // (refreshShuffleListenedRow(), beside the count).
+    private void refreshShuffleListenedRow() {
+        java.util.List<Integer> picked = computePlayListenedIdxs();
+        StringBuilder kb47 = new StringBuilder();
+        for (Integer ti47 : picked) {
+            Talk t47 = talks.get(ti47.intValue());
+            if (kb47.length() > 0) kb47.append(",");
+            kb47.append(t47 == null ? "?" : SiteHttp.identityUrl(t47.url));
+        }
+        String key47 = kb47.toString();
+        if (key47.equals(shuffleListenedPickKey)) return;
+        shuffleListenedPickKey = key47;
+        if (talkShuffleListenedRow == null) return;
+        if (picked.size() < 2) {
+            if (talkShuffleListenedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkShuffleListenedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkShuffleListenedTitle != null)
+            talkShuffleListenedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayListenedSuf2463(picked));
+        if (talkShuffleListenedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkShuffleListenedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkShuffleListenedRow, 250);
+        } else if (talkShuffleListenedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkShuffleListenedRow, 250);
+        }
+    }
+
+    // v16.25 (slice 2546): shuffle-play the picked listened talks —
+    // the shufflePlayShown shape (v13.93) restricted to the
+    // pick: same guards (empty list / no shown talk refuse
+    // with the same words, the empty pick with the
+    // Play-listened row's own empty word for this exact pick),
+    // same 700ms debounce on its own clock (an invalid tap
+    // never consumes the window, v12.28 rule), same skips
+    // (sounding + already-queued), same keep-set through the
+    // funnel, same count toast, same openRoom(first shuffled)
+    // unless it already sounds (the firstSounds branch — a
+    // sounding talk already banked can sit in the pick, see the
+    // 2463 comment, so the branch is live here, uniform with
+    // the other shuffle rows). The pick is re-resolved fresh
+    // here (see refreshShuffleListenedRow), so the tap never
+    // trusts a stale refresh; the subset is shuffled in a COPY,
+    // the shown list is never reordered.
+    private void shuffleListenedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked47 = computePlayListenedIdxs();
+        if (picked47.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.ArrayList<Integer> order47 = new java.util.ArrayList<Integer>(picked47);
+        java.util.Collections.shuffle(order47, new java.util.Random());
+        int firstTi47 = order47.get(0).intValue();
+        if (firstTi47 < 0 || firstTi47 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first47 = talks.get(firstTi47);
+        boolean firstSounds47 = first47 != null && first47.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first47.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first47.url, talkPlayingLibUrl)));
+        long now47 = android.os.SystemClock.uptimeMillis();
+        if (now47 - lastShuffleListenedMs < 700) return;
+        lastShuffleListenedMs = now47;
+        int added47 = 0;
+        java.util.Set<String> keep47 = new java.util.HashSet<String>();
+        for (Integer tiBox47 : order47) {
+            int ti47 = tiBox47.intValue();
+            if (ti47 < 0 || ti47 >= talks.size()) continue;
+            Talk t47 = talks.get(ti47);
+            if (t47 == null || t47.url == null || t47.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t47.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t47.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t47.url)) continue;
+            talkQueue.add(t47.url);
+            keep47.add(t47.url);
+            added47++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep47);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added47 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added47 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+        if (!firstSounds47) openRoom(firstTi47);
+    }
+
+    // v16.25 (slice 2547): the "Shuffle shown downloaded" row — the
+    // v13.93 Shuffle verb (shufflePlayShown) restricted to the
+    // Play-downloaded pick (computePlayDownloadedIdxs, shared — no new
+    // pick fn, so the row count can never disagree with the
+    // Dl chip or the Play-downloaded row). Title is count
+    // + the Play-new row's cached count word + the shared 2439
+    // total block over the same pick (qTotalPlayDownloadedSuf2439).
+    // The row HIDES while the pick has fewer than 2 talks (the
+    // 2+ rule — shuffling one talk is just the Play-downloaded
+    // row's tap again, the Play/Shuffle convention, the scope's
+    // D5 rule); the pick returns empty while a search or filter
+    // narrows the list, so the row hides while narrowed
+    // automatically, like its Play twin. One paint site
+    // (refreshShuffleDownloadedRow(), beside the count).
+    private void refreshShuffleDownloadedRow() {
+        java.util.List<Integer> picked = computePlayDownloadedIdxs();
+        StringBuilder kb48 = new StringBuilder();
+        for (Integer ti48 : picked) {
+            Talk t48 = talks.get(ti48.intValue());
+            if (kb48.length() > 0) kb48.append(",");
+            kb48.append(t48 == null ? "?" : SiteHttp.identityUrl(t48.url));
+        }
+        String key48 = kb48.toString();
+        if (key48.equals(shuffleDownloadedPickKey)) return;
+        shuffleDownloadedPickKey = key48;
+        if (talkShuffleDownloadedRow == null) return;
+        if (picked.size() < 2) {
+            if (talkShuffleDownloadedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkShuffleDownloadedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkShuffleDownloadedTitle != null)
+            talkShuffleDownloadedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayDownloadedSuf2439(picked));
+        if (talkShuffleDownloadedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkShuffleDownloadedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkShuffleDownloadedRow, 250);
+        } else if (talkShuffleDownloadedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkShuffleDownloadedRow, 250);
+        }
+    }
+
+    // v16.25 (slice 2547): shuffle-play the picked downloaded talks —
+    // the shufflePlayShown shape (v13.93) restricted to the
+    // pick: same guards (empty list / no shown talk refuse
+    // with the same words, the empty pick with the
+    // Play-downloaded row's own empty word for this exact pick),
+    // same 700ms debounce on its own clock (an invalid tap
+    // never consumes the window, v12.28 rule), same skips
+    // (sounding + already-queued), same keep-set through the
+    // funnel, same count toast, same openRoom(first shuffled)
+    // unless it already sounds (the firstSounds branch — a
+    // sounding talk can be downloaded, so it counts here and
+    // the tap loop skips it, see the pick's own comment, so
+    // the branch is live here, uniform with the other shuffle
+    // rows). The pick is re-resolved fresh
+    // here (see refreshShuffleDownloadedRow), so the tap never
+    // trusts a stale refresh; the subset is shuffled in a COPY,
+    // the shown list is never reordered.
+    private void shuffleDownloadedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked48 = computePlayDownloadedIdxs();
+        if (picked48.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "empty_no_downloaded"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.ArrayList<Integer> order48 = new java.util.ArrayList<Integer>(picked48);
+        java.util.Collections.shuffle(order48, new java.util.Random());
+        int firstTi48 = order48.get(0).intValue();
+        if (firstTi48 < 0 || firstTi48 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first48 = talks.get(firstTi48);
+        boolean firstSounds48 = first48 != null && first48.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first48.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first48.url, talkPlayingLibUrl)));
+        long now48 = android.os.SystemClock.uptimeMillis();
+        if (now48 - lastShuffleDownloadedMs < 700) return;
+        lastShuffleDownloadedMs = now48;
+        int added48 = 0;
+        java.util.Set<String> keep48 = new java.util.HashSet<String>();
+        for (Integer tiBox48 : order48) {
+            int ti48 = tiBox48.intValue();
+            if (ti48 < 0 || ti48 >= talks.size()) continue;
+            Talk t48 = talks.get(ti48);
+            if (t48 == null || t48.url == null || t48.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t48.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t48.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t48.url)) continue;
+            talkQueue.add(t48.url);
+            keep48.add(t48.url);
+            added48++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep48);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added48 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added48 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+        if (!firstSounds48) openRoom(firstTi48);
     }
 
     // v16.18 (slice 2464): the Queue-listened row — the D3
@@ -6500,6 +7131,22 @@ public class TalksActivity extends Activity {
                 playNewShown(v);
             }
         });
+        // v16.25 (slice 2543): wire the Shuffle-shown-new row — one
+        // tap shuffle-plays only this sayadaw's new talks
+        // (shuffleNewShown; the pick is re-resolved fresh at tap
+        // time, the empty case refuses with the all_listened
+        // toast and never consumes the 700ms guard, and the
+        // first shuffled talk opens the Room unless it already
+        // sounds). A missing id simply never wires.
+        talkShuffleNewRow = findViewById(R.id.talkShuffleNewRow);
+        talkShuffleNewTitle = findViewById(R.id.talkShuffleNewTitle);
+        if (talkShuffleNewRow != null) talkShuffleNewRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                shuffleNewShown(v);
+            }
+        });
         // v16.19 (slice 2472): wire the Queue-new row — one tap
         // queues every new talk without starting playback
         // (queueNewShown; the pick is re-resolved fresh at
@@ -6525,6 +7172,22 @@ public class TalksActivity extends Activity {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
                 playUnplayedShown(v);
+            }
+        });
+        // v16.25 (slice 2544): wire the Shuffle-shown-unplayed row — one
+        // tap shuffle-plays only this sayadaw's unplayed talks
+        // (shuffleUnplayedShown; the pick is re-resolved fresh at tap
+        // time, the empty case refuses with the all_listened
+        // toast and never consumes the 700ms guard, and the
+        // first shuffled talk opens the Room unless it already
+        // sounds). A missing id simply never wires.
+        talkShuffleUnplayedRow = findViewById(R.id.talkShuffleUnplayedRow);
+        talkShuffleUnplayedTitle = findViewById(R.id.talkShuffleUnplayedTitle);
+        if (talkShuffleUnplayedRow != null) talkShuffleUnplayedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                shuffleUnplayedShown(v);
             }
         });
         // v16.16 (slice 2443): wire the Queue-unplayed row — one tap
@@ -6569,6 +7232,22 @@ public class TalksActivity extends Activity {
                 playStarredShown(v);
             }
         });
+        // v16.25 (slice 2545): wire the Shuffle-shown-starred row — one
+        // tap shuffle-plays only this sayadaw's starred talks
+        // (shuffleStarredShown; the pick is re-resolved fresh at tap
+        // time, the empty case refuses with the talks_none_starred
+        // toast and never consumes the 700ms guard, and the
+        // first shuffled talk opens the Room unless it already
+        // sounds). A missing id simply never wires.
+        talkShuffleStarredRow = findViewById(R.id.talkShuffleStarredRow);
+        talkShuffleStarredTitle = findViewById(R.id.talkShuffleStarredTitle);
+        if (talkShuffleStarredRow != null) talkShuffleStarredRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                shuffleStarredShown(v);
+            }
+        });
         // v16.18 (slice 2463): wire the Play-listened row — one tap
         // queues + plays every listened talk (playListenedShown;
         // the pick is re-resolved fresh at tap time, the empty case
@@ -6580,6 +7259,22 @@ public class TalksActivity extends Activity {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
                 playListenedShown(v);
+            }
+        });
+        // v16.25 (slice 2546): wire the Shuffle-shown-listened row — one
+        // tap shuffle-plays only this sayadaw's listened talks
+        // (shuffleListenedShown; the pick is re-resolved fresh at tap
+        // time, the empty case refuses with the hs_empty toast
+        // and never consumes the 700ms guard, and the
+        // first shuffled talk opens the Room unless it already
+        // sounds). A missing id simply never wires.
+        talkShuffleListenedRow = findViewById(R.id.talkShuffleListenedRow);
+        talkShuffleListenedTitle = findViewById(R.id.talkShuffleListenedTitle);
+        if (talkShuffleListenedRow != null) talkShuffleListenedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                shuffleListenedShown(v);
             }
         });
         // v16.18 (slice 2464): wire the Queue-listened row — one tap
@@ -6622,6 +7317,22 @@ public class TalksActivity extends Activity {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
                 playDownloadedShown(v);
+            }
+        });
+        // v16.25 (slice 2547): wire the Shuffle-shown-downloaded row — one
+        // tap shuffle-plays only this sayadaw's downloaded talks
+        // (shuffleDownloadedShown; the pick is re-resolved fresh at tap
+        // time, the empty case refuses with the empty_no_downloaded toast
+        // and never consumes the 700ms guard, and the
+        // first shuffled talk opens the Room unless it already
+        // sounds). A missing id simply never wires.
+        talkShuffleDownloadedRow = findViewById(R.id.talkShuffleDownloadedRow);
+        talkShuffleDownloadedTitle = findViewById(R.id.talkShuffleDownloadedTitle);
+        if (talkShuffleDownloadedRow != null) talkShuffleDownloadedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                shuffleDownloadedShown(v);
             }
         });
         // v16.17 (slice 2455): wire the Queue-downloaded row — one tap
