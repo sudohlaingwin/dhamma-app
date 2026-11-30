@@ -503,6 +503,211 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.26 (slice 2553): "Reverse shown" — one tap
+         reverse-plays the whole shown list, in reverse shown
+         order. GONE until a list lands AND at least 2 talks
+         exist (the 2+ rule — reversing one talk is just the
+         Play All button's tap again); hidden while a search
+         or filter narrows the list. The label is composed
+         from attested tokens extracted by the patch, never
+         hand-typed (Downloaded's reverse word + the Talks
+         Play twin's play verb); the count ("N <word>") is set
+         in code from the Play-new row's count word + the
+         shared Play-all total block over the same list.
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkReverseShownRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkReverseShownLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ ပြောင်းပြန် ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkReverseShownTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.26 (slice 2554): "Reverse shown new" — one tap
+         reverse-plays only this sayadaw's new (dotted) talks,
+         in reverse shown order. GONE until a list lands AND at
+         least 2 such talks exist (the 2+ rule — reversing one
+         talk is just the Play-new row's tap again); hidden
+         while a search or filter narrows the list. The label
+         is composed from attested tokens extracted by the
+         patch, never hand-typed (the Play-new subset word +
+         Downloaded's reverse word + the play verb); the count
+         ("N <word>") is set in code from the Play-new row's
+         count word + the shared 2311 total block over the
+         same pick. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkReverseNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkReverseNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ အသစ် ပြောင်းပြန် ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkReverseNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.26 (slice 2555): "Reverse shown unplayed" — one tap
+         reverse-plays only this sayadaw's unplayed talks,
+         in reverse shown order. GONE until a list lands AND at
+         least 2 such talks exist (the 2+ rule — reversing one
+         talk is just the Play-unplayed row's tap again); hidden
+         while a search or filter narrows the list. The label
+         is composed from attested tokens extracted by the
+         patch, never hand-typed (the Play-unplayed subset word +
+         Downloaded's reverse word + the play verb); the count
+         ("N <word>") is set in code from the Play-new row's
+         count word + the shared 2429 total block over the
+         same pick. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkReverseUnplayedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkReverseUnplayedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ မနားထောင်ရသေးတာ ပြောင်းပြန် ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkReverseUnplayedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.26 (slice 2556): "Reverse shown starred" — one tap
+         reverse-plays only this sayadaw's starred talks,
+         in reverse shown order. GONE until a list lands AND at
+         least 2 such talks exist (the 2+ rule — reversing one
+         talk is just the Play-starred row's tap again); hidden
+         while a search or filter narrows the list. The label
+         is composed from attested tokens extracted by the
+         patch, never hand-typed (the Play-starred subset word +
+         Downloaded's reverse word + the play verb); the count
+         ("N <word>") is set in code from the Play-new row's
+         count word + the shared 2430 total block over the
+         same pick. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkReverseStarredRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkReverseStarredLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ မှတ်ထားတာ ပြောင်းပြန် ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkReverseStarredTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.26 (slice 2557): "Reverse shown listened" — one tap
+         reverse-plays only this sayadaw's listened talks,
+         in reverse shown order. GONE until a list lands AND at
+         least 2 such talks exist (the 2+ rule — reversing one
+         talk is just the Play-listened row's tap again); hidden
+         while a search or filter narrows the list. The label
+         is composed from attested tokens extracted by the
+         patch, never hand-typed (the Play-listened subset word +
+         Downloaded's reverse word + the play verb); the count
+         ("N <word>") is set in code from the Play-new row's
+         count word + the shared 2463 total block over the
+         same pick. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkReverseListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkReverseListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ နားထောင်ပြီးသား ပြောင်းပြန် ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkReverseListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v15.44 (slice 1933): "Play new" — one tap queues +
          plays only this sayadaw's new (●-dotted) talks, in
          shown order. GONE until a list lands AND such talks

@@ -1721,6 +1721,11 @@ public class TalksActivity extends Activity {
         refreshQueueStarredRow(); // v16.17 (slice 2451): the Queue-starred row follows the same funnel, right after the Play-starred row
         refreshPlayDownloadedRow(); // v16.16 (slice 2439): the Play-downloaded row follows the same funnel, right after the Play-starred row
         refreshShuffleDownloadedRow(); // v16.25 (slice 2547): the Shuffle-shown-downloaded row follows the same funnel, right after the Play-downloaded row
+        refreshReverseShownRow(); // v16.26 (slice 2553): the Reverse-shown row follows the same funnel, right after the Shuffle-shown-downloaded row (the last shuffle call)
+        refreshReverseNewRow(); // v16.26 (slice 2554): the Reverse-shown-new row follows the same funnel, right after the Reverse-shown row
+        refreshReverseUnplayedRow(); // v16.26 (slice 2555): the Reverse-shown-unplayed row follows the same funnel, right after the Reverse-shown-new row
+        refreshReverseStarredRow(); // v16.26 (slice 2556): the Reverse-shown-starred row follows the same funnel, right after the Reverse-shown-unplayed row
+        refreshReverseListenedRow(); // v16.26 (slice 2557): the Reverse-shown-listened row follows the same funnel, right after the Reverse-shown-starred row
         refreshQueueDownloadedRow(); // v16.17 (slice 2455): the Queue-downloaded row follows the same funnel, right after the Play-downloaded row
     }
     // v4.71: offline check for the chooser header's Up Next mark —
@@ -2276,6 +2281,83 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkShuffleDownloadedTitle = null;
     private String shuffleDownloadedPickKey = "";
     private long lastShuffleDownloadedMs = 0;
+    // v16.26 (slice 2553): "Reverse shown" row — one tap
+    // reverse-plays the whole shown list (reversePlayShown,
+    // the NEW verb modeled on shufflePlayShown :7799). The
+    // pick is the whole shown list, so the row count can never
+    // disagree with the Play All button. Hides under 2 talks
+    // (the 2+ rule) and while narrowed; own 700ms debounce
+    // clock (lastReverseMs), and it reuses the Play-new row's
+    // count word (shared) and the Play-all total-time block
+    // (qTotalPlayAllSuf2302, no-arg over the same shown list).
+    private android.view.View talkReverseShownRow = null;
+    private android.widget.TextView talkReverseShownTitle = null;
+    private String reverseShownPickKey = "";
+    private long lastReverseMs = 0;
+    // v16.26 (slice 2554): "Reverse shown new" row — one tap
+    // reverse-plays only this sayadaw's new (●-dotted) talks.
+    // The pick is the Play-new pick exactly
+    // (computePlayNewIdxs, shared, no new pick fn), so the row
+    // count can never disagree with the ● dots, the header
+    // new-count or the Play-new row. Hides under 2 talks (the
+    // 2+ rule); own 700ms debounce clock, and it reuses the
+    // Play-new row's count word and the Play-new total-time
+    // block. The tap is the D1 verb's shape (reversePlayShown)
+    // over this pick — see the file header note on why a
+    // literal call to reversePlayShown(v) cannot carry a
+    // subset pick.
+    private android.view.View talkReverseNewRow = null;
+    private android.widget.TextView talkReverseNewTitle = null;
+    private String reverseNewPickKey = "";
+    private long lastReverseNewMs = 0;
+    // v16.26 (slice 2555): "Reverse shown unplayed" row — one tap
+    // reverse-plays only this sayadaw's unplayed talks.
+    // The pick is the Play-unplayed pick exactly
+    // (computePlayUnplayedIdxs, shared, no new pick fn), so the row
+    // count can never disagree with the Unplayed chip or the
+    // Play-unplayed row. Hides under 2 talks (the
+    // 2+ rule); own 700ms debounce clock, and it reuses the
+    // Play-new row's count word and the Play-unplayed total-time
+    // block. The tap is the D1 verb's shape (reversePlayShown)
+    // over this pick — see the file header note on why a
+    // literal call to reversePlayShown(v) cannot carry a
+    // subset pick.
+    private android.view.View talkReverseUnplayedRow = null;
+    private android.widget.TextView talkReverseUnplayedTitle = null;
+    private String reverseUnplayedPickKey = "";
+    private long lastReverseUnplayedMs = 0;
+    // v16.26 (slice 2556): "Reverse shown starred" row — one tap
+    // reverse-plays only this sayadaw's starred talks.
+    // The pick is the Play-starred pick exactly
+    // (computePlayStarredIdxs, shared, no new pick fn), so the row
+    // count can never disagree with the Star chip or the
+    // Play-starred row. Hides under 2 talks (the
+    // 2+ rule); own 700ms debounce clock, and it reuses the
+    // Play-new row's count word and the Play-starred total-time
+    // block. The tap is the D1 verb's shape (reversePlayShown)
+    // over this pick — see the file header note on why a
+    // literal call to reversePlayShown(v) cannot carry a
+    // subset pick.
+    private android.view.View talkReverseStarredRow = null;
+    private android.widget.TextView talkReverseStarredTitle = null;
+    private String reverseStarredPickKey = "";
+    private long lastReverseStarredMs = 0;
+    // v16.26 (slice 2557): "Reverse shown listened" row — one tap
+    // reverse-plays only this sayadaw's listened talks.
+    // The pick is the Play-listened pick exactly
+    // (computePlayListenedIdxs, shared, no new pick fn), so the row
+    // count can never disagree with the
+    // Play-listened row. Hides under 2 talks (the
+    // 2+ rule); own 700ms debounce clock, and it reuses the
+    // Play-new row's count word and the Play-listened total-time
+    // block. The tap is the D1 verb's shape (reversePlayShown)
+    // over this pick — see the file header note on why a
+    // literal call to reversePlayShown(v) cannot carry a
+    // subset pick.
+    private android.view.View talkReverseListenedRow = null;
+    private android.widget.TextView talkReverseListenedTitle = null;
+    private String reverseListenedPickKey = "";
+    private long lastReverseListenedMs = 0;
     // v16.17 (slice 2455): "Queue downloaded" row — one tap queues
     // (enqueue only, no playback start) every downloaded talk —
     // the D1 Play-downloaded pick exactly
@@ -7084,6 +7166,88 @@ public class TalksActivity extends Activity {
             }
         });
         if (btnTalkShuffle != null) Fx.press(btnTalkShuffle);
+        // v16.26 (slice 2553): wire the Reverse-shown row — one
+        // tap reverse-plays the whole shown list
+        // (reversePlayShown, modeled on shufflePlayShown; the
+        // pick is re-resolved fresh at tap time, the empty case
+        // refuses with the talks_none_for_sayadaw /
+        // no_search_match toasts and never consumes the 700ms
+        // guard, and the first reversed talk opens the Room
+        // unless it already sounds). A missing id simply never
+        // wires.
+        talkReverseShownRow = findViewById(R.id.talkReverseShownRow);
+        talkReverseShownTitle = findViewById(R.id.talkReverseShownTitle);
+        if (talkReverseShownRow != null) talkReverseShownRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                reversePlayShown(v);
+            }
+        });
+        // v16.26 (slice 2554): wire the Reverse-shown-new row — one
+        // tap reverse-plays only this sayadaw's new talks
+        // (reverseNewShown; the pick is re-resolved fresh at tap
+        // time, the empty case refuses with the all_listened
+        // toast and never consumes the 700ms guard, and the
+        // first reversed talk opens the Room unless it already
+        // sounds). A missing id simply never wires.
+        talkReverseNewRow = findViewById(R.id.talkReverseNewRow);
+        talkReverseNewTitle = findViewById(R.id.talkReverseNewTitle);
+        if (talkReverseNewRow != null) talkReverseNewRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                reverseNewShown(v);
+            }
+        });
+        // v16.26 (slice 2555): wire the Reverse-shown-unplayed row — one
+        // tap reverse-plays only this sayadaw's unplayed talks
+        // (reverseUnplayedShown; the pick is re-resolved fresh at tap
+        // time, the empty case refuses with the all_listened
+        // toast and never consumes the 700ms guard, and the
+        // first reversed talk opens the Room unless it already
+        // sounds). A missing id simply never wires.
+        talkReverseUnplayedRow = findViewById(R.id.talkReverseUnplayedRow);
+        talkReverseUnplayedTitle = findViewById(R.id.talkReverseUnplayedTitle);
+        if (talkReverseUnplayedRow != null) talkReverseUnplayedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                reverseUnplayedShown(v);
+            }
+        });
+        // v16.26 (slice 2556): wire the Reverse-shown-starred row — one
+        // tap reverse-plays only this sayadaw's starred talks
+        // (reverseStarredShown; the pick is re-resolved fresh at tap
+        // time, the empty case refuses with the talks_none_starred
+        // toast and never consumes the 700ms guard, and the
+        // first reversed talk opens the Room unless it already
+        // sounds). A missing id simply never wires.
+        talkReverseStarredRow = findViewById(R.id.talkReverseStarredRow);
+        talkReverseStarredTitle = findViewById(R.id.talkReverseStarredTitle);
+        if (talkReverseStarredRow != null) talkReverseStarredRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                reverseStarredShown(v);
+            }
+        });
+        // v16.26 (slice 2557): wire the Reverse-shown-listened row — one
+        // tap reverse-plays only this sayadaw's listened talks
+        // (reverseListenedShown; the pick is re-resolved fresh at tap
+        // time, the empty case refuses with the hs_empty
+        // toast and never consumes the 700ms guard, and the
+        // first reversed talk opens the Room unless it already
+        // sounds). A missing id simply never wires.
+        talkReverseListenedRow = findViewById(R.id.talkReverseListenedRow);
+        talkReverseListenedTitle = findViewById(R.id.talkReverseListenedTitle);
+        if (talkReverseListenedRow != null) talkReverseListenedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                reverseListenedShown(v);
+            }
+        });
         // v15.43 (slice 1931): wire the Sort button the same
         // way — one tap reverses the shown list between the
         // site order and oldest-first (toggleTalkSort); the
@@ -7852,6 +8016,574 @@ public class TalksActivity extends Activity {
                 : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
         Fx.morph(v);
         if (!firstSounds93) openRoom(firstTi93);
+    }
+
+    // v16.26 (slice 2553): the "Reverse shown" row — the
+    // v13.93 Shuffle verb (shufflePlayShown) over the whole
+    // shown list: same pick-key change gate (identity-URL
+    // joined key), fade in/out, count + countWord + total
+    // suffix, hide at <2 (the 2+ rule — reversing one talk
+    // is just the Play All button's tap again, the
+    // Play/Shuffle convention, the scope's D1 rule); the pick
+    // is EMPTY while a search or filter narrows the list
+    // (visibleHits != null — the same rule the subset picks
+    // encode), so the row hides while narrowed automatically,
+    // like its Play/Shuffle twins. Title is count + the
+    // Play-new row's cached count word + the shared Play-all
+    // total block (qTotalPlayAllSuf2302, no-arg over the same
+    // shown list — the row only ever paints un-narrowed,
+    // where the two populations are identical). One paint site
+    // (refreshReverseShownRow(), beside the count).
+    private void refreshReverseShownRow() {
+        java.util.List<Integer> picked = new java.util.ArrayList<Integer>();
+        if (visibleHits == null && talks != null) {
+            for (int dp49 = 0; dp49 < talks.size(); dp49++) {
+                int ti49 = talkIndexAtDisplay(dp49);
+                if (ti49 < 0 || ti49 >= talks.size()) continue;
+                picked.add(Integer.valueOf(ti49));
+            }
+        }
+        StringBuilder kb49 = new StringBuilder();
+        for (Integer ti49 : picked) {
+            Talk t49 = talks.get(ti49.intValue());
+            if (kb49.length() > 0) kb49.append(",");
+            kb49.append(t49 == null ? "?" : SiteHttp.identityUrl(t49.url));
+        }
+        String key49 = kb49.toString();
+        if (key49.equals(reverseShownPickKey)) return;
+        reverseShownPickKey = key49;
+        if (talkReverseShownRow == null) return;
+        if (picked.size() < 2) {
+            if (talkReverseShownRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkReverseShownRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkReverseShownTitle != null)
+            talkReverseShownTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayAllSuf2302());
+        if (talkReverseShownRow.getVisibility() != android.view.View.VISIBLE) {
+            talkReverseShownRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkReverseShownRow, 250);
+        } else if (talkReverseShownRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkReverseShownRow, 250);
+        }
+    }
+
+    // v16.26 (slice 2553): reverse-play the shown list — the
+    // NEW verb, shufflePlayShown's shape (:7799) with
+    // Collections.reverse in place of Collections.shuffle:
+    // same guards (empty list / no shown talk refuse with
+    // the same words, in playNewShown order), same 700ms
+    // debounce on its own clock (lastReverseMs — an invalid
+    // tap never consumes the window, v12.28 rule), same
+    // skips (sounding + already-queued), same keep-set
+    // through the funnel, same count toast, same
+    // openRoom(first reversed) unless it already sounds (the
+    // firstSounds branch — a sounding talk can sit in the
+    // shown list, so the branch is live here, uniform with
+    // the shuffle rows). The pick is re-resolved fresh here
+    // (see refreshReverseShownRow), so the tap never trusts
+    // a stale refresh; the subset is reversed in a COPY, the
+    // shown list is never reordered. NOT Downloaded's
+    // drop-first rule: the first reversed talk is queued
+    // too, then the Room opens on it.
+    private void reversePlayShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int dispCount49 = visibleHits != null ? visibleHits.size() : talks.size();
+        if (dispCount49 <= 0) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.ArrayList<Integer> order49 = new java.util.ArrayList<Integer>();
+        for (int dp49 = 0; dp49 < dispCount49; dp49++) {
+            int ti49 = talkIndexAtDisplay(dp49);
+            if (ti49 < 0 || ti49 >= talks.size()) continue;
+            order49.add(ti49);
+        }
+        if (order49.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.Collections.reverse(order49);
+        int firstTi49 = order49.get(0);
+        Talk first49 = talks.get(firstTi49);
+        boolean firstSounds49 = first49 != null && first49.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first49.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first49.url, talkPlayingLibUrl)));
+        long now49 = android.os.SystemClock.uptimeMillis();
+        if (now49 - lastReverseMs < 700) return;
+        lastReverseMs = now49;
+        int added49 = 0;
+        java.util.Set<String> keep49 = new java.util.HashSet<String>();
+        for (int ti49 : order49) {
+            Talk t49 = talks.get(ti49);
+            if (t49 == null || t49.url == null || t49.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t49.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t49.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t49.url)) continue;
+            talkQueue.add(t49.url);
+            keep49.add(t49.url);
+            added49++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep49);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added49 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added49 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+        if (!firstSounds49) openRoom(firstTi49);
+    }
+
+    // v16.26 (slice 2554): the "Reverse shown new" row — the
+    // D1 reverse verb (reversePlayShown) over the Play-new pick
+    // (computePlayNewIdxs, shared — no new pick fn, so the row
+    // count can never disagree with the ● dots, the header
+    // new-count or the Play-new row). Title is count + the
+    // Play-new row's cached count word + the shared 2311 total
+    // block over the same pick (qTotalPlayNewSuf2311). The row
+    // HIDES while the pick has fewer than 2 talks (the 2+ rule
+    // — reversing one talk is just the Play-new row's tap
+    // again, the Play/Shuffle convention, the scope's D2
+    // rule); the pick returns empty while a search or filter
+    // narrows the list, so the row hides while narrowed
+    // automatically, like its Play twin. One paint site
+    // (refreshReverseNewRow(), beside the count).
+    private void refreshReverseNewRow() {
+        java.util.List<Integer> picked = computePlayNewIdxs();
+        StringBuilder kb50 = new StringBuilder();
+        for (Integer ti50 : picked) {
+            Talk t50 = talks.get(ti50.intValue());
+            if (kb50.length() > 0) kb50.append(",");
+            kb50.append(t50 == null ? "?" : SiteHttp.identityUrl(t50.url));
+        }
+        String key50 = kb50.toString();
+        if (key50.equals(reverseNewPickKey)) return;
+        reverseNewPickKey = key50;
+        if (talkReverseNewRow == null) return;
+        if (picked.size() < 2) {
+            if (talkReverseNewRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkReverseNewRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkReverseNewTitle != null)
+            talkReverseNewTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayNewSuf2311(picked));
+        if (talkReverseNewRow.getVisibility() != android.view.View.VISIBLE) {
+            talkReverseNewRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkReverseNewRow, 250);
+        } else if (talkReverseNewRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkReverseNewRow, 250);
+        }
+    }
+
+    // v16.26 (slice 2554): reverse-play the picked new talks —
+    // the D1 reverse verb's shape (reversePlayShown) over the
+    // pick: same guards (empty list / no shown talk refuse
+    // with the same words, the empty pick with all_listened,
+    // the Play-new row's own empty word for this exact pick),
+    // same 700ms debounce on its own clock (an invalid tap
+    // never consumes the window, v12.28 rule), same skips
+    // (sounding + already-queued), same keep-set through the
+    // funnel, same count toast, same openRoom(first reversed)
+    // unless it already sounds (the firstSounds branch — the
+    // pick never contains the sounding talk, so the branch
+    // is a stay-put safety net, uniform with the other
+    // reverse rows). The pick is re-resolved fresh here (see
+    // refreshReverseNewRow), so the tap never trusts a stale
+    // refresh; the subset is reversed in a COPY, the shown
+    // list is never reordered.
+    private void reverseNewShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked50 = computePlayNewIdxs();
+        if (picked50.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "all_listened"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.ArrayList<Integer> order50 = new java.util.ArrayList<Integer>(picked50);
+        java.util.Collections.reverse(order50);
+        int firstTi50 = order50.get(0);
+        if (firstTi50 < 0 || firstTi50 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first50 = talks.get(firstTi50);
+        boolean firstSounds50 = first50 != null && first50.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first50.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first50.url, talkPlayingLibUrl)));
+        long now50 = android.os.SystemClock.uptimeMillis();
+        if (now50 - lastReverseNewMs < 700) return;
+        lastReverseNewMs = now50;
+        int added50 = 0;
+        java.util.Set<String> keep50 = new java.util.HashSet<String>();
+        for (int ti50 : order50) {
+            Talk t50 = talks.get(ti50);
+            if (t50 == null || t50.url == null || t50.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t50.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t50.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t50.url)) continue;
+            talkQueue.add(t50.url);
+            keep50.add(t50.url);
+            added50++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep50);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added50 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added50 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+        if (!firstSounds50) openRoom(firstTi50);
+    }
+
+    // v16.26 (slice 2555): the "Reverse shown unplayed" row — the
+    // D1 reverse verb (reversePlayShown) over the Play-unplayed pick
+    // (computePlayUnplayedIdxs, shared — no new pick fn, so the row
+    // count can never disagree with the Unplayed chip or the
+    // Play-unplayed row). Title is count + the
+    // Play-new row's cached count word + the shared 2429 total
+    // block over the same pick (qTotalPlayUnplayedSuf2429). The row
+    // HIDES while the pick has fewer than 2 talks (the 2+ rule
+    // — reversing one talk is just the Play-unplayed row's tap
+    // again, the Play/Shuffle convention, the scope's D3
+    // rule); the pick returns empty while a search or filter
+    // narrows the list, so the row hides while narrowed
+    // automatically, like its Play twin. One paint site
+    // (refreshReverseUnplayedRow(), beside the count).
+    private void refreshReverseUnplayedRow() {
+        java.util.List<Integer> picked = computePlayUnplayedIdxs();
+        StringBuilder kb51 = new StringBuilder();
+        for (Integer ti51 : picked) {
+            Talk t51 = talks.get(ti51.intValue());
+            if (kb51.length() > 0) kb51.append(",");
+            kb51.append(t51 == null ? "?" : SiteHttp.identityUrl(t51.url));
+        }
+        String key51 = kb51.toString();
+        if (key51.equals(reverseUnplayedPickKey)) return;
+        reverseUnplayedPickKey = key51;
+        if (talkReverseUnplayedRow == null) return;
+        if (picked.size() < 2) {
+            if (talkReverseUnplayedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkReverseUnplayedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkReverseUnplayedTitle != null)
+            talkReverseUnplayedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayUnplayedSuf2429(picked));
+        if (talkReverseUnplayedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkReverseUnplayedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkReverseUnplayedRow, 250);
+        } else if (talkReverseUnplayedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkReverseUnplayedRow, 250);
+        }
+    }
+
+    // v16.26 (slice 2555): reverse-play the picked unplayed talks —
+    // the D1 reverse verb's shape (reversePlayShown) over the
+    // pick: same guards (empty list / no shown talk refuse
+    // with the same words, the empty pick with all_listened,
+    // the Play-unplayed row's own empty word for this exact pick),
+    // same 700ms debounce on its own clock (an invalid tap
+    // never consumes the window, v12.28 rule), same skips
+    // (sounding + already-queued), same keep-set through the
+    // funnel, same count toast, same openRoom(first reversed)
+    // unless it already sounds (the firstSounds branch — the
+    // pick does NOT exclude the sounding talk, so the branch
+    // is live here, uniform with the other
+    // reverse rows). The pick is re-resolved fresh here (see
+    // refreshReverseUnplayedRow), so the tap never trusts a stale
+    // refresh; the subset is reversed in a COPY, the shown
+    // list is never reordered.
+    private void reverseUnplayedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked51 = computePlayUnplayedIdxs();
+        if (picked51.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "all_listened"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.ArrayList<Integer> order51 = new java.util.ArrayList<Integer>(picked51);
+        java.util.Collections.reverse(order51);
+        int firstTi51 = order51.get(0);
+        if (firstTi51 < 0 || firstTi51 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first51 = talks.get(firstTi51);
+        boolean firstSounds51 = first51 != null && first51.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first51.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first51.url, talkPlayingLibUrl)));
+        long now51 = android.os.SystemClock.uptimeMillis();
+        if (now51 - lastReverseUnplayedMs < 700) return;
+        lastReverseUnplayedMs = now51;
+        int added51 = 0;
+        java.util.Set<String> keep51 = new java.util.HashSet<String>();
+        for (int ti51 : order51) {
+            Talk t51 = talks.get(ti51);
+            if (t51 == null || t51.url == null || t51.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t51.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t51.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t51.url)) continue;
+            talkQueue.add(t51.url);
+            keep51.add(t51.url);
+            added51++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep51);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added51 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added51 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+        if (!firstSounds51) openRoom(firstTi51);
+    }
+
+    // v16.26 (slice 2556): the "Reverse shown starred" row — the
+    // D1 reverse verb (reversePlayShown) over the Play-starred pick
+    // (computePlayStarredIdxs, shared — no new pick fn, so the row
+    // count can never disagree with the Star chip or the
+    // Play-starred row). Title is count + the
+    // Play-new row's cached count word + the shared 2430 total
+    // block over the same pick (qTotalPlayStarredSuf2430). The row
+    // HIDES while the pick has fewer than 2 talks (the 2+ rule
+    // — reversing one talk is just the Play-starred row's tap
+    // again, the Play/Shuffle convention, the scope's D4
+    // rule); the pick returns empty while a search or filter
+    // narrows the list, so the row hides while narrowed
+    // automatically, like its Play twin. One paint site
+    // (refreshReverseStarredRow(), beside the count).
+    private void refreshReverseStarredRow() {
+        java.util.List<Integer> picked = computePlayStarredIdxs();
+        StringBuilder kb52 = new StringBuilder();
+        for (Integer ti52 : picked) {
+            Talk t52 = talks.get(ti52.intValue());
+            if (kb52.length() > 0) kb52.append(",");
+            kb52.append(t52 == null ? "?" : SiteHttp.identityUrl(t52.url));
+        }
+        String key52 = kb52.toString();
+        if (key52.equals(reverseStarredPickKey)) return;
+        reverseStarredPickKey = key52;
+        if (talkReverseStarredRow == null) return;
+        if (picked.size() < 2) {
+            if (talkReverseStarredRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkReverseStarredRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkReverseStarredTitle != null)
+            talkReverseStarredTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayStarredSuf2430(picked));
+        if (talkReverseStarredRow.getVisibility() != android.view.View.VISIBLE) {
+            talkReverseStarredRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkReverseStarredRow, 250);
+        } else if (talkReverseStarredRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkReverseStarredRow, 250);
+        }
+    }
+
+    // v16.26 (slice 2556): reverse-play the picked starred talks —
+    // the D1 reverse verb's shape (reversePlayShown) over the
+    // pick: same guards (empty list / no shown talk refuse
+    // with the same words, the empty pick with talks_none_starred,
+    // the Play-starred row's own empty word for this exact pick,
+    // read first-hand from playStarredShown and
+    // shuffleStarredShown), same 700ms debounce on its own clock
+    // (an invalid tap never consumes the window, v12.28 rule),
+    // same skips (sounding + already-queued), same keep-set
+    // through the funnel, same count toast, same openRoom(first
+    // reversed) unless it already sounds (the firstSounds branch
+    // — the pick does NOT exclude the sounding talk, a sounding
+    // talk can be starred, so the branch is live here, uniform
+    // with the other reverse rows). The pick is re-resolved fresh
+    // here (see refreshReverseStarredRow), so the tap never trusts
+    // a stale refresh; the subset is reversed in a COPY, the shown
+    // list is never reordered.
+    private void reverseStarredShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked52 = computePlayStarredIdxs();
+        if (picked52.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_starred"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.ArrayList<Integer> order52 = new java.util.ArrayList<Integer>(picked52);
+        java.util.Collections.reverse(order52);
+        int firstTi52 = order52.get(0);
+        if (firstTi52 < 0 || firstTi52 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first52 = talks.get(firstTi52);
+        boolean firstSounds52 = first52 != null && first52.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first52.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first52.url, talkPlayingLibUrl)));
+        long now52 = android.os.SystemClock.uptimeMillis();
+        if (now52 - lastReverseStarredMs < 700) return;
+        lastReverseStarredMs = now52;
+        int added52 = 0;
+        java.util.Set<String> keep52 = new java.util.HashSet<String>();
+        for (int ti52 : order52) {
+            Talk t52 = talks.get(ti52);
+            if (t52 == null || t52.url == null || t52.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t52.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t52.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t52.url)) continue;
+            talkQueue.add(t52.url);
+            keep52.add(t52.url);
+            added52++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep52);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added52 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added52 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+        if (!firstSounds52) openRoom(firstTi52);
+    }
+
+    // v16.26 (slice 2557): the "Reverse shown listened" row — the
+    // D1 reverse verb (reversePlayShown) over the Play-listened pick
+    // (computePlayListenedIdxs, shared — no new pick fn, so the row
+    // count can never disagree with the Play-listened row). Title
+    // is count + the Play-new row's cached count word + the
+    // shared 2463 total block over the same pick
+    // (qTotalPlayListenedSuf2463). The row HIDES while the pick
+    // has fewer than 2 talks (the 2+ rule — reversing one talk
+    // is just the Play-listened row's tap again, the Play/Shuffle
+    // convention, the scope's D5 rule); the pick returns empty
+    // while a search or filter narrows the list, so the row hides
+    // while narrowed automatically, like its Play twin. One paint
+    // site (refreshReverseListenedRow(), beside the count).
+    private void refreshReverseListenedRow() {
+        java.util.List<Integer> picked = computePlayListenedIdxs();
+        StringBuilder kb53 = new StringBuilder();
+        for (Integer ti53 : picked) {
+            Talk t53 = talks.get(ti53.intValue());
+            if (kb53.length() > 0) kb53.append(",");
+            kb53.append(t53 == null ? "?" : SiteHttp.identityUrl(t53.url));
+        }
+        String key53 = kb53.toString();
+        if (key53.equals(reverseListenedPickKey)) return;
+        reverseListenedPickKey = key53;
+        if (talkReverseListenedRow == null) return;
+        if (picked.size() < 2) {
+            if (talkReverseListenedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkReverseListenedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkReverseListenedTitle != null)
+            talkReverseListenedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayListenedSuf2463(picked));
+        if (talkReverseListenedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkReverseListenedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkReverseListenedRow, 250);
+        } else if (talkReverseListenedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkReverseListenedRow, 250);
+        }
+    }
+
+    // v16.26 (slice 2557): reverse-play the picked listened talks —
+    // the D1 reverse verb's shape (reversePlayShown) over the
+    // pick: same guards (empty list / no shown talk refuse
+    // with the same words, the empty pick with hs_empty,
+    // the Play-listened row's own empty word for this exact pick,
+    // read first-hand from playListenedShown and
+    // shuffleListenedShown), same 700ms debounce on its own clock
+    // (an invalid tap never consumes the window, v12.28 rule),
+    // same skips (sounding + already-queued), same keep-set
+    // through the funnel, same count toast, same openRoom(first
+    // reversed) unless it already sounds (the firstSounds branch
+    // — the pick excludes the sounding talk by definition, a
+    // sounding talk is never finished, so the branch can never
+    // fire here; it is kept anyway, uniform with the other
+    // reverse rows). The pick is re-resolved fresh
+    // here (see refreshReverseListenedRow), so the tap never trusts
+    // a stale refresh; the subset is reversed in a COPY, the shown
+    // list is never reordered.
+    private void reverseListenedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked53 = computePlayListenedIdxs();
+        if (picked53.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.ArrayList<Integer> order53 = new java.util.ArrayList<Integer>(picked53);
+        java.util.Collections.reverse(order53);
+        int firstTi53 = order53.get(0);
+        if (firstTi53 < 0 || firstTi53 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first53 = talks.get(firstTi53);
+        boolean firstSounds53 = first53 != null && first53.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first53.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first53.url, talkPlayingLibUrl)));
+        long now53 = android.os.SystemClock.uptimeMillis();
+        if (now53 - lastReverseListenedMs < 700) return;
+        lastReverseListenedMs = now53;
+        int added53 = 0;
+        java.util.Set<String> keep53 = new java.util.HashSet<String>();
+        for (int ti53 : order53) {
+            Talk t53 = talks.get(ti53);
+            if (t53 == null || t53.url == null || t53.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t53.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t53.url, talkPlayingLibUrl))) continue;
+            if (talkQueueHas(t53.url)) continue;
+            talkQueue.add(t53.url);
+            keep53.add(t53.url);
+            added53++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, keep53);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, added53 > 0
+                ? Lang.t(TalksActivity.this, "queue_plain_prefix") + added53 + Lang.t(TalksActivity.this, "queue_added_suffix")
+                : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+        if (!firstSounds53) openRoom(firstTi53);
     }
 
     private void openRoom(int idx) {
