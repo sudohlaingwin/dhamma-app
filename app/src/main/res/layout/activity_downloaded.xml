@@ -790,6 +790,223 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.22 (slice 2508): "Mark shown starred" — one tap
+         marks every shown starred unlistened download as
+         listened, without playing anything. The v6.97 menu
+         verb's visible twin (same pick, same verb, same
+         toasts). GONE until a list lands; unlike its
+         Play/Queue twins it STAYS visible on an empty pick
+         ("0 <word>", the 2476 scope — the tap refuses
+         with already_listened instead). The label is
+         dl_menu_mark_shown_star's Burmese VERBATIM
+         (Lang.java:787, extracted by the patch, never
+         hand-typed); the count ("N <word>") is set in
+         code from the Play-new row's word — NO total
+         time, nothing plays. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlMarkShownStarRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlMarkShownStarLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ ပြထားတဲ့ ★ နားထောင်ပြီးအဖြစ် မှတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlMarkShownStarTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.22 (slice 2509): "Unmark shown starred" — one tap
+         un-marks every shown starred listened download as
+         unlistened, without playing anything. The v6.98 menu
+         verb's visible twin (same pick, same verb, same
+         toasts). GONE until a list lands; unlike its
+         Play/Queue twins it STAYS visible on an empty pick
+         ("0 <word>", the 2476 scope — the tap refuses
+         with nothing_to_unmark instead). The label is
+         dl_menu_unmark_shown_star's Burmese VERBATIM
+         (Lang.java:791, extracted by the patch, never
+         hand-typed); the count ("N <word>") is set in
+         code from the Play-new row's word — NO total
+         time, nothing plays. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlUnmarkShownStarRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlUnmarkShownStarLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ ပြထားတဲ့ ★ နားထောင်ပြီးအဖြစ် ပြန်ဖျက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlUnmarkShownStarTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.22 (slice 2510): "Unmark shown" — one tap
+         un-marks every shown listened download as
+         unlistened, without playing anything. The v6.45 menu
+         verb's visible twin (same pick, same verb, same
+         toasts). GONE until a list lands; unlike its
+         Play/Queue twins it STAYS visible on an empty pick
+         ("0 <word>", the 2476 scope — the tap refuses
+         with nothing_to_unmark instead). The label is
+         dl_menu_unmark_shown's Burmese VERBATIM
+         (Lang.java:793, extracted by the patch, never
+         hand-typed); the count ("N <word>") is set in
+         code from the Play-new row's word — NO total
+         time, nothing plays. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlUnmarkShownRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlUnmarkShownLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ ပြထားတာ နားထောင်ပြီးအဖြစ် ပြန်ဖျက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlUnmarkShownTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.22 (slice 2511): "Play shown" — one tap plays
+         the whole shown set from its first file, the rest
+         head-queued in display order. The v6.47 menu verb's
+         visible twin (same pick, same verb, same toasts).
+         GONE until a list lands; unlike its Mark/Unmark
+         state-verb twins it HIDES on an empty pick (the
+         Play/Queue-row convention). The label is
+         dl_menu_play_shown's Burmese VERBATIM
+         (Lang.java:799, extracted by the patch, never
+         hand-typed); the title ("N <word> · 2h 15m") is
+         set in code from the Play-new row's word + the
+         2319 Play-all total block over the same
+         population. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlPlayShownRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlPlayShownLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ ပြထားတာ အစကနေ ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlPlayShownTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.22 (slice 2512): "Shuffle shown" — one tap
+         shuffles the whole shown set and plays it straight
+         through from the shuffled first file, the rest
+         head-queued in shuffled order. The v6.48 menu verb's
+         visible twin (same pick, same verb, same toasts).
+         GONE until a list lands; unlike its Mark/Unmark
+         state-verb twins it HIDES while the pick has fewer
+         than 2 files (the 2+ rule — shuffling one file is
+         just D4 again). The label is
+         dl_menu_shuffle_shown's Burmese VERBATIM
+         (Lang.java:807, extracted by the patch, never
+         hand-typed); the title ("N <word> · 2h 15m") is
+         set in code from the Play-new row's word + the
+         2319 Play-all total block over the same
+         population. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlShuffleShownRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlShuffleShownLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 ပြထားတာ ကျပန်း ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlShuffleShownTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.16 (slice 2442): "Play listened" row — one tap queues +
          plays only the shown listened files, in display order,
          the visible one-tap form of the hidden menu verb
