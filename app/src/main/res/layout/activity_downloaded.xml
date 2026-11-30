@@ -1007,6 +1007,147 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.24 (slice 2531): "Shuffle shown star" — one tap
+         shuffle-plays the shown ★ subset, the shuffled rest
+         head-queued in shuffled order. The v6.79 menu verb's
+         visible twin (same pick, same verb, same toasts).
+         GONE until a list lands; unlike its Mark/Unmark
+         state-verb twins it HIDES under 2 ★ files (the 2+
+         rule — with 2+ files a non-playing file always
+         exists, so the hide subsumes the menu's
+         non-playing rule). The label is
+         dl_menu_shuffle_shown_star's Burmese VERBATIM
+         (Lang.java:809, extracted by the patch, never
+         hand-typed); the title ("N <word> · 2h 15m") is
+         set in code from the Play-new row's word + the
+         shared 2461 Play-starred total block over the
+         same population (NOT the 2319 Play-all block —
+         2319 totals the whole shown set). nav_glass is
+         reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlShuffleShownStarRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlShuffleShownStarLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 ပြထားတဲ့ ★ ကျပန်း ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlShuffleShownStarTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.24 (slice 2532): "Shuffle shown new" — one tap
+         shuffle-plays the shown unlistened subset, the shuffled
+         rest head-queued in shuffled order. The v6.79 menu verb's
+         visible twin (same pick, same verb, same toasts).
+         "New" = unlistened here (the gate loop's own reading).
+         GONE until a list lands; unlike its Mark/Unmark
+         state-verb twins it HIDES under 2 unlistened files (the
+         2+ rule — with 2+ files a non-playing file always
+         exists, so the hide subsumes the menu's non-playing
+         rule). The label is dl_menu_shuffle_shown_new's
+         Burmese VERBATIM (Lang.java:811, extracted by the
+         patch, never hand-typed); the title ("N <word> · 2h
+         15m") is set in code from the Play-new row's word +
+         the shared 2308 Play-new total block over the same
+         population (NOT the 2461 Play-starred block — that
+         totals the star population — and NOT the 2319 Play-all
+         block — 2319 totals the whole shown set). nav_glass
+         is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlShuffleShownNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlShuffleShownNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 ပြထားတဲ့ အသစ် ကျပန်း ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlShuffleShownNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.24 (slice 2533): "Shuffle shown listened" — one tap
+         shuffle-plays the shown listened subset, the shuffled
+         rest head-queued in shuffled order. The v15.51 menu verb's
+         visible twin (same pick, same verb, same toasts).
+         "Listened" = in libListenedFiles here (the gate loop's
+         own reading, via the shared DlShuffleListened.pick core).
+         GONE until a list lands; unlike its Mark/Unmark
+         state-verb twins it HIDES under 2 listened files (the
+         2+ rule — with 2+ files a non-playing file always
+         exists, so the hide subsumes the menu's non-playing
+         rule). The label is dl_menu_shuffle_shown_listened's
+         Burmese VERBATIM (Lang.java:813, extracted by the
+         patch, never hand-typed); the title ("N <word> · 2h
+         15m") is set in code from the Play-new row's word +
+         the shared 2442 Play-listened total block over the same
+         population (NOT the 2461 Play-starred block — that
+         totals the star population — and NOT the 2319 Play-all
+         block — 2319 totals the whole shown set). nav_glass
+         is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlShuffleShownListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlShuffleShownListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 ပြထားတဲ့ နားထောင်ပြီးသား ကျပန်း ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlShuffleShownListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.23 (slice 2519): "Reverse shown" — one tap
          plays the whole shown set backwards from its last
          file, the rest head-queued in reversed order. The
@@ -1042,6 +1183,100 @@
             android:textStyle="bold" />
         <TextView
             android:id="@+id/dlReverseShownTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.24 (slice 2534): "Reverse shown star" — one tap
+         reverse-plays the shown ★ subset, the reversed rest
+         head-queued in reversed order. The v6.82 menu verb's
+         visible twin (same pick, same verb, same toasts).
+         GONE until a list lands; unlike its Mark/Unmark
+         state-verb twins it HIDES under 2 ★ files (the 2+
+         rule — with 2+ files a non-playing file always
+         exists, so the hide subsumes the menu's
+         non-playing rule). The label is
+         dl_menu_reverse_shown_star's Burmese VERBATIM
+         (Lang.java:817, extracted by the patch, never
+         hand-typed); the title ("N <word> · 2h 15m") is
+         set in code from the Play-new row's word + the
+         shared 2461 Play-starred total block over the
+         same population (NOT the 2319 Play-all block —
+         2319 totals the whole shown set). nav_glass is
+         reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlReverseShownStarRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlReverseShownStarLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ ပြထားတဲ့ ★ ပြောင်းပြန် ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlReverseShownStarTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.24 (slice 2535): "Reverse shown new" — one tap
+         reverse-plays the shown unlistened subset, the reversed
+         rest head-queued in reversed order. The v6.82 menu verb's
+         visible twin (same pick, same verb, same toasts).
+         GONE until a list lands; unlike its Mark/Unmark
+         state-verb twins it HIDES under 2 unlistened files (the
+         2+ rule — with 2+ files a non-playing file always
+         exists, so the hide subsumes the menu's
+         non-playing rule). The label is
+         dl_menu_reverse_shown_new's Burmese VERBATIM
+         (Lang.java:819, extracted by the patch, never
+         hand-typed); the title ("N <word> · 2h 15m") is
+         set in code from the Play-new row's word + the
+         shared 2308 Play-new total block over the
+         same population (NOT the 2319 Play-all block —
+         2319 totals the whole shown set; NOT the 2461
+         Play-starred block — 2461 totals the ★
+         population). nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlReverseShownNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlReverseShownNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ ပြထားတဲ့ အသစ် ပြောင်းပြန် ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlReverseShownNewTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
