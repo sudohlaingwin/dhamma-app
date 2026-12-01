@@ -2436,6 +2436,232 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.34 (slice 2641): "Shuffle queued new" — one tap
+         shuffle-plays the queued NEW talks. GONE until a list
+         lands AND the queue holds at least 2 new unplayed
+         unstarted talks (the Shuffle 2+ RULE — shuffling one
+         file is just D1); the pick is the queue itself, NOT
+         the shown set, so the row stays live and correctly
+         counted while a search narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Shuffle-queued subset word +
+         the Shuffle-new subset word + the Talks Shuffle rows'
+         verb); the count ("N <word> · ...") is set in code
+         from the Play-new row's count word + the shared 2311
+         total block over the same pick. The shuffled head
+         leaves the queue at tap time (the subset rest ++ the
+         preserved non-subset talks replace it) — the Room's
+         playIndex then finds qi = -1 and its drop is a safe
+         no-op. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkShuffleQueuedNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkShuffleQueuedNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 တန်းစီထားတာ အသစ် ကျပန်း ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkShuffleQueuedNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.34 (slice 2642): "Shuffle queued unplayed" — one tap
+         shuffle-plays the queued UNPLAYED talks. GONE until a list
+         lands AND the queue holds at least 2 unplayed talks (the Shuffle 2+ RULE — shuffling one
+         file is just D1); the pick is the queue itself, NOT
+         the shown set, so the row stays live and correctly
+         counted while a search narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Shuffle-queued subset word +
+         the Shuffle-unplayed subset word + the Talks Shuffle rows'
+         verb); the count ("N <word> · ...") is set in code
+         from the Play-new row's count word + the shared 2311
+         total block over the same pick. The shuffled head
+         leaves the queue at tap time (the subset rest ++ the
+         preserved non-subset talks replace it) — the Room's
+         playIndex then finds qi = -1 and its drop is a safe
+         no-op. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkShuffleQueuedUnplayedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkShuffleQueuedUnplayedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 တန်းစီထားတာ မနားထောင်ရသေးတာ ကျပန်း ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkShuffleQueuedUnplayedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.34 (slice 2643): "Shuffle queued starred" — one tap
+         shuffle-plays the queued STARRED talks. GONE until a list
+         lands AND the queue holds at least 2 starred talks (the Shuffle 2+ RULE — shuffling one
+         file is just D1); the pick is the queue itself, NOT
+         the shown set, so the row stays live and correctly
+         counted while a search narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Shuffle-queued subset word +
+         the Shuffle-starred subset word + the Talks Shuffle rows'
+         verb); the count ("N <word> · ...") is set in code
+         from the Play-new row's count word + the shared 2311
+         total block over the same pick. The shuffled head
+         leaves the queue at tap time (the subset rest ++ the
+         preserved non-subset talks replace it) — the Room's
+         playIndex then finds qi = -1 and its drop is a safe
+         no-op. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkShuffleQueuedStarredRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkShuffleQueuedStarredLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 တန်းစီထားတာ မှတ်ထားတာ ကျပန်း ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkShuffleQueuedStarredTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.34 (slice 2644): "Shuffle queued listened" — one tap
+         shuffle-plays the queued LISTENED talks. GONE until a list
+         lands AND the queue holds at least 2 listened talks (the Shuffle 2+ RULE — shuffling one
+         file is just D1); the pick is the queue itself, NOT
+         the shown set, so the row stays live and correctly
+         counted while a search narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Shuffle-queued subset word +
+         the Shuffle-listened subset word + the Talks Shuffle rows'
+         verb); the count ("N <word> · ...") is set in code
+         from the Play-new row's count word + the shared 2311
+         total block over the same pick. The shuffled head
+         leaves the queue at tap time (the subset rest ++ the
+         preserved non-subset talks replace it) — the Room's
+         playIndex then finds qi = -1 and its drop is a safe
+         no-op. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkShuffleQueuedListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkShuffleQueuedListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 တန်းစီထားတာ နားထောင်ပြီးသား ကျပန်း ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkShuffleQueuedListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.34 (slice 2645): "Shuffle queued downloaded" — one tap
+         shuffle-plays the queued LISTENED talks. GONE until a list
+         lands AND the queue holds at least 2 downloaded talks (the Shuffle 2+ RULE — shuffling one
+         file is just D1); the pick is the queue itself, NOT
+         the shown set, so the row stays live and correctly
+         counted while a search narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Shuffle-queued subset word +
+         the Shuffle-downloaded subset word + the Talks Shuffle rows'
+         verb); the count ("N <word> · ...") is set in code
+         from the Play-new row's count word + the shared 2311
+         total block over the same pick. The shuffled head
+         leaves the queue at tap time (the subset rest ++ the
+         preserved non-subset talks replace it) — the Room's
+         playIndex then finds qi = -1 and its drop is a safe
+         no-op. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkShuffleQueuedDownloadedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkShuffleQueuedDownloadedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 တန်းစီထားတာ ဒေါင်းလုဒ်လုပ်ပြီးသား ကျပန်း ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkShuffleQueuedDownloadedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.30 (slice 2600): "Reverse queued" — one tap reverse-
          plays the hand queue. GONE until a list lands AND the
          queue holds at least 2 talks (the Downloaded 2+ RULE —
