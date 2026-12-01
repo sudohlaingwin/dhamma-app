@@ -1752,6 +1752,219 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.30 (slice 2598): "Play queued" — one tap plays the hand
+         queue from its head, in queue order. GONE until a list lands
+         AND the queue holds a talk AND the head is not already
+         sounding (the Downloaded head-sounds-hide rule); the pick
+         is the queue itself, NOT the shown set, so the row stays
+         live and correctly counted while a search narrows the list.
+         The label is composed from attested tokens extracted by the
+         patch, never hand-typed (the Downloaded queued subset word
+         + the Talks Play rows' play verb); the count ("N <word> ·
+         ...") is set in code from the Play-new row's count word +
+         the shared 2311 total block over the same pick. The head is
+         NOT dropped here — the Room's playIndex drops the played
+         talk on real play (the advance owns the drop). nav_glass is
+         reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkPlayQueuedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkPlayQueuedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkPlayQueuedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.30 (slice 2599): "Shuffle queued" — one tap shuffle-
+         plays the hand queue. GONE until a list lands AND the
+         queue holds at least 2 talks (the Downloaded 2+ RULE —
+         shuffling one file is just D1); the pick is the queue
+         itself, NOT the shown set, so the row stays live and
+         correctly counted while a search narrows the list. The
+         label is composed from attested tokens extracted by the
+         patch, never hand-typed (the Downloaded queued subset word
+         + the Talks Shuffle rows' verb); the count ("N <word> ·
+         ...") is set in code from the Play-new row's count word +
+         the shared 2311 total block over the same pick. The shuffled
+         head leaves the queue at tap time (the rest replaces it) —
+         the Room's playIndex then finds qi = -1 and its drop is a
+         safe no-op. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkShuffleQueuedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkShuffleQueuedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 တန်းစီထားတာ ကျပန်း ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkShuffleQueuedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.30 (slice 2600): "Reverse queued" — one tap reverse-
+         plays the hand queue. GONE until a list lands AND the
+         queue holds at least 2 talks (the Downloaded 2+ RULE —
+         reversing one file is just D1); the pick is the queue
+         itself, NOT the shown set, so the row stays live and
+         correctly counted while a search narrows the list. The
+         label is composed from attested tokens extracted by the
+         patch, never hand-typed (the Downloaded queued subset word
+         + the Talks Reverse rows' verb); the count ("N <word> ·
+         ...") is set in code from the Play-new row's count word +
+         the shared 2311 total block over the same pick. The reversed
+         head (= last of queue order) leaves the queue at tap time
+         (the rest replaces it) — the Room's playIndex then finds
+         qi = -1 and its drop is a safe no-op. nav_glass is reused,
+         no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkReverseQueuedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkReverseQueuedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ ပြောင်းပြန် ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkReverseQueuedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.30 (slice 2601): "Clear queue" — one tap empties the
+         hand queue. GONE until a list lands AND the queue holds
+         at least 2 talks (the Downloaded 2+ RULE — clearing one
+         file is just an unqueue); the pick is the queue itself,
+         NOT the shown set, so the row stays live and correctly
+         counted while a search narrows the list. The label is
+         VERBATIM from the Downloaded dlClearQueueLabel,
+         extracted by the patch, never hand-typed; the count
+         ("N <word>", no total — clearing plays nothing) is set
+         in code from the Play-new row's count word over the raw
+         queue. NO confirm dialog (the Downloaded menu shape —
+         clearing is recoverable by re-queueing from this same
+         screen, files untouched); the saved queue after a clear
+         holds only the foreign v2 lines, carried at their saved
+         anchors. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkClearQueueRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkClearQueueLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="တန်းစီအားလုံး ရှင်း"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkClearQueueTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.30 (slice 2602): "Unqueue shown downloaded" — one tap removes
+         every shown downloaded queued talk from the queue, without playing
+         anything. GONE until a list lands; like its Unqueue-shown twins it STAYS visible on an empty pick
+         ("0 <word>", the 2476 scope — the tap refuses with
+         not_in_queue instead). The label is composed from attested
+         tokens (the Play-downloaded subset word + the shipped
+         unqueue tail), NO ▶ — the shipped majority; the count
+         ("N <word>") is set in code from the Play-new row's word
+         — NO total time, nothing plays. nav_glass is reused, no
+         new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkUnqueueShownDownloadedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkUnqueueShownDownloadedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ပြထားတဲ့ ဒေါင်းလုဒ်လုပ်ပြီးသား တန်းစီမှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkUnqueueShownDownloadedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v15.43 (slice 1932): "Continue listening" — the one-tap
          return to this sayadaw's in-progress talk (saved spot
          over 5s, not finished, not the sounding talk). GONE until
