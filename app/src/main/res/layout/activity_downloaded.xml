@@ -1286,6 +1286,57 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.32 (slice 2623): "Reverse shown listened" — one tap
+         reverse-plays the shown listened subset, the reversed
+         rest head-queued in reversed order. The v6.82 menu verb's
+         visible twin (same pick, same verb, same toasts).
+         GONE until a list lands; unlike its Mark/Unmark
+         state-verb twins it HIDES under 2 listened files (the
+         2+ rule — with 2+ files a non-playing file always
+         exists, so the hide subsumes the menu's
+         non-playing rule). The label is composed from
+         attested tokens extracted by the patch, never
+         hand-typed (the Play-listened subset word + the
+         Reverse-shown-new label's shown prefix and
+         reverse tail — and it matches
+         dl_menu_reverse_shown_listened's Burmese
+         VERBATIM, Lang.java:821); the title ("N <word> ·
+         2h 15m") is set in code from the Play-new row's
+         word + the shared 2308 Play-new total block over
+         the same population (NOT the 2319 Play-all block —
+         2319 totals the whole shown set; NOT the 2461
+         Play-starred block — 2461 totals the ★
+         population). nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/dlReverseShownListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlReverseShownListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ ပြထားတဲ့ နားထောင်ပြီးသား ပြောင်းပြန် ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlReverseShownListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.23 (slice 2520): "Play queued" — one tap
          plays the hand queue from its head, the rest
          walking in order after it. The v6.77 menu verb's

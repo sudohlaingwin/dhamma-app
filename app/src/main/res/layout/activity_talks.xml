@@ -989,6 +989,88 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.32 (slice 2619): "Mark shown new" — one tap marks
+         every shown new talk listened, without playing
+         anything. GONE until a list lands; like its
+         Mark-shown twin it STAYS visible on an empty pick
+         ("0 <word>", the 2476 scope — the tap refuses with
+         already_listened instead). The label is composed from
+         attested tokens extracted by the patch, never hand-typed
+         (the Play-new subset word + the Mark-shown-starred
+         label's shown prefix and mark tail); the count ("N
+         <word>") is set in code from the Play-new row's word
+         — NO total time, nothing plays. nav_glass is reused,
+         no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkMarkShownNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkMarkShownNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ ပြထားတဲ့ အသစ် နားထောင်ပြီးအဖြစ် မှတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkMarkShownNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.32 (slice 2620): "Mark shown downloaded" — one tap
+         marks every shown downloaded talk listened, without
+         playing anything. GONE until a list lands; like its
+         Mark-shown twin it STAYS visible on an empty pick
+         ("0 <word>", the 2476 scope — the tap refuses with
+         already_listened instead). The label is composed from
+         attested tokens extracted by the patch, never hand-typed
+         (the Play-downloaded subset word + the
+         Mark-shown-starred label's shown prefix and mark
+         tail); the count ("N <word>") is set in code from
+         the Play-downloaded row's word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkMarkShownDownloadedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkMarkShownDownloadedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ ပြထားတဲ့ ဒေါင်းလုဒ်လုပ်ပြီးသား နားထောင်ပြီးအဖြစ် မှတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkMarkShownDownloadedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.27 (slice 2565): "Unmark shown as listened" — one
          tap un-marks every shown listened talk, without
          playing anything. GONE until a list lands; like its
@@ -1062,6 +1144,88 @@
             android:textStyle="bold" />
         <TextView
             android:id="@+id/talkUnmarkShownStarTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.32 (slice 2621): "Unmark shown new" — one tap
+         un-marks every shown new listened talk, without
+         playing anything. GONE until a list lands; like its
+         Unmark-shown twin it STAYS visible on an empty pick
+         ("0 <word>", the 2476 scope — the tap refuses with
+         nothing_to_unmark instead). The label is composed
+         from attested tokens extracted by the patch, never
+         hand-typed (the Play-new subset word + the
+         Unmark-shown-starred label's shown prefix and
+         unmark tail); the count ("N <word>") is set in code
+         from the Play-new row's word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkUnmarkShownNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkUnmarkShownNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ ပြထားတဲ့ အသစ် နားထောင်ပြီးအဖြစ် ပြန်ဖျက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkUnmarkShownNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.32 (slice 2622): "Unmark shown downloaded" — one tap
+         un-marks every shown downloaded listened talk, without
+         playing anything. GONE until a list lands; like its
+         Unmark-shown twin it STAYS visible on an empty pick
+         ("0 <word>", the 2476 scope — the tap refuses with
+         nothing_to_unmark instead). The label is composed
+         from attested tokens extracted by the patch, never
+         hand-typed (the Play-downloaded subset word + the
+         Unmark-shown-starred label's shown prefix and
+         unmark tail); the count ("N <word>") is set in code
+         from the Play-downloaded row's word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkUnmarkShownDownloadedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkUnmarkShownDownloadedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ ပြထားတဲ့ ဒေါင်းလုဒ်လုပ်ပြီးသား နားထောင်ပြီးအဖြစ် ပြန်ဖျက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkUnmarkShownDownloadedTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"

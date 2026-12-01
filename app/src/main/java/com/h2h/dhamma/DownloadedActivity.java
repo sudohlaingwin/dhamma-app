@@ -2576,6 +2576,27 @@ public class DownloadedActivity extends Activity {
     private android.widget.TextView dlReverseShownNewTitle = null;
     private String dlReverseShownNewPickKey = "";
     private long lastDlReverseShownNewMs = 0;
+    // v16.32 (slice 2623): "Reverse shown listened" row — one tap
+    // reverse-plays the shown listened subset, the reversed
+    // rest head-queued in reversed order — the v6.82 menu
+    // verb's visible twin (same pick, same verb, same toasts).
+    // The pick is D5's own computeDlReverseShownListenedEntries
+    // (NOT computeDlPlayListenedEntries — that fn excludes the
+    // sounding file, while the v6.82 reverse keeps it in the
+    // pool on purpose; NOT DlReverseListened.pickReversed —
+    // that core returns picked PATHS for the gate/handler,
+    // while the row's pick must return ENTRIES in display
+    // order). The title reuses the shared 2308 Play-new total
+    // block over the same population (NOT the 2319 Play-all
+    // block — 2319 totals the whole shown set and would
+    // misstate a listened-subset total; NOT the 2461
+    // Play-starred block — 2461 totals the ★ population).
+    // The row HIDES under 2 listened files (the 2+ rule, the
+    // scope's D5 rule); own 700ms debounce clock.
+    private android.view.View dlReverseShownListenedRow = null;
+    private android.widget.TextView dlReverseShownListenedTitle = null;
+    private String dlReverseShownListenedPickKey = "";
+    private long lastDlReverseShownListenedMs = 0;
     // v16.23 (slice 2519): "Reverse shown" row — one tap
     // plays the whole shown set backwards from its last
     // file, the rest head-queued in reversed order — the
@@ -6504,6 +6525,200 @@ public class DownloadedActivity extends Activity {
             glideToDlPath(firstPath82);
             android.widget.Toast.makeText(DownloadedActivity.this,
                     tag82 + " " + Lang.t(DownloadedActivity.this, "dl_play_reverse_mid") + playable82 + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+    }
+
+    // v16.32 (slice 2623): the shown-listened pick for the
+    // Reverse-shown-listened row — the v6.82 gate's subset
+    // exactly (shown files whose name sits in
+    // libListenedFiles, display order, via the
+    // libDisplayCount / libEntryAtDisplay mapping; gate
+    // :18609: the same test through the shared
+    // DlReverseListened.pickReversed core — the playing
+    // file stays in the set on purpose, like v6.48/v6.82).
+    // NEW fn, not computeDlPlayListenedEntries: that fn
+    // EXCLUDES the sounding file (Play-listened's
+    // non-sounding rule), while the v6.82 reverse keeps the
+    // sounding file IN the pool on purpose — a reverse
+    // landing on it does not reopen the Room, the stay-put
+    // branch owns it — so sharing it would make the row
+    // count disagree with the menu offer whenever the
+    // sounding file is listened. Not
+    // DlReverseListened.pickReversed either: that core
+    // returns picked PATHS for the gate/handler, while the
+    // row's pick must return ENTRIES in display order
+    // (the tap needs e.file + e.title for play / glide /
+    // pending) — the direct :6344-shape walk, no prefs
+    // read: the gate reads the rows' own libListenedFiles
+    // cache, and so does this fn. One paint site
+    // (refreshDlReverseShownListenedRow(), beside the count).
+    private java.util.List<Entry> computeDlReverseShownListenedEntries() {
+        java.util.ArrayList<Entry> out = new java.util.ArrayList<Entry>();
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return out;
+        for (int i = 0; i < libDisplayCount(); i++) {
+            Entry e89 = libEntryAtDisplay(i);
+            if (e89 == null || e89.file == null) continue;
+            if (!libListenedFiles.contains(e89.file.getName())) continue;
+            out.add(e89);
+        }
+        return out;
+    }
+
+    // v16.32 (slice 2623): the Reverse-shown-listened row — the
+    // v6.82 menu verb's visible twin. The pick is D5's own
+    // computeDlReverseShownListenedEntries() (called by BOTH the
+    // refresh and the tap, so the row count can never disagree
+    // with the tap — the 2479 shared-pick precedent, new
+    // edition). Title is count + total ("N <word> · 2h 15m",
+    // the Play-new row's count word, shared — no new parse —
+    // plus the shared 2308 Play-new total block
+    // qTotalPlayNewSuf2308() over the same population,
+    // shared — no new total fn; the 2442 Play-listened block
+    // is the same sum over the passed list, so the 2308 pin
+    // totals the identical population; the 2461 Play-starred
+    // block totals the ★ population and the 2319 Play-all
+    // block totals the whole shown set, both the wrong
+    // population here). SOUNDING IN THE PICK: the v6.82
+    // gate's test is only that AT LEAST ONE listened file is
+    // not sounding and the handler's stay-put branch
+    // head-queues the rest behind a playing first file
+    // instead of restarting it — the row mirrors that exactly
+    // (the playable count excludes the sounding file, the tap
+    // takes the stay-put branch). This is a PLAY verb, not a
+    // MARK verb — the sounding skip is a mark-verb rule
+    // (v6.45/v6.97/v6.98), and the Play-new / Play-starred
+    // rows read the same way. 2+ RULE: the row HIDES while the
+    // pick has fewer than 2 files (reversing one file is just
+    // Play-listened again — the Play/Queue-row convention, the
+    // scope's D5 rule, hide picked here, not refuse); with 2+
+    // files a non-playing file always exists (only one file
+    // can sound), so the 2+ hide subsumes the menu's
+    // non-playing rule on the row. One paint site
+    // (refreshDlReverseShownListenedRow(), beside the count).
+    private void refreshDlReverseShownListenedRow() {
+        java.util.List<Entry> picked89 = computeDlReverseShownListenedEntries();
+        StringBuilder kb89 = new StringBuilder();
+        for (Entry e89 : picked89) {
+            if (kb89.length() > 0) kb89.append(",");
+            kb89.append(e89 == null || e89.file == null ? "?" : e89.file.getAbsolutePath());
+        }
+        String key89 = kb89.toString();
+        if (key89.equals(dlReverseShownListenedPickKey)) return;
+        dlReverseShownListenedPickKey = key89;
+        if (dlReverseShownListenedRow == null) return;
+        if (picked89.size() < 2) {
+            if (dlReverseShownListenedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlReverseShownListenedRow, 200);
+            return;
+        }
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlReverseShownListenedTitle != null)
+            dlReverseShownListenedTitle.setText(picked89.size() + " " + dlPlayNewCountWord + qTotalPlayNewSuf2308(picked89));
+        if (dlReverseShownListenedRow.getVisibility() != android.view.View.VISIBLE) {
+            dlReverseShownListenedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlReverseShownListenedRow, 250);
+        } else if (dlReverseShownListenedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlReverseShownListenedRow, 250);
+        }
+    }
+
+    // v16.32 (slice 2623): reverse-play the shown listened
+    // subset — the reverseDlShown mirror on the v6.82 listened
+    // verb: same guards (empty list / no shown file refuse
+    // silently, the Downloaded play-tap idiom; the empty pick
+    // refuses with hs_empty, the Play-listened row's own
+    // empty word; a null first file refuses with
+    // no_search_match; a sub-2 pick refuses silently, the
+    // 2+ rule — the row is hidden then anyway and an invalid
+    // tap never consumes the 700ms window, v12.28 rule), same
+    // 700ms debounce on its own clock, same skips (sounding
+    // + already-queued), same head-queue of the rest in
+    // reversed order, same saveLibQueue keep-set tail +
+    // updateTotal, same glide to the first file — but the
+    // pick is the SHOWN LISTENED SUBSET
+    // (computeDlReverseShownListenedEntries, D5's new fn — the
+    // shelf itself is never reordered, the subset is reversed
+    // in a COPY) and the toasts are the v6.82 handler's own
+    // reverse shape (tag + " " + dl_play_reverse_mid +
+    // playable + dl_count_close; stay-put: tag + " " + rest +
+    // dl_reverse_queued_suffix, the tag being
+    // dl_tag_shown_listened). The first file is dropped from the
+    // queue BEFORE play starts (a queued first file would
+    // otherwise replay after the set); the queue-ahead trim a
+    // row tap does is deliberately NOT applied (the chooser
+    // verb, like v6.47); if the reverse lands on the file
+    // already sounding, nothing restarts — the rest are
+    // simply head-queued behind it, like v6.82's stay-put
+    // branch. The pick is re-resolved fresh here (see
+    // refreshDlReverseShownListenedRow), so the tap never trusts
+    // a stale refresh. The effect reads on the shelf at once
+    // (service.play starts the first file, the queue marks
+    // land, the glide moves) and again on the next 1s tick
+    // (refreshLibQueuePreview re-reads the saved queue,
+    // v4.86) — the staging gate, proved first-hand in
+    // sim2623 G1.
+    private void reverseDlShownListened(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty() || libQueueOnly) return;
+        java.util.List<Entry> picked89 = computeDlReverseShownListenedEntries();
+        if (picked89.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (picked89.size() < 2) return;
+        java.util.ArrayList<Entry> reversed89 = new java.util.ArrayList<Entry>(picked89);
+        java.util.Collections.reverse(reversed89);
+        Entry first89 = reversed89.get(0);
+        if (first89 == null || first89.file == null) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String firstPath89 = first89.file.getAbsolutePath();
+        String cur89 = soundingLibPath();
+        boolean firstPlaying89 = firstPath89.equals(cur89);
+        long now89 = android.os.SystemClock.uptimeMillis();
+        if (now89 - lastDlReverseShownListenedMs < 700) return;
+        lastDlReverseShownListenedMs = now89;
+        int playable89 = 0;
+        for (Entry e89 : reversed89)
+            if (!e89.file.getAbsolutePath().equals(cur89)) playable89++;
+        String tag89 = Lang.t(DownloadedActivity.this, "dl_tag_shown_listened");
+        java.util.ArrayList<String> q89 = new java.util.ArrayList<String>(libQueueCache);
+        java.util.ArrayList<String> rest89 = new java.util.ArrayList<String>();
+        for (int k89 = 1; k89 < reversed89.size(); k89++) {
+            String u89 = reversed89.get(k89).file.getAbsolutePath();
+            if (u89.equals(cur89)) continue;
+            if (q89.contains(u89)) continue;
+            rest89.add(u89);
+        }
+        q89.remove(firstPath89);
+        if (!rest89.isEmpty()) q89.addAll(0, rest89);
+        java.util.Set<String> keep89 = new java.util.HashSet<String>(rest89);
+        saveLibQueue(q89, keep89, true);
+        updateTotal();
+        if (firstPlaying89) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    tag89 + " " + rest89.size() + Lang.t(DownloadedActivity.this, "dl_reverse_queued_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else if (service == null) {
+            pendingDlPath = firstPath89;
+            pendingDlTitle = first89.title;
+            pendingDlRestart = false;
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    tag89 + " " + Lang.t(DownloadedActivity.this, "dl_play_reverse_mid") + playable89 + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            saveLastLibrary(firstPath89, first89.title);
+            clearLibTrail13();
+            service.play(firstPath89, first89.title, savedPosForFile(firstPath89));
+            if (adapter != null) adapter.notifyDataSetChanged();
+            glideToDlPath(firstPath89);
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    tag89 + " " + Lang.t(DownloadedActivity.this, "dl_play_reverse_mid") + playable89 + Lang.t(DownloadedActivity.this, "dl_count_close"),
                     android.widget.Toast.LENGTH_SHORT).show();
         }
         Fx.morph(v);
@@ -11093,6 +11308,7 @@ public class DownloadedActivity extends Activity {
             refreshDlReverseShownRow(); // v16.23 (slice 2519): the Reverse-shown row rides the same tick, right after the Shuffle-shown row (its layout neighbour)
             refreshDlReverseShownStarRow(); // v16.24 (slice 2534): the Reverse-shown-star row rides the same tick, right after the Reverse-shown row (its layout neighbour)
             refreshDlReverseShownNewRow(); // v16.24 (slice 2535): the Reverse-shown-new row rides the same tick, right after the Reverse-shown-star row (its layout neighbour)
+            refreshDlReverseShownListenedRow(); // v16.32 (slice 2623): the Reverse-shown-listened row rides the same tick, right after the Reverse-shown-new row (its layout neighbour)
             refreshDlPlayQueuedRow(); // v16.23 (slice 2520): the Play-queued row rides the same tick, right after the Reverse-shown row (its layout neighbour)
             refreshDlShuffleQueuedRow(); // v16.23 (slice 2521): the Shuffle-queued row rides the same tick, right after the Play-queued row (its layout neighbour)
             refreshDlReverseQueuedRow(); // v16.23 (slice 2522): the Reverse-queued row rides the same tick, right after the Shuffle-queued row (its layout neighbour)
@@ -13077,6 +13293,26 @@ public class DownloadedActivity extends Activity {
                 hideKeyboard(v);
                 Fx.tap(DownloadedActivity.this);
                 reverseDlShownNew(v);
+            }
+        });
+        // v16.32 (slice 2623): wire the Reverse-shown-listened row — one
+        // tap reverse-plays the shown listened subset, the reversed
+        // rest head-queued in reversed order (reverseDlShownListened;
+        // the pick is re-resolved fresh at tap time, the empty case
+        // refuses with the hs_empty toast and never consumes the
+        // 700ms guard, a sub-2 pick refuses silently, and the
+        // first file plays with row-tap semantics —
+        // saveLastLibrary anchor, saved-spot resume, glide to
+        // its row — in either view, the scope's deliberate
+        // no-narrowed-gate rule). A missing id simply never
+        // wires.
+        dlReverseShownListenedRow = findViewById(R.id.dlReverseShownListenedRow);
+        dlReverseShownListenedTitle = findViewById(R.id.dlReverseShownListenedTitle);
+        if (dlReverseShownListenedRow != null) dlReverseShownListenedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                reverseDlShownListened(v);
             }
         });
         // v16.23 (slice 2520): wire the Play-queued row — one
