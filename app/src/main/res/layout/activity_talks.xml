@@ -1272,6 +1272,210 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.31 (slice 2608): "Fav shown unplayed" — one tap stars
+         every shown unplayed talk that is not starred yet, without
+         playing anything. GONE until a list lands; like its
+         Fav-shown twin it STAYS visible on an empty pick ("0
+         <word>", the 2476 scope — the tap refuses with
+         fav_already_starred instead). The label is composed from
+         attested tokens extracted by the patch, never hand-typed
+         (the Play-unplayed subset word + the Fav-shown-new
+         label's shown word and fav tail); the count ("N <word>")
+         is set in code from the Play-new row's word — NO total
+         time, nothing plays. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/talkFavShownUnplayedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkFavShownUnplayedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ ပြထားတဲ့ မနားထောင်ရသေးတာ အကြိုက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkFavShownUnplayedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.31 (slice 2609): "Fav shown downloaded" — one tap stars
+         every shown downloaded talk that is not starred yet, without
+         playing anything. GONE until a list lands; like its
+         Fav-shown twin it STAYS visible on an empty pick ("0
+         <word>", the 2476 scope — the tap refuses with
+         fav_already_starred instead). The label is composed from
+         attested tokens extracted by the patch, never hand-typed
+         (the Play-downloaded subset word + the Fav-shown-new
+         label's shown word and fav tail); the count ("N <word>")
+         is set in code from the Play-new row's word — NO total
+         time, nothing plays. nav_glass is reused, no new
+         drawable. -->
+    <LinearLayout
+        android:id="@+id/talkFavShownDownloadedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkFavShownDownloadedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ ပြထားတဲ့ ဒေါင်းလုဒ်လုပ်ပြီးသား အကြိုက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkFavShownDownloadedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.31 (slice 2610): "Unfav shown unplayed" — one tap
+         un-stars every shown unplayed talk that is starred,
+         without playing anything. GONE until a list lands;
+         like its Unfav-shown twin it STAYS visible on an
+         empty pick ("0 <word>", the 2476 scope — the tap
+         refuses with not_in_fav instead). The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Play-unplayed subset word + the
+         Unfav-shown-new label's shown word and unfav tail);
+         the count ("N <word>") is set in code from the
+         Play-new row's word — NO total time, nothing plays.
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkUnfavShownUnplayedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkUnfavShownUnplayedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ ပြထားတဲ့ မနားထောင်ရသေးတာ အကြိုက်မှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkUnfavShownUnplayedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.31 (slice 2611): "Unfav shown listened" — one tap
+         un-stars every shown listened talk that is starred,
+         without playing anything. GONE until a list lands;
+         like its Unfav-shown twin it STAYS visible on an
+         empty pick ("0 <word>", the 2476 scope — the tap
+         refuses with not_in_fav instead). The label is
+         VERBATIM from the Downloaded twin
+         (dlUnfavShownListenedLabel, extracted by the patch,
+         never hand-typed); the count ("N <word>") is set in
+         code from the Play-new row's word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkUnfavShownListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkUnfavShownListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ ပြထားတဲ့ နားထောင်ပြီးသား အကြိုက်မှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkUnfavShownListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.31 (slice 2612): "Unfav shown downloaded" — one tap
+         un-stars every shown downloaded talk that is starred,
+         without playing anything. GONE until a list lands;
+         like its Unfav-shown twin it STAYS visible on an
+         empty pick ("0 <word>", the 2476 scope — the tap
+         refuses with not_in_fav instead). The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Play-downloaded subset word + the
+         Unfav-shown-new label's shown word and unfav tail);
+         the count ("N <word>") is set in code from the
+         Play-new row's word — NO total time, nothing plays.
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkUnfavShownDownloadedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkUnfavShownDownloadedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ ပြထားတဲ့ ဒေါင်းလုဒ်လုပ်ပြီးသား အကြိုက်မှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkUnfavShownDownloadedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.15 (slice 2430): "Play starred" — one tap queues +
          plays every starred talk, in shown order. GONE
          until a list lands AND such talks exist; hidden while a
