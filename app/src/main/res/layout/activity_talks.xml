@@ -2163,6 +2163,236 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.33 (slice 2631): "Play queued new" — one tap plays
+         the queued NEW talks from the queue head, in queue
+         order. GONE until a list lands AND the queue holds a
+         new unplayed unstarted talk (the queued rule — the
+         pick keeps sounding IN, so the row hides while the
+         subset head sounds); the pick is the queue itself,
+         NOT the shown set, so the row stays live and
+         correctly counted while a search narrows the list.
+         The label is composed from attested tokens extracted
+         by the patch, never hand-typed (the Play-queued
+         subset word + the Play-new subset word + the Talks
+         Play rows' verb); the count ("N <word> · ...") is
+         set in code from the Play-new row's count word +
+         the shared 2311 total block over the same pick. The
+         head is NOT dropped here — the Room's playIndex
+         drops the played talk on real play (the advance owns
+         the drop). nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkPlayQueuedNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkPlayQueuedNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ အသစ် ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkPlayQueuedNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.33 (slice 2632): "Play queued unplayed" — one tap plays
+         the queued UNPLAYED talks from the queue head, in queue
+         order. GONE until a list lands AND the queue holds an
+         unplayed talk (the queued rule — the pick keeps sounding
+         IN, so the row hides while the subset head sounds); the
+         pick is the queue itself, NOT the shown set, so the row
+         stays live and correctly counted while a search narrows
+         the list. The label is composed from attested tokens
+         extracted by the patch, never hand-typed (the
+         Play-queued subset word + the Play-unplayed subset
+         word + the Talks Play rows' verb); the count
+         ("N <word> · ...") is set in code from the Play-new
+         row's count word + the shared 2311 total block over
+         the same pick. The head is NOT dropped here — the
+         Room's playIndex drops the played talk on real play
+         (the advance owns the drop). nav_glass is reused, no
+         new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkPlayQueuedUnplayedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkPlayQueuedUnplayedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ မနားထောင်ရသေးတာ ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkPlayQueuedUnplayedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.33 (slice 2633): "Play queued starred" — one tap plays
+         the queued STARRED talks from the queue head, in queue
+         order. GONE until a list lands AND the queue holds a
+         starred talk (the queued rule — the pick keeps sounding
+         IN, so the row hides while the subset head sounds); the
+         pick is the queue itself, NOT the shown set, so the row
+         stays live and correctly counted while a search narrows
+         the list. The label is composed from attested tokens
+         extracted by the patch, never hand-typed (the
+         Play-queued subset word + the Play-starred subset
+         word + the Talks Play rows' verb); the count
+         ("N <word> · ...") is set in code from the Play-new
+         row's count word + the shared 2311 total block over
+         the same pick. The head is NOT dropped here — the
+         Room's playIndex drops the played talk on real play
+         (the advance owns the drop). nav_glass is reused, no
+         new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkPlayQueuedStarredRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkPlayQueuedStarredLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ မှတ်ထားတာ ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkPlayQueuedStarredTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.33 (slice 2634): "Play queued listened" — one tap plays
+         the queued LISTENED talks from the queue head, in queue
+         order. GONE until a list lands AND the queue holds a
+         listened talk (the queued rule — the pick keeps sounding
+         IN, so the row hides while the subset head sounds); the
+         pick is the queue itself, NOT the shown set, so the row
+         stays live and correctly counted while a search narrows
+         the list. The label is composed from attested tokens
+         extracted by the patch, never hand-typed (the
+         Play-queued subset word + the Play-listened subset
+         word + the Talks Play rows' verb); the count
+         ("N <word> · ...") is set in code from the Play-new
+         row's count word + the shared 2311 total block over
+         the same pick. The head is NOT dropped here — the
+         Room's playIndex drops the played talk on real play
+         (the advance owns the drop). nav_glass is reused, no
+         new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkPlayQueuedListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkPlayQueuedListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ နားထောင်ပြီးသား ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkPlayQueuedListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.33 (slice 2635): "Play queued downloaded" — one tap plays
+         the queued DOWNLOADED talks from the queue head, in queue
+         order. GONE until a list lands AND the queue holds a
+         downloaded talk (the queued rule — the pick keeps sounding
+         IN, so the row hides while the subset head sounds); the
+         pick is the queue itself, NOT the shown set, so the row
+         stays live and correctly counted while a search narrows
+         the list. The label is composed from attested tokens
+         extracted by the patch, never hand-typed (the
+         Play-queued subset word + the Play-downloaded subset
+         word + the Talks Play rows' verb); the count
+         ("N <word> · ...") is set in code from the Play-new
+         row's count word + the shared 2311 total block over
+         the same pick. The head is NOT dropped here — the
+         Room's playIndex drops the played talk on real play
+         (the advance owns the drop). nav_glass is reused, no
+         new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkPlayQueuedDownloadedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkPlayQueuedDownloadedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ ဒေါင်းလုဒ်လုပ်ပြီးသား ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkPlayQueuedDownloadedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.30 (slice 2599): "Shuffle queued" — one tap shuffle-
          plays the hand queue. GONE until a list lands AND the
          queue holds at least 2 talks (the Downloaded 2+ RULE —

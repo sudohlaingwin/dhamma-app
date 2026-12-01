@@ -1752,6 +1752,11 @@ public class TalksActivity extends Activity {
         refreshUnqueueShownStarRow(); // v16.29 (slice 2589): the Unqueue-shown-starred row follows the same funnel, right after the Unqueue-shown-unplayed row (its pick twin)
         refreshUnqueueShownListenedRow(); // v16.29 (slice 2590): the Unqueue-shown-listened row follows the same funnel, right after the Unqueue-shown-starred row (its pick twin)
         refreshPlayQueuedRow(); // v16.30 (slice 2598): the Play-queued row follows the same funnel, right after the Unqueue-shown-listened row (the queued family follows the unqueue family)
+        refreshPlayQueuedNewRow(); // v16.33 (slice 2631): the Play-queued-new row follows the same funnel, right after the Play-queued row (its pick twin)
+        refreshPlayQueuedUnplayedRow(); // v16.33 (slice 2632): the Play-queued-unplayed row follows the same funnel, right after the Play-queued-new row (its pick twin)
+        refreshPlayQueuedStarredRow(); // v16.33 (slice 2633): the Play-queued-starred row follows the same funnel, right after the Play-queued-unplayed row (its pick twin)
+        refreshPlayQueuedListenedRow(); // v16.33 (slice 2634): the Play-queued-listened row follows the same funnel, right after the Play-queued-starred row (its pick twin)
+        refreshPlayQueuedDownloadedRow(); // v16.33 (slice 2635): the Play-queued-downloaded row follows the same funnel, right after the Play-queued-listened row (its pick twin)
         refreshShuffleQueuedRow(); // v16.30 (slice 2599): the Shuffle-queued row follows the same funnel, right after the Play-queued row (D order in the queued family)
         refreshReverseQueuedRow(); // v16.30 (slice 2600): the Reverse-queued row follows the same funnel, right after the Shuffle-queued row (D order in the queued family)
         refreshClearQueueRow(); // v16.30 (slice 2601): the Clear-queue row follows the same funnel, right after the Reverse-queued row (D order in the queued family)
@@ -2807,6 +2812,116 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkPlayQueuedTitle = null;
     private String playQueuedPickKey = "";
     private long lastPlayQueuedMs = 0;
+    // v16.33 (slice 2631): "Play queued new" row — one tap
+    // plays the queued NEW talks from the queue head, in
+    // queue order (the Play-new subset of the hand queue —
+    // a small dedicated intersect pick,
+    // computePlayQueuedNewIdxs, so the row count can never
+    // disagree with the tap). The v16.30 Play-queued verb
+    // over the new subset: the pick is the queue walk PLUS
+    // the Play-new test (newTalkUrls + NOT played + resume
+    // <= 5000 via resumeMsForContinue, the PlayNewPick test
+    // MINUS its sounding exclusion — sounding stays IN the
+    // pick, the head-sounds-hide rule needs it). Hides while
+    // the pick is empty OR the subset head sounds (the
+    // queued refresh); own 700ms debounce clock, and it
+    // reuses the Play-new row's count word (shared) and the
+    // shared 2311 total block. NO queue mutation at tap
+    // time: the head is dropped by the Room's playIndex on
+    // real play (the advance owns the drop — see
+    // playQueuedShown).
+    private android.view.View talkPlayQueuedNewRow = null;
+    private android.widget.TextView talkPlayQueuedNewTitle = null;
+    private String playQueuedNewPickKey = "";
+    private long lastPlayQueuedNewMs = 0;
+    // v16.33 (slice 2632): "Play queued unplayed" row — one tap
+    // plays the queued UNPLAYED talks from the queue head, in
+    // queue order (the Play-unplayed subset of the hand queue —
+    // a small dedicated intersect pick,
+    // computePlayQueuedUnplayedIdxs, so the row count can never
+    // disagree with the tap). The v16.30 Play-queued verb
+    // over the new subset: the pick is the queue walk PLUS
+    // the Play-unplayed test (NOT in talkPlayedCache, the
+    // computePlayUnplayedIdxs test — sounding stays IN the
+    // pick, the head-sounds-hide rule needs it). Hides while
+    // the pick is empty OR the subset head sounds (the
+    // queued refresh); own 700ms debounce clock, and it
+    // reuses the Play-new row's count word (shared) and the
+    // shared 2311 total block. NO queue mutation at tap
+    // time: the head is dropped by the Room's playIndex on
+    // real play (the advance owns the drop — see
+    // playQueuedShown).
+    private android.view.View talkPlayQueuedUnplayedRow = null;
+    private android.widget.TextView talkPlayQueuedUnplayedTitle = null;
+    private String playQueuedUnplayedPickKey = "";
+    private long lastPlayQueuedUnplayedMs = 0;
+    // v16.33 (slice 2633): "Play queued starred" row — one tap
+    // plays the queued STARRED talks from the queue head, in
+    // queue order (the Play-starred subset of the hand queue —
+    // a small dedicated intersect pick,
+    // computePlayQueuedStarredIdxs, so the row count can never
+    // disagree with the tap). The v16.30 Play-queued verb
+    // over the new subset: the pick is the queue walk PLUS
+    // the Play-starred test (identity URL in favTalks,
+    // read fresh from prefs per call — the
+    // computePlayStarredIdxs test — sounding stays IN the
+    // pick, the head-sounds-hide rule needs it). Hides while
+    // the pick is empty OR the subset head sounds (the
+    // queued refresh); own 700ms debounce clock, and it
+    // reuses the Play-new row's count word (shared) and the
+    // shared 2311 total block. NO queue mutation at tap
+    // time: the head is dropped by the Room's playIndex on
+    // real play (the advance owns the drop — see
+    // playQueuedShown).
+    private android.view.View talkPlayQueuedStarredRow = null;
+    private android.widget.TextView talkPlayQueuedStarredTitle = null;
+    private String playQueuedStarredPickKey = "";
+    private long lastPlayQueuedStarredMs = 0;
+    // v16.33 (slice 2634): "Play queued listened" row — one tap
+    // plays the queued LISTENED talks from the queue head, in
+    // queue order (the Play-listened subset of the hand queue —
+    // a small dedicated intersect pick,
+    // computePlayQueuedListenedIdxs, so the row count can never
+    // disagree with the tap). The v16.30 Play-queued verb
+    // over the new subset: the pick is the queue walk PLUS
+    // the Play-listened test (identity URL in
+    // talkPlayedCache — the computePlayListenedIdxs
+    // test — sounding stays IN the pick, the
+    // head-sounds-hide rule needs it). Hides while
+    // the pick is empty OR the subset head sounds (the
+    // queued refresh); own 700ms debounce clock, and it
+    // reuses the Play-new row's count word (shared) and the
+    // shared 2311 total block. NO queue mutation at tap
+    // time: the head is dropped by the Room's playIndex on
+    // real play (the advance owns the drop — see
+    // playQueuedShown).
+    private android.view.View talkPlayQueuedListenedRow = null;
+    private android.widget.TextView talkPlayQueuedListenedTitle = null;
+    private String playQueuedListenedPickKey = "";
+    private long lastPlayQueuedListenedMs = 0;
+    // v16.33 (slice 2635): "Play queued downloaded" row — one tap
+    // plays the queued DOWNLOADED talks from the queue head, in
+    // queue order (the Play-downloaded subset of the hand queue —
+    // a small dedicated intersect pick,
+    // computePlayQueuedDownloadedIdxs, so the row count can never
+    // disagree with the tap). The v16.30 Play-queued verb
+    // over the new subset: the pick is the queue walk PLUS
+    // the Play-downloaded test (isTalkDownloaded
+    // (talk.url), read fresh — the
+    // computePlayDownloadedIdxs test — sounding
+    // stays IN the pick, the head-sounds-hide
+    // rule needs it). Hides while
+    // the pick is empty OR the subset head sounds (the
+    // queued refresh); own 700ms debounce clock, and it
+    // reuses the Play-new row's count word (shared) and the
+    // shared 2311 total block. NO queue mutation at tap
+    // time: the head is dropped by the Room's playIndex on
+    // real play (the advance owns the drop — see
+    // playQueuedShown).
+    private android.view.View talkPlayQueuedDownloadedRow = null;
+    private android.widget.TextView talkPlayQueuedDownloadedTitle = null;
+    private String playQueuedDownloadedPickKey = "";
+    private long lastPlayQueuedDownloadedMs = 0;
     // v16.30 (slice 2599): "Shuffle queued" row — one tap
     // shuffle-plays the hand queue (the Downloaded
     // shuffleDlQueued verb carried to Talks). The pick is the
@@ -11500,6 +11615,91 @@ public class TalksActivity extends Activity {
                 playQueuedShown(v);
             }
         });
+        // v16.33 (slice 2631): wire the Play-queued-new row — one tap
+        // plays the queued new talks from the queue head, in
+        // queue order (playQueuedNewShown; the pick is
+        // re-resolved fresh at tap time, the empty case
+        // refuses with the hs_empty toast and never consumes
+        // the 700ms guard, and the head opens the Room unless
+        // it already sounds — the stay-put toast then fires
+        // instead). A missing id simply never wires.
+        talkPlayQueuedNewRow = findViewById(R.id.talkPlayQueuedNewRow);
+        talkPlayQueuedNewTitle = findViewById(R.id.talkPlayQueuedNewTitle);
+        if (talkPlayQueuedNewRow != null) talkPlayQueuedNewRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                playQueuedNewShown(v);
+            }
+        });
+        // v16.33 (slice 2632): wire the Play-queued-unplayed row — one tap
+        // plays the queued unplayed talks from the queue head, in
+        // queue order (playQueuedUnplayedShown; the pick is
+        // re-resolved fresh at tap time, the empty case
+        // refuses with the hs_empty toast and never consumes
+        // the 700ms guard, and the head opens the Room unless
+        // it already sounds — the stay-put toast then fires
+        // instead). A missing id simply never wires.
+        talkPlayQueuedUnplayedRow = findViewById(R.id.talkPlayQueuedUnplayedRow);
+        talkPlayQueuedUnplayedTitle = findViewById(R.id.talkPlayQueuedUnplayedTitle);
+        if (talkPlayQueuedUnplayedRow != null) talkPlayQueuedUnplayedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                playQueuedUnplayedShown(v);
+            }
+        });
+        // v16.33 (slice 2633): wire the Play-queued-starred row — one tap
+        // plays the queued starred talks from the queue head, in
+        // queue order (playQueuedStarredShown; the pick is
+        // re-resolved fresh at tap time, the empty case
+        // refuses with the hs_empty toast and never consumes
+        // the 700ms guard, and the head opens the Room unless
+        // it already sounds — the stay-put toast then fires
+        // instead). A missing id simply never wires.
+        talkPlayQueuedStarredRow = findViewById(R.id.talkPlayQueuedStarredRow);
+        talkPlayQueuedStarredTitle = findViewById(R.id.talkPlayQueuedStarredTitle);
+        if (talkPlayQueuedStarredRow != null) talkPlayQueuedStarredRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                playQueuedStarredShown(v);
+            }
+        });
+        // v16.33 (slice 2634): wire the Play-queued-listened row — one tap
+        // plays the queued listened talks from the queue head, in
+        // queue order (playQueuedListenedShown; the pick is
+        // re-resolved fresh at tap time, the empty case
+        // refuses with the hs_empty toast and never consumes
+        // the 700ms guard, and the head opens the Room unless
+        // it already sounds — the stay-put toast then fires
+        // instead). A missing id simply never wires.
+        talkPlayQueuedListenedRow = findViewById(R.id.talkPlayQueuedListenedRow);
+        talkPlayQueuedListenedTitle = findViewById(R.id.talkPlayQueuedListenedTitle);
+        if (talkPlayQueuedListenedRow != null) talkPlayQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                playQueuedListenedShown(v);
+            }
+        });
+        // v16.33 (slice 2635): wire the Play-queued-downloaded row — one tap
+        // plays the queued downloaded talks from the queue head, in
+        // queue order (playQueuedDownloadedShown; the pick is
+        // re-resolved fresh at tap time, the empty case
+        // refuses with the hs_empty toast and never consumes
+        // the 700ms guard, and the head opens the Room unless
+        // it already sounds — the stay-put toast then fires
+        // instead). A missing id simply never wires.
+        talkPlayQueuedDownloadedRow = findViewById(R.id.talkPlayQueuedDownloadedRow);
+        talkPlayQueuedDownloadedTitle = findViewById(R.id.talkPlayQueuedDownloadedTitle);
+        if (talkPlayQueuedDownloadedRow != null) talkPlayQueuedDownloadedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                playQueuedDownloadedShown(v);
+            }
+        });
         // v16.30 (slice 2599): wire the Shuffle-queued row — one tap
         // shuffle-plays the hand queue (shuffleQueuedShown; the pick
         // is re-resolved fresh at tap time, the empty case refuses
@@ -13668,6 +13868,808 @@ public class TalksActivity extends Activity {
         }
         Fx.morph(v);
         if (!headSounds97) openRoom(headTi97);
+    }
+
+    // v16.33 (slice 2631): the "Play queued new" pick — the
+    // NEW subset of the hand queue, in queue order: the
+    // computePlayQueuedIdxs walk (talkQueue IN ORDER,
+    // QueueEntry.parse per line, sameTalk resolve against
+    // talks, skip any URL with no idx, dedupe by idx) PLUS
+    // the Play-new test per resolved talk (identity URL in
+    // newTalkUrls + NOT in talkPlayedCache + resumeMsForContinue
+    // <= 5000, the PlayNewPick test MINUS its sounding
+    // exclusion — sounding stays IN the pick, the
+    // head-sounds-hide rule needs it). NO visibleHits gate:
+    // the queued pick resolves talkQueue DIRECTLY, so the row
+    // stays live and correctly counted while a search narrows
+    // the list (the v16.30 pinned behaviour). Do NOT reuse
+    // computePlayQueuedIdxs as the pick (it returns the WHOLE
+    // queue) and do NOT reuse computePlayNewIdxs / PlayNewPick
+    // .pick (display-order walks with the visibleHits gate +
+    // the sounding exclusion — wrong population, wrong order).
+    private java.util.List<Integer> computePlayQueuedNewIdxs() {
+        java.util.List<Integer> out110 = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty()) return out110;
+        if (newTalkUrls == null || newTalkUrls.isEmpty()) return out110;
+        for (String q110 : talkQueue) {
+            if (q110 == null || q110.length() == 0) continue;
+            QueueEntry qe110 = QueueEntry.parse(q110);
+            String u110 = qe110 == null ? "" : qe110.url;
+            if (u110 == null || u110.length() == 0) continue;
+            int ti110 = -1;
+            for (int i110 = 0; i110 < talks.size(); i110++)
+                if (SiteHttp.sameTalk(talks.get(i110).url, u110)) { ti110 = i110; break; }
+            if (ti110 < 0) continue;
+            if (out110.contains(Integer.valueOf(ti110))) continue;
+            Talk t110 = talks.get(ti110);
+            if (t110 == null || t110.url == null) continue;
+            String id110 = SiteHttp.identityUrl(t110.url);
+            if (id110 == null) continue;
+            if (!newTalkUrls.contains(id110)) continue;
+            if (talkPlayedCache != null && talkPlayedCache.contains(id110)) continue;
+            if (resumeMsForContinue(t110) > 5000) continue;
+            out110.add(Integer.valueOf(ti110));
+        }
+        return out110;
+    }
+
+    // v16.33 (slice 2631): the "Play queued new" row —
+    // refresh over the queued-new pick
+    // (computePlayQueuedNewIdxs, the dedicated intersect —
+    // no shared pick expresses queued ∩ new). Title is
+    // count + the Play-new row's cached count word + the
+    // shared 2311 total block over the same pick
+    // (qTotalPlayNewSuf2311). The row HIDES while the pick
+    // is empty OR the subset head sounds (the QUEUED refresh,
+    // refreshPlayQueuedRow's shape — NOT the Play-subset
+    // hide-on-empty-only rule: the pick keeps sounding IN,
+    // so the head test is the playAllShown firstSounds idiom,
+    // talkPlayingUrl / talkPlayingLibUrl sameTalk, with the
+    // live-session guards refreshQueueMarks uses; the sounding
+    // bit rides the change key, so a head starting to sound
+    // re-renders the row on the next tick). One paint site
+    // (refreshPlayQueuedNewRow(), beside the count).
+    private void refreshPlayQueuedNewRow() {
+        java.util.List<Integer> picked = computePlayQueuedNewIdxs();
+        Talk head110 = picked.isEmpty() ? null : talks.get(picked.get(0).intValue());
+        boolean headSounds110 = head110 != null && head110.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingLibUrl)));
+        StringBuilder kb110 = new StringBuilder();
+        for (Integer ti110 : picked) {
+            Talk t110 = talks.get(ti110.intValue());
+            if (kb110.length() > 0) kb110.append(",");
+            kb110.append(t110 == null ? "?" : SiteHttp.identityUrl(t110.url));
+        }
+        String key110 = kb110.toString();
+        if (!picked.isEmpty()) key110 += headSounds110 ? "|P" : "|-";
+        if (key110.equals(playQueuedNewPickKey)) return;
+        playQueuedNewPickKey = key110;
+        if (talkPlayQueuedNewRow == null) return;
+        if (picked.isEmpty() || headSounds110) {
+            if (talkPlayQueuedNewRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkPlayQueuedNewRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkPlayQueuedNewTitle != null)
+            talkPlayQueuedNewTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayNewSuf2311(picked));
+        if (talkPlayQueuedNewRow.getVisibility() != android.view.View.VISIBLE) {
+            talkPlayQueuedNewRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkPlayQueuedNewRow, 250);
+        } else if (talkPlayQueuedNewRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkPlayQueuedNewRow, 250);
+        }
+    }
+
+    // v16.33 (slice 2631): play the queued NEW talks from
+    // the queue head — the playQueuedShown mirror over the
+    // queued-new pick: guards in playAllShown order (empty
+    // talks -> talks_none_for_sayadaw; empty pick -> hs_empty,
+    // the Play-listened row's own empty word; a null head ->
+    // no_search_match; debounce AFTER the guards, v12.28 rule
+    // — an invalid tap never consumes the window); 700ms own
+    // clock (lastPlayQueuedNewMs — separate from the Play /
+    // Queue / Shuffle / Reverse twins' clocks); head plays
+    // via openRoom(headTi) unless it already sounds (stay-put
+    // branch — the toast is the Downloaded stay-put shape,
+    // dl_queue_prefix + (count - 1) + dl_queued_count_suffix);
+    // Fx.morph(v). NO add loop, NO keep-set add: the pick IS
+    // the queue — nothing is added, so the playNewShown add
+    // loop does NOT run here and the added/already_in_queue
+    // toast does NOT fire. NO head-drop here either (the
+    // advance owns the drop — see playQueuedShown). The pick
+    // is re-resolved fresh here (see refreshPlayQueuedNewRow),
+    // so the tap never trusts a stale refresh. The effect
+    // reads on the chooser at once (the Room opens at the
+    // head) and again on the next 1s tick (the Room's drop
+    // re-reads through refreshQueueMarks — the head loses
+    // its ◈N mark, the header loses "· ◈ N" when the queue
+    // empties, the row title repaints to the shrunken count)
+    // — the staging gate.
+    private void playQueuedNewShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked110 = computePlayQueuedNewIdxs();
+        if (picked110.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int headTi110 = picked110.get(0).intValue();
+        if (headTi110 < 0 || headTi110 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk head110 = talks.get(headTi110);
+        boolean headSounds110 = head110 != null && head110.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingLibUrl)));
+        long now110 = android.os.SystemClock.uptimeMillis();
+        if (now110 - lastPlayQueuedNewMs < 700) return;
+        lastPlayQueuedNewMs = now110;
+        int count110 = picked110.size();
+        if (headSounds110) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + (count110 - 1) + Lang.t(TalksActivity.this, "dl_queued_count_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + Lang.t(TalksActivity.this, "dl_play_start_mid") + count110 + Lang.t(TalksActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+        if (!headSounds110) openRoom(headTi110);
+    }
+
+    // v16.33 (slice 2632): the "Play queued unplayed" pick — the
+    // UNPLAYED subset of the hand queue, in queue order: the
+    // computePlayQueuedIdxs walk (talkQueue IN ORDER,
+    // QueueEntry.parse per line, sameTalk resolve against
+    // talks, skip any URL with no idx, dedupe by idx) PLUS
+    // the Play-unplayed test per resolved talk (NOT in
+    // talkPlayedCache, the computePlayUnplayedIdxs test :4497
+    // — sounding stays IN the pick, the head-sounds-hide
+    // rule needs it). NO visibleHits gate: the queued pick
+    // resolves talkQueue DIRECTLY, so the row stays live
+    // and correctly counted while a search narrows the list
+    // (the v16.30 pinned behaviour). Do NOT reuse
+    // computePlayQueuedIdxs as the pick (it returns the WHOLE
+    // queue) and do NOT reuse computePlayUnplayedIdxs
+    // (display-order walk with the visibleHits gate — wrong
+    // population, wrong order) and do NOT reuse
+    // computePlayQueuedNewIdxs (D1's pick — the new test is
+    // not the unplayed test).
+    private java.util.List<Integer> computePlayQueuedUnplayedIdxs() {
+        java.util.List<Integer> out110 = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty()) return out110;
+        for (String q110 : talkQueue) {
+            if (q110 == null || q110.length() == 0) continue;
+            QueueEntry qe110 = QueueEntry.parse(q110);
+            String u110 = qe110 == null ? "" : qe110.url;
+            if (u110 == null || u110.length() == 0) continue;
+            int ti110 = -1;
+            for (int i110 = 0; i110 < talks.size(); i110++)
+                if (SiteHttp.sameTalk(talks.get(i110).url, u110)) { ti110 = i110; break; }
+            if (ti110 < 0) continue;
+            if (out110.contains(Integer.valueOf(ti110))) continue;
+            Talk t110 = talks.get(ti110);
+            if (t110 == null || t110.url == null) continue;
+            String id110 = SiteHttp.identityUrl(t110.url);
+            if (id110 == null) continue;
+            if (talkPlayedCache != null && talkPlayedCache.contains(id110)) continue;
+            out110.add(Integer.valueOf(ti110));
+        }
+        return out110;
+    }
+
+    // v16.33 (slice 2632): the "Play queued unplayed" row —
+    // refresh over the queued-unplayed pick
+    // (computePlayQueuedUnplayedIdxs, the dedicated intersect —
+    // no shared pick expresses queued ∩ unplayed). Title is
+    // count + the Play-new row's cached count word + the
+    // shared 2311 total block over the same pick
+    // (qTotalPlayNewSuf2311). The row HIDES while the pick
+    // is empty OR the subset head sounds (the QUEUED refresh,
+    // refreshPlayQueuedRow's shape — NOT the Play-subset
+    // hide-on-empty-only rule: the pick keeps sounding IN,
+    // so the head test is the playAllShown firstSounds idiom,
+    // talkPlayingUrl / talkPlayingLibUrl sameTalk, with the
+    // live-session guards refreshQueueMarks uses; the sounding
+    // bit rides the change key, so a head starting to sound
+    // re-renders the row on the next tick). One paint site
+    // (refreshPlayQueuedUnplayedRow(), beside the count).
+    private void refreshPlayQueuedUnplayedRow() {
+        java.util.List<Integer> picked = computePlayQueuedUnplayedIdxs();
+        Talk head110 = picked.isEmpty() ? null : talks.get(picked.get(0).intValue());
+        boolean headSounds110 = head110 != null && head110.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingLibUrl)));
+        StringBuilder kb110 = new StringBuilder();
+        for (Integer ti110 : picked) {
+            Talk t110 = talks.get(ti110.intValue());
+            if (kb110.length() > 0) kb110.append(",");
+            kb110.append(t110 == null ? "?" : SiteHttp.identityUrl(t110.url));
+        }
+        String key110 = kb110.toString();
+        if (!picked.isEmpty()) key110 += headSounds110 ? "|P" : "|-";
+        if (key110.equals(playQueuedUnplayedPickKey)) return;
+        playQueuedUnplayedPickKey = key110;
+        if (talkPlayQueuedUnplayedRow == null) return;
+        if (picked.isEmpty() || headSounds110) {
+            if (talkPlayQueuedUnplayedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkPlayQueuedUnplayedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkPlayQueuedUnplayedTitle != null)
+            talkPlayQueuedUnplayedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayNewSuf2311(picked));
+        if (talkPlayQueuedUnplayedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkPlayQueuedUnplayedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkPlayQueuedUnplayedRow, 250);
+        } else if (talkPlayQueuedUnplayedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkPlayQueuedUnplayedRow, 250);
+        }
+    }
+
+    // v16.33 (slice 2632): play the queued UNPLAYED talks from
+    // the queue head — the playQueuedShown mirror over the
+    // queued-unplayed pick: guards in playAllShown order (empty
+    // talks -> talks_none_for_sayadaw; empty pick -> hs_empty,
+    // the Play-listened row's own empty word; a null head ->
+    // no_search_match; debounce AFTER the guards, v12.28 rule
+    // — an invalid tap never consumes the window); 700ms own
+    // clock (lastPlayQueuedUnplayedMs — separate from the Play /
+    // Queue / Shuffle / Reverse twins' clocks); head plays
+    // via openRoom(headTi) unless it already sounds (stay-put
+    // branch — the toast is the Downloaded stay-put shape,
+    // dl_queue_prefix + (count - 1) + dl_queued_count_suffix);
+    // Fx.morph(v). NO add loop, NO keep-set add: the pick IS
+    // the queue — nothing is added, so the playNewShown add
+    // loop does NOT run here and the added/already_in_queue
+    // toast does NOT fire. NO head-drop here either (the
+    // advance owns the drop — see playQueuedShown). The pick
+    // is re-resolved fresh here (see refreshPlayQueuedUnplayedRow),
+    // so the tap never trusts a stale refresh. The effect
+    // reads on the chooser at once (the Room opens at the
+    // head) and again on the next 1s tick (the Room's drop
+    // re-reads through refreshQueueMarks — the head loses
+    // its ◈N mark, the header loses "· ◈ N" when the queue
+    // empties, the row title repaints to the shrunken count)
+    // — the staging gate.
+    private void playQueuedUnplayedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked110 = computePlayQueuedUnplayedIdxs();
+        if (picked110.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int headTi110 = picked110.get(0).intValue();
+        if (headTi110 < 0 || headTi110 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk head110 = talks.get(headTi110);
+        boolean headSounds110 = head110 != null && head110.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingLibUrl)));
+        long now110 = android.os.SystemClock.uptimeMillis();
+        if (now110 - lastPlayQueuedUnplayedMs < 700) return;
+        lastPlayQueuedUnplayedMs = now110;
+        int count110 = picked110.size();
+        if (headSounds110) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + (count110 - 1) + Lang.t(TalksActivity.this, "dl_queued_count_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + Lang.t(TalksActivity.this, "dl_play_start_mid") + count110 + Lang.t(TalksActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+        if (!headSounds110) openRoom(headTi110);
+    }
+
+    // v16.33 (slice 2633): the "Play queued starred" pick — the
+    // STARRED subset of the hand queue, in queue order: the
+    // computePlayQueuedIdxs walk (talkQueue IN ORDER,
+    // QueueEntry.parse per line, sameTalk resolve against
+    // talks, skip any URL with no idx, dedupe by idx) PLUS
+    // the Play-starred test per resolved talk (identity
+    // URL in favTalks, read fresh from prefs per call —
+    // the computePlayStarredIdxs test :8085 — sounding
+    // stays IN the pick, the head-sounds-hide rule needs
+    // it). NO visibleHits gate: the queued pick
+    // resolves talkQueue DIRECTLY, so the row stays live
+    // and correctly counted while a search narrows the list
+    // (the v16.30 pinned behaviour). Do NOT reuse
+    // computePlayQueuedIdxs as the pick (it returns the WHOLE
+    // queue) and do NOT reuse computePlayStarredIdxs
+    // (display-order walk with the visibleHits gate — wrong
+    // population, wrong order) and do NOT reuse
+    // computePlayQueuedNewIdxs (D1's pick — the new test is
+    // not the starred test) and do NOT reuse
+    // computePlayQueuedUnplayedIdxs (D2's pick — the
+    // unplayed test is not the starred test).
+    private java.util.List<Integer> computePlayQueuedStarredIdxs() {
+        java.util.List<Integer> out110 = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty()) return out110;
+        java.util.Set<String> ft110 = null;
+        try {
+            ft110 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
+        } catch (Exception ignored) {}
+        if (ft110 == null) ft110 = new java.util.HashSet<String>();
+        for (String q110 : talkQueue) {
+            if (q110 == null || q110.length() == 0) continue;
+            QueueEntry qe110 = QueueEntry.parse(q110);
+            String u110 = qe110 == null ? "" : qe110.url;
+            if (u110 == null || u110.length() == 0) continue;
+            int ti110 = -1;
+            for (int i110 = 0; i110 < talks.size(); i110++)
+                if (SiteHttp.sameTalk(talks.get(i110).url, u110)) { ti110 = i110; break; }
+            if (ti110 < 0) continue;
+            if (out110.contains(Integer.valueOf(ti110))) continue;
+            Talk t110 = talks.get(ti110);
+            if (t110 == null || t110.url == null) continue;
+            String id110 = SiteHttp.identityUrl(t110.url);
+            if (id110 == null) continue;
+            if (!ft110.contains(id110)) continue;
+            out110.add(Integer.valueOf(ti110));
+        }
+        return out110;
+    }
+
+    // v16.33 (slice 2633): the "Play queued starred" row —
+    // refresh over the queued-starred pick
+    // (computePlayQueuedStarredIdxs, the dedicated intersect —
+    // no shared pick expresses queued ∩ starred). Title is
+    // count + the Play-new row's cached count word + the
+    // shared 2311 total block over the same pick
+    // (qTotalPlayNewSuf2311). The row HIDES while the pick
+    // is empty OR the subset head sounds (the QUEUED refresh,
+    // refreshPlayQueuedRow's shape — NOT the Play-subset
+    // hide-on-empty-only rule: the pick keeps sounding IN,
+    // so the head test is the playAllShown firstSounds idiom,
+    // talkPlayingUrl / talkPlayingLibUrl sameTalk, with the
+    // live-session guards refreshQueueMarks uses; the sounding
+    // bit rides the change key, so a head starting to sound
+    // re-renders the row on the next tick). One paint site
+    // (refreshPlayQueuedStarredRow(), beside the count).
+    private void refreshPlayQueuedStarredRow() {
+        java.util.List<Integer> picked = computePlayQueuedStarredIdxs();
+        Talk head110 = picked.isEmpty() ? null : talks.get(picked.get(0).intValue());
+        boolean headSounds110 = head110 != null && head110.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingLibUrl)));
+        StringBuilder kb110 = new StringBuilder();
+        for (Integer ti110 : picked) {
+            Talk t110 = talks.get(ti110.intValue());
+            if (kb110.length() > 0) kb110.append(",");
+            kb110.append(t110 == null ? "?" : SiteHttp.identityUrl(t110.url));
+        }
+        String key110 = kb110.toString();
+        if (!picked.isEmpty()) key110 += headSounds110 ? "|P" : "|-";
+        if (key110.equals(playQueuedStarredPickKey)) return;
+        playQueuedStarredPickKey = key110;
+        if (talkPlayQueuedStarredRow == null) return;
+        if (picked.isEmpty() || headSounds110) {
+            if (talkPlayQueuedStarredRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkPlayQueuedStarredRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkPlayQueuedStarredTitle != null)
+            talkPlayQueuedStarredTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayNewSuf2311(picked));
+        if (talkPlayQueuedStarredRow.getVisibility() != android.view.View.VISIBLE) {
+            talkPlayQueuedStarredRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkPlayQueuedStarredRow, 250);
+        } else if (talkPlayQueuedStarredRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkPlayQueuedStarredRow, 250);
+        }
+    }
+
+    // v16.33 (slice 2633): play the queued STARRED talks from
+    // the queue head — the playQueuedShown mirror over the
+    // queued-starred pick: guards in playAllShown order (empty
+    // talks -> talks_none_for_sayadaw; empty pick -> hs_empty,
+    // the Play-listened row's own empty word; a null head ->
+    // no_search_match; debounce AFTER the guards, v12.28 rule
+    // — an invalid tap never consumes the window); 700ms own
+    // clock (lastPlayQueuedStarredMs — separate from the Play /
+    // Queue / Shuffle / Reverse twins' clocks); head plays
+    // via openRoom(headTi) unless it already sounds (stay-put
+    // branch — the toast is the Downloaded stay-put shape,
+    // dl_queue_prefix + (count - 1) + dl_queued_count_suffix);
+    // Fx.morph(v). NO add loop, NO keep-set add: the pick IS
+    // the queue — nothing is added, so the playNewShown add
+    // loop does NOT run here and the added/already_in_queue
+    // toast does NOT fire. NO head-drop here either (the
+    // advance owns the drop — see playQueuedShown). The pick
+    // is re-resolved fresh here (see refreshPlayQueuedStarredRow),
+    // so the tap never trusts a stale refresh. The effect
+    // reads on the chooser at once (the Room opens at the
+    // head) and again on the next 1s tick (the Room's drop
+    // re-reads through refreshQueueMarks — the head loses
+    // its ◈N mark, the header loses "· ◈ N" when the queue
+    // empties, the row title repaints to the shrunken count)
+    // — the staging gate.
+    private void playQueuedStarredShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked110 = computePlayQueuedStarredIdxs();
+        if (picked110.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int headTi110 = picked110.get(0).intValue();
+        if (headTi110 < 0 || headTi110 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk head110 = talks.get(headTi110);
+        boolean headSounds110 = head110 != null && head110.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingLibUrl)));
+        long now110 = android.os.SystemClock.uptimeMillis();
+        if (now110 - lastPlayQueuedStarredMs < 700) return;
+        lastPlayQueuedStarredMs = now110;
+        int count110 = picked110.size();
+        if (headSounds110) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + (count110 - 1) + Lang.t(TalksActivity.this, "dl_queued_count_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + Lang.t(TalksActivity.this, "dl_play_start_mid") + count110 + Lang.t(TalksActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+        if (!headSounds110) openRoom(headTi110);
+    }
+
+    // v16.33 (slice 2634): the "Play queued listened" pick — the
+    // LISTENED subset of the hand queue, in queue order: the
+    // computePlayQueuedIdxs walk (talkQueue IN ORDER,
+    // QueueEntry.parse per line, sameTalk resolve against
+    // talks, skip any URL with no idx, dedupe by idx) PLUS
+    // the Play-listened test per resolved talk
+    // (identity URL in talkPlayedCache — the
+    // computePlayListenedIdxs test :8312 — sounding
+    // stays IN the pick, the head-sounds-hide rule needs
+    // it). NO visibleHits gate: the queued pick
+    // resolves talkQueue DIRECTLY, so the row stays live
+    // and correctly counted while a search narrows the list
+    // (the v16.30 pinned behaviour). Do NOT reuse
+    // computePlayQueuedIdxs as the pick (it returns the WHOLE
+    // queue) and do NOT reuse computePlayListenedIdxs
+    // (display-order walk with the visibleHits gate — wrong
+    // population, wrong order) and do NOT reuse
+    // computePlayQueuedNewIdxs (D1's pick — the new test is
+    // not the listened test) and do NOT reuse
+    // computePlayQueuedUnplayedIdxs (D2's pick — the
+    // unplayed test is not the listened test) and do NOT
+    // reuse computePlayQueuedStarredIdxs (D3's pick — the
+    // starred test is not the listened test).
+    private java.util.List<Integer> computePlayQueuedListenedIdxs() {
+        java.util.List<Integer> out110 = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty()) return out110;
+        for (String q110 : talkQueue) {
+            if (q110 == null || q110.length() == 0) continue;
+            QueueEntry qe110 = QueueEntry.parse(q110);
+            String u110 = qe110 == null ? "" : qe110.url;
+            if (u110 == null || u110.length() == 0) continue;
+            int ti110 = -1;
+            for (int i110 = 0; i110 < talks.size(); i110++)
+                if (SiteHttp.sameTalk(talks.get(i110).url, u110)) { ti110 = i110; break; }
+            if (ti110 < 0) continue;
+            if (out110.contains(Integer.valueOf(ti110))) continue;
+            Talk t110 = talks.get(ti110);
+            if (t110 == null || t110.url == null) continue;
+            String id110 = SiteHttp.identityUrl(t110.url);
+            if (id110 == null) continue;
+            if (talkPlayedCache == null || !talkPlayedCache.contains(id110)) continue;
+            out110.add(Integer.valueOf(ti110));
+        }
+        return out110;
+    }
+
+    // v16.33 (slice 2634): the "Play queued listened" row —
+    // refresh over the queued-listened pick
+    // (computePlayQueuedListenedIdxs, the dedicated intersect —
+    // no shared pick expresses queued ∩ listened). Title is
+    // count + the Play-new row's cached count word + the
+    // shared 2311 total block over the same pick
+    // (qTotalPlayNewSuf2311). The row HIDES while the pick
+    // is empty OR the subset head sounds (the QUEUED refresh,
+    // refreshPlayQueuedRow's shape — NOT the Play-subset
+    // hide-on-empty-only rule: the pick keeps sounding IN,
+    // so the head test is the playAllShown firstSounds idiom,
+    // talkPlayingUrl / talkPlayingLibUrl sameTalk, with the
+    // live-session guards refreshQueueMarks uses; the sounding
+    // bit rides the change key, so a head starting to sound
+    // re-renders the row on the next tick). One paint site
+    // (refreshPlayQueuedListenedRow(), beside the count).
+    private void refreshPlayQueuedListenedRow() {
+        java.util.List<Integer> picked = computePlayQueuedListenedIdxs();
+        Talk head110 = picked.isEmpty() ? null : talks.get(picked.get(0).intValue());
+        boolean headSounds110 = head110 != null && head110.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingLibUrl)));
+        StringBuilder kb110 = new StringBuilder();
+        for (Integer ti110 : picked) {
+            Talk t110 = talks.get(ti110.intValue());
+            if (kb110.length() > 0) kb110.append(",");
+            kb110.append(t110 == null ? "?" : SiteHttp.identityUrl(t110.url));
+        }
+        String key110 = kb110.toString();
+        if (!picked.isEmpty()) key110 += headSounds110 ? "|P" : "|-";
+        if (key110.equals(playQueuedListenedPickKey)) return;
+        playQueuedListenedPickKey = key110;
+        if (talkPlayQueuedListenedRow == null) return;
+        if (picked.isEmpty() || headSounds110) {
+            if (talkPlayQueuedListenedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkPlayQueuedListenedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkPlayQueuedListenedTitle != null)
+            talkPlayQueuedListenedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayNewSuf2311(picked));
+        if (talkPlayQueuedListenedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkPlayQueuedListenedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkPlayQueuedListenedRow, 250);
+        } else if (talkPlayQueuedListenedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkPlayQueuedListenedRow, 250);
+        }
+    }
+
+    // v16.33 (slice 2634): play the queued LISTENED talks from
+    // the queue head — the playQueuedShown mirror over the
+    // queued-listened pick: guards in playAllShown order (empty
+    // talks -> talks_none_for_sayadaw; empty pick -> hs_empty,
+    // the Play-listened row's own empty word; a null head ->
+    // no_search_match; debounce AFTER the guards, v12.28 rule
+    // — an invalid tap never consumes the window); 700ms own
+    // clock (lastPlayQueuedListenedMs — separate from the Play /
+    // Queue / Shuffle / Reverse twins' clocks); head plays
+    // via openRoom(headTi) unless it already sounds (stay-put
+    // branch — the toast is the Downloaded stay-put shape,
+    // dl_queue_prefix + (count - 1) + dl_queued_count_suffix);
+    // Fx.morph(v). NO add loop, NO keep-set add: the pick IS
+    // the queue — nothing is added, so the playNewShown add
+    // loop does NOT run here and the added/already_in_queue
+    // toast does NOT fire. NO head-drop here either (the
+    // advance owns the drop — see playQueuedShown). The pick
+    // is re-resolved fresh here (see refreshPlayQueuedListenedRow),
+    // so the tap never trusts a stale refresh. The effect
+    // reads on the chooser at once (the Room opens at the
+    // head) and again on the next 1s tick (the Room's drop
+    // re-reads through refreshQueueMarks — the head loses
+    // its ◈N mark, the header loses "· ◈ N" when the queue
+    // empties, the row title repaints to the shrunken count)
+    // — the staging gate.
+    private void playQueuedListenedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked110 = computePlayQueuedListenedIdxs();
+        if (picked110.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int headTi110 = picked110.get(0).intValue();
+        if (headTi110 < 0 || headTi110 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk head110 = talks.get(headTi110);
+        boolean headSounds110 = head110 != null && head110.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingLibUrl)));
+        long now110 = android.os.SystemClock.uptimeMillis();
+        if (now110 - lastPlayQueuedListenedMs < 700) return;
+        lastPlayQueuedListenedMs = now110;
+        int count110 = picked110.size();
+        if (headSounds110) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + (count110 - 1) + Lang.t(TalksActivity.this, "dl_queued_count_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + Lang.t(TalksActivity.this, "dl_play_start_mid") + count110 + Lang.t(TalksActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+        if (!headSounds110) openRoom(headTi110);
+    }
+
+    // v16.33 (slice 2635): the "Play queued downloaded" pick — the
+    // DOWNLOADED subset of the hand queue, in queue order: the
+    // computePlayQueuedIdxs walk (talkQueue IN ORDER,
+    // QueueEntry.parse per line, sameTalk resolve against
+    // talks, skip any URL with no idx, dedupe by idx) PLUS
+    // the Play-downloaded test per resolved talk
+    // (isTalkDownloaded(t110.url), read fresh — the
+    // computePlayDownloadedIdxs test :8887 — sounding
+    // stays IN the pick, the head-sounds-hide rule needs
+    // it). NO visibleHits gate: the queued pick
+    // resolves talkQueue DIRECTLY, so the row stays live
+    // and correctly counted while a search narrows the list
+    // (the v16.30 pinned behaviour). Do NOT reuse
+    // computePlayQueuedIdxs as the pick (it returns the WHOLE
+    // queue) and do NOT reuse computePlayDownloadedIdxs
+    // (display-order walk with the visibleHits gate — wrong
+    // population, wrong order) and do NOT reuse
+    // computePlayQueuedNewIdxs (D1's pick — the new test is
+    // not the downloaded test) and do NOT reuse
+    // computePlayQueuedUnplayedIdxs (D2's pick — the
+    // unplayed test is not the downloaded test) and do NOT
+    // reuse computePlayQueuedStarredIdxs (D3's pick — the
+    // starred test is not the downloaded test) and do NOT
+    // reuse computePlayQueuedListenedIdxs (D4's pick — the
+    // listened test is not the downloaded test).
+    // reuse computePlayQueuedStarredIdxs (D3's pick — the
+    // starred test is not the downloaded test).
+    private java.util.List<Integer> computePlayQueuedDownloadedIdxs() {
+        java.util.List<Integer> out110 = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty()) return out110;
+        for (String q110 : talkQueue) {
+            if (q110 == null || q110.length() == 0) continue;
+            QueueEntry qe110 = QueueEntry.parse(q110);
+            String u110 = qe110 == null ? "" : qe110.url;
+            if (u110 == null || u110.length() == 0) continue;
+            int ti110 = -1;
+            for (int i110 = 0; i110 < talks.size(); i110++)
+                if (SiteHttp.sameTalk(talks.get(i110).url, u110)) { ti110 = i110; break; }
+            if (ti110 < 0) continue;
+            if (out110.contains(Integer.valueOf(ti110))) continue;
+            Talk t110 = talks.get(ti110);
+            if (t110 == null || t110.url == null) continue;
+            if (!isTalkDownloaded(t110.url)) continue;
+            out110.add(Integer.valueOf(ti110));
+        }
+        return out110;
+    }
+
+    // v16.33 (slice 2635): the "Play queued downloaded" row —
+    // refresh over the queued-downloaded pick
+    // (computePlayQueuedDownloadedIdxs, the dedicated intersect —
+    // no shared pick expresses queued ∩ downloaded). Title is
+    // count + the Play-new row's cached count word + the
+    // shared 2311 total block over the same pick
+    // (qTotalPlayNewSuf2311). The row HIDES while the pick
+    // is empty OR the subset head sounds (the QUEUED refresh,
+    // refreshPlayQueuedRow's shape — NOT the Play-subset
+    // hide-on-empty-only rule: the pick keeps sounding IN,
+    // so the head test is the playAllShown firstSounds idiom,
+    // talkPlayingUrl / talkPlayingLibUrl sameTalk, with the
+    // live-session guards refreshQueueMarks uses; the sounding
+    // bit rides the change key, so a head starting to sound
+    // re-renders the row on the next tick). One paint site
+    // (refreshPlayQueuedDownloadedRow(), beside the count).
+    private void refreshPlayQueuedDownloadedRow() {
+        java.util.List<Integer> picked = computePlayQueuedDownloadedIdxs();
+        Talk head110 = picked.isEmpty() ? null : talks.get(picked.get(0).intValue());
+        boolean headSounds110 = head110 != null && head110.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingLibUrl)));
+        StringBuilder kb110 = new StringBuilder();
+        for (Integer ti110 : picked) {
+            Talk t110 = talks.get(ti110.intValue());
+            if (kb110.length() > 0) kb110.append(",");
+            kb110.append(t110 == null ? "?" : SiteHttp.identityUrl(t110.url));
+        }
+        String key110 = kb110.toString();
+        if (!picked.isEmpty()) key110 += headSounds110 ? "|P" : "|-";
+        if (key110.equals(playQueuedDownloadedPickKey)) return;
+        playQueuedDownloadedPickKey = key110;
+        if (talkPlayQueuedDownloadedRow == null) return;
+        if (picked.isEmpty() || headSounds110) {
+            if (talkPlayQueuedDownloadedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkPlayQueuedDownloadedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkPlayQueuedDownloadedTitle != null)
+            talkPlayQueuedDownloadedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayNewSuf2311(picked));
+        if (talkPlayQueuedDownloadedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkPlayQueuedDownloadedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkPlayQueuedDownloadedRow, 250);
+        } else if (talkPlayQueuedDownloadedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkPlayQueuedDownloadedRow, 250);
+        }
+    }
+
+    // v16.33 (slice 2635): play the queued DOWNLOADED talks from
+    // the queue head — the playQueuedShown mirror over the
+    // queued-downloaded pick: guards in playAllShown order (empty
+    // talks -> talks_none_for_sayadaw; empty pick -> hs_empty,
+    // the Play-downloaded row's own empty word; a null head ->
+    // no_search_match; debounce AFTER the guards, v12.28 rule
+    // — an invalid tap never consumes the window); 700ms own
+    // clock (lastPlayQueuedDownloadedMs — separate from the Play /
+    // Queue / Shuffle / Reverse twins' clocks); head plays
+    // via openRoom(headTi) unless it already sounds (stay-put
+    // branch — the toast is the Downloaded stay-put shape,
+    // dl_queue_prefix + (count - 1) + dl_queued_count_suffix);
+    // Fx.morph(v). NO add loop, NO keep-set add: the pick IS
+    // the queue — nothing is added, so the playNewShown add
+    // loop does NOT run here and the added/already_in_queue
+    // toast does NOT fire. NO head-drop here either (the
+    // advance owns the drop — see playQueuedShown). The pick
+    // is re-resolved fresh here (see refreshPlayQueuedDownloadedRow),
+    // so the tap never trusts a stale refresh. The effect
+    // reads on the chooser at once (the Room opens at the
+    // head) and again on the next 1s tick (the Room's drop
+    // re-reads through refreshQueueMarks — the head loses
+    // its ◈N mark, the header loses "· ◈ N" when the queue
+    // empties, the row title repaints to the shrunken count)
+    // — the staging gate.
+    private void playQueuedDownloadedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked110 = computePlayQueuedDownloadedIdxs();
+        if (picked110.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int headTi110 = picked110.get(0).intValue();
+        if (headTi110 < 0 || headTi110 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk head110 = talks.get(headTi110);
+        boolean headSounds110 = head110 != null && head110.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(head110.url, talkPlayingLibUrl)));
+        long now110 = android.os.SystemClock.uptimeMillis();
+        if (now110 - lastPlayQueuedDownloadedMs < 700) return;
+        lastPlayQueuedDownloadedMs = now110;
+        int count110 = picked110.size();
+        if (headSounds110) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + (count110 - 1) + Lang.t(TalksActivity.this, "dl_queued_count_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + Lang.t(TalksActivity.this, "dl_play_start_mid") + count110 + Lang.t(TalksActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+        if (!headSounds110) openRoom(headTi110);
     }
 
     // v16.30 (slice 2599): the "Shuffle queued" row — refresh over
