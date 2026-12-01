@@ -1737,6 +1737,11 @@ public class TalksActivity extends Activity {
         refreshReverseDownloadedRow(); // v16.27 (slice 2566): the Reverse-shown-downloaded row follows the same funnel, right after the Reverse-shown-listened row
         refreshQueueDownloadedRow(); // v16.17 (slice 2455): the Queue-downloaded row follows the same funnel, right after the Play-downloaded row
         refreshQueueShownRow(); // v16.27 (slice 2564): the Queue-shown row follows the same funnel, right after the Queue-downloaded row (the last queue call)
+        refreshUnqueueShownRow(); // v16.29 (slice 2586): the Unqueue-shown row follows the same funnel, right after the Queue-shown row (its pick twin)
+        refreshUnqueueShownNewRow(); // v16.29 (slice 2587): the Unqueue-shown-new row follows the same funnel, right after the Unqueue-shown row (its pick twin)
+        refreshUnqueueShownUnplayedRow(); // v16.29 (slice 2588): the Unqueue-shown-unplayed row follows the same funnel, right after the Unqueue-shown-new row (its pick twin)
+        refreshUnqueueShownStarRow(); // v16.29 (slice 2589): the Unqueue-shown-starred row follows the same funnel, right after the Unqueue-shown-unplayed row (its pick twin)
+        refreshUnqueueShownListenedRow(); // v16.29 (slice 2590): the Unqueue-shown-listened row follows the same funnel, right after the Unqueue-shown-starred row (its pick twin)
     }
     // v4.71: offline check for the chooser header's Up Next mark —
     // the Room's isDownloadedFile (v1.90 map + v1.82 candidates +
@@ -2545,6 +2550,84 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkQueueShownTitle = null;
     private String queueShownPickKey = "";
     private long lastQueueShownMs = 0;
+    // v16.29 (slice 2586): "Unqueue shown" row — one tap removes
+    // every shown queued talk from the queue (the shown ∩ queued
+    // subset in display order — a small dedicated intersect pick,
+    // computeUnqueueShownIdxs, so the row count can never disagree
+    // with the tap). The Downloaded Unqueue-shown row's visible
+    // twin on the chooser (v16.20, slice 2487): the row STAYS
+    // visible on an empty pick ("0 <word>", the 2476 scope — the
+    // tap refuses with not_in_queue instead) and hides only while
+    // no list has landed; own 700ms debounce clock, and it reuses
+    // the Play-new row's count word (same "N <word>") with NO total
+    // time — nothing plays.
+    private android.view.View talkUnqueueShownRow = null;
+    private android.widget.TextView talkUnqueueShownTitle = null;
+    private String unqueueShownPickKey = "";
+    private long lastUnqueueShownMs = 0;
+    // v16.29 (slice 2587): "Unqueue shown new" row — one tap removes
+    // every shown new queued talk from the queue (the shown-new ∩ queued
+    // subset in display order — a small dedicated intersect pick,
+    // computeUnqueueShownNewIdxs, so the row count can never disagree
+    // with the tap). The Downloaded Unqueue-shown-new row's visible
+    // twin on the chooser (v16.20, slice 2490): the row STAYS
+    // visible on an empty pick ("0 <word>", the 2476 scope — the
+    // tap refuses with not_in_queue instead) and hides only while
+    // no list has landed; own 700ms debounce clock, and it reuses
+    // the Play-new row's count word (same "N <word>") with NO total
+    // time — nothing plays.
+    private android.view.View talkUnqueueShownNewRow = null;
+    private android.widget.TextView talkUnqueueShownNewTitle = null;
+    private String unqueueShownNewPickKey = "";
+    private long lastUnqueueShownNewMs = 0;
+    // v16.29 (slice 2588): "Unqueue shown unplayed" row — one tap
+    // removes every shown unplayed queued talk from the queue (the
+    // shown-unplayed ∩ queued subset in display order — a small
+    // dedicated intersect pick, computeUnqueueShownUnplayedIdxs,
+    // so the row count can never disagree with the tap). The D1
+    // broad tap run over the unplayed pick (no Downloaded twin:
+    // Downloaded ships no unplayed unqueue row): the row STAYS
+    // visible on an empty pick ("0 <word>", the 2476 scope — the
+    // tap refuses with not_in_queue instead) and hides only while
+    // no list has landed; own 700ms debounce clock, and it reuses
+    // the Play-new row's count word (same "N <word>") with NO total
+    // time — nothing plays.
+    private android.view.View talkUnqueueShownUnplayedRow = null;
+    private android.widget.TextView talkUnqueueShownUnplayedTitle = null;
+    private String unqueueShownUnplayedPickKey = "";
+    private long lastUnqueueShownUnplayedMs = 0;
+    // v16.29 (slice 2589): "Unqueue shown starred" row — one tap
+    // removes every shown starred queued talk from the queue (the
+    // shown-starred ∩ queued subset in display order — a small
+    // dedicated intersect pick, computeUnqueueShownStarIdxs, so the
+    // row count can never disagree with the tap). The Downloaded
+    // Unqueue-shown-star row's visible twin on the chooser (v16.21,
+    // slice 2498): the row STAYS visible on an empty pick
+    // ("0 <word>", the 2476 scope — the tap refuses with
+    // not_in_queue instead) and hides only while no list has
+    // landed; own 700ms debounce clock, and it reuses the Play-new
+    // row's count word (same "N <word>") with NO total time —
+    // nothing plays.
+    private android.view.View talkUnqueueShownStarRow = null;
+    private android.widget.TextView talkUnqueueShownStarTitle = null;
+    private String unqueueShownStarPickKey = "";
+    private long lastUnqueueShownStarMs = 0;
+    // v16.29 (slice 2590): "Unqueue shown listened" row — one tap
+    // removes every shown listened queued talk from the queue (the
+    // shown-listened ∩ queued subset in display order — a small
+    // dedicated intersect pick, computeUnqueueShownListenedIdxs, so
+    // the row count can never disagree with the tap). The
+    // Downloaded Unqueue-shown-listened row's visible twin on the
+    // chooser (v16.21, slice 2497): the row STAYS visible on an
+    // empty pick ("0 <word>", the 2476 scope — the tap refuses
+    // with not_in_queue instead) and hides only while no list has
+    // landed; own 700ms debounce clock, and it reuses the Play-new
+    // row's count word (same "N <word>") with NO total time —
+    // nothing plays.
+    private android.view.View talkUnqueueShownListenedRow = null;
+    private android.widget.TextView talkUnqueueShownListenedTitle = null;
+    private String unqueueShownListenedPickKey = "";
+    private long lastUnqueueShownListenedMs = 0;
     private android.view.View talkPlayRow = null;
     // v14.45 (slice 1700): skip-first-fade flag — a rotation
     // restore must snap the Play All row back (the v1.53 rule,
@@ -9201,6 +9284,81 @@ public class TalksActivity extends Activity {
                 queueShownShown(v);
             }
         });
+        // v16.29 (slice 2586): wire the Unqueue-shown row — one
+        // tap removes every shown queued talk from the queue
+        // without starting playback (unqueueShownShown; the pick
+        // is re-resolved fresh at tap time, the empty case refuses
+        // with the not_in_queue toast and never consumes the
+        // 700ms guard, and nothing here opens the Room).
+        // A missing id simply never wires.
+        talkUnqueueShownRow = findViewById(R.id.talkUnqueueShownRow);
+        talkUnqueueShownTitle = findViewById(R.id.talkUnqueueShownTitle);
+        if (talkUnqueueShownRow != null) talkUnqueueShownRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                unqueueShownShown(v);
+            }
+        });
+        // v16.29 (slice 2587): wire the Unqueue-shown-new row — one
+        // tap removes every shown new queued talk from the queue
+        // without starting playback (unqueueShownNewShown; the pick
+        // is re-resolved fresh at tap time, the empty case refuses
+        // with the not_in_queue toast and never consumes the
+        // 700ms guard, and nothing here opens the Room).
+        // A missing id simply never wires.
+        talkUnqueueShownNewRow = findViewById(R.id.talkUnqueueShownNewRow);
+        talkUnqueueShownNewTitle = findViewById(R.id.talkUnqueueShownNewTitle);
+        if (talkUnqueueShownNewRow != null) talkUnqueueShownNewRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                unqueueShownNewShown(v);
+            }
+        });
+        // v16.29 (slice 2588): wire the Unqueue-shown-unplayed row —
+        // one tap removes every shown unplayed queued talk from the
+        // queue without starting playback (unqueueShownUnplayedShown;
+        // the pick is re-resolved fresh at tap time, the empty case
+        // refuses with the not_in_queue toast and never consumes the
+        // 700ms guard, and nothing here opens the Room).
+        // A missing id simply never wires.
+        talkUnqueueShownUnplayedRow = findViewById(R.id.talkUnqueueShownUnplayedRow);
+        talkUnqueueShownUnplayedTitle = findViewById(R.id.talkUnqueueShownUnplayedTitle);
+        if (talkUnqueueShownUnplayedRow != null) talkUnqueueShownUnplayedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                unqueueShownUnplayedShown(v);
+            }
+        });
+        // v16.29 (slice 2589): wire the Unqueue-shown-starred row —
+        // one tap removes every shown starred queued talk from the
+        // queue without starting playback (unqueueShownStarShown;
+        // the pick is re-resolved fresh at tap time, the empty case
+        // refuses with the not_in_queue toast and never consumes the
+        // 700ms guard, and nothing here opens the Room).
+        // A missing id simply never wires.
+        talkUnqueueShownStarRow = findViewById(R.id.talkUnqueueShownStarRow);
+        talkUnqueueShownStarTitle = findViewById(R.id.talkUnqueueShownStarTitle);
+        if (talkUnqueueShownStarRow != null) talkUnqueueShownStarRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                unqueueShownStarShown(v);
+            }
+        });
+        // v16.29 (slice 2590): wire the Unqueue-shown-listened row —
+        // one tap removes every shown listened queued talk from the
+        // queue without starting playback (unqueueShownListenedShown;
+        // the pick is re-resolved fresh at tap time, the empty case
+        // refuses with the not_in_queue toast and never consumes the
+        // 700ms guard, and nothing here opens the Room).
+        // A missing id simply never wires.
+        talkUnqueueShownListenedRow = findViewById(R.id.talkUnqueueShownListenedRow);
+        talkUnqueueShownListenedTitle = findViewById(R.id.talkUnqueueShownListenedTitle);
+        if (talkUnqueueShownListenedRow != null) talkUnqueueShownListenedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                unqueueShownListenedShown(v);
+            }
+        });
         // v1.53: rotating the phone used to wipe the loaded list and
         // refetch it over the network (plus re-fire the resume
         // auto-open after back + rotate, since the intent still carries
@@ -10381,6 +10539,767 @@ public class TalksActivity extends Activity {
                 : Lang.t(TalksActivity.this, "already_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
         Fx.morph(v);
         if (!firstSounds56) openRoom(firstTi56);
+    }
+
+    // v16.29 (slice 2586): the Unqueue-shown pick — the QUEUED
+    // SHOWN subset in display order: the intersect of the whole
+    // shown list (talkIndexAtDisplay walks the display order,
+    // hidden while a search or filter narrows the list —
+    // visibleHits != null) with the queued test (talkQueueHas
+    // DOES contain the talk's URL, the sameTalk-aware helper,
+    // so a legacy http twin banked in the queue still counts)
+    // minus the sounding talk (the queue-verb rule, v11.14: a
+    // sounding talk never queues, so it is never unqueued — the
+    // Downloaded precedent's own pick is display order, in
+    // libQueueCache, minus sounding). A small dedicated intersect
+    // fn — the Downloaded precedent rows each carry their own
+    // computeDl*Entries fn, and no shared pick expresses shown ∩
+    // queued — so the row count can never disagree with the tap
+    // (the refresh and the tap both read this fn).
+    private java.util.List<Integer> computeUnqueueShownIdxs() {
+        java.util.List<Integer> out = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty() || visibleHits != null) return out;
+        for (int d92 = 0; d92 < talks.size(); d92++) {
+            int ti92 = talkIndexAtDisplay(d92);
+            if (ti92 < 0 || ti92 >= talks.size()) continue;
+            Talk t92 = talks.get(ti92);
+            if (t92 == null || t92.url == null || t92.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t92.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t92.url, talkPlayingLibUrl))) continue;
+            if (!talkQueueHas(t92.url)) continue;
+            out.add(Integer.valueOf(ti92));
+        }
+        return out;
+    }
+
+    // v16.29 (slice 2586): the "Unqueue shown" row — refresh over
+    // the queued-shown pick (computeUnqueueShownIdxs, the dedicated
+    // intersect — no shared pick expresses shown ∩ queued) and the
+    // title is count only ("N <word>", the Play-new row's count
+    // word, shared — no new parse, no new total fn: nothing plays).
+    // ROW STAYS (the Queue-shown twin's 2476 scope, the Downloaded
+    // Unqueue-shown shape): unlike its Play/Queue twins this row
+    // does NOT hide when the pick empties — it stays visible with
+    // a "0 <word>" title and the tap refuses with not_in_queue;
+    // it hides only while no list has landed (talks null/empty),
+    // and that branch runs UNGATED so a sayadaw with no talks never
+    // shows a stale "0 <word>" row (the change-gate alone could not
+    // hide it: the empty-pick key "" equals the no-list key "").
+    // One paint site (refreshUnqueueShownRow(), beside the count).
+    private void refreshUnqueueShownRow() {
+        java.util.List<Integer> picked = computeUnqueueShownIdxs();
+        StringBuilder kb92 = new StringBuilder();
+        for (Integer ti92 : picked) {
+            Talk t92 = talks.get(ti92.intValue());
+            if (kb92.length() > 0) kb92.append(",");
+            kb92.append(t92 == null ? "?" : SiteHttp.identityUrl(t92.url));
+        }
+        String key92 = kb92.toString();
+        if (talks == null || talks.isEmpty()) {
+            unqueueShownPickKey = key92;
+            if (talkUnqueueShownRow == null) return;
+            if (talkUnqueueShownRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkUnqueueShownRow, 200);
+            return;
+        }
+        if (key92.equals(unqueueShownPickKey)) return;
+        unqueueShownPickKey = key92;
+        if (talkUnqueueShownRow == null) return;
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkUnqueueShownTitle != null)
+            talkUnqueueShownTitle.setText(picked.size() + " " + playNewCountWord);
+        if (talkUnqueueShownRow.getVisibility() != android.view.View.VISIBLE) {
+            talkUnqueueShownRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkUnqueueShownRow, 250);
+        } else if (talkUnqueueShownRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkUnqueueShownRow, 250);
+        }
+    }
+
+    // v16.29 (slice 2586): remove the picked queued talks from the
+    // queue — the unqueueDlShown mirror on the chooser: same guards
+    // (empty list / no shown talk refuse with the same words; the
+    // empty pick refuses with the shipped not_in_queue toast, the
+    // menu verb's own empty word for this exact pick), same 700ms
+    // debounce on its own clock (an invalid tap never consumes the
+    // window, v12.28 rule), same sounding skip (the v11.14/v13.17
+    // queue-verb rule, re-checked at tap time like the Downloaded
+    // tap re-checks soundingLibPath) — but NO queue add, NO
+    // first-talk block, NO openRoom and NO service.play: the
+    // unqueue verb never starts playback, never opens the Room.
+    // The core is the v6.41 menu verb itself run over the pick —
+    // display order, talkQueueRemove per talk (the sameTalk-aware
+    // helper, so a legacy http twin banked in the queue goes too),
+    // so the count is newly removed talks only; queued talks
+    // outside the shown set stay queued. The keep arg is null, the
+    // removal shape (the :8629 move tail passes null;
+    // saveTalkQueueKeepingForeign's adopt step already excludes the
+    // removed set via the lastSynced snapshot) — one queue write
+    // (saveTalkQueueKeepingForeign, keep null) plus the queue-row
+    // tail (refreshQueueMarks + refreshFavHeader +
+    // notifyDataSetChanged, the queueShownShown tail) — and the
+    // toast carries the shown-subset prefix
+    // (queue_remove_shown_prefix, the Downloaded unqueue-shown
+    // toast's own prefix, not the single-talk removed_from_queue).
+    // The pick is re-resolved fresh here (see
+    // refreshUnqueueShownRow), so the tap never trusts a stale
+    // refresh. The effect reads on the chooser at once (the tap's
+    // own refreshQueueMarks + rebind strips the ◈N mark from every
+    // newly-unqueued row, v4.48) and again on the next 1s tick
+    // (syncTalksStrip rebinds on any queue change, v7.44; the header
+    // loses "· ◈ N" when the queue empties, v4.65; the row title
+    // repaints to the shrunken count) — the staging gate, proved
+    // first-hand in sim2586 G1–G5.
+    private void unqueueShownShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked92 = computeUnqueueShownIdxs();
+        if (picked92.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "not_in_queue"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now92 = android.os.SystemClock.uptimeMillis();
+        if (now92 - lastUnqueueShownMs < 700) return;
+        lastUnqueueShownMs = now92;
+        int removed92 = 0;
+        for (Integer tiBox92 : picked92) {
+            int ti92 = tiBox92.intValue();
+            if (ti92 < 0 || ti92 >= talks.size()) continue;
+            Talk t92 = talks.get(ti92);
+            if (t92 == null || t92.url == null || t92.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t92.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t92.url, talkPlayingLibUrl))) continue;
+            if (talkQueueRemove(t92.url)) removed92++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, (String) null);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, removed92 > 0
+                ? Lang.t(TalksActivity.this, "queue_remove_shown_prefix") + removed92 + Lang.t(TalksActivity.this, "removed_suffix")
+                : Lang.t(TalksActivity.this, "not_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.29 (slice 2587): the Unqueue-shown-new pick — the QUEUED
+    // SHOWN-NEW subset in display order: the Play-new test (the
+    // talk's identity URL in newTalkUrls, unplayed, resume at or
+    // under 5000ms, the v16.28 D3 Fav-shown-new precedent's own
+    // new test) crossed with the queued test (talkQueueHas DOES
+    // contain the talk's URL, the sameTalk-aware helper, so a
+    // legacy http twin banked in the queue still counts) minus
+    // the sounding talk (the queue-verb rule, v11.14: a sounding
+    // talk never queues, so it is never unqueued — the Downloaded
+    // precedent's own pick is display order, unlistened, in
+    // libQueueCache, minus sounding). A small dedicated intersect
+    // fn — the Downloaded precedent rows each carry their own
+    // computeDl*Entries fn, and no shared pick expresses
+    // shown-new ∩ queued — so the row count can never disagree
+    // with the tap (the refresh and the tap both read this fn).
+    private java.util.List<Integer> computeUnqueueShownNewIdxs() {
+        java.util.List<Integer> out = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty() || visibleHits != null) return out;
+        if (newTalkUrls == null || newTalkUrls.isEmpty()) return out;
+        for (int d93 = 0; d93 < talks.size(); d93++) {
+            int ti93 = talkIndexAtDisplay(d93);
+            if (ti93 < 0 || ti93 >= talks.size()) continue;
+            Talk t93 = talks.get(ti93);
+            if (t93 == null || t93.url == null || t93.url.length() == 0) continue;
+            String id93 = SiteHttp.identityUrl(t93.url);
+            if (id93 == null || id93.length() == 0) continue;
+            if (!newTalkUrls.contains(id93)) continue;
+            if (talkPlayedCache != null && talkPlayedCache.contains(id93)) continue;
+            if (resumeMsForContinue(t93) > 5000) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t93.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t93.url, talkPlayingLibUrl))) continue;
+            if (!talkQueueHas(t93.url)) continue;
+            out.add(Integer.valueOf(ti93));
+        }
+        return out;
+    }
+
+    // v16.29 (slice 2587): the "Unqueue shown new" row — refresh over
+    // the queued-shown-new pick (computeUnqueueShownNewIdxs, the dedicated
+    // intersect — no shared pick expresses shown-new ∩ queued) and the
+    // title is count only ("N <word>", the Play-new row's count
+    // word, shared — no new parse, no new total fn: nothing plays).
+    // ROW STAYS (the Unqueue-shown twin's 2476 scope, the Downloaded
+    // Unqueue-shown-new shape): unlike its Play/Queue twins this row
+    // does NOT hide when the pick empties — it stays visible with
+    // a "0 <word>" title and the tap refuses with not_in_queue;
+    // it hides only while no list has landed (talks null/empty),
+    // and that branch runs UNGATED so a sayadaw with no talks never
+    // shows a stale "0 <word>" row (the change-gate alone could not
+    // hide it: the empty-pick key "" equals the no-list key "").
+    // One paint site (refreshUnqueueShownNewRow(), beside the count).
+    private void refreshUnqueueShownNewRow() {
+        java.util.List<Integer> picked = computeUnqueueShownNewIdxs();
+        StringBuilder kb92 = new StringBuilder();
+        for (Integer ti93 : picked) {
+            Talk t93 = talks.get(ti93.intValue());
+            if (kb92.length() > 0) kb92.append(",");
+            kb92.append(t93 == null ? "?" : SiteHttp.identityUrl(t93.url));
+        }
+        String key93 = kb92.toString();
+        if (talks == null || talks.isEmpty()) {
+            unqueueShownNewPickKey = key93;
+            if (talkUnqueueShownNewRow == null) return;
+            if (talkUnqueueShownNewRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkUnqueueShownNewRow, 200);
+            return;
+        }
+        if (key93.equals(unqueueShownNewPickKey)) return;
+        unqueueShownNewPickKey = key93;
+        if (talkUnqueueShownNewRow == null) return;
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkUnqueueShownNewTitle != null)
+            talkUnqueueShownNewTitle.setText(picked.size() + " " + playNewCountWord);
+        if (talkUnqueueShownNewRow.getVisibility() != android.view.View.VISIBLE) {
+            talkUnqueueShownNewRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkUnqueueShownNewRow, 250);
+        } else if (talkUnqueueShownNewRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkUnqueueShownNewRow, 250);
+        }
+    }
+
+    // v16.29 (slice 2587): remove the picked queued new talks from the
+    // queue — the unqueueDlShownNew mirror on the chooser: same guards
+    // (empty list / no shown talk refuse with the same words; the
+    // empty pick refuses with the shipped not_in_queue toast, the
+    // menu verb's own empty word for this exact pick), same 700ms
+    // debounce on its own clock (an invalid tap never consumes the
+    // window, v12.28 rule), same sounding skip (the v11.14/v13.17
+    // queue-verb rule, re-checked at tap time like the Downloaded
+    // tap re-checks soundingLibPath) — but NO queue add, NO
+    // first-talk block, NO openRoom and NO service.play: the
+    // unqueue verb never starts playback, never opens the Room.
+    // The core is the v6.41 menu verb itself run over the pick —
+    // display order, talkQueueRemove per talk (the sameTalk-aware
+    // helper, so a legacy http twin banked in the queue goes too),
+    // so the count is newly removed talks only; queued talks
+    // outside the shown-new set stay queued. The keep arg is null, the
+    // removal shape (the :8629 move tail passes null;
+    // saveTalkQueueKeepingForeign's adopt step already excludes the
+    // removed set via the lastSynced snapshot) — one queue write
+    // (saveTalkQueueKeepingForeign, keep null) plus the queue-row
+    // tail (refreshQueueMarks + refreshFavHeader +
+    // notifyDataSetChanged, the queueShownShown tail) — and the
+    // toast carries the shown-subset prefix
+    // (queue_remove_shown_new_prefix, the Downloaded unqueue-shown-new
+    // toast's own prefix, not the single-talk removed_from_queue).
+    // The pick is re-resolved fresh here (see
+    // refreshUnqueueShownNewRow), so the tap never trusts a stale
+    // refresh. The effect reads on the chooser at once (the tap's
+    // own refreshQueueMarks + rebind strips the ◈N mark from every
+    // newly-unqueued row, v4.48) and again on the next 1s tick
+    // (syncTalksStrip rebinds on any queue change, v7.44; the header
+    // loses "· ◈ N" when the queue empties, v4.65; the row title
+    // repaints to the shrunken count) — the staging gate, proved
+    // first-hand in sim2587 G1–G5.
+    private void unqueueShownNewShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked93 = computeUnqueueShownNewIdxs();
+        if (picked93.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "not_in_queue"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now93 = android.os.SystemClock.uptimeMillis();
+        if (now93 - lastUnqueueShownNewMs < 700) return;
+        lastUnqueueShownNewMs = now93;
+        int removed93 = 0;
+        for (Integer tiBox93 : picked93) {
+            int ti93 = tiBox93.intValue();
+            if (ti93 < 0 || ti93 >= talks.size()) continue;
+            Talk t93 = talks.get(ti93);
+            if (t93 == null || t93.url == null || t93.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t93.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t93.url, talkPlayingLibUrl))) continue;
+            if (talkQueueRemove(t93.url)) removed93++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, (String) null);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, removed93 > 0
+                ? Lang.t(TalksActivity.this, "queue_remove_shown_new_prefix") + removed93 + Lang.t(TalksActivity.this, "removed_suffix")
+                : Lang.t(TalksActivity.this, "not_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.29 (slice 2588): the Unqueue-shown-unplayed pick — the
+    // QUEUED SHOWN-UNPLAYED subset in display order: the
+    // Play-unplayed test (talkPlayedCache only — NO new-set
+    // requirement, the scope's own words: the sounding talk is
+    // never finished, so it is excluded automatically — the pick
+    // still carries the explicit sounding skip, uniform shape)
+    // crossed with the queued test (talkQueueHas DOES contain
+    // the talk's URL, the sameTalk-aware helper, so a legacy
+    // http twin banked in the queue still counts) minus the
+    // sounding talk (the queue-verb rule, v11.14: a sounding
+    // talk never queues, so it is never unqueued). A small
+    // dedicated intersect fn — the Downloaded precedent rows
+    // each carry their own computeDl*Entries fn, and no shared
+    // pick expresses shown-unplayed ∩ queued — so the row count
+    // can never disagree with the tap (the refresh and the tap
+    // both read this fn).
+    private java.util.List<Integer> computeUnqueueShownUnplayedIdxs() {
+        java.util.List<Integer> out = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty() || visibleHits != null) return out;
+        for (int d94 = 0; d94 < talks.size(); d94++) {
+            int ti94 = talkIndexAtDisplay(d94);
+            if (ti94 < 0 || ti94 >= talks.size()) continue;
+            Talk t94 = talks.get(ti94);
+            if (t94 == null || t94.url == null || t94.url.length() == 0) continue;
+            String id94 = SiteHttp.identityUrl(t94.url);
+            if (id94 == null || id94.length() == 0) continue;
+            if (talkPlayedCache != null && talkPlayedCache.contains(id94)) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t94.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t94.url, talkPlayingLibUrl))) continue;
+            if (!talkQueueHas(t94.url)) continue;
+            out.add(Integer.valueOf(ti94));
+        }
+        return out;
+    }
+
+    // v16.29 (slice 2588): the "Unqueue shown unplayed" row —
+    // refresh over the queued-shown-unplayed pick
+    // (computeUnqueueShownUnplayedIdxs, the dedicated intersect
+    // — no shared pick expresses shown-unplayed ∩ queued) and
+    // the title is count only ("N <word>", the Play-new row's
+    // count word, shared — no new parse, no new total fn:
+    // nothing plays). ROW STAYS (the Unqueue-shown twin's 2476
+    // scope, the Downloaded Unqueue-shown shape): unlike its
+    // Play/Queue twins this row does NOT hide when the pick
+    // empties — it stays visible with a "0 <word>" title and
+    // the tap refuses with not_in_queue; it hides only while
+    // no list has landed (talks null/empty), and that branch
+    // runs UNGATED so a sayadaw with no talks never shows a
+    // stale "0 <word>" row (the change-gate alone could not
+    // hide it: the empty-pick key "" equals the no-list key "").
+    // One paint site (refreshUnqueueShownUnplayedRow(), beside
+    // the count).
+    private void refreshUnqueueShownUnplayedRow() {
+        java.util.List<Integer> picked = computeUnqueueShownUnplayedIdxs();
+        StringBuilder kb94 = new StringBuilder();
+        for (Integer ti94 : picked) {
+            Talk t94 = talks.get(ti94.intValue());
+            if (kb94.length() > 0) kb94.append(",");
+            kb94.append(t94 == null ? "?" : SiteHttp.identityUrl(t94.url));
+        }
+        String key94 = kb94.toString();
+        if (talks == null || talks.isEmpty()) {
+            unqueueShownUnplayedPickKey = key94;
+            if (talkUnqueueShownUnplayedRow == null) return;
+            if (talkUnqueueShownUnplayedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkUnqueueShownUnplayedRow, 200);
+            return;
+        }
+        if (key94.equals(unqueueShownUnplayedPickKey)) return;
+        unqueueShownUnplayedPickKey = key94;
+        if (talkUnqueueShownUnplayedRow == null) return;
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkUnqueueShownUnplayedTitle != null)
+            talkUnqueueShownUnplayedTitle.setText(picked.size() + " " + playNewCountWord);
+        if (talkUnqueueShownUnplayedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkUnqueueShownUnplayedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkUnqueueShownUnplayedRow, 250);
+        } else if (talkUnqueueShownUnplayedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkUnqueueShownUnplayedRow, 250);
+        }
+    }
+
+    // v16.29 (slice 2588): remove the picked queued unplayed talks
+    // from the queue — the D1 broad tap over the unplayed pick:
+    // same guards (empty list / no shown talk refuse with the same
+    // words; the empty pick refuses with the shipped not_in_queue
+    // toast, the menu verb's own empty word for this exact pick),
+    // same 700ms debounce on its own clock (an invalid tap never
+    // consumes the window, v12.28 rule), same sounding skip (the
+    // v11.14/v13.17 queue-verb rule, re-checked at tap time) —
+    // but NO queue add, NO first-talk block, NO openRoom and NO
+    // service.play: the unqueue verb never starts playback, never
+    // opens the Room. The core is the v6.41 menu verb itself run
+    // over the pick — display order, talkQueueRemove per talk (the
+    // sameTalk-aware helper, so a legacy http twin banked in the
+    // queue goes too), so the count is newly removed talks only;
+    // queued talks outside the shown-unplayed set stay queued.
+    // The keep arg is null, the removal shape (the :8629 move
+    // tail passes null; saveTalkQueueKeepingForeign's adopt step
+    // already excludes the removed set via the lastSynced
+    // snapshot) — one queue write (saveTalkQueueKeepingForeign,
+    // keep null) plus the queue-row tail (refreshQueueMarks +
+    // refreshFavHeader + notifyDataSetChanged, the
+    // queueShownShown tail) — and the toast carries the BROAD
+    // shown prefix (queue_remove_shown_prefix: no unplayed member
+    // exists in the queue_remove_shown family — Lang ships shown
+    // / star / new / listened only, and the batch rule is 0 new
+    // Lang keys, so the scope's VERB rule names the broad prefix
+    // for this piece — not the single-talk removed_from_queue).
+    // The pick is re-resolved fresh here (see
+    // refreshUnqueueShownUnplayedRow), so the tap never trusts a
+    // stale refresh. The effect reads on the chooser at once (the
+    // tap's own refreshQueueMarks + rebind strips the ◈N mark
+    // from every newly-unqueued row, v4.48) and again on the next
+    // 1s tick (syncTalksStrip rebinds on any queue change, v7.44;
+    // the header loses "· ◈ N" when the queue empties, v4.65; the
+    // row title repaints to the shrunken count) — the staging
+    // gate, proved first-hand in sim2588 G1–G5.
+    private void unqueueShownUnplayedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked94 = computeUnqueueShownUnplayedIdxs();
+        if (picked94.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "not_in_queue"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now94 = android.os.SystemClock.uptimeMillis();
+        if (now94 - lastUnqueueShownUnplayedMs < 700) return;
+        lastUnqueueShownUnplayedMs = now94;
+        int removed94 = 0;
+        for (Integer tiBox94 : picked94) {
+            int ti94 = tiBox94.intValue();
+            if (ti94 < 0 || ti94 >= talks.size()) continue;
+            Talk t94 = talks.get(ti94);
+            if (t94 == null || t94.url == null || t94.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t94.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t94.url, talkPlayingLibUrl))) continue;
+            if (talkQueueRemove(t94.url)) removed94++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, (String) null);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, removed94 > 0
+                ? Lang.t(TalksActivity.this, "queue_remove_shown_prefix") + removed94 + Lang.t(TalksActivity.this, "removed_suffix")
+                : Lang.t(TalksActivity.this, "not_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.29 (slice 2589): the Unqueue-shown-starred pick — the
+    // QUEUED SHOWN-STARRED subset in display order: the
+    // Play-starred test (the talk's identity URL in favTalks,
+    // read fresh from prefs like computePlayStarredIdxs — the
+    // v16.28 D1 Mark-shown-starred precedent's own starred test)
+    // crossed with the queued test (talkQueueHas DOES contain
+    // the talk's URL, the sameTalk-aware helper, so a legacy
+    // http twin banked in the queue still counts) minus the
+    // sounding talk (the queue-verb rule, v11.14: a sounding
+    // talk never queues, so it is never unqueued — the Downloaded
+    // precedent's own pick is display order, starred, in
+    // libQueueCache, minus sounding). A small dedicated intersect
+    // fn — the Downloaded precedent rows each carry their own
+    // computeDl*Entries fn, and no shared pick expresses
+    // shown-starred ∩ queued — so the row count can never
+    // disagree with the tap (the refresh and the tap both read
+    // this fn).
+    private java.util.List<Integer> computeUnqueueShownStarIdxs() {
+        java.util.List<Integer> out = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty() || visibleHits != null) return out;
+        java.util.Set<String> ft95 = null;
+        try {
+            ft95 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
+        } catch (Exception ignored) {}
+        if (ft95 == null) return out;
+        for (int d95 = 0; d95 < talks.size(); d95++) {
+            int ti95 = talkIndexAtDisplay(d95);
+            if (ti95 < 0 || ti95 >= talks.size()) continue;
+            Talk t95 = talks.get(ti95);
+            if (t95 == null || t95.url == null || t95.url.length() == 0) continue;
+            String id95 = SiteHttp.identityUrl(t95.url);
+            if (id95 == null || id95.length() == 0) continue;
+            if (!ft95.contains(id95)) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t95.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t95.url, talkPlayingLibUrl))) continue;
+            if (!talkQueueHas(t95.url)) continue;
+            out.add(Integer.valueOf(ti95));
+        }
+        return out;
+    }
+
+    // v16.29 (slice 2589): the "Unqueue shown starred" row —
+    // refresh over the queued-shown-starred pick
+    // (computeUnqueueShownStarIdxs, the dedicated intersect — no
+    // shared pick expresses shown-starred ∩ queued) and the title
+    // is count only ("N <word>", the Play-new row's count word,
+    // shared — no new parse, no new total fn: nothing plays).
+    // ROW STAYS (the Unqueue-shown twin's 2476 scope, the Downloaded
+    // Unqueue-shown-star shape): unlike its Play/Queue twins this row
+    // does NOT hide when the pick empties — it stays visible with
+    // a "0 <word>" title and the tap refuses with not_in_queue;
+    // it hides only while no list has landed (talks null/empty),
+    // and that branch runs UNGATED so a sayadaw with no talks never
+    // shows a stale "0 <word>" row (the change-gate alone could not
+    // hide it: the empty-pick key "" equals the no-list key "").
+    // One paint site (refreshUnqueueShownStarRow(), beside the count).
+    private void refreshUnqueueShownStarRow() {
+        java.util.List<Integer> picked = computeUnqueueShownStarIdxs();
+        StringBuilder kb95 = new StringBuilder();
+        for (Integer ti95 : picked) {
+            Talk t95 = talks.get(ti95.intValue());
+            if (kb95.length() > 0) kb95.append(",");
+            kb95.append(t95 == null ? "?" : SiteHttp.identityUrl(t95.url));
+        }
+        String key95 = kb95.toString();
+        if (talks == null || talks.isEmpty()) {
+            unqueueShownStarPickKey = key95;
+            if (talkUnqueueShownStarRow == null) return;
+            if (talkUnqueueShownStarRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkUnqueueShownStarRow, 200);
+            return;
+        }
+        if (key95.equals(unqueueShownStarPickKey)) return;
+        unqueueShownStarPickKey = key95;
+        if (talkUnqueueShownStarRow == null) return;
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkUnqueueShownStarTitle != null)
+            talkUnqueueShownStarTitle.setText(picked.size() + " " + playNewCountWord);
+        if (talkUnqueueShownStarRow.getVisibility() != android.view.View.VISIBLE) {
+            talkUnqueueShownStarRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkUnqueueShownStarRow, 250);
+        } else if (talkUnqueueShownStarRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkUnqueueShownStarRow, 250);
+        }
+    }
+
+    // v16.29 (slice 2589): remove the picked queued starred talks
+    // from the queue — the unqueueDlShownStar mirror on the chooser:
+    // same guards (empty list / no shown talk refuse with the same
+    // words; the empty pick refuses with the shipped not_in_queue
+    // toast, the menu verb's own empty word for this exact pick),
+    // same 700ms debounce on its own clock (an invalid tap never
+    // consumes the window, v12.28 rule), same sounding skip (the
+    // v11.14/v13.17 queue-verb rule, re-checked at tap time like
+    // the Downloaded tap re-checks soundingLibPath) — but NO queue
+    // add, NO first-talk block, NO openRoom and NO service.play:
+    // the unqueue verb never starts playback, never opens the
+    // Room. The core is the v6.41 menu verb itself run over the
+    // pick — display order, talkQueueRemove per talk (the
+    // sameTalk-aware helper, so a legacy http twin banked in the
+    // queue goes too), so the count is newly removed talks only;
+    // queued talks outside the shown-starred set stay queued. The
+    // keep arg is null, the removal shape (the :8629 move tail
+    // passes null; saveTalkQueueKeepingForeign's adopt step already
+    // excludes the removed set via the lastSynced snapshot) — one
+    // queue write (saveTalkQueueKeepingForeign, keep null) plus
+    // the queue-row tail (refreshQueueMarks + refreshFavHeader +
+    // notifyDataSetChanged, the queueShownShown tail) — and the
+    // toast carries the shown-star-subset prefix
+    // (queue_remove_shown_star_prefix, the Downloaded
+    // unqueue-shown-star toast's own prefix, not the single-talk
+    // removed_from_queue). The pick is re-resolved fresh here (see
+    // refreshUnqueueShownStarRow), so the tap never trusts a stale
+    // refresh. The effect reads on the chooser at once (the tap's
+    // own refreshQueueMarks + rebind strips the ◈N mark from every
+    // newly-unqueued row, v4.48) and again on the next 1s tick
+    // (syncTalksStrip rebinds on any queue change, v7.44; the header
+    // loses "· ◈ N" when the queue empties, v4.65; the row title
+    // repaints to the shrunken count) — the staging gate, proved
+    // first-hand in sim2589 G1–G5.
+    private void unqueueShownStarShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked95 = computeUnqueueShownStarIdxs();
+        if (picked95.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "not_in_queue"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now95 = android.os.SystemClock.uptimeMillis();
+        if (now95 - lastUnqueueShownStarMs < 700) return;
+        lastUnqueueShownStarMs = now95;
+        int removed95 = 0;
+        for (Integer tiBox95 : picked95) {
+            int ti95 = tiBox95.intValue();
+            if (ti95 < 0 || ti95 >= talks.size()) continue;
+            Talk t95 = talks.get(ti95);
+            if (t95 == null || t95.url == null || t95.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t95.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t95.url, talkPlayingLibUrl))) continue;
+            if (talkQueueRemove(t95.url)) removed95++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, (String) null);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, removed95 > 0
+                ? Lang.t(TalksActivity.this, "queue_remove_shown_star_prefix") + removed95 + Lang.t(TalksActivity.this, "removed_suffix")
+                : Lang.t(TalksActivity.this, "not_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.29 (slice 2590): the Unqueue-shown-listened pick — the
+    // QUEUED SHOWN-LISTENED subset in display order: the
+    // Play-listened test (talkPlayedCache only — the tick-fresh
+    // listened Set<String>, NO new-set test, no resumeMs —
+    // exactly the D3 pick's shape with the test inverted)
+    // crossed with the queued test (talkQueueHas DOES contain
+    // the talk's URL, the sameTalk-aware helper, so a legacy
+    // http twin banked in the queue still counts) minus the
+    // sounding talk (the queue-verb rule, v11.14: a sounding
+    // talk never queues, so it is never unqueued — the Downloaded
+    // precedent's own pick is display order, listened, in
+    // libQueueCache, minus sounding). A small dedicated intersect
+    // fn — the Downloaded precedent rows each carry their own
+    // computeDl*Entries fn, and no shared pick expresses
+    // shown-listened ∩ queued — so the row count can never
+    // disagree with the tap (the refresh and the tap both read
+    // this fn).
+    private java.util.List<Integer> computeUnqueueShownListenedIdxs() {
+        java.util.List<Integer> out = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty() || visibleHits != null) return out;
+        for (int d96 = 0; d96 < talks.size(); d96++) {
+            int ti96 = talkIndexAtDisplay(d96);
+            if (ti96 < 0 || ti96 >= talks.size()) continue;
+            Talk t96 = talks.get(ti96);
+            if (t96 == null || t96.url == null || t96.url.length() == 0) continue;
+            String id96 = SiteHttp.identityUrl(t96.url);
+            if (id96 == null || id96.length() == 0) continue;
+            if (talkPlayedCache == null || !talkPlayedCache.contains(id96)) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t96.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t96.url, talkPlayingLibUrl))) continue;
+            if (!talkQueueHas(t96.url)) continue;
+            out.add(Integer.valueOf(ti96));
+        }
+        return out;
+    }
+
+    // v16.29 (slice 2590): the "Unqueue shown listened" row —
+    // refresh over the queued-shown-listened pick
+    // (computeUnqueueShownListenedIdxs, the dedicated intersect —
+    // no shared pick expresses shown-listened ∩ queued) and the
+    // title is count only ("N <word>", the Play-new row's count
+    // word, shared — no new parse, no new total fn: nothing
+    // plays). ROW STAYS (the Unqueue-shown twin's 2476 scope,
+    // the Downloaded Unqueue-shown-listened shape): unlike its
+    // Play/Queue twins this row does NOT hide when the pick
+    // empties — it stays visible with a "0 <word>" title and
+    // the tap refuses with not_in_queue; it hides only while
+    // no list has landed (talks null/empty), and that branch
+    // runs UNGATED so a sayadaw with no talks never shows a
+    // stale "0 <word>" row (the change-gate alone could not
+    // hide it: the empty-pick key "" equals the no-list key "").
+    // One paint site (refreshUnqueueShownListenedRow(), beside
+    // the count).
+    private void refreshUnqueueShownListenedRow() {
+        java.util.List<Integer> picked = computeUnqueueShownListenedIdxs();
+        StringBuilder kb96 = new StringBuilder();
+        for (Integer ti96 : picked) {
+            Talk t96 = talks.get(ti96.intValue());
+            if (kb96.length() > 0) kb96.append(",");
+            kb96.append(t96 == null ? "?" : SiteHttp.identityUrl(t96.url));
+        }
+        String key96 = kb96.toString();
+        if (talks == null || talks.isEmpty()) {
+            unqueueShownListenedPickKey = key96;
+            if (talkUnqueueShownListenedRow == null) return;
+            if (talkUnqueueShownListenedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkUnqueueShownListenedRow, 200);
+            return;
+        }
+        if (key96.equals(unqueueShownListenedPickKey)) return;
+        unqueueShownListenedPickKey = key96;
+        if (talkUnqueueShownListenedRow == null) return;
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkUnqueueShownListenedTitle != null)
+            talkUnqueueShownListenedTitle.setText(picked.size() + " " + playNewCountWord);
+        if (talkUnqueueShownListenedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkUnqueueShownListenedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkUnqueueShownListenedRow, 250);
+        } else if (talkUnqueueShownListenedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkUnqueueShownListenedRow, 250);
+        }
+    }
+
+    // v16.29 (slice 2590): remove the picked queued listened talks
+    // from the queue — the unqueueDlShownListened mirror on the
+    // chooser: same guards (empty list / no shown talk refuse with
+    // the same words; the empty pick refuses with the shipped
+    // not_in_queue toast, the menu verb's own empty word for this
+    // exact pick), same 700ms debounce on its own clock (an
+    // invalid tap never consumes the window, v12.28 rule), same
+    // sounding skip (the v11.14/v13.17 queue-verb rule, re-checked
+    // at tap time like the Downloaded tap re-checks
+    // soundingLibPath) — but NO queue add, NO first-talk block,
+    // NO openRoom and NO service.play: the unqueue verb never
+    // starts playback, never opens the Room. The core is the v6.41
+    // menu verb itself run over the pick — display order,
+    // talkQueueRemove per talk (the sameTalk-aware helper, so a
+    // legacy http twin banked in the queue goes too), so the count
+    // is newly removed talks only; queued talks outside the
+    // shown-listened set stay queued. The keep arg is null, the
+    // removal shape (the :8629 move tail passes null;
+    // saveTalkQueueKeepingForeign's adopt step already excludes
+    // the removed set via the lastSynced snapshot) — one queue
+    // write (saveTalkQueueKeepingForeign, keep null) plus the
+    // queue-row tail (refreshQueueMarks + refreshFavHeader +
+    // notifyDataSetChanged, the queueShownShown tail) — and the
+    // toast carries the shown-listened-subset prefix
+    // (queue_remove_shown_listened_prefix, the Downloaded
+    // unqueue-shown-listened toast's own prefix, not the
+    // single-talk removed_from_queue). The pick is re-resolved
+    // fresh here (see refreshUnqueueShownListenedRow), so the tap
+    // never trusts a stale refresh. The effect reads on the
+    // chooser at once (the tap's own refreshQueueMarks + rebind
+    // strips the ◈N mark from every newly-unqueued row, v4.48)
+    // and again on the next 1s tick (syncTalksStrip rebinds on any
+    // queue change, v7.44; the header loses "· ◈ N" when the queue
+    // empties, v4.65; the row title repaints to the shrunken
+    // count) — the staging gate, proved first-hand in sim2590
+    // G1–G5.
+    private void unqueueShownListenedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked96 = computeUnqueueShownListenedIdxs();
+        if (picked96.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "not_in_queue"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now96 = android.os.SystemClock.uptimeMillis();
+        if (now96 - lastUnqueueShownListenedMs < 700) return;
+        lastUnqueueShownListenedMs = now96;
+        int removed96 = 0;
+        for (Integer tiBox96 : picked96) {
+            int ti96 = tiBox96.intValue();
+            if (ti96 < 0 || ti96 >= talks.size()) continue;
+            Talk t96 = talks.get(ti96);
+            if (t96 == null || t96.url == null || t96.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t96.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t96.url, talkPlayingLibUrl))) continue;
+            if (talkQueueRemove(t96.url)) removed96++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, (String) null);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, removed96 > 0
+                ? Lang.t(TalksActivity.this, "queue_remove_shown_listened_prefix") + removed96 + Lang.t(TalksActivity.this, "removed_suffix")
+                : Lang.t(TalksActivity.this, "not_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
     }
 
     // v16.27 (slice 2564): the "Queue shown" row — refresh over

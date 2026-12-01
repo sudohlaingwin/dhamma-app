@@ -1553,6 +1553,205 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.29 (slice 2586): "Unqueue shown" — one tap removes
+         every shown queued talk from the queue, without playing
+         anything. GONE until a list lands; like its Queue-shown
+         twin it STAYS visible on an empty pick ("0 <word>", the
+         2476 scope — the tap refuses with not_in_queue instead).
+         The label is the shipped dl_menu_unqueue_shown
+         Burmese (Lang.java:749, cross-checked against
+         Downloaded's dlUnqueueShownLabel, extracted by the
+         patch, never hand-typed); the count ("N <word>") is set
+         in code from the Play-new row's word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkUnqueueShownRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkUnqueueShownLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ပြထားတာ တန်းစီမှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkUnqueueShownTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.29 (slice 2587): "Unqueue shown new" — one tap removes
+         every shown new queued talk from the queue, without playing
+         anything. GONE until a list lands; like its Unqueue-shown
+         twin it STAYS visible on an empty pick ("0 <word>", the
+         2476 scope — the tap refuses with not_in_queue instead).
+         The label is the shipped dl_menu_unqueue_shown_new
+         Burmese (Lang.java:753, cross-checked against
+         Downloaded's dlUnqueueShownNewLabel, extracted by the
+         patch, never hand-typed); the count ("N <word>") is set
+         in code from the Play-new row's word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkUnqueueShownNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkUnqueueShownNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ပြထားတဲ့ အသစ် တန်းစီမှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkUnqueueShownNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.29 (slice 2588): "Unqueue shown unplayed" — one tap removes
+         every shown unplayed queued talk from the queue, without playing
+         anything. GONE until a list lands; like its Unqueue-shown twins it STAYS visible on an empty pick
+         ("0 <word>", the 2476 scope — the tap refuses with
+         not_in_queue instead). The label is composed from attested
+         tokens (the Play-unplayed subset word + the shipped
+         unqueue verb, extracted by the patch, never hand-typed);
+         the count ("N <word>") is set in code from the Play-new
+         row's word — NO total time, nothing plays. nav_glass is
+         reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkUnqueueShownUnplayedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkUnqueueShownUnplayedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ ပြထားတဲ့ မနားထောင်ရသေးတာ တန်းစီမှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkUnqueueShownUnplayedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.29 (slice 2589): "Unqueue shown starred" — one tap removes
+         every shown starred queued talk from the queue, without playing
+         anything. GONE until a list lands; like its Unqueue-shown twins it STAYS visible on an empty pick
+         ("0 <word>", the 2476 scope — the tap refuses with
+         not_in_queue instead). The label is the shipped
+         dl_menu_unqueue_shown_star Burmese (Lang.java:751,
+         cross-checked against Downloaded's dlUnqueueShownStarLabel,
+         extracted by the patch, never hand-typed); the count
+         ("N <word>") is set in code from the Play-new row's word
+         — NO total time, nothing plays. nav_glass is reused, no
+         new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkUnqueueShownStarRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkUnqueueShownStarLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ပြထားတဲ့ ★ တန်းစီမှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkUnqueueShownStarTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.29 (slice 2590): "Unqueue shown listened" — one tap removes
+         every shown listened queued talk from the queue, without playing
+         anything. GONE until a list lands; like its Unqueue-shown twins it STAYS visible on an empty pick
+         ("0 <word>", the 2476 scope — the tap refuses with
+         not_in_queue instead). The label is the shipped
+         dl_menu_unqueue_shown_listened Burmese (Lang.java:755,
+         cross-checked against Downloaded's dlUnqueueShownListenedLabel,
+         extracted by the patch, never hand-typed); the count
+         ("N <word>") is set in code from the Play-new row's word
+         — NO total time, nothing plays. nav_glass is reused, no
+         new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkUnqueueShownListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkUnqueueShownListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ပြထားတဲ့ နားထောင်ပြီးသား တန်းစီမှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkUnqueueShownListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v15.43 (slice 1932): "Continue listening" — the one-tap
          return to this sayadaw's in-progress talk (saved spot
          over 5s, not finished, not the sounding talk). GONE until
