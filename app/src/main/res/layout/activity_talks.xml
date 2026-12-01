@@ -948,6 +948,47 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.28 (slice 2574): "Mark shown starred as listened" — one
+         tap marks every shown starred unplayed talk listened,
+         without playing anything. GONE until a list lands; like
+         its Mark-shown twin it STAYS visible on an empty pick
+         ("0 <word>", the 2476 scope — the tap refuses with
+         already_listened instead). The label is the shipped
+         dl_menu_mark_shown_star Burmese (Lang.java:787,
+         cross-checked against Downloaded's dlMarkShownStarLabel,
+         extracted by the patch, never hand-typed); the count
+         ("N <word>") is set in code from the Play-new row's
+         word — NO total time, nothing plays. nav_glass is
+         reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkMarkShownStarRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkMarkShownStarLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ ပြထားတဲ့ ★ နားထောင်ပြီးအဖြစ် မှတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkMarkShownStarTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.27 (slice 2565): "Unmark shown as listened" — one
          tap un-marks every shown listened talk, without
          playing anything. GONE until a list lands; like its
@@ -980,6 +1021,47 @@
             android:textStyle="bold" />
         <TextView
             android:id="@+id/talkUnmarkShownTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.28 (slice 2575): "Unmark shown starred as listened" — one
+         tap un-marks every shown starred listened talk, without
+         playing anything. GONE until a list lands; like its
+         Unmark-shown twin it STAYS visible on an empty pick
+         ("0 <word>", the 2476 scope — the tap refuses with
+         nothing_to_unmark instead). The label is the shipped
+         dl_menu_unmark_shown_star Burmese (Lang.java:791,
+         cross-checked against Downloaded's dlUnmarkShownStarLabel,
+         extracted by the patch, never hand-typed); the count
+         ("N <word>") is set in code from the Play-new row's
+         word — NO total time, nothing plays. nav_glass is
+         reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkUnmarkShownStarRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkUnmarkShownStarLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ ပြထားတဲ့ ★ နားထောင်ပြီးအဖြစ် ပြန်ဖျက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkUnmarkShownStarTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -1029,6 +1111,87 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.28 (slice 2576): "Fav shown new" — one tap stars every
+         shown new talk that is not starred yet, without playing
+         anything. GONE until a list lands; like its Fav-shown
+         twin it STAYS visible on an empty pick ("0 <word>", the
+         2476 scope — the tap refuses with fav_already_starred
+         instead). The label is the shipped dl_menu_fav_shown_new
+         Burmese (Lang.java:777, cross-checked against
+         Downloaded's dlFavShownNewLabel, extracted by the patch,
+         never hand-typed); the count ("N <word>") is set in code
+         from the Play-new row's word — NO total time, nothing
+         plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkFavShownNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkFavShownNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ ပြထားတဲ့ အသစ် အကြိုက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkFavShownNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.28 (slice 2577): "Fav shown listened" — one tap stars
+         every shown listened talk that is not starred yet, without
+         playing anything. GONE until a list lands; like its
+         Fav-shown twin it STAYS visible on an empty pick ("0
+         <word>", the 2476 scope — the tap refuses with
+         fav_already_starred instead). The label is the shipped
+         dl_menu_fav_shown_listened Burmese (Lang.java:779,
+         cross-checked against Downloaded's
+         dlFavShownListenedLabel, extracted by the patch, never
+         hand-typed); the count ("N <word>") is set in code from
+         the Play-new row's word — NO total time, nothing plays.
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkFavShownListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkFavShownListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ ပြထားတဲ့ နားထောင်ပြီးသား အကြိုက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkFavShownListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.27 (slice 2568): "Unfav shown" — one tap removes every
          shown starred talk from favourites, without playing
          anything. Like its Downloaded twin it STAYS visible on
@@ -1060,6 +1223,46 @@
             android:textStyle="bold" />
         <TextView
             android:id="@+id/talkUnfavShownTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.28 (slice 2578): "Unfav shown new" — one tap un-stars
+         every shown new talk that is starred, without playing
+         anything. GONE until a list lands; like its Unfav-shown
+         twin it STAYS visible on an empty pick ("0 <word>", the
+         2476 scope — the tap refuses with not_in_fav instead).
+         The label is the shipped dl_menu_unfav_shown_new
+         Burmese (Lang.java:781, cross-checked against
+         Downloaded's dlUnfavShownNewLabel, extracted by the
+         patch, never hand-typed); the count ("N <word>") is set
+         in code from the Play-new row's word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkUnfavShownNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkUnfavShownNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ ပြထားတဲ့ အသစ် အကြိုက်မှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkUnfavShownNewTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
