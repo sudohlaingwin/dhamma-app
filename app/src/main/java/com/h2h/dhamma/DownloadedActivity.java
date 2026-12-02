@@ -2631,6 +2631,69 @@ public class DownloadedActivity extends Activity {
     private android.widget.TextView dlPlayQueuedTitle = null;
     private String dlPlayQueuedPickKey = "";
     private long lastDlPlayQueuedMs = 0;
+    // v16.36 (slice 2662): "Play queued new" row — one tap
+    // plays the queued NEW files from the queue head, in
+    // queue order — the v6.77 menu verb's visible twin over
+    // the new subset (same pick walk, same verb, same toasts
+    // as the Play-queued row). The pick is the NEW dedicated
+    // computeDlPlayQueuedNewEntries (the hand queue resolved
+    // to shelf entries in queue order, stale paths skipped —
+    // the v6.77 stale rule — PLUS the new test: file name
+    // NOT in libListenedFiles, the computeDlPlayNewEntries
+    // test MINUS its sounding exclusion — sounding stays IN
+    // the pick, the stay-put branch needs it; NO resume
+    // gate, Downloaded "new" has none). The title reuses
+    // the 2308 Play-new total block over the same pick
+    // (shared — no new total fn). The row HIDES on an empty
+    // pick and while the subset head sounds (the Play-queued
+    // hide rule, carried into the row); own 700ms debounce
+    // clock.
+    private android.view.View dlPlayQueuedNewRow = null;
+    private android.widget.TextView dlPlayQueuedNewTitle = null;
+    private String dlPlayQueuedNewPickKey = "";
+    private long lastDlPlayQueuedNewMs = 0;
+    // v16.36 (slice 2663): "Play queued listened" row — one tap
+    // plays the queued LISTENED files from the queue head, in
+    // queue order — the v6.77 menu verb's visible twin over
+    // the listened subset (same pick walk, same verb, same
+    // toasts as the Play-queued row). The pick is the NEW
+    // dedicated computeDlPlayQueuedListenedEntries (the hand
+    // queue resolved to shelf entries in queue order, stale
+    // paths skipped — the v6.77 stale rule — PLUS the
+    // listened test: file name IN libListenedFiles, the
+    // DlPlayListened.isListened test MINUS its sounding
+    // exclusion — sounding stays IN the pick, the stay-put
+    // branch needs it; NO resume gate, Downloaded "listened"
+    // has none). The title reuses the 2308 Play-new total
+    // block over the same pick (shared — no new total fn).
+    // The row HIDES on an empty pick and while the subset
+    // head sounds (the Play-queued hide rule, carried into
+    // the row); own 700ms debounce clock.
+    private android.view.View dlPlayQueuedListenedRow = null;
+    private android.widget.TextView dlPlayQueuedListenedTitle = null;
+    private String dlPlayQueuedListenedPickKey = "";
+    private long lastDlPlayQueuedListenedMs = 0;
+    // v16.36 (slice 2664): "Play queued starred" row — one tap
+    // plays the queued STARRED files from the queue head, in
+    // queue order — the v6.77 menu verb's visible twin over
+    // the starred subset (same pick walk, same verb, same
+    // toasts as the Play-queued row). The pick is the NEW
+    // dedicated computeDlPlayQueuedStarredEntries (the hand
+    // queue resolved to shelf entries in queue order, stale
+    // paths skipped — the v6.77 stale rule — PLUS the
+    // starred test: file name IN libFavFiles, the
+    // computeDlPlayStarredEntries test MINUS its sounding
+    // exclusion — sounding stays IN the pick, the stay-put
+    // branch needs it; NO resume gate, Downloaded "starred"
+    // has none). The title reuses the 2308 Play-new total
+    // block over the same pick (shared — no new total fn).
+    // The row HIDES on an empty pick and while the subset
+    // head sounds (the Play-queued hide rule, carried into
+    // the row); own 700ms debounce clock.
+    private android.view.View dlPlayQueuedStarredRow = null;
+    private android.widget.TextView dlPlayQueuedStarredTitle = null;
+    private String dlPlayQueuedStarredPickKey = "";
+    private long lastDlPlayQueuedStarredMs = 0;
     // v16.23 (slice 2521): "Shuffle queued" row — one tap
     // shuffle-plays the hand queue, the shuffled rest
     // replacing the queue — the v6.88 menu verb's
@@ -2648,6 +2711,27 @@ public class DownloadedActivity extends Activity {
     private android.widget.TextView dlShuffleQueuedTitle = null;
     private String dlShuffleQueuedPickKey = "";
     private long lastDlShuffleQueuedMs = 0;
+    // v16.36 (slice 2665): "Shuffle queued listened" row — one
+    // tap shuffle-plays the queued LISTENED files from the
+    // hand queue — the v6.88 menu verb's visible twin over
+    // the listened subset (same pick walk, same verb, same
+    // toasts as the Shuffle-queued row). The pick is the NEW
+    // dedicated computeDlShuffleQueuedListenedEntries (the hand
+    // queue resolved to shelf entries in queue order, stale
+    // paths skipped — the v6.77 stale rule — PLUS the
+    // listened test: file name IN libListenedFiles, the
+    // DlPlayListened.isListened test MINUS its sounding
+    // exclusion — sounding stays IN the pick, the stay-put
+    // branch needs it; NO resume gate, Downloaded "listened"
+    // has none). The title reuses the 2308 Play-new total
+    // block over the same pick (shared — no new total fn).
+    // The row HIDES while the pick has fewer than 2 (the
+    // Shuffle-queued 2+ rule, carried into the row); own
+    // 700ms debounce clock.
+    private android.view.View dlShuffleQueuedListenedRow = null;
+    private android.widget.TextView dlShuffleQueuedListenedTitle = null;
+    private String dlShuffleQueuedListenedPickKey = "";
+    private long lastDlShuffleQueuedListenedMs = 0;
     // v16.23 (slice 2522): "Reverse queued" row — one tap
     // reverse-plays the hand queue, the reversed rest
     // replacing the queue — the v6.88 menu verb's
@@ -2665,6 +2749,27 @@ public class DownloadedActivity extends Activity {
     private android.widget.TextView dlReverseQueuedTitle = null;
     private String dlReverseQueuedPickKey = "";
     private long lastDlReverseQueuedMs = 0;
+    // v16.36 (slice 2666): "Reverse queued starred" row — one
+    // tap reverse-plays the queued STARRED files from the
+    // hand queue — the v6.88 menu verb's visible twin over
+    // the starred subset (same pick walk, same verb, same
+    // toasts as the Reverse-queued row). The pick is the NEW
+    // dedicated computeDlReverseQueuedStarredEntries (the hand
+    // queue resolved to shelf entries in queue order, stale
+    // paths skipped — the v6.77 stale rule — PLUS the
+    // starred test: file name IN libFavFiles, the
+    // computeDlPlayStarredEntries test MINUS its sounding
+    // exclusion — sounding stays IN the pick, the stay-put
+    // branch needs it; NO resume gate, Downloaded "starred"
+    // has none). The title reuses the 2308 Play-new total
+    // block over the same pick (shared — no new total fn).
+    // The row HIDES while the pick has fewer than 2 (the
+    // Reverse-queued 2+ rule, carried into the row); own
+    // 700ms debounce clock.
+    private android.view.View dlReverseQueuedStarredRow = null;
+    private android.widget.TextView dlReverseQueuedStarredTitle = null;
+    private String dlReverseQueuedStarredPickKey = "";
+    private long lastDlReverseQueuedStarredMs = 0;
     // v16.23 (slice 2523): "Clear queue" row — one tap
     // empties the hand queue, the held move arm cleared
     // too — the menu verb's visible twin (same pick, same
@@ -7230,6 +7335,486 @@ public class DownloadedActivity extends Activity {
         Fx.morph(v);
     }
 
+    // v16.36 (slice 2662): the NEW subset of the hand queue, in
+    // queue order — the computeDlPlayQueuedEntries walk (the hand
+    // queue resolved to shelf entries in queue order, stale paths
+    // skipped — the v6.77 stale rule) PLUS the new test per
+    // resolved entry (file name NOT in libListenedFiles — the
+    // computeDlPlayNewEntries test MINUS its sounding exclusion:
+    // sounding stays IN the pick, the stay-put branch needs it;
+    // NO resume gate — Downloaded "new" has none). NO display
+    // gate, NO libQueueOnly gate: the queued pick resolves
+    // libQueueCache DIRECTLY, so the row stays live and correctly
+    // counted while a search narrows the list (the v16.30 pinned
+    // behaviour). Do NOT reuse computeDlPlayQueuedEntries as the
+    // pick (it returns the WHOLE queue) and do NOT reuse
+    // computeDlPlayNewEntries (a display-order walk with the
+    // sounding exclusion + the libQueueOnly gate — wrong
+    // population, wrong order).
+    private java.util.List<Entry> computeDlPlayQueuedNewEntries() {
+        java.util.ArrayList<Entry> out75 = new java.util.ArrayList<Entry>();
+        if (entries == null) return out75;
+        for (String p75 : libQueueCache) {
+            Entry found75 = null;
+            for (Entry e75 : entries)
+                if (e75.file.getAbsolutePath().equals(p75)) { found75 = e75; break; }
+            if (found75 == null) continue;
+            if (libListenedFiles.contains(found75.file.getName())) continue;
+            out75.add(found75);
+        }
+        return out75;
+    }
+
+    // v16.36 (slice 2662): the "Play queued new" row — the v6.77
+    // menu verb's visible twin over the queued-new pick. Title is
+    // count + total ("N <word> · 2h 15m", the Play-new row's
+    // count word, shared — no new parse — plus the 2308
+    // Play-new total block qTotalPlayNewSuf2308() over the
+    // same population, shared — no new total fn). HEAD SOUNDS —
+    // HIDE: the row HIDES while the subset head is the file
+    // actually sounding (the v6.77 gate's live-session test —
+    // head path equals soundingLibPath() AND hasSoundingTrack(),
+    // the v13.17 mirror — carried into the row); the sounding
+    // bit rides the change key (the Continue row's precedent).
+    // One paint site (refreshDlPlayQueuedNewRow(), beside the
+    // count).
+    private void refreshDlPlayQueuedNewRow() {
+        java.util.List<Entry> picked75 = computeDlPlayQueuedNewEntries();
+        String cur75 = soundingLibPath();
+        boolean headPlaying75 = !picked75.isEmpty()
+                && picked75.get(0) != null && picked75.get(0).file != null
+                && picked75.get(0).file.getAbsolutePath().equals(cur75)
+                && hasSoundingTrack();
+        StringBuilder kb75 = new StringBuilder();
+        for (Entry e75 : picked75) {
+            if (kb75.length() > 0) kb75.append(",");
+            kb75.append(e75 == null || e75.file == null ? "?" : e75.file.getAbsolutePath());
+        }
+        String key75 = kb75.toString();
+        if (!picked75.isEmpty()) key75 += headPlaying75 ? "|P" : "|-";
+        if (key75.equals(dlPlayQueuedNewPickKey)) return;
+        dlPlayQueuedNewPickKey = key75;
+        if (dlPlayQueuedNewRow == null) return;
+        if (picked75.isEmpty() || headPlaying75) {
+            if (dlPlayQueuedNewRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlPlayQueuedNewRow, 200);
+            return;
+        }
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlPlayQueuedNewTitle != null)
+            dlPlayQueuedNewTitle.setText(picked75.size() + " " + dlPlayNewCountWord + qTotalPlayNewSuf2308(picked75));
+        if (dlPlayQueuedNewRow.getVisibility() != android.view.View.VISIBLE) {
+            dlPlayQueuedNewRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlPlayQueuedNewRow, 250);
+        } else if (dlPlayQueuedNewRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlPlayQueuedNewRow, 250);
+        }
+    }
+
+    // v16.36 (slice 2662): play the queued NEW files from the
+    // queue head — the playDlQueued mirror over the queued-new
+    // pick: guards in playDlQueued order (empty list refuses
+    // silently, the Downloaded play-tap idiom; the empty pick
+    // refuses with hs_empty, the Play-listened row's own empty
+    // word; a null head refuses with no_search_match; a stale
+    // tap never consumes the 700ms window, v12.28 rule); 700ms
+    // debounce on its own clock (lastDlPlayQueuedNewMs —
+    // separate from the Play / Shuffle / Reverse twins'
+    // clocks); the SUBSET HEAD plays via service.play unless
+    // it already sounds (stay-put branch) or the service is
+    // unbound (pendingDlPath leg); saveLastLibrary anchor +
+    // clearLibTrail13 + adapter.notifyDataSetChanged +
+    // glideToDlPath (the row-tap semantics); Fx.morph(v). THE
+    // QUEUE MUTATION (the pinned subset rule — NOT the Talks
+    // no-drop shape): q = a copy of libQueueCache MINUS the
+    // subset-head path only; saveLibQueue(q, EMPTY keep set,
+    // true); updateTotal(). The non-subset entries and the
+    // subset rest stay in place and in order — ONLY the subset
+    // head leaves. The stay-put toast counts the FULL
+    // remaining queue (queue75 - 1: the whole-queue size
+    // BEFORE the drop, captured before saveLibQueue — the
+    // scope's libQueueCache.size() - 1 evaluated pre-save,
+    // because saveLibQueue reassigns libQueueCache to the
+    // post-drop queue at :941, so a post-save read would
+    // under-count by 1); the play toast counts the subset
+    // pick size (the parent's count77 idiom). The pick is
+    // re-resolved fresh here (see refreshDlPlayQueuedNewRow),
+    // so the tap never trusts a stale refresh. NO add loop,
+    // NO keep-set add: the pick entries are already queued —
+    // nothing is added.
+    private void playDlQueuedNew(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty()) return;
+        java.util.List<Entry> picked75 = computeDlPlayQueuedNewEntries();
+        if (picked75.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Entry head75 = picked75.get(0);
+        if (head75 == null || head75.file == null) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String headPath75 = head75.file.getAbsolutePath();
+        String cur75 = soundingLibPath();
+        boolean headPlaying75 = headPath75.equals(cur75) && hasSoundingTrack();
+        long now75 = android.os.SystemClock.uptimeMillis();
+        if (now75 - lastDlPlayQueuedNewMs < 700) return;
+        lastDlPlayQueuedNewMs = now75;
+        int count75 = picked75.size();
+        int queue75 = libQueueCache.size();
+        java.util.ArrayList<String> q75 = new java.util.ArrayList<String>(libQueueCache);
+        q75.remove(headPath75);
+        java.util.Set<String> keep75 = new java.util.HashSet<String>();
+        saveLibQueue(q75, keep75, true);
+        updateTotal();
+        if (headPlaying75) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + (queue75 - 1) + Lang.t(DownloadedActivity.this, "dl_queued_count_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else if (service == null) {
+            pendingDlPath = headPath75;
+            pendingDlTitle = head75.title;
+            pendingDlRestart = false;
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + Lang.t(DownloadedActivity.this, "dl_play_start_mid") + count75 + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            saveLastLibrary(headPath75, head75.title);
+            clearLibTrail13();
+            service.play(headPath75, head75.title, savedPosForFile(headPath75));
+            if (adapter != null) adapter.notifyDataSetChanged();
+            glideToDlPath(headPath75);
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + Lang.t(DownloadedActivity.this, "dl_play_start_mid") + count75 + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+    }
+
+    // v16.36 (slice 2663): the LISTENED subset of the hand queue,
+    // in queue order — the computeDlPlayQueuedEntries walk (the
+    // hand queue resolved to shelf entries in queue order, stale
+    // paths skipped — the v6.77 stale rule) PLUS the listened
+    // test per resolved entry (file name IN libListenedFiles —
+    // the DlPlayListened.isListened test, the
+    // computeDlPlayListenedEntries test MINUS its sounding
+    // exclusion: sounding stays IN the pick, the stay-put branch
+    // needs it; NO resume gate — Downloaded "listened" has
+    // none). NO display gate, NO libQueueOnly gate: the queued
+    // pick resolves libQueueCache DIRECTLY, so the row stays
+    // live and correctly counted while a search narrows the list
+    // (the v16.30 pinned behaviour). Do NOT reuse
+    // computeDlPlayQueuedEntries as the pick (it returns the
+    // WHOLE queue) and do NOT reuse computeDlPlayListenedEntries
+    // (a display-order walk with the sounding exclusion + the
+    // libQueueOnly gate — wrong population, wrong order).
+    private java.util.List<Entry> computeDlPlayQueuedListenedEntries() {
+        java.util.ArrayList<Entry> out76 = new java.util.ArrayList<Entry>();
+        if (entries == null) return out76;
+        for (String path76 : libQueueCache) {
+            Entry found76 = null;
+            for (Entry e76 : entries)
+                if (e76.file.getAbsolutePath().equals(path76)) { found76 = e76; break; }
+            if (found76 == null) continue;
+            if (!libListenedFiles.contains(found76.file.getName())) continue;
+            out76.add(found76);
+        }
+        return out76;
+    }
+
+    // v16.36 (slice 2663): the "Play queued listened" row — the
+    // v6.77 menu verb's visible twin over the queued-listened
+    // pick. Title is count + total ("N <word> · 2h 15m", the
+    // Play-new row's count word, shared — no new parse — plus
+    // the 2308 Play-new total block qTotalPlayNewSuf2308() over
+    // the same population, shared — no new total fn). HEAD
+    // SOUNDS — HIDE: the row HIDES while the subset head is the
+    // file actually sounding (the v6.77 gate's live-session
+    // test — head path equals soundingLibPath() AND
+    // hasSoundingTrack(), the v13.17 mirror — carried into the
+    // row); the sounding bit rides the change key (the Continue
+    // row's precedent). One paint site
+    // (refreshDlPlayQueuedListenedRow(), beside the count).
+    private void refreshDlPlayQueuedListenedRow() {
+        java.util.List<Entry> picked76 = computeDlPlayQueuedListenedEntries();
+        String cur76 = soundingLibPath();
+        boolean headPlaying76 = !picked76.isEmpty()
+                && picked76.get(0) != null && picked76.get(0).file != null
+                && picked76.get(0).file.getAbsolutePath().equals(cur76)
+                && hasSoundingTrack();
+        StringBuilder kb76 = new StringBuilder();
+        for (Entry e76 : picked76) {
+            if (kb76.length() > 0) kb76.append(",");
+            kb76.append(e76 == null || e76.file == null ? "?" : e76.file.getAbsolutePath());
+        }
+        String key76 = kb76.toString();
+        if (!picked76.isEmpty()) key76 += headPlaying76 ? "|P" : "|-";
+        if (key76.equals(dlPlayQueuedListenedPickKey)) return;
+        dlPlayQueuedListenedPickKey = key76;
+        if (dlPlayQueuedListenedRow == null) return;
+        if (picked76.isEmpty() || headPlaying76) {
+            if (dlPlayQueuedListenedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlPlayQueuedListenedRow, 200);
+            return;
+        }
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlPlayQueuedListenedTitle != null)
+            dlPlayQueuedListenedTitle.setText(picked76.size() + " " + dlPlayNewCountWord + qTotalPlayNewSuf2308(picked76));
+        if (dlPlayQueuedListenedRow.getVisibility() != android.view.View.VISIBLE) {
+            dlPlayQueuedListenedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlPlayQueuedListenedRow, 250);
+        } else if (dlPlayQueuedListenedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlPlayQueuedListenedRow, 250);
+        }
+    }
+
+    // v16.36 (slice 2663): play the queued LISTENED files from
+    // the queue head — the playDlQueued mirror over the
+    // queued-listened pick: guards in playDlQueued order (empty
+    // list refuses silently, the Downloaded play-tap idiom; the
+    // empty pick refuses with hs_empty, the Play-listened row's
+    // own empty word; a null head refuses with no_search_match;
+    // a stale tap never consumes the 700ms window, v12.28 rule);
+    // 700ms debounce on its own clock
+    // (lastDlPlayQueuedListenedMs — separate from the Play /
+    // Shuffle / Reverse twins' clocks and from D1's clock); the
+    // SUBSET HEAD plays via service.play unless it already
+    // sounds (stay-put branch) or the service is unbound
+    // (pendingDlPath leg); saveLastLibrary anchor +
+    // clearLibTrail13 + adapter.notifyDataSetChanged +
+    // glideToDlPath (the row-tap semantics); Fx.morph(v). THE
+    // QUEUE MUTATION (the pinned subset rule — NOT the Talks
+    // no-drop shape): q = a copy of libQueueCache MINUS the
+    // subset-head path only; saveLibQueue(q, EMPTY keep set,
+    // true); updateTotal(). The non-subset entries and the
+    // subset rest stay in place and in order — ONLY the subset
+    // head leaves. The stay-put toast counts the FULL
+    // remaining queue (queue76 - 1: the whole-queue size
+    // BEFORE the drop, captured before saveLibQueue — the
+    // scope's libQueueCache.size() - 1 evaluated pre-save,
+    // because saveLibQueue reassigns libQueueCache to the
+    // post-drop queue at :941, so a post-save read would
+    // under-count by 1); the play toast counts the subset
+    // pick size (the parent's count77 idiom). The pick is
+    // re-resolved fresh here (see
+    // refreshDlPlayQueuedListenedRow), so the tap never trusts
+    // a stale refresh. NO add loop, NO keep-set add: the pick
+    // entries are already queued — nothing is added.
+    private void playDlQueuedListened(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty()) return;
+        java.util.List<Entry> picked76 = computeDlPlayQueuedListenedEntries();
+        if (picked76.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Entry head76 = picked76.get(0);
+        if (head76 == null || head76.file == null) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String headPath76 = head76.file.getAbsolutePath();
+        String cur76 = soundingLibPath();
+        boolean headPlaying76 = headPath76.equals(cur76) && hasSoundingTrack();
+        long now76 = android.os.SystemClock.uptimeMillis();
+        if (now76 - lastDlPlayQueuedListenedMs < 700) return;
+        lastDlPlayQueuedListenedMs = now76;
+        int count76 = picked76.size();
+        int queue76 = libQueueCache.size();
+        java.util.ArrayList<String> q76 = new java.util.ArrayList<String>(libQueueCache);
+        q76.remove(headPath76);
+        java.util.Set<String> keep76 = new java.util.HashSet<String>();
+        saveLibQueue(q76, keep76, true);
+        updateTotal();
+        if (headPlaying76) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + (queue76 - 1) + Lang.t(DownloadedActivity.this, "dl_queued_count_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else if (service == null) {
+            pendingDlPath = headPath76;
+            pendingDlTitle = head76.title;
+            pendingDlRestart = false;
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + Lang.t(DownloadedActivity.this, "dl_play_start_mid") + count76 + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            saveLastLibrary(headPath76, head76.title);
+            clearLibTrail13();
+            service.play(headPath76, head76.title, savedPosForFile(headPath76));
+            if (adapter != null) adapter.notifyDataSetChanged();
+            glideToDlPath(headPath76);
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + Lang.t(DownloadedActivity.this, "dl_play_start_mid") + count76 + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+    }
+
+    // v16.36 (slice 2664): the STARRED subset of the hand queue,
+    // in queue order — the computeDlPlayQueuedEntries walk (the
+    // hand queue resolved to shelf entries in queue order, stale
+    // paths skipped — the v6.77 stale rule) PLUS the starred
+    // test per resolved entry (file name IN libFavFiles —
+    // the computeDlPlayStarredEntries test MINUS its sounding
+    // exclusion: sounding stays IN the pick, the stay-put branch
+    // needs it; NO resume gate — Downloaded "starred" has
+    // none). NO display gate, NO libQueueOnly gate: the queued
+    // pick resolves libQueueCache DIRECTLY, so the row stays
+    // live and correctly counted while a search narrows the list
+    // (the v16.30 pinned behaviour). Do NOT reuse
+    // computeDlPlayQueuedEntries as the pick (it returns the
+    // WHOLE queue) and do NOT reuse computeDlPlayStarredEntries
+    // (a display-order walk with the sounding exclusion + the
+    // libQueueOnly gate — wrong population, wrong order).
+    private java.util.List<Entry> computeDlPlayQueuedStarredEntries() {
+        java.util.ArrayList<Entry> out93 = new java.util.ArrayList<Entry>();
+        if (entries == null) return out93;
+        for (String path93 : libQueueCache) {
+            Entry found93 = null;
+            for (Entry e93 : entries)
+                if (e93.file.getAbsolutePath().equals(path93)) { found93 = e93; break; }
+            if (found93 == null) continue;
+            if (!libFavFiles.contains(found93.file.getName())) continue;
+            out93.add(found93);
+        }
+        return out93;
+    }
+
+    // v16.36 (slice 2664): the "Play queued starred" row — the
+    // v6.77 menu verb's visible twin over the queued-starred
+    // pick. Title is count + total ("N <word> · 2h 15m", the
+    // Play-new row's count word, shared — no new parse — plus
+    // the 2308 Play-new total block qTotalPlayNewSuf2308() over
+    // the same population, shared — no new total fn). HEAD
+    // SOUNDS — HIDE: the row HIDES while the subset head is the
+    // file actually sounding (the v6.77 gate's live-session
+    // test — head path equals soundingLibPath() AND
+    // hasSoundingTrack(), the v13.17 mirror — carried into the
+    // row); the sounding bit rides the change key (the Continue
+    // row's precedent). One paint site
+    // (refreshDlPlayQueuedStarredRow(), beside the count).
+    private void refreshDlPlayQueuedStarredRow() {
+        java.util.List<Entry> picked93 = computeDlPlayQueuedStarredEntries();
+        String cur93 = soundingLibPath();
+        boolean headPlaying93 = !picked93.isEmpty()
+                && picked93.get(0) != null && picked93.get(0).file != null
+                && picked93.get(0).file.getAbsolutePath().equals(cur93)
+                && hasSoundingTrack();
+        StringBuilder kb93 = new StringBuilder();
+        for (Entry e93 : picked93) {
+            if (kb93.length() > 0) kb93.append(",");
+            kb93.append(e93 == null || e93.file == null ? "?" : e93.file.getAbsolutePath());
+        }
+        String key93 = kb93.toString();
+        if (!picked93.isEmpty()) key93 += headPlaying93 ? "|P" : "|-";
+        if (key93.equals(dlPlayQueuedStarredPickKey)) return;
+        dlPlayQueuedStarredPickKey = key93;
+        if (dlPlayQueuedStarredRow == null) return;
+        if (picked93.isEmpty() || headPlaying93) {
+            if (dlPlayQueuedStarredRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlPlayQueuedStarredRow, 200);
+            return;
+        }
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlPlayQueuedStarredTitle != null)
+            dlPlayQueuedStarredTitle.setText(picked93.size() + " " + dlPlayNewCountWord + qTotalPlayNewSuf2308(picked93));
+        if (dlPlayQueuedStarredRow.getVisibility() != android.view.View.VISIBLE) {
+            dlPlayQueuedStarredRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlPlayQueuedStarredRow, 250);
+        } else if (dlPlayQueuedStarredRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlPlayQueuedStarredRow, 250);
+        }
+    }
+
+    // v16.36 (slice 2664): play the queued STARRED files from
+    // the queue head — the playDlQueued mirror over the
+    // queued-starred pick: guards in playDlQueued order (empty
+    // list refuses silently, the Downloaded play-tap idiom; the
+    // empty pick refuses with hs_empty, the queued family's
+    // empty word; a null head refuses with no_search_match;
+    // a stale tap never consumes the 700ms window, v12.28 rule);
+    // 700ms debounce on its own clock
+    // (lastDlPlayQueuedStarredMs — separate from the Play /
+    // Shuffle / Reverse twins' clocks and from D2's clock); the
+    // SUBSET HEAD plays via service.play unless it already
+    // sounds (stay-put branch) or the service is unbound
+    // (pendingDlPath leg); saveLastLibrary anchor +
+    // clearLibTrail13 + adapter.notifyDataSetChanged +
+    // glideToDlPath (the row-tap semantics); Fx.morph(v). THE
+    // QUEUE MUTATION (the pinned subset rule — NOT the Talks
+    // no-drop shape): q = a copy of libQueueCache MINUS the
+    // subset-head path only; saveLibQueue(q, EMPTY keep set,
+    // true); updateTotal(). The non-subset entries and the
+    // subset rest stay in place and in order — ONLY the subset
+    // head leaves. The stay-put toast counts the FULL
+    // remaining queue (queue93 - 1: the whole-queue size
+    // BEFORE the drop, captured before saveLibQueue — the
+    // scope's libQueueCache.size() - 1 evaluated pre-save,
+    // because saveLibQueue reassigns libQueueCache to the
+    // post-drop queue at :941, so a post-save read would
+    // under-count by 1); the play toast counts the subset
+    // pick size (the parent's count77 idiom). The pick is
+    // re-resolved fresh here (see
+    // refreshDlPlayQueuedStarredRow), so the tap never trusts
+    // a stale refresh. NO add loop, NO keep-set add: the pick
+    // entries are already queued — nothing is added.
+    private void playDlQueuedStarred(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty()) return;
+        java.util.List<Entry> picked93 = computeDlPlayQueuedStarredEntries();
+        if (picked93.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Entry head93 = picked93.get(0);
+        if (head93 == null || head93.file == null) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String headPath93 = head93.file.getAbsolutePath();
+        String cur93 = soundingLibPath();
+        boolean headPlaying93 = headPath93.equals(cur93) && hasSoundingTrack();
+        long now93 = android.os.SystemClock.uptimeMillis();
+        if (now93 - lastDlPlayQueuedStarredMs < 700) return;
+        lastDlPlayQueuedStarredMs = now93;
+        int count93 = picked93.size();
+        int queue93 = libQueueCache.size();
+        java.util.ArrayList<String> q93 = new java.util.ArrayList<String>(libQueueCache);
+        q93.remove(headPath93);
+        java.util.Set<String> keep93 = new java.util.HashSet<String>();
+        saveLibQueue(q93, keep93, true);
+        updateTotal();
+        if (headPlaying93) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + (queue93 - 1) + Lang.t(DownloadedActivity.this, "dl_queued_count_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else if (service == null) {
+            pendingDlPath = headPath93;
+            pendingDlTitle = head93.title;
+            pendingDlRestart = false;
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + Lang.t(DownloadedActivity.this, "dl_play_start_mid") + count93 + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            saveLastLibrary(headPath93, head93.title);
+            clearLibTrail13();
+            service.play(headPath93, head93.title, savedPosForFile(headPath93));
+            if (adapter != null) adapter.notifyDataSetChanged();
+            glideToDlPath(headPath93);
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + Lang.t(DownloadedActivity.this, "dl_play_start_mid") + count93 + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+    }
+
     // v16.23 (slice 2521): the Shuffle-queued row — the v6.88
     // menu verb's visible twin. The pick is the SHARED
     // computeDlPlayQueuedEntries() (D2's new fn — the hand
@@ -7377,6 +7962,188 @@ public class DownloadedActivity extends Activity {
         Fx.morph(v);
     }
 
+    // v16.36 (slice 2665): the LISTENED subset of the hand queue,
+    // in queue order — the computeDlPlayQueuedEntries walk (the
+    // hand queue resolved to shelf entries in queue order, stale
+    // paths skipped — the v6.77 stale rule) PLUS the listened
+    // test per resolved entry (file name IN libListenedFiles —
+    // the DlPlayListened.isListened test, the
+    // computeDlPlayListenedEntries test MINUS its sounding
+    // exclusion: sounding stays IN the pick, the stay-put branch
+    // needs it; NO resume gate — Downloaded "listened" has
+    // none). NO display gate, NO libQueueOnly gate: the queued
+    // pick resolves libQueueCache DIRECTLY, so the row stays
+    // live and correctly counted while a search narrows the list
+    // (the v16.30 pinned behaviour). Do NOT reuse
+    // computeDlPlayQueuedEntries as the pick (it returns the
+    // WHOLE queue) and do NOT reuse computeDlPlayListenedEntries
+    // (a display-order walk with the sounding exclusion + the
+    // libQueueOnly gate — wrong population, wrong order). Do NOT
+    // reuse computeDlPlayQueuedListenedEntries either (the D2
+    // pick is verbatim identical in test, but the loop's rule is
+    // one DEDICATED pick fn per row — each row's count can never
+    // disagree with its tap).
+    private java.util.List<Entry> computeDlShuffleQueuedListenedEntries() {
+        java.util.ArrayList<Entry> out95 = new java.util.ArrayList<Entry>();
+        if (entries == null) return out95;
+        for (String path95 : libQueueCache) {
+            Entry found95 = null;
+            for (Entry e95 : entries)
+                if (e95.file.getAbsolutePath().equals(path95)) { found95 = e95; break; }
+            if (found95 == null) continue;
+            if (!libListenedFiles.contains(found95.file.getName())) continue;
+            out95.add(found95);
+        }
+        return out95;
+    }
+
+    // v16.36 (slice 2665): the "Shuffle queued listened" row —
+    // the v6.88 menu verb's visible twin over the
+    // queued-listened pick. Title is count + total ("N <word>
+    // · 2h 15m", the Play-new row's count word, shared — no new
+    // parse — plus the 2308 Play-new total block
+    // qTotalPlayNewSuf2308() over the same population, shared
+    // — no new total fn). 2+ RULE: the row HIDES while the pick
+    // has fewer than 2 files (shuffling one file is just D2
+    // again; with 2+ files a non-playing file always exists, so
+    // the 2+ hide subsumes the sounding rule); the change key is
+    // COUNT-ONLY, no sounding bit. One paint site
+    // (refreshDlShuffleQueuedListenedRow(), beside the count).
+    private void refreshDlShuffleQueuedListenedRow() {
+        java.util.List<Entry> picked95 = computeDlShuffleQueuedListenedEntries();
+        StringBuilder kb95 = new StringBuilder();
+        for (Entry e95 : picked95) {
+            if (kb95.length() > 0) kb95.append(",");
+            kb95.append(e95 == null || e95.file == null ? "?" : e95.file.getAbsolutePath());
+        }
+        String key95 = kb95.toString();
+        if (key95.equals(dlShuffleQueuedListenedPickKey)) return;
+        dlShuffleQueuedListenedPickKey = key95;
+        if (dlShuffleQueuedListenedRow == null) return;
+        if (picked95.size() < 2) {
+            if (dlShuffleQueuedListenedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlShuffleQueuedListenedRow, 200);
+            return;
+        }
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlShuffleQueuedListenedTitle != null)
+            dlShuffleQueuedListenedTitle.setText(picked95.size() + " " + dlPlayNewCountWord + qTotalPlayNewSuf2308(picked95));
+        if (dlShuffleQueuedListenedRow.getVisibility() != android.view.View.VISIBLE) {
+            dlShuffleQueuedListenedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlShuffleQueuedListenedRow, 250);
+        } else if (dlShuffleQueuedListenedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlShuffleQueuedListenedRow, 250);
+        }
+    }
+
+    // v16.36 (slice 2665): shuffle-play the queued LISTENED
+    // files — the shuffleDlQueued mirror over the
+    // queued-listened pick: guards in playDlQueued order (empty
+    // list refuses silently, the Downloaded play-tap idiom; the
+    // empty pick refuses with hs_empty, the queued family's
+    // empty word; a sub-2 pick refuses silently, the 2+ rule —
+    // the row is hidden then anyway; a null first file refuses
+    // with no_search_match; a stale tap never consumes the 700ms
+    // window, v12.28 rule); 700ms debounce on its own clock
+    // (lastDlShuffleQueuedListenedMs — separate from the Play /
+    // Shuffle / Reverse twins' clocks and from D2's clock); the
+    // pick is shuffled in a COPY (Collections.shuffle(copy) —
+    // the queue order itself is never reordered by the shuffle
+    // step); the shuffled head plays via service.play unless it
+    // already sounds (stay-put branch) or the service is unbound
+    // (pendingDlPath leg); saveLastLibrary anchor +
+    // clearLibTrail13 + adapter.notifyDataSetChanged +
+    // glideToDlPath (the row-tap semantics); Fx.morph(v). THE
+    // QUEUE REWRITE (the pinned subset rule — NOT the parent's
+    // naive shape): BEFORE the branch, snapshot the non-subset
+    // queued paths (the computeDlPlayQueuedEntries walk MINUS
+    // the subset pick, in queue order — resolve via the same
+    // walk, never the raw queue lines); build the subset rest
+    // (shuffled pick from index 1, paths only, skipping
+    // null/empty); then q = [subset rest] ++ [non-subset
+    // snapshot] and saveLibQueue(q, EMPTY keep set, true), then
+    // updateTotal(). A naive q = subset rest only would DELETE
+    // every non-subset queued file (saveLibQueue's removed08 /
+    // adopt step). The stay-put toast counts the FULL rewritten
+    // queue size (q.size() — subset rest + preserved non-subset
+    // — the Talks v16.34 subset precedent); the play toast
+    // counts playable (the shuffled entries NOT currently
+    // sounding — the parent's playable88s idiom). The pick is
+    // re-resolved fresh here (see
+    // refreshDlShuffleQueuedListenedRow), so the tap never
+    // trusts a stale refresh. NO add loop, NO keep-set add: the
+    // pick entries are already queued — nothing is added.
+    private void shuffleDlQueuedListened(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty()) return;
+        java.util.List<Entry> picked95 = computeDlShuffleQueuedListenedEntries();
+        if (picked95.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (picked95.size() < 2) return;
+        java.util.ArrayList<Entry> shuffled95 = new java.util.ArrayList<Entry>(picked95);
+        java.util.Collections.shuffle(shuffled95);
+        Entry first95 = shuffled95.get(0);
+        if (first95 == null || first95.file == null) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String firstPath95 = first95.file.getAbsolutePath();
+        String cur95 = soundingLibPath();
+        boolean firstPlaying95 = firstPath95.equals(cur95) && hasSoundingTrack();
+        long now95 = android.os.SystemClock.uptimeMillis();
+        if (now95 - lastDlShuffleQueuedListenedMs < 700) return;
+        lastDlShuffleQueuedListenedMs = now95;
+        int playable95 = 0;
+        for (Entry e95 : shuffled95)
+            if (!(e95.file.getAbsolutePath().equals(cur95) && hasSoundingTrack())) playable95++;
+        java.util.List<Entry> queued95 = computeDlPlayQueuedEntries();
+        java.util.Set<String> pickSet95 = new java.util.HashSet<String>();
+        for (Entry e95 : picked95) pickSet95.add(e95.file.getAbsolutePath());
+        java.util.ArrayList<String> nonSub95 = new java.util.ArrayList<String>();
+        for (Entry e95 : queued95) {
+            if (e95 == null || e95.file == null) continue;
+            if (pickSet95.contains(e95.file.getAbsolutePath())) continue;
+            nonSub95.add(e95.file.getAbsolutePath());
+        }
+        java.util.ArrayList<String> rest95 = new java.util.ArrayList<String>();
+        for (int k95 = 1; k95 < shuffled95.size(); k95++) {
+            Entry e95 = shuffled95.get(k95);
+            if (e95 == null || e95.file == null) continue;
+            rest95.add(e95.file.getAbsolutePath());
+        }
+        java.util.ArrayList<String> q95 = new java.util.ArrayList<String>(rest95);
+        q95.addAll(nonSub95);
+        java.util.Set<String> keep95 = new java.util.HashSet<String>();
+        saveLibQueue(q95, keep95, true);
+        updateTotal();
+        if (firstPlaying95) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + q95.size() + Lang.t(DownloadedActivity.this, "dl_shuffle_queued_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else if (service == null) {
+            pendingDlPath = firstPath95;
+            pendingDlTitle = first95.title;
+            pendingDlRestart = false;
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + Lang.t(DownloadedActivity.this, "dl_play_shuffle_mid") + playable95 + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            saveLastLibrary(firstPath95, first95.title);
+            clearLibTrail13();
+            service.play(firstPath95, first95.title, savedPosForFile(firstPath95));
+            if (adapter != null) adapter.notifyDataSetChanged();
+            glideToDlPath(firstPath95);
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + Lang.t(DownloadedActivity.this, "dl_play_shuffle_mid") + playable95 + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+    }
+
     // v16.23 (slice 2522): the Reverse-queued row — the v6.88
     // menu verb's visible twin. The pick is the SHARED
     // computeDlPlayQueuedEntries() (D2's new fn — the hand
@@ -7519,6 +8286,187 @@ public class DownloadedActivity extends Activity {
             glideToDlPath(firstPath88q);
             android.widget.Toast.makeText(DownloadedActivity.this,
                     Lang.t(DownloadedActivity.this, "dl_queue_prefix") + Lang.t(DownloadedActivity.this, "dl_play_reverse_mid") + playable88q + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+    }
+
+    // v16.36 (slice 2666): the STARRED subset of the hand queue,
+    // in queue order — the computeDlPlayQueuedEntries walk (the
+    // hand queue resolved to shelf entries in queue order, stale
+    // paths skipped — the v6.77 stale rule) PLUS the starred
+    // test per resolved entry (file name IN libFavFiles —
+    // the computeDlPlayStarredEntries test MINUS its sounding
+    // exclusion: sounding stays IN the pick, the stay-put branch
+    // needs it; NO resume gate — Downloaded "starred" has
+    // none). NO display gate, NO libQueueOnly gate: the queued
+    // pick resolves libQueueCache DIRECTLY, so the row stays
+    // live and correctly counted while a search narrows the list
+    // (the v16.30 pinned behaviour). Do NOT reuse
+    // computeDlPlayQueuedEntries as the pick (it returns the
+    // WHOLE queue) and do NOT reuse computeDlPlayStarredEntries
+    // (a display-order walk with the sounding exclusion + the
+    // libQueueOnly gate — wrong population, wrong order). Do NOT
+    // reuse computeDlPlayQueuedStarredEntries either (the D3
+    // pick is verbatim identical in test, but the loop's rule is
+    // one DEDICATED pick fn per row — each row's count can never
+    // disagree with its tap).
+    private java.util.List<Entry> computeDlReverseQueuedStarredEntries() {
+        java.util.ArrayList<Entry> out96 = new java.util.ArrayList<Entry>();
+        if (entries == null) return out96;
+        for (String path96 : libQueueCache) {
+            Entry found96 = null;
+            for (Entry e96 : entries)
+                if (e96.file.getAbsolutePath().equals(path96)) { found96 = e96; break; }
+            if (found96 == null) continue;
+            if (!libFavFiles.contains(found96.file.getName())) continue;
+            out96.add(found96);
+        }
+        return out96;
+    }
+
+    // v16.36 (slice 2666): the "Reverse queued starred" row —
+    // the v6.88 menu verb's visible twin over the
+    // queued-starred pick. Title is count + total ("N <word>
+    // · 2h 15m", the Play-new row's count word, shared — no new
+    // parse — plus the 2308 Play-new total block
+    // qTotalPlayNewSuf2308() over the same population, shared
+    // — no new total fn). 2+ RULE: the row HIDES while the pick
+    // has fewer than 2 files (reversing one file is just D3
+    // again; with 2+ files a non-playing file always exists, so
+    // the 2+ hide subsumes the sounding rule); the change key is
+    // COUNT-ONLY, no sounding bit. One paint site
+    // (refreshDlReverseQueuedStarredRow(), beside the count).
+    private void refreshDlReverseQueuedStarredRow() {
+        java.util.List<Entry> picked96 = computeDlReverseQueuedStarredEntries();
+        StringBuilder kb96 = new StringBuilder();
+        for (Entry e96 : picked96) {
+            if (kb96.length() > 0) kb96.append(",");
+            kb96.append(e96 == null || e96.file == null ? "?" : e96.file.getAbsolutePath());
+        }
+        String key96 = kb96.toString();
+        if (key96.equals(dlReverseQueuedStarredPickKey)) return;
+        dlReverseQueuedStarredPickKey = key96;
+        if (dlReverseQueuedStarredRow == null) return;
+        if (picked96.size() < 2) {
+            if (dlReverseQueuedStarredRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlReverseQueuedStarredRow, 200);
+            return;
+        }
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlReverseQueuedStarredTitle != null)
+            dlReverseQueuedStarredTitle.setText(picked96.size() + " " + dlPlayNewCountWord + qTotalPlayNewSuf2308(picked96));
+        if (dlReverseQueuedStarredRow.getVisibility() != android.view.View.VISIBLE) {
+            dlReverseQueuedStarredRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlReverseQueuedStarredRow, 250);
+        } else if (dlReverseQueuedStarredRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlReverseQueuedStarredRow, 250);
+        }
+    }
+
+    // v16.36 (slice 2666): reverse-play the queued STARRED
+    // files — the reverseDlQueued mirror over the
+    // queued-starred pick: guards in playDlQueued order (empty
+    // list refuses silently, the Downloaded play-tap idiom; the
+    // empty pick refuses with hs_empty, the queued family's
+    // empty word; a sub-2 pick refuses silently, the 2+ rule —
+    // the row is hidden then anyway; a null first file refuses
+    // with no_search_match; a stale tap never consumes the 700ms
+    // window, v12.28 rule); 700ms debounce on its own clock
+    // (lastDlReverseQueuedStarredMs — separate from the Play /
+    // Shuffle / Reverse twins' clocks and from D3's clock); the
+    // pick is reversed in a COPY (Collections.reverse(copy) —
+    // the queue order itself is never reordered by the reverse
+    // step); the reversed head plays via service.play unless it
+    // already sounds (stay-put branch) or the service is unbound
+    // (pendingDlPath leg); saveLastLibrary anchor +
+    // clearLibTrail13 + adapter.notifyDataSetChanged +
+    // glideToDlPath (the row-tap semantics); Fx.morph(v). THE
+    // QUEUE REWRITE (the pinned subset rule — NOT the parent's
+    // naive shape): BEFORE the branch, snapshot the non-subset
+    // queued paths (the computeDlPlayQueuedEntries walk MINUS
+    // the subset pick, in queue order — resolve via the same
+    // walk, never the raw queue lines); build the subset rest
+    // (reversed pick from index 1, paths only, skipping
+    // null/empty); then q = [subset rest] ++ [non-subset
+    // snapshot] and saveLibQueue(q, EMPTY keep set, true), then
+    // updateTotal(). A naive q = subset rest only would DELETE
+    // every non-subset queued file (saveLibQueue's removed08 /
+    // adopt step). The stay-put toast counts the FULL rewritten
+    // queue size (q.size() — subset rest + preserved non-subset
+    // — the Talks v16.34 subset precedent); the play toast
+    // counts playable (the reversed entries NOT currently
+    // sounding — the parent's playable88q idiom). The pick is
+    // re-resolved fresh here (see
+    // refreshDlReverseQueuedStarredRow), so the tap never
+    // trusts a stale refresh. NO add loop, NO keep-set add: the
+    // pick entries are already queued — nothing is added.
+    private void reverseDlQueuedStarred(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty()) return;
+        java.util.List<Entry> picked96 = computeDlReverseQueuedStarredEntries();
+        if (picked96.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (picked96.size() < 2) return;
+        java.util.ArrayList<Entry> reversed96 = new java.util.ArrayList<Entry>(picked96);
+        java.util.Collections.reverse(reversed96);
+        Entry first96 = reversed96.get(0);
+        if (first96 == null || first96.file == null) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String firstPath96 = first96.file.getAbsolutePath();
+        String cur96 = soundingLibPath();
+        boolean firstPlaying96 = firstPath96.equals(cur96) && hasSoundingTrack();
+        long now96 = android.os.SystemClock.uptimeMillis();
+        if (now96 - lastDlReverseQueuedStarredMs < 700) return;
+        lastDlReverseQueuedStarredMs = now96;
+        int playable96 = 0;
+        for (Entry e96 : reversed96)
+            if (!(e96.file.getAbsolutePath().equals(cur96) && hasSoundingTrack())) playable96++;
+        java.util.List<Entry> queued96 = computeDlPlayQueuedEntries();
+        java.util.Set<String> pickSet96 = new java.util.HashSet<String>();
+        for (Entry e96 : picked96) pickSet96.add(e96.file.getAbsolutePath());
+        java.util.ArrayList<String> nonSub96 = new java.util.ArrayList<String>();
+        for (Entry e96 : queued96) {
+            if (e96 == null || e96.file == null) continue;
+            if (pickSet96.contains(e96.file.getAbsolutePath())) continue;
+            nonSub96.add(e96.file.getAbsolutePath());
+        }
+        java.util.ArrayList<String> rest96 = new java.util.ArrayList<String>();
+        for (int k96 = 1; k96 < reversed96.size(); k96++) {
+            Entry e96 = reversed96.get(k96);
+            if (e96 == null || e96.file == null) continue;
+            rest96.add(e96.file.getAbsolutePath());
+        }
+        java.util.ArrayList<String> q96 = new java.util.ArrayList<String>(rest96);
+        q96.addAll(nonSub96);
+        java.util.Set<String> keep96 = new java.util.HashSet<String>();
+        saveLibQueue(q96, keep96, true);
+        updateTotal();
+        if (firstPlaying96) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + q96.size() + Lang.t(DownloadedActivity.this, "dl_reverse_queued_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else if (service == null) {
+            pendingDlPath = firstPath96;
+            pendingDlTitle = first96.title;
+            pendingDlRestart = false;
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + Lang.t(DownloadedActivity.this, "dl_play_reverse_mid") + playable96 + Lang.t(DownloadedActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            saveLastLibrary(firstPath96, first96.title);
+            clearLibTrail13();
+            service.play(firstPath96, first96.title, savedPosForFile(firstPath96));
+            if (adapter != null) adapter.notifyDataSetChanged();
+            glideToDlPath(firstPath96);
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "dl_queue_prefix") + Lang.t(DownloadedActivity.this, "dl_play_reverse_mid") + playable96 + Lang.t(DownloadedActivity.this, "dl_count_close"),
                     android.widget.Toast.LENGTH_SHORT).show();
         }
         Fx.morph(v);
@@ -11310,8 +12258,13 @@ public class DownloadedActivity extends Activity {
             refreshDlReverseShownNewRow(); // v16.24 (slice 2535): the Reverse-shown-new row rides the same tick, right after the Reverse-shown-star row (its layout neighbour)
             refreshDlReverseShownListenedRow(); // v16.32 (slice 2623): the Reverse-shown-listened row rides the same tick, right after the Reverse-shown-new row (its layout neighbour)
             refreshDlPlayQueuedRow(); // v16.23 (slice 2520): the Play-queued row rides the same tick, right after the Reverse-shown row (its layout neighbour)
+            refreshDlPlayQueuedNewRow(); // v16.36 (slice 2662): the Play-queued-new row rides the same tick, right after the Play-queued row (its pick twin)
+            refreshDlPlayQueuedListenedRow(); // v16.36 (slice 2663): the Play-queued-listened row rides the same tick, right after the Play-queued-new row (its pick twin)
+            refreshDlPlayQueuedStarredRow(); // v16.36 (slice 2664): the Play-queued-starred row rides the same tick, right after the Play-queued-listened row (its pick twin)
             refreshDlShuffleQueuedRow(); // v16.23 (slice 2521): the Shuffle-queued row rides the same tick, right after the Play-queued row (its layout neighbour)
+            refreshDlShuffleQueuedListenedRow(); // v16.36 (slice 2665): the Shuffle-queued-listened row rides the same tick, right after the Shuffle-queued row (its pick twin)
             refreshDlReverseQueuedRow(); // v16.23 (slice 2522): the Reverse-queued row rides the same tick, right after the Shuffle-queued row (its layout neighbour)
+            refreshDlReverseQueuedStarredRow(); // v16.36 (slice 2666): the Reverse-queued-starred row rides the same tick, right after the Reverse-queued row (its pick twin)
             refreshDlClearQueueRow(); // v16.23 (slice 2523): the Clear-queue row rides the same tick, right after the Reverse-queued row (its layout neighbour)
             refreshDlPlayListenedRow(); // v16.16 (slice 2442): the Play-listened row rides the same tick, after the Play-new row — the shown set is fresh for the tick by then
             refreshDlQueueListenedRow(); // v16.17 (slice 2453): the Queue-listened row rides the same tick, after the Play-listened row — the shown set is fresh for the tick by then
@@ -13334,6 +14287,62 @@ public class DownloadedActivity extends Activity {
                 playDlQueued(v);
             }
         });
+        // v16.36 (slice 2662): wire the Play-queued-new row — one
+        // tap plays the queued NEW files from the queue head, in
+        // queue order (playDlQueuedNew; the pick is re-resolved
+        // fresh at tap time, the empty case refuses with the
+        // hs_empty toast and never consumes the 700ms guard, and
+        // the head plays with row-tap semantics — saveLastLibrary
+        // anchor, saved-spot resume, glide to its row — in either
+        // view, the scope's deliberate no-libQueueOnly-gate
+        // rule). A missing id simply never wires.
+        dlPlayQueuedNewRow = findViewById(R.id.dlPlayQueuedNewRow);
+        dlPlayQueuedNewTitle = findViewById(R.id.dlPlayQueuedNewTitle);
+        if (dlPlayQueuedNewRow != null) dlPlayQueuedNewRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                playDlQueuedNew(v);
+            }
+        });
+        // v16.36 (slice 2663): wire the Play-queued-listened row —
+        // one tap plays the queued LISTENED files from the queue
+        // head, in queue order (playDlQueuedListened; the pick is
+        // re-resolved fresh at tap time, the empty case refuses
+        // with the hs_empty toast and never consumes the 700ms
+        // guard, and the head plays with row-tap semantics —
+        // saveLastLibrary anchor, saved-spot resume, glide to
+        // its row — in either view, the scope's deliberate
+        // no-libQueueOnly-gate rule). A missing id simply never
+        // wires.
+        dlPlayQueuedListenedRow = findViewById(R.id.dlPlayQueuedListenedRow);
+        dlPlayQueuedListenedTitle = findViewById(R.id.dlPlayQueuedListenedTitle);
+        if (dlPlayQueuedListenedRow != null) dlPlayQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                playDlQueuedListened(v);
+            }
+        });
+        // v16.36 (slice 2664): wire the Play-queued-starred row —
+        // one tap plays the queued STARRED files from the queue
+        // head, in queue order (playDlQueuedStarred; the pick is
+        // re-resolved fresh at tap time, the empty case refuses
+        // with the hs_empty toast and never consumes the 700ms
+        // guard, and the head plays with row-tap semantics —
+        // saveLastLibrary anchor, saved-spot resume, glide to
+        // its row — in either view, the scope's deliberate
+        // no-libQueueOnly-gate rule). A missing id simply never
+        // wires.
+        dlPlayQueuedStarredRow = findViewById(R.id.dlPlayQueuedStarredRow);
+        dlPlayQueuedStarredTitle = findViewById(R.id.dlPlayQueuedStarredTitle);
+        if (dlPlayQueuedStarredRow != null) dlPlayQueuedStarredRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                playDlQueuedStarred(v);
+            }
+        });
         // v16.23 (slice 2521): wire the Shuffle-queued row — one
         // tap shuffle-plays the hand queue, the shuffled rest
         // replacing the queue (shuffleDlQueued; the pick is
@@ -13354,6 +14363,26 @@ public class DownloadedActivity extends Activity {
                 shuffleDlQueued(v);
             }
         });
+        // v16.36 (slice 2665): wire the Shuffle-queued-listened
+        // row — one tap shuffle-plays the queued LISTENED files
+        // from the hand queue (shuffleDlQueuedListened; the pick
+        // is re-resolved fresh at tap time, the empty case
+        // refuses with the hs_empty toast and never consumes the
+        // 700ms guard, a sub-2 pick refuses silently, and the
+        // first file plays with row-tap semantics —
+        // saveLastLibrary anchor, saved-spot resume, glide to
+        // its row — in either view, the scope's deliberate
+        // no-libQueueOnly-gate rule). A missing id simply never
+        // wires.
+        dlShuffleQueuedListenedRow = findViewById(R.id.dlShuffleQueuedListenedRow);
+        dlShuffleQueuedListenedTitle = findViewById(R.id.dlShuffleQueuedListenedTitle);
+        if (dlShuffleQueuedListenedRow != null) dlShuffleQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                shuffleDlQueuedListened(v);
+            }
+        });
         // v16.23 (slice 2522): wire the Reverse-queued row — one
         // tap reverse-plays the hand queue, the reversed rest
         // replacing the queue (reverseDlQueued; the pick is
@@ -13372,6 +14401,26 @@ public class DownloadedActivity extends Activity {
                 hideKeyboard(v);
                 Fx.tap(DownloadedActivity.this);
                 reverseDlQueued(v);
+            }
+        });
+        // v16.36 (slice 2666): wire the Reverse-queued-starred
+        // row — one tap reverse-plays the queued STARRED files
+        // from the hand queue (reverseDlQueuedStarred; the pick
+        // is re-resolved fresh at tap time, the empty case
+        // refuses with the hs_empty toast and never consumes the
+        // 700ms guard, a sub-2 pick refuses silently, and the
+        // first file plays with row-tap semantics —
+        // saveLastLibrary anchor, saved-spot resume, glide to
+        // its row — in either view, the scope's deliberate
+        // no-libQueueOnly-gate rule). A missing id simply never
+        // wires.
+        dlReverseQueuedStarredRow = findViewById(R.id.dlReverseQueuedStarredRow);
+        dlReverseQueuedStarredTitle = findViewById(R.id.dlReverseQueuedStarredTitle);
+        if (dlReverseQueuedStarredRow != null) dlReverseQueuedStarredRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                reverseDlQueuedStarred(v);
             }
         });
         // v16.23 (slice 2523): wire the Clear-queue row — one
