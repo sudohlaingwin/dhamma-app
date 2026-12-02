@@ -2706,6 +2706,232 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.35 (slice 2651): "Reverse queued new" — one tap
+         reverse-plays the queued NEW talks. GONE until a list
+         lands AND the queue holds at least 2 new unplayed
+         unstarted talks (the Reverse 2+ RULE — shuffling one
+         file is just D1); the pick is the queue itself, NOT
+         the shown set, so the row stays live and correctly
+         counted while a search narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Reverse-queued subset word +
+         the Reverse-new subset word + the Talks Reverse rows'
+         verb); the count ("N <word> · ...") is set in code
+         from the Play-new row's count word + the shared 2311
+         total block over the same pick. The reversed head
+         leaves the queue at tap time (the subset rest ++ the
+         preserved non-subset talks replace it) — the Room's
+         playIndex then finds qi = -1 and its drop is a safe
+         no-op. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkReverseQueuedNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkReverseQueuedNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ အသစ် ပြောင်းပြန် ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkReverseQueuedNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.35 (slice 2652): "Reverse queued unplayed" — one tap
+         reverse-plays the queued UNPLAYED talks. GONE until a list
+         lands AND the queue holds at least 2 unplayed talks (the Reverse 2+ RULE — reversing one
+         file is just D1); the pick is the queued UNPLAYED subset, NOT
+         the shown set, so the row stays live and correctly
+         counted while a search narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Reverse-queued subset word +
+         the Reverse-unplayed subset word + the Talks Reverse rows'
+         verb); the count ("N <word> · ...") is set in code
+         from the Play-new row's count word + the shared 2311
+         total block over the same pick. The reversed head
+         leaves the queue at tap time (the subset rest ++ the
+         preserved non-subset talks replace it) — the Room's
+         playIndex then finds qi = -1 and its drop is a safe
+         no-op. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkReverseQueuedUnplayedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkReverseQueuedUnplayedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ မနားထောင်ရသေးတာ ပြောင်းပြန် ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkReverseQueuedUnplayedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.35 (slice 2653): "Reverse queued starred" — one tap
+         reverse-plays the queued STARRED talks. GONE until a list
+         lands AND the queue holds at least 2 starred talks (the Reverse 2+ RULE — reversing one
+         file is just D1); the pick is the queued STARRED subset, NOT
+         the shown set, so the row stays live and correctly
+         counted while a search narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Reverse-queued subset word +
+         the Reverse-starred subset word + the Talks Reverse rows'
+         verb); the count ("N <word> · ...") is set in code
+         from the Play-new row's count word + the shared 2311
+         total block over the same pick. The reversed head
+         leaves the queue at tap time (the subset rest ++ the
+         preserved non-subset talks replace it) — the Room's
+         playIndex then finds qi = -1 and its drop is a safe
+         no-op. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkReverseQueuedStarredRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkReverseQueuedStarredLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ မှတ်ထားတာ ပြောင်းပြန် ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkReverseQueuedStarredTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.35 (slice 2654): "Reverse queued listened" — one tap
+         reverse-plays the queued LISTENED talks. GONE until a list
+         lands AND the queue holds at least 2 listened talks (the Reverse 2+ RULE — reversing one
+         file is just D1); the pick is the queued LISTENED subset, NOT
+         the shown set, so the row stays live and correctly
+         counted while a search narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Reverse-queued subset word +
+         the Reverse-listened subset word + the Talks Reverse rows'
+         verb); the count ("N <word> · ...") is set in code
+         from the Play-new row's count word + the shared 2311
+         total block over the same pick. The reversed head
+         leaves the queue at tap time (the subset rest ++ the
+         preserved non-subset talks replace it) — the Room's
+         playIndex then finds qi = -1 and its drop is a safe
+         no-op. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkReverseQueuedListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkReverseQueuedListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ နားထောင်ပြီးသား ပြောင်းပြန် ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkReverseQueuedListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.35 (slice 2655): "Reverse queued downloaded" — one tap
+         reverse-plays the queued DOWNLOADED talks. GONE until a list
+         lands AND the queue holds at least 2 downloaded talks (the Reverse 2+ RULE — reversing one
+         file is just D1); the pick is the queued DOWNLOADED subset, NOT
+         the shown set, so the row stays live and correctly
+         counted while a search narrows the list. The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the Reverse-queued subset word +
+         the Reverse-downloaded subset word + the Talks Reverse rows'
+         verb); the count ("N <word> · ...") is set in code
+         from the Play-new row's count word + the shared 2311
+         total block over the same pick. The reversed head
+         leaves the queue at tap time (the subset rest ++ the
+         preserved non-subset talks replace it) — the Room's
+         playIndex then finds qi = -1 and its drop is a safe
+         no-op. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkReverseQueuedDownloadedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkReverseQueuedDownloadedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ ဒေါင်းလုဒ်လုပ်ပြီးသား ပြောင်းပြန် ဖွင့်မယ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkReverseQueuedDownloadedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.30 (slice 2601): "Clear queue" — one tap empties the
          hand queue. GONE until a list lands AND the queue holds
          at least 2 talks (the Downloaded 2+ RULE — clearing one

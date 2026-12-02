@@ -1764,6 +1764,11 @@ public class TalksActivity extends Activity {
         refreshShuffleQueuedListenedRow(); // v16.34 (slice 2644): the Shuffle-queued-listened row follows the same funnel, right after the Shuffle-queued-starred row (its pick twin)
         refreshShuffleQueuedDownloadedRow(); // v16.34 (slice 2645): the Shuffle-queued-downloaded row follows the same funnel, right after the Shuffle-queued-listened row (its pick twin)
         refreshReverseQueuedRow(); // v16.30 (slice 2600): the Reverse-queued row follows the same funnel, right after the Shuffle-queued row (D order in the queued family)
+        refreshReverseQueuedNewRow(); // v16.35 (slice 2651): the Reverse-queued-new row follows the same funnel, right after the Reverse-queued row (its pick twin)
+        refreshReverseQueuedUnplayedRow(); // v16.35 (slice 2652): the Reverse-queued-unplayed row follows the same funnel, right after the Reverse-queued-new row (its pick twin)
+        refreshReverseQueuedStarredRow(); // v16.35 (slice 2653): the Reverse-queued-starred row follows the same funnel, right after the Reverse-queued-unplayed row (its pick twin)
+        refreshReverseQueuedListenedRow(); // v16.35 (slice 2654): the Reverse-queued-listened row follows the same funnel, right after the Reverse-queued-starred row (its pick twin)
+        refreshReverseQueuedDownloadedRow(); // v16.35 (slice 2655): the Reverse-queued-downloaded row follows the same funnel, right after the Reverse-queued-listened row (its pick twin)
         refreshClearQueueRow(); // v16.30 (slice 2601): the Clear-queue row follows the same funnel, right after the Reverse-queued row (D order in the queued family)
         refreshUnqueueShownDownloadedRow(); // v16.30 (slice 2602): the Unqueue-shown-downloaded row follows the same funnel, right after the Clear-queue row (D order in the queued family — the last queued call)
     }
@@ -3116,6 +3121,144 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkReverseQueuedTitle = null;
     private String reverseQueuedPickKey = "";
     private long lastReverseQueuedMs = 0;
+    // v16.35 (slice 2651): "Reverse queued new" row — one tap
+    // reverse-plays the queued NEW talks (the Play-new subset
+    // of the hand queue — a small dedicated intersect pick,
+    // computeReverseQueuedNewIdxs, so the row count can never
+    // disagree with the tap). The v16.30 Reverse-queued verb
+    // over the new subset: the pick is the queue walk PLUS
+    // the Play-new test (newTalkUrls + NOT played + resume
+    // <= 5000 via resumeMsForContinue, the PlayNewPick test
+    // MINUS its sounding exclusion — sounding stays IN the
+    // pick, the stay-put branch needs it). Hides while the
+    // pick has fewer than 2 (the Reverse 2+ RULE — shuffling
+    // one file is just D1); own 700ms debounce clock, and it
+    // reuses the Play-new row's count word (shared) and the
+    // shared 2311 total block. THE QUEUE REWRITE (the pinned
+    // subset rule): the tap snapshots the non-subset queued
+    // URLs BEFORE the clear (the computePlayQueuedIdxs walk
+    // MINUS the subset pick, in queue order) and rewrites
+    // talkQueue as [reversed subset rest] ++ [non-subset
+    // snapshot], saved with an EXPLICIT EMPTY keep set — so
+    // no queued talk is ever lost (the keep set cannot rescue
+    // them, see saveTalkQueueKeepingForeign). The reversed
+    // head leaves the queue before openRoom, so the Room's
+    // playIndex finds qi = -1 and its drop is a safe no-op
+    // (see reverseQueuedShown).
+    private android.view.View talkReverseQueuedNewRow = null;
+    private android.widget.TextView talkReverseQueuedNewTitle = null;
+    private String reverseQueuedNewPickKey = "";
+    private long lastReverseQueuedNewMs = 0;
+    // v16.35 (slice 2652): "Reverse queued unplayed" row — one tap
+    // reverse-plays the queued UNPLAYED talks (the Play-unplayed subset
+    // of the hand queue — a small dedicated intersect pick,
+    // computeReverseQueuedUnplayedIdxs, so the row count can never
+    // disagree with the tap). The v16.30 Reverse-queued verb
+    // over the unplayed subset: the pick is the queue walk PLUS
+    // the Play-unplayed test (NOT in talkPlayedCache — the
+    // computePlayUnplayedIdxs test; sounding stays IN the
+    // pick, the stay-put branch needs it). Hides while the
+    // pick has fewer than 2 (the Reverse 2+ RULE — reversing
+    // one file is just D1); own 700ms debounce clock, and it
+    // reuses the Play-new row's count word (shared) and the
+    // shared 2311 total block. THE QUEUE REWRITE (the pinned
+    // subset rule): the tap snapshots the non-subset queued
+    // URLs BEFORE the clear (the computePlayQueuedIdxs walk
+    // MINUS the subset pick, in queue order) and rewrites
+    // talkQueue as [reversed subset rest] ++ [non-subset
+    // snapshot], saved with an EXPLICIT EMPTY keep set — so
+    // no queued talk is ever lost (the keep set cannot rescue
+    // them, see saveTalkQueueKeepingForeign). The reversed
+    // head leaves the queue before openRoom, so the Room's
+    // playIndex finds qi = -1 and its drop is a safe no-op
+    // (see reverseQueuedShown).
+    private android.view.View talkReverseQueuedUnplayedRow = null;
+    private android.widget.TextView talkReverseQueuedUnplayedTitle = null;
+    private String reverseQueuedUnplayedPickKey = "";
+    private long lastReverseQueuedUnplayedMs = 0;
+    // v16.35 (slice 2653): "Reverse queued starred" row — one tap
+    // reverse-plays the queued STARRED talks (the Play-starred subset
+    // of the hand queue — a small dedicated intersect pick,
+    // computeReverseQueuedStarredIdxs, so the row count can never
+    // disagree with the tap). The v16.30 Reverse-queued verb
+    // over the starred subset: the pick is the queue walk PLUS
+    // the Play-starred test (identity URL in favTalks, read
+    // fresh from prefs per call — the computePlayStarredIdxs
+    // test; sounding stays IN the pick, the stay-put branch
+    // needs it). Hides while the
+    // pick has fewer than 2 (the Reverse 2+ RULE — reversing
+    // one file is just D1); own 700ms debounce clock, and it
+    // reuses the Play-new row's count word (shared) and the
+    // shared 2311 total block. THE QUEUE REWRITE (the pinned
+    // subset rule): the tap snapshots the non-subset queued
+    // URLs BEFORE the clear (the computePlayQueuedIdxs walk
+    // MINUS the subset pick, in queue order) and rewrites
+    // talkQueue as [reversed subset rest] ++ [non-subset
+    // snapshot], saved with an EXPLICIT EMPTY keep set — so
+    // no queued talk is ever lost (the keep set cannot rescue
+    // them, see saveTalkQueueKeepingForeign). The reversed
+    // head leaves the queue before openRoom, so the Room's
+    // playIndex finds qi = -1 and its drop is a safe no-op
+    // (see reverseQueuedShown).
+    private android.view.View talkReverseQueuedStarredRow = null;
+    private android.widget.TextView talkReverseQueuedStarredTitle = null;
+    private String reverseQueuedStarredPickKey = "";
+    private long lastReverseQueuedStarredMs = 0;
+    // v16.35 (slice 2654): "Reverse queued listened" row — one tap
+    // reverse-plays the queued LISTENED talks (the Play-listened subset
+    // of the hand queue — a small dedicated intersect pick,
+    // computeReverseQueuedListenedIdxs, so the row count can never
+    // disagree with the tap). The v16.30 Reverse-queued verb
+    // over the listened subset: the pick is the queue walk PLUS
+    // the Play-listened test (in talkPlayedCache — the
+    // computePlayListenedIdxs test; sounding stays IN the
+    // pick, the stay-put branch needs it). Hides while the
+    // pick has fewer than 2 (the Reverse 2+ RULE — reversing
+    // one file is just D1); own 700ms debounce clock, and it
+    // reuses the Play-new row's count word (shared) and the
+    // shared 2311 total block. THE QUEUE REWRITE (the pinned
+    // subset rule): the tap snapshots the non-subset queued
+    // URLs BEFORE the clear (the computePlayQueuedIdxs walk
+    // MINUS the subset pick, in queue order) and rewrites
+    // talkQueue as [reversed subset rest] ++ [non-subset
+    // snapshot], saved with an EXPLICIT EMPTY keep set — so
+    // no queued talk is ever lost (the keep set cannot rescue
+    // them, see saveTalkQueueKeepingForeign). The reversed
+    // head leaves the queue before openRoom, so the Room's
+    // playIndex finds qi = -1 and its drop is a safe no-op
+    // (see reverseQueuedShown).
+    private android.view.View talkReverseQueuedListenedRow = null;
+    private android.widget.TextView talkReverseQueuedListenedTitle = null;
+    private String reverseQueuedListenedPickKey = "";
+    private long lastReverseQueuedListenedMs = 0;
+    // v16.35 (slice 2655): "Reverse queued downloaded" row — one tap
+    // reverse-plays the queued DOWNLOADED talks (the Play-downloaded subset
+    // of the hand queue — a small dedicated intersect pick,
+    // computeReverseQueuedDownloadedIdxs, so the row count can never
+    // disagree with the tap). The v16.30 Reverse-queued verb
+    // over the downloaded subset: the pick is the queue walk PLUS
+    // the Play-downloaded test (isTalkDownloaded read
+    // fresh — the computePlayDownloadedIdxs test; sounding
+    // stays IN the pick, the stay-put branch needs it).
+    // Hides while the
+    // pick has fewer than 2 (the Reverse 2+ RULE — reversing
+    // one file is just D1); own 700ms debounce clock, and it
+    // reuses the Play-new row's count word (shared) and the
+    // shared 2311 total block. THE QUEUE REWRITE (the pinned
+    // subset rule): the tap snapshots the non-subset queued
+    // URLs BEFORE the clear (the computePlayQueuedIdxs walk
+    // MINUS the subset pick, in queue order) and rewrites
+    // talkQueue as [reversed subset rest] ++ [non-subset
+    // snapshot], saved with an EXPLICIT EMPTY keep set — so
+    // no queued talk is ever lost (the keep set cannot rescue
+    // them, see saveTalkQueueKeepingForeign). The reversed
+    // head leaves the queue before openRoom, so the Room's
+    // playIndex finds qi = -1 and its drop is a safe no-op
+    // (see reverseQueuedShown).
+    private android.view.View talkReverseQueuedDownloadedRow = null;
+    private android.widget.TextView talkReverseQueuedDownloadedTitle = null;
+    private String reverseQueuedDownloadedPickKey = "";
+    private long lastReverseQueuedDownloadedMs = 0;
     // v16.30 (slice 2601): "Clear queue" row — one tap empties
     // the hand queue (the Downloaded clearDlQueue verb carried
     // to Talks). The pick is the RAW queue (no pick fn — the
@@ -11967,6 +12110,96 @@ public class TalksActivity extends Activity {
                 reverseQueuedShown(v);
             }
         });
+        // v16.35 (slice 2651): wire the Reverse-queued-new row — one tap
+        // reverse-plays the queued new talks (reverseQueuedNewShown;
+        // the pick is re-resolved fresh at tap time, the empty case
+        // refuses with the hs_empty toast and a sub-2 pick refuses
+        // silently, neither consumes the 700ms guard, and the
+        // reversed head opens the Room unless it already sounds —
+        // the stay-put toast then fires instead, the rest already
+        // rewritten behind it with the non-subset talks preserved
+        // in queue order). A missing id simply never wires.
+        talkReverseQueuedNewRow = findViewById(R.id.talkReverseQueuedNewRow);
+        talkReverseQueuedNewTitle = findViewById(R.id.talkReverseQueuedNewTitle);
+        if (talkReverseQueuedNewRow != null) talkReverseQueuedNewRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                reverseQueuedNewShown(v);
+            }
+        });
+        // v16.35 (slice 2652): wire the Reverse-queued-unplayed row — one tap
+        // reverse-plays the queued unplayed talks (reverseQueuedUnplayedShown;
+        // the pick is re-resolved fresh at tap time, the empty case
+        // refuses with the hs_empty toast and a sub-2 pick refuses
+        // silently, neither consumes the 700ms guard, and the
+        // reversed head opens the Room unless it already sounds —
+        // the stay-put toast then fires instead, the rest already
+        // rewritten behind it with the non-subset talks preserved
+        // in queue order). A missing id simply never wires.
+        talkReverseQueuedUnplayedRow = findViewById(R.id.talkReverseQueuedUnplayedRow);
+        talkReverseQueuedUnplayedTitle = findViewById(R.id.talkReverseQueuedUnplayedTitle);
+        if (talkReverseQueuedUnplayedRow != null) talkReverseQueuedUnplayedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                reverseQueuedUnplayedShown(v);
+            }
+        });
+        // v16.35 (slice 2653): wire the Reverse-queued-starred row — one tap
+        // reverse-plays the queued starred talks (reverseQueuedStarredShown;
+        // the pick is re-resolved fresh at tap time, the empty case
+        // refuses with the hs_empty toast and a sub-2 pick refuses
+        // silently, neither consumes the 700ms guard, and the
+        // reversed head opens the Room unless it already sounds —
+        // the stay-put toast then fires instead, the rest already
+        // rewritten behind it with the non-subset talks preserved
+        // in queue order). A missing id simply never wires.
+        talkReverseQueuedStarredRow = findViewById(R.id.talkReverseQueuedStarredRow);
+        talkReverseQueuedStarredTitle = findViewById(R.id.talkReverseQueuedStarredTitle);
+        if (talkReverseQueuedStarredRow != null) talkReverseQueuedStarredRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                reverseQueuedStarredShown(v);
+            }
+        });
+        // v16.35 (slice 2654): wire the Reverse-queued-listened row — one tap
+        // reverse-plays the queued listened talks (reverseQueuedListenedShown;
+        // the pick is re-resolved fresh at tap time, the empty case
+        // refuses with the hs_empty toast and a sub-2 pick refuses
+        // silently, neither consumes the 700ms guard, and the
+        // reversed head opens the Room unless it already sounds —
+        // the stay-put toast then fires instead, the rest already
+        // rewritten behind it with the non-subset talks preserved
+        // in queue order). A missing id simply never wires.
+        talkReverseQueuedListenedRow = findViewById(R.id.talkReverseQueuedListenedRow);
+        talkReverseQueuedListenedTitle = findViewById(R.id.talkReverseQueuedListenedTitle);
+        if (talkReverseQueuedListenedRow != null) talkReverseQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                reverseQueuedListenedShown(v);
+            }
+        });
+        // v16.35 (slice 2655): wire the Reverse-queued-downloaded row — one tap
+        // reverse-plays the queued downloaded talks (reverseQueuedDownloadedShown;
+        // the pick is re-resolved fresh at tap time, the empty case
+        // refuses with the hs_empty toast and a sub-2 pick refuses
+        // silently, neither consumes the 700ms guard, and the
+        // reversed head opens the Room unless it already sounds —
+        // the stay-put toast then fires instead, the rest already
+        // rewritten behind it with the non-subset talks preserved
+        // in queue order). A missing id simply never wires.
+        talkReverseQueuedDownloadedRow = findViewById(R.id.talkReverseQueuedDownloadedRow);
+        talkReverseQueuedDownloadedTitle = findViewById(R.id.talkReverseQueuedDownloadedTitle);
+        if (talkReverseQueuedDownloadedRow != null) talkReverseQueuedDownloadedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                reverseQueuedDownloadedShown(v);
+            }
+        });
         // v16.30 (slice 2601): wire the Clear-queue row — one tap
         // empties the hand queue (clearQueueShown; the queue is
         // re-resolved fresh at tap time with refreshQueueMarks()
@@ -16247,6 +16480,1048 @@ public class TalksActivity extends Activity {
         }
         Fx.morph(v);
         if (!firstSounds99) openRoom(firstTi99);
+    }
+
+    // v16.35 (slice 2651): the "Reverse queued new" pick — the
+    // NEW subset of the hand queue, in queue order: the
+    // computePlayQueuedIdxs walk (talkQueue IN ORDER,
+    // QueueEntry.parse per line, sameTalk resolve against
+    // talks, skip any URL with no idx, dedupe by idx) PLUS
+    // the Play-new test per resolved talk (identity URL in
+    // newTalkUrls + NOT in talkPlayedCache + resumeMsForContinue
+    // <= 5000, the PlayNewPick test MINUS its sounding
+    // exclusion — sounding stays IN the pick, the
+    // stay-put branch needs it). NO visibleHits gate:
+    // the queued pick resolves talkQueue DIRECTLY, so the row
+    // stays live and correctly counted while a search narrows
+    // the list (the v16.30 pinned behaviour). Do NOT reuse
+    // computePlayQueuedIdxs as the pick (it returns the WHOLE
+    // queue) and do NOT reuse computePlayNewIdxs / PlayNewPick
+    // .pick (display-order walks with the visibleHits gate +
+    // the sounding exclusion — wrong population, wrong order).
+    private java.util.List<Integer> computeReverseQueuedNewIdxs() {
+        java.util.List<Integer> out112 = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty()) return out112;
+        if (newTalkUrls == null || newTalkUrls.isEmpty()) return out112;
+        for (String q112 : talkQueue) {
+            if (q112 == null || q112.length() == 0) continue;
+            QueueEntry qe112 = QueueEntry.parse(q112);
+            String u112 = qe112 == null ? "" : qe112.url;
+            if (u112 == null || u112.length() == 0) continue;
+            int ti112 = -1;
+            for (int i112 = 0; i112 < talks.size(); i112++)
+                if (SiteHttp.sameTalk(talks.get(i112).url, u112)) { ti112 = i112; break; }
+            if (ti112 < 0) continue;
+            if (out112.contains(Integer.valueOf(ti112))) continue;
+            Talk t112 = talks.get(ti112);
+            if (t112 == null || t112.url == null) continue;
+            String id112 = SiteHttp.identityUrl(t112.url);
+            if (id112 == null) continue;
+            if (!newTalkUrls.contains(id112)) continue;
+            if (talkPlayedCache != null && talkPlayedCache.contains(id112)) continue;
+            if (resumeMsForContinue(t112) > 5000) continue;
+            out112.add(Integer.valueOf(ti112));
+        }
+        return out112;
+    }
+
+    // v16.35 (slice 2651): the "Reverse queued new" row —
+    // refresh over the queued-new pick
+    // (computeReverseQueuedNewIdxs, the dedicated intersect —
+    // no shared pick expresses queued ∩ new). Title is
+    // count + the Play-new row's cached count word + the
+    // shared 2311 total block over the same pick
+    // (qTotalPlayNewSuf2311). The row HIDES while the pick
+    // has fewer than 2 (the REVERSE refresh,
+    // refreshReverseQueuedRow's shape — NOT the Play-subset
+    // hide-on-empty-only rule and NOT the queued
+    // hide-on-head-sounds rule: the 2+ hide subsumes the
+    // sounding rule, so the change key is COUNT-ONLY, no
+    // sounding bit; fades 200 out / 250 in). One paint site
+    // (refreshReverseQueuedNewRow(), beside the count).
+    private void refreshReverseQueuedNewRow() {
+        java.util.List<Integer> picked = computeReverseQueuedNewIdxs();
+        StringBuilder kb112 = new StringBuilder();
+        for (Integer ti112 : picked) {
+            Talk t112 = talks.get(ti112.intValue());
+            if (kb112.length() > 0) kb112.append(",");
+            kb112.append(t112 == null ? "?" : SiteHttp.identityUrl(t112.url));
+        }
+        String key112 = kb112.toString();
+        if (key112.equals(reverseQueuedNewPickKey)) return;
+        reverseQueuedNewPickKey = key112;
+        if (talkReverseQueuedNewRow == null) return;
+        if (picked.size() < 2) {
+            if (talkReverseQueuedNewRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkReverseQueuedNewRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkReverseQueuedNewTitle != null)
+            talkReverseQueuedNewTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayNewSuf2311(picked));
+        if (talkReverseQueuedNewRow.getVisibility() != android.view.View.VISIBLE) {
+            talkReverseQueuedNewRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkReverseQueuedNewRow, 250);
+        } else if (talkReverseQueuedNewRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkReverseQueuedNewRow, 250);
+        }
+    }
+
+    // v16.35 (slice 2651): reverse-play the queued NEW talks
+    // — the reverseQueuedShown mirror over the queued-new
+    // pick: guards in playAllShown order (empty talks ->
+    // talks_none_for_sayadaw; empty pick -> hs_empty, the
+    // Play-listened row's own empty word; a sub-2 pick
+    // refuses silently, the 2+ rule — the row is hidden then
+    // anyway; a null first talk -> no_search_match; debounce
+    // AFTER the guards, v12.28 rule — an invalid tap never
+    // consumes the window); 700ms own clock
+    // (lastReverseQueuedNewMs — separate from the Play /
+    // Queue / Shuffle / Reverse twins' clocks); the pick is
+    // reversed in a COPY (Collections.reverse(copy) — the
+    // queue order itself is never reordered
+    // by the reverse step); the reversed head plays via
+    // openRoom(firstTi) unless it already sounds (stay-put
+    // branch); Fx.morph(v). THE QUEUE REWRITE (the pinned
+    // subset rule — NOT the parent's naive shape): BEFORE
+    // the branch, snapshot the non-subset queued URLs (the
+    // computePlayQueuedIdxs walk MINUS the subset pick, in
+    // queue order — resolve via the same walk, never the raw
+    // queue lines); build the subset rest (reversed pick
+    // from index 1, URLs only, skipping null/empty); then
+    // talkQueue.clear() + addAll(subset rest) + addAll
+    // (non-subset snapshot) and save via
+    // saveTalkQueueKeepingForeign with an EXPLICIT EMPTY
+    // keep set (the parent's keep — the rest were already
+    // queued, the branch adds nothing, only the reversed
+    // head leaves the queue), then refreshQueueMarks +
+    // refreshFavHeader + notifyDataSetChanged (the
+    // reverseQueuedShown tail). NO add loop, NO keep-set
+    // add: the pick entries are already queued — nothing
+    // is added, so the reverseNewShown add loop does NOT
+    // run here and the added/already_in_queue toast does
+    // NOT fire. The stay-put toast counts the FULL
+    // rewritten queue size (dl_queue_prefix +
+    // talkQueue.size() + dl_reverse_queued_suffix); the
+    // play toast counts playable (dl_queue_prefix +
+    // dl_play_reverse_mid + playable + dl_count_close).
+    // The pick is re-resolved fresh here (see
+    // refreshReverseQueuedNewRow), so the tap never trusts
+    // a stale refresh. The effect reads on the chooser at
+    // once (the Room opens at the reversed head, the queue
+    // marks + header re-read through refreshQueueMarks —
+    // the head loses its ◈N mark, the rest re-number in
+    // reversed order, the non-subset talks keep their marks
+    // in original order) and again on the next 1s tick (the
+    // Room's play at the head finds qi = -1 — the head
+    // already left the queue — so the advance's drop is a
+    // no-op and nothing double-drops) — the staging gate.
+    private void reverseQueuedNewShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked112 = computeReverseQueuedNewIdxs();
+        if (picked112.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (picked112.size() < 2) return;
+        java.util.ArrayList<Integer> reversed112 = new java.util.ArrayList<Integer>(picked112);
+        java.util.Collections.reverse(reversed112);
+        int firstTi112 = reversed112.get(0).intValue();
+        if (firstTi112 < 0 || firstTi112 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first112 = talks.get(firstTi112);
+        boolean firstSounds112 = first112 != null && first112.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first112.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first112.url, talkPlayingLibUrl)));
+        long now112 = android.os.SystemClock.uptimeMillis();
+        if (now112 - lastReverseQueuedNewMs < 700) return;
+        lastReverseQueuedNewMs = now112;
+        int playable112 = 0;
+        for (Integer tiBox112 : reversed112) {
+            int ti112 = tiBox112.intValue();
+            if (ti112 < 0 || ti112 >= talks.size()) continue;
+            Talk t112 = talks.get(ti112);
+            if (t112 == null || t112.url == null || t112.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t112.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t112.url, talkPlayingLibUrl))) continue;
+            playable112++;
+        }
+        java.util.List<Integer> queued112 = computePlayQueuedIdxs();
+        java.util.Set<Integer> pickSet112 = new java.util.HashSet<Integer>(picked112);
+        java.util.ArrayList<String> keep112 = new java.util.ArrayList<String>();
+        for (Integer tiBox112 : queued112) {
+            int ti112 = tiBox112.intValue();
+            if (pickSet112.contains(Integer.valueOf(ti112))) continue;
+            Talk t112 = talks.get(ti112);
+            if (t112 == null || t112.url == null || t112.url.length() == 0) continue;
+            keep112.add(t112.url);
+        }
+        java.util.ArrayList<String> rest112 = new java.util.ArrayList<String>();
+        for (int k112 = 1; k112 < reversed112.size(); k112++) {
+            Talk t112 = talks.get(reversed112.get(k112).intValue());
+            if (t112 == null || t112.url == null || t112.url.length() == 0) continue;
+            rest112.add(t112.url);
+        }
+        talkQueue.clear();
+        talkQueue.addAll(rest112);
+        talkQueue.addAll(keep112);
+        java.util.Set<String> keepSet112 = new java.util.HashSet<String>();
+        saveTalkQueueKeepingForeign(talkQueue, keepSet112);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        if (firstSounds112) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + talkQueue.size() + Lang.t(TalksActivity.this, "dl_reverse_queued_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + Lang.t(TalksActivity.this, "dl_play_reverse_mid") + playable112 + Lang.t(TalksActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+        if (!firstSounds112) openRoom(firstTi112);
+    }
+
+    // v16.35 (slice 2652): the "Reverse queued unplayed" pick — the
+    // UNPLAYED subset of the hand queue, in queue order: the
+    // computePlayQueuedIdxs walk (talkQueue IN ORDER,
+    // QueueEntry.parse per line, sameTalk resolve against
+    // talks, skip any URL with no idx, dedupe by idx) PLUS
+    // the Play-unplayed test per resolved talk (NOT in
+    // talkPlayedCache — the computePlayUnplayedIdxs test;
+    // sounding stays IN the pick, the
+    // stay-put branch needs it). NO visibleHits gate:
+    // the queued pick resolves talkQueue DIRECTLY, so the row
+    // stays live and correctly counted while a search narrows
+    // the list (the v16.30 pinned behaviour). Do NOT reuse
+    // computePlayQueuedIdxs as the pick (it returns the WHOLE
+    // queue) and do NOT reuse computePlayUnplayedIdxs (a
+    // display-order walk with the visibleHits gate — wrong
+    // population, wrong order).
+    private java.util.List<Integer> computeReverseQueuedUnplayedIdxs() {
+        java.util.List<Integer> out113 = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty()) return out113;
+        for (String q113 : talkQueue) {
+            if (q113 == null || q113.length() == 0) continue;
+            QueueEntry qe113 = QueueEntry.parse(q113);
+            String u113 = qe113 == null ? "" : qe113.url;
+            if (u113 == null || u113.length() == 0) continue;
+            int ti113 = -1;
+            for (int i113 = 0; i113 < talks.size(); i113++)
+                if (SiteHttp.sameTalk(talks.get(i113).url, u113)) { ti113 = i113; break; }
+            if (ti113 < 0) continue;
+            if (out113.contains(Integer.valueOf(ti113))) continue;
+            Talk t113 = talks.get(ti113);
+            if (t113 == null || t113.url == null) continue;
+            String id113 = SiteHttp.identityUrl(t113.url);
+            if (id113 == null) continue;
+            if (talkPlayedCache != null && talkPlayedCache.contains(id113)) continue;
+            out113.add(Integer.valueOf(ti113));
+        }
+        return out113;
+    }
+
+    // v16.35 (slice 2652): the "Reverse queued unplayed" row —
+    // refresh over the queued-unplayed pick
+    // (computeReverseQueuedUnplayedIdxs, the dedicated intersect —
+    // no shared pick expresses queued ∩ unplayed). Title is
+    // count + the Play-new row's cached count word + the
+    // shared 2311 total block over the same pick
+    // (qTotalPlayNewSuf2311). The row HIDES while the pick
+    // has fewer than 2 (the REVERSE refresh,
+    // refreshReverseQueuedRow's shape — NOT the Play-subset
+    // hide-on-empty-only rule and NOT the queued
+    // hide-on-head-sounds rule: the 2+ hide subsumes the
+    // sounding rule, so the change key is COUNT-ONLY, no
+    // sounding bit; fades 200 out / 250 in). One paint site
+    // (refreshReverseQueuedUnplayedRow(), beside the count).
+    private void refreshReverseQueuedUnplayedRow() {
+        java.util.List<Integer> picked = computeReverseQueuedUnplayedIdxs();
+        StringBuilder kb113 = new StringBuilder();
+        for (Integer ti113 : picked) {
+            Talk t113 = talks.get(ti113.intValue());
+            if (kb113.length() > 0) kb113.append(",");
+            kb113.append(t113 == null ? "?" : SiteHttp.identityUrl(t113.url));
+        }
+        String key113 = kb113.toString();
+        if (key113.equals(reverseQueuedUnplayedPickKey)) return;
+        reverseQueuedUnplayedPickKey = key113;
+        if (talkReverseQueuedUnplayedRow == null) return;
+        if (picked.size() < 2) {
+            if (talkReverseQueuedUnplayedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkReverseQueuedUnplayedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkReverseQueuedUnplayedTitle != null)
+            talkReverseQueuedUnplayedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayNewSuf2311(picked));
+        if (talkReverseQueuedUnplayedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkReverseQueuedUnplayedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkReverseQueuedUnplayedRow, 250);
+        } else if (talkReverseQueuedUnplayedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkReverseQueuedUnplayedRow, 250);
+        }
+    }
+
+    // v16.35 (slice 2652): reverse-play the queued UNPLAYED talks
+    // — the reverseQueuedShown mirror over the queued-unplayed
+    // pick: guards in playAllShown order (empty talks ->
+    // talks_none_for_sayadaw; empty pick -> hs_empty, the
+    // Play-listened row's own empty word; a sub-2 pick
+    // refuses silently, the 2+ rule — the row is hidden then
+    // anyway; a null first talk -> no_search_match; debounce
+    // AFTER the guards, v12.28 rule — an invalid tap never
+    // consumes the window); 700ms own clock
+    // (lastReverseQueuedUnplayedMs — separate from the Play /
+    // Queue / Shuffle / Reverse twins' clocks); the pick is
+    // reversed in a COPY (Collections.reverse(copy) — the
+    // queue order itself is never reordered
+    // by the reverse step); the reversed head plays via
+    // openRoom(firstTi) unless it already sounds (stay-put
+    // branch); Fx.morph(v). THE QUEUE REWRITE (the pinned
+    // subset rule — NOT the parent's naive shape): BEFORE
+    // the branch, snapshot the non-subset queued URLs (the
+    // computePlayQueuedIdxs walk MINUS the subset pick, in
+    // queue order — resolve via the same walk, never the raw
+    // queue lines); build the subset rest (reversed pick
+    // from index 1, URLs only, skipping null/empty); then
+    // talkQueue.clear() + addAll(subset rest) + addAll
+    // (non-subset snapshot) and save via
+    // saveTalkQueueKeepingForeign with an EXPLICIT EMPTY
+    // keep set (the parent's keep — the rest were already
+    // queued, the branch adds nothing, only the reversed
+    // head leaves the queue), then refreshQueueMarks +
+    // refreshFavHeader + notifyDataSetChanged (the
+    // reverseQueuedShown tail). NO add loop, NO keep-set
+    // add: the pick entries are already queued — nothing
+    // is added, so the reverseNewShown add loop does NOT
+    // run here and the added/already_in_queue toast does
+    // NOT fire. The stay-put toast counts the FULL
+    // rewritten queue size (dl_queue_prefix +
+    // talkQueue.size() + dl_reverse_queued_suffix); the
+    // play toast counts playable (dl_queue_prefix +
+    // dl_play_reverse_mid + playable + dl_count_close).
+    // The pick is re-resolved fresh here (see
+    // refreshReverseQueuedUnplayedRow), so the tap never trusts
+    // a stale refresh. The effect reads on the chooser at
+    // once (the Room opens at the reversed head, the queue
+    // marks + header re-read through refreshQueueMarks —
+    // the head loses its ◈N mark, the rest re-number in
+    // reversed order, the non-subset talks keep their marks
+    // in original order) and again on the next 1s tick (the
+    // Room's play at the head finds qi = -1 — the head
+    // already left the queue — so the advance's drop is a
+    // no-op and nothing double-drops) — the staging gate.
+    private void reverseQueuedUnplayedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked113 = computeReverseQueuedUnplayedIdxs();
+        if (picked113.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (picked113.size() < 2) return;
+        java.util.ArrayList<Integer> reversed113 = new java.util.ArrayList<Integer>(picked113);
+        java.util.Collections.reverse(reversed113);
+        int firstTi113 = reversed113.get(0).intValue();
+        if (firstTi113 < 0 || firstTi113 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first113 = talks.get(firstTi113);
+        boolean firstSounds113 = first113 != null && first113.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first113.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first113.url, talkPlayingLibUrl)));
+        long now113 = android.os.SystemClock.uptimeMillis();
+        if (now113 - lastReverseQueuedUnplayedMs < 700) return;
+        lastReverseQueuedUnplayedMs = now113;
+        int playable113 = 0;
+        for (Integer tiBox113 : reversed113) {
+            int ti113 = tiBox113.intValue();
+            if (ti113 < 0 || ti113 >= talks.size()) continue;
+            Talk t113 = talks.get(ti113);
+            if (t113 == null || t113.url == null || t113.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t113.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t113.url, talkPlayingLibUrl))) continue;
+            playable113++;
+        }
+        java.util.List<Integer> queued113 = computePlayQueuedIdxs();
+        java.util.Set<Integer> pickSet113 = new java.util.HashSet<Integer>(picked113);
+        java.util.ArrayList<String> keep113 = new java.util.ArrayList<String>();
+        for (Integer tiBox113 : queued113) {
+            int ti113 = tiBox113.intValue();
+            if (pickSet113.contains(Integer.valueOf(ti113))) continue;
+            Talk t113 = talks.get(ti113);
+            if (t113 == null || t113.url == null || t113.url.length() == 0) continue;
+            keep113.add(t113.url);
+        }
+        java.util.ArrayList<String> rest113 = new java.util.ArrayList<String>();
+        for (int k113 = 1; k113 < reversed113.size(); k113++) {
+            Talk t113 = talks.get(reversed113.get(k113).intValue());
+            if (t113 == null || t113.url == null || t113.url.length() == 0) continue;
+            rest113.add(t113.url);
+        }
+        talkQueue.clear();
+        talkQueue.addAll(rest113);
+        talkQueue.addAll(keep113);
+        java.util.Set<String> keepSet113 = new java.util.HashSet<String>();
+        saveTalkQueueKeepingForeign(talkQueue, keepSet113);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        if (firstSounds113) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + talkQueue.size() + Lang.t(TalksActivity.this, "dl_reverse_queued_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + Lang.t(TalksActivity.this, "dl_play_reverse_mid") + playable113 + Lang.t(TalksActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+        if (!firstSounds113) openRoom(firstTi113);
+    }
+
+    // v16.35 (slice 2653): the "Reverse queued starred" pick — the
+    // STARRED subset of the hand queue, in queue order: the
+    // computePlayQueuedIdxs walk (talkQueue IN ORDER,
+    // QueueEntry.parse per line, sameTalk resolve against
+    // talks, skip any URL with no idx, dedupe by idx) PLUS
+    // the Play-starred test per resolved talk (identity URL
+    // in favTalks, read fresh from prefs per call — the
+    // computePlayStarredIdxs test; sounding stays IN the
+    // pick, the stay-put branch needs it). NO visibleHits gate:
+    // the queued pick resolves talkQueue DIRECTLY, so the row
+    // stays live and correctly counted while a search narrows
+    // the list (the v16.30 pinned behaviour). Do NOT reuse
+    // computePlayQueuedIdxs as the pick (it returns the WHOLE
+    // queue) and do NOT reuse computePlayStarredIdxs (a
+    // display-order walk with the visibleHits gate — wrong
+    // population, wrong order).
+    private java.util.List<Integer> computeReverseQueuedStarredIdxs() {
+        java.util.List<Integer> out114 = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty()) return out114;
+        java.util.Set<String> ft114 = null;
+        try {
+            ft114 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
+        } catch (Exception ignored) {}
+        if (ft114 == null) ft114 = new java.util.HashSet<String>();
+        for (String q114 : talkQueue) {
+            if (q114 == null || q114.length() == 0) continue;
+            QueueEntry qe114 = QueueEntry.parse(q114);
+            String u114 = qe114 == null ? "" : qe114.url;
+            if (u114 == null || u114.length() == 0) continue;
+            int ti114 = -1;
+            for (int i114 = 0; i114 < talks.size(); i114++)
+                if (SiteHttp.sameTalk(talks.get(i114).url, u114)) { ti114 = i114; break; }
+            if (ti114 < 0) continue;
+            if (out114.contains(Integer.valueOf(ti114))) continue;
+            Talk t114 = talks.get(ti114);
+            if (t114 == null || t114.url == null) continue;
+            String id114 = SiteHttp.identityUrl(t114.url);
+            if (id114 == null) continue;
+            if (!ft114.contains(id114)) continue;
+            out114.add(Integer.valueOf(ti114));
+        }
+        return out114;
+    }
+
+    // v16.35 (slice 2653): the "Reverse queued starred" row —
+    // refresh over the queued-starred pick
+    // (computeReverseQueuedStarredIdxs, the dedicated intersect —
+    // no shared pick expresses queued ∩ starred). Title is
+    // count + the Play-new row's cached count word + the
+    // shared 2311 total block over the same pick
+    // (qTotalPlayNewSuf2311). The row HIDES while the pick
+    // has fewer than 2 (the REVERSE refresh,
+    // refreshReverseQueuedRow's shape — NOT the Play-subset
+    // hide-on-empty-only rule and NOT the queued
+    // hide-on-head-sounds rule: the 2+ hide subsumes the
+    // sounding rule, so the change key is COUNT-ONLY, no
+    // sounding bit; fades 200 out / 250 in). One paint site
+    // (refreshReverseQueuedStarredRow(), beside the count).
+    private void refreshReverseQueuedStarredRow() {
+        java.util.List<Integer> picked = computeReverseQueuedStarredIdxs();
+        StringBuilder kb114 = new StringBuilder();
+        for (Integer ti114 : picked) {
+            Talk t114 = talks.get(ti114.intValue());
+            if (kb114.length() > 0) kb114.append(",");
+            kb114.append(t114 == null ? "?" : SiteHttp.identityUrl(t114.url));
+        }
+        String key114 = kb114.toString();
+        if (key114.equals(reverseQueuedStarredPickKey)) return;
+        reverseQueuedStarredPickKey = key114;
+        if (talkReverseQueuedStarredRow == null) return;
+        if (picked.size() < 2) {
+            if (talkReverseQueuedStarredRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkReverseQueuedStarredRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkReverseQueuedStarredTitle != null)
+            talkReverseQueuedStarredTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayNewSuf2311(picked));
+        if (talkReverseQueuedStarredRow.getVisibility() != android.view.View.VISIBLE) {
+            talkReverseQueuedStarredRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkReverseQueuedStarredRow, 250);
+        } else if (talkReverseQueuedStarredRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkReverseQueuedStarredRow, 250);
+        }
+    }
+
+    // v16.35 (slice 2653): reverse-play the queued STARRED talks
+    // — the reverseQueuedShown mirror over the queued-starred
+    // pick: guards in playAllShown order (empty talks ->
+    // talks_none_for_sayadaw; empty pick -> hs_empty, the
+    // Play-listened row's own empty word; a sub-2 pick
+    // refuses silently, the 2+ rule — the row is hidden then
+    // anyway; a null first talk -> no_search_match; debounce
+    // AFTER the guards, v12.28 rule — an invalid tap never
+    // consumes the window); 700ms own clock
+    // (lastReverseQueuedStarredMs — separate from the Play /
+    // Queue / Shuffle / Reverse twins' clocks); the pick is
+    // reversed in a COPY (Collections.reverse(copy) — the
+    // queue order itself is never reordered
+    // by the reverse step); the reversed head plays via
+    // openRoom(firstTi) unless it already sounds (stay-put
+    // branch); Fx.morph(v). THE QUEUE REWRITE (the pinned
+    // subset rule — NOT the parent's naive shape): BEFORE
+    // the branch, snapshot the non-subset queued URLs (the
+    // computePlayQueuedIdxs walk MINUS the subset pick, in
+    // queue order — resolve via the same walk, never the raw
+    // queue lines); build the subset rest (reversed pick
+    // from index 1, URLs only, skipping null/empty); then
+    // talkQueue.clear() + addAll(subset rest) + addAll
+    // (non-subset snapshot) and save via
+    // saveTalkQueueKeepingForeign with an EXPLICIT EMPTY
+    // keep set (the parent's keep — the rest were already
+    // queued, the branch adds nothing, only the reversed
+    // head leaves the queue), then refreshQueueMarks +
+    // refreshFavHeader + notifyDataSetChanged (the
+    // reverseQueuedShown tail). NO add loop, NO keep-set
+    // add: the pick entries are already queued — nothing
+    // is added, so the reverseNewShown add loop does NOT
+    // run here and the added/already_in_queue toast does
+    // NOT fire. The stay-put toast counts the FULL
+    // rewritten queue size (dl_queue_prefix +
+    // talkQueue.size() + dl_reverse_queued_suffix); the
+    // play toast counts playable (dl_queue_prefix +
+    // dl_play_reverse_mid + playable + dl_count_close).
+    // The pick is re-resolved fresh here (see
+    // refreshReverseQueuedStarredRow), so the tap never trusts
+    // a stale refresh. The effect reads on the chooser at
+    // once (the Room opens at the reversed head, the queue
+    // marks + header re-read through refreshQueueMarks —
+    // the head loses its ◈N mark, the rest re-number in
+    // reversed order, the non-subset talks keep their marks
+    // in original order) and again on the next 1s tick (the
+    // Room's play at the head finds qi = -1 — the head
+    // already left the queue — so the advance's drop is a
+    // no-op and nothing double-drops) — the staging gate.
+    private void reverseQueuedStarredShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked114 = computeReverseQueuedStarredIdxs();
+        if (picked114.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (picked114.size() < 2) return;
+        java.util.ArrayList<Integer> reversed114 = new java.util.ArrayList<Integer>(picked114);
+        java.util.Collections.reverse(reversed114);
+        int firstTi114 = reversed114.get(0).intValue();
+        if (firstTi114 < 0 || firstTi114 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first114 = talks.get(firstTi114);
+        boolean firstSounds114 = first114 != null && first114.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first114.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first114.url, talkPlayingLibUrl)));
+        long now114 = android.os.SystemClock.uptimeMillis();
+        if (now114 - lastReverseQueuedStarredMs < 700) return;
+        lastReverseQueuedStarredMs = now114;
+        int playable114 = 0;
+        for (Integer tiBox114 : reversed114) {
+            int ti114 = tiBox114.intValue();
+            if (ti114 < 0 || ti114 >= talks.size()) continue;
+            Talk t114 = talks.get(ti114);
+            if (t114 == null || t114.url == null || t114.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t114.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t114.url, talkPlayingLibUrl))) continue;
+            playable114++;
+        }
+        java.util.List<Integer> queued114 = computePlayQueuedIdxs();
+        java.util.Set<Integer> pickSet114 = new java.util.HashSet<Integer>(picked114);
+        java.util.ArrayList<String> keep114 = new java.util.ArrayList<String>();
+        for (Integer tiBox114 : queued114) {
+            int ti114 = tiBox114.intValue();
+            if (pickSet114.contains(Integer.valueOf(ti114))) continue;
+            Talk t114 = talks.get(ti114);
+            if (t114 == null || t114.url == null || t114.url.length() == 0) continue;
+            keep114.add(t114.url);
+        }
+        java.util.ArrayList<String> rest114 = new java.util.ArrayList<String>();
+        for (int k114 = 1; k114 < reversed114.size(); k114++) {
+            Talk t114 = talks.get(reversed114.get(k114).intValue());
+            if (t114 == null || t114.url == null || t114.url.length() == 0) continue;
+            rest114.add(t114.url);
+        }
+        talkQueue.clear();
+        talkQueue.addAll(rest114);
+        talkQueue.addAll(keep114);
+        java.util.Set<String> keepSet114 = new java.util.HashSet<String>();
+        saveTalkQueueKeepingForeign(talkQueue, keepSet114);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        if (firstSounds114) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + talkQueue.size() + Lang.t(TalksActivity.this, "dl_reverse_queued_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + Lang.t(TalksActivity.this, "dl_play_reverse_mid") + playable114 + Lang.t(TalksActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+        if (!firstSounds114) openRoom(firstTi114);
+    }
+
+    // v16.35 (slice 2654): the "Reverse queued listened" pick — the
+    // LISTENED subset of the hand queue, in queue order: the
+    // computePlayQueuedIdxs walk (talkQueue IN ORDER,
+    // QueueEntry.parse per line, sameTalk resolve against
+    // talks, skip any URL with no idx, dedupe by idx) PLUS
+    // the Play-listened test per resolved talk (in
+    // talkPlayedCache — the computePlayListenedIdxs test;
+    // sounding stays IN the pick, the stay-put branch
+    // needs it). NO visibleHits gate:
+    // the queued pick resolves talkQueue DIRECTLY, so the row
+    // stays live and correctly counted while a search narrows
+    // the list (the v16.30 pinned behaviour). Do NOT reuse
+    // computePlayQueuedIdxs as the pick (it returns the WHOLE
+    // queue) and do NOT reuse computePlayListenedIdxs (a
+    // display-order walk with the visibleHits gate — wrong
+    // population, wrong order).
+    private java.util.List<Integer> computeReverseQueuedListenedIdxs() {
+        java.util.List<Integer> out115 = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty()) return out115;
+        for (String q115 : talkQueue) {
+            if (q115 == null || q115.length() == 0) continue;
+            QueueEntry qe115 = QueueEntry.parse(q115);
+            String u115 = qe115 == null ? "" : qe115.url;
+            if (u115 == null || u115.length() == 0) continue;
+            int ti115 = -1;
+            for (int i115 = 0; i115 < talks.size(); i115++)
+                if (SiteHttp.sameTalk(talks.get(i115).url, u115)) { ti115 = i115; break; }
+            if (ti115 < 0) continue;
+            if (out115.contains(Integer.valueOf(ti115))) continue;
+            Talk t115 = talks.get(ti115);
+            if (t115 == null || t115.url == null) continue;
+            String id115 = SiteHttp.identityUrl(t115.url);
+            if (id115 == null) continue;
+            if (talkPlayedCache == null || !talkPlayedCache.contains(id115)) continue;
+            out115.add(Integer.valueOf(ti115));
+        }
+        return out115;
+    }
+
+    // v16.35 (slice 2654): the "Reverse queued listened" row —
+    // refresh over the queued-listened pick
+    // (computeReverseQueuedListenedIdxs, the dedicated intersect —
+    // no shared pick expresses queued ∩ listened). Title is
+    // count + the Play-new row's cached count word + the
+    // shared 2311 total block over the same pick
+    // (qTotalPlayNewSuf2311). The row HIDES while the pick
+    // has fewer than 2 (the REVERSE refresh,
+    // refreshReverseQueuedRow's shape — NOT the Play-subset
+    // hide-on-empty-only rule and NOT the queued
+    // hide-on-head-sounds rule: the 2+ hide subsumes the
+    // sounding rule, so the change key is COUNT-ONLY, no
+    // sounding bit; fades 200 out / 250 in). One paint site
+    // (refreshReverseQueuedListenedRow(), beside the count).
+    private void refreshReverseQueuedListenedRow() {
+        java.util.List<Integer> picked = computeReverseQueuedListenedIdxs();
+        StringBuilder kb115 = new StringBuilder();
+        for (Integer ti115 : picked) {
+            Talk t115 = talks.get(ti115.intValue());
+            if (kb115.length() > 0) kb115.append(",");
+            kb115.append(t115 == null ? "?" : SiteHttp.identityUrl(t115.url));
+        }
+        String key115 = kb115.toString();
+        if (key115.equals(reverseQueuedListenedPickKey)) return;
+        reverseQueuedListenedPickKey = key115;
+        if (talkReverseQueuedListenedRow == null) return;
+        if (picked.size() < 2) {
+            if (talkReverseQueuedListenedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkReverseQueuedListenedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkReverseQueuedListenedTitle != null)
+            talkReverseQueuedListenedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayNewSuf2311(picked));
+        if (talkReverseQueuedListenedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkReverseQueuedListenedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkReverseQueuedListenedRow, 250);
+        } else if (talkReverseQueuedListenedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkReverseQueuedListenedRow, 250);
+        }
+    }
+
+    // v16.35 (slice 2654): reverse-play the queued LISTENED talks
+    // — the reverseQueuedShown mirror over the queued-listened
+    // pick: guards in playAllShown order (empty talks ->
+    // talks_none_for_sayadaw; empty pick -> hs_empty, the
+    // Play-listened row's own empty word; a sub-2 pick
+    // refuses silently, the 2+ rule — the row is hidden then
+    // anyway; a null first talk -> no_search_match; debounce
+    // AFTER the guards, v12.28 rule — an invalid tap never
+    // consumes the window); 700ms own clock
+    // (lastReverseQueuedListenedMs — separate from the Play /
+    // Queue / Shuffle / Reverse twins' clocks); the pick is
+    // reversed in a COPY (Collections.reverse(copy) — the
+    // queue order itself is never reordered
+    // by the reverse step); the reversed head plays via
+    // openRoom(firstTi) unless it already sounds (stay-put
+    // branch); Fx.morph(v). THE QUEUE REWRITE (the pinned
+    // subset rule — NOT the parent's naive shape): BEFORE
+    // the branch, snapshot the non-subset queued URLs (the
+    // computePlayQueuedIdxs walk MINUS the subset pick, in
+    // queue order — resolve via the same walk, never the raw
+    // queue lines); build the subset rest (reversed pick
+    // from index 1, URLs only, skipping null/empty); then
+    // talkQueue.clear() + addAll(subset rest) + addAll
+    // (non-subset snapshot) and save via
+    // saveTalkQueueKeepingForeign with an EXPLICIT EMPTY
+    // keep set (the parent's keep — the rest were already
+    // queued, the branch adds nothing, only the reversed
+    // head leaves the queue), then refreshQueueMarks +
+    // refreshFavHeader + notifyDataSetChanged (the
+    // reverseQueuedShown tail). NO add loop, NO keep-set
+    // add: the pick entries are already queued — nothing
+    // is added, so the reverseNewShown add loop does NOT
+    // run here and the added/already_in_queue toast does
+    // NOT fire. The stay-put toast counts the FULL
+    // rewritten queue size (dl_queue_prefix +
+    // talkQueue.size() + dl_reverse_queued_suffix); the
+    // play toast counts playable (dl_queue_prefix +
+    // dl_play_reverse_mid + playable + dl_count_close).
+    // The pick is re-resolved fresh here (see
+    // refreshReverseQueuedListenedRow), so the tap never trusts
+    // a stale refresh. The effect reads on the chooser at
+    // once (the Room opens at the reversed head, the queue
+    // marks + header re-read through refreshQueueMarks —
+    // the head loses its ◈N mark, the rest re-number in
+    // reversed order, the non-subset talks keep their marks
+    // in original order) and again on the next 1s tick (the
+    // Room's play at the head finds qi = -1 — the head
+    // already left the queue — so the advance's drop is a
+    // no-op and nothing double-drops) — the staging gate.
+    private void reverseQueuedListenedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked115 = computeReverseQueuedListenedIdxs();
+        if (picked115.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (picked115.size() < 2) return;
+        java.util.ArrayList<Integer> reversed115 = new java.util.ArrayList<Integer>(picked115);
+        java.util.Collections.reverse(reversed115);
+        int firstTi115 = reversed115.get(0).intValue();
+        if (firstTi115 < 0 || firstTi115 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first115 = talks.get(firstTi115);
+        boolean firstSounds115 = first115 != null && first115.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first115.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first115.url, talkPlayingLibUrl)));
+        long now115 = android.os.SystemClock.uptimeMillis();
+        if (now115 - lastReverseQueuedListenedMs < 700) return;
+        lastReverseQueuedListenedMs = now115;
+        int playable115 = 0;
+        for (Integer tiBox115 : reversed115) {
+            int ti115 = tiBox115.intValue();
+            if (ti115 < 0 || ti115 >= talks.size()) continue;
+            Talk t115 = talks.get(ti115);
+            if (t115 == null || t115.url == null || t115.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t115.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t115.url, talkPlayingLibUrl))) continue;
+            playable115++;
+        }
+        java.util.List<Integer> queued115 = computePlayQueuedIdxs();
+        java.util.Set<Integer> pickSet115 = new java.util.HashSet<Integer>(picked115);
+        java.util.ArrayList<String> keep115 = new java.util.ArrayList<String>();
+        for (Integer tiBox115 : queued115) {
+            int ti115 = tiBox115.intValue();
+            if (pickSet115.contains(Integer.valueOf(ti115))) continue;
+            Talk t115 = talks.get(ti115);
+            if (t115 == null || t115.url == null || t115.url.length() == 0) continue;
+            keep115.add(t115.url);
+        }
+        java.util.ArrayList<String> rest115 = new java.util.ArrayList<String>();
+        for (int k115 = 1; k115 < reversed115.size(); k115++) {
+            Talk t115 = talks.get(reversed115.get(k115).intValue());
+            if (t115 == null || t115.url == null || t115.url.length() == 0) continue;
+            rest115.add(t115.url);
+        }
+        talkQueue.clear();
+        talkQueue.addAll(rest115);
+        talkQueue.addAll(keep115);
+        java.util.Set<String> keepSet115 = new java.util.HashSet<String>();
+        saveTalkQueueKeepingForeign(talkQueue, keepSet115);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        if (firstSounds115) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + talkQueue.size() + Lang.t(TalksActivity.this, "dl_reverse_queued_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + Lang.t(TalksActivity.this, "dl_play_reverse_mid") + playable115 + Lang.t(TalksActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+        if (!firstSounds115) openRoom(firstTi115);
+    }
+
+    // v16.35 (slice 2655): the "Reverse queued downloaded" pick — the
+    // DOWNLOADED subset of the hand queue, in queue order: the
+    // computePlayQueuedIdxs walk (talkQueue IN ORDER,
+    // QueueEntry.parse per line, sameTalk resolve against
+    // talks, skip any URL with no idx, dedupe by idx) PLUS
+    // the Play-downloaded test per resolved talk
+    // (isTalkDownloaded(t116.url), read fresh — the
+    // computePlayDownloadedIdxs test; sounding stays IN
+    // the pick, the stay-put branch needs it). NO visibleHits gate:
+    // the queued pick resolves talkQueue DIRECTLY, so the row
+    // stays live and correctly counted while a search narrows
+    // the list (the v16.30 pinned behaviour). Do NOT reuse
+    // computePlayQueuedIdxs as the pick (it returns the WHOLE
+    // queue) and do NOT reuse computePlayDownloadedIdxs (a
+    // display-order walk with the visibleHits gate — wrong
+    // population, wrong order).
+    private java.util.List<Integer> computeReverseQueuedDownloadedIdxs() {
+        java.util.List<Integer> out116 = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty()) return out116;
+        for (String q116 : talkQueue) {
+            if (q116 == null || q116.length() == 0) continue;
+            QueueEntry qe116 = QueueEntry.parse(q116);
+            String u116 = qe116 == null ? "" : qe116.url;
+            if (u116 == null || u116.length() == 0) continue;
+            int ti116 = -1;
+            for (int i116 = 0; i116 < talks.size(); i116++)
+                if (SiteHttp.sameTalk(talks.get(i116).url, u116)) { ti116 = i116; break; }
+            if (ti116 < 0) continue;
+            if (out116.contains(Integer.valueOf(ti116))) continue;
+            Talk t116 = talks.get(ti116);
+            if (t116 == null || t116.url == null) continue;
+            if (!isTalkDownloaded(t116.url)) continue;
+            out116.add(Integer.valueOf(ti116));
+        }
+        return out116;
+    }
+
+    // v16.35 (slice 2655): the "Reverse queued downloaded" row —
+    // refresh over the queued-downloaded pick
+    // (computeReverseQueuedDownloadedIdxs, the dedicated intersect —
+    // no shared pick expresses queued ∩ downloaded). Title is
+    // count + the Play-new row's cached count word + the
+    // shared 2311 total block over the same pick
+    // (qTotalPlayNewSuf2311). The row HIDES while the pick
+    // has fewer than 2 (the REVERSE refresh,
+    // refreshReverseQueuedRow's shape — NOT the Play-subset
+    // hide-on-empty-only rule and NOT the queued
+    // hide-on-head-sounds rule: the 2+ hide subsumes the
+    // sounding rule, so the change key is COUNT-ONLY, no
+    // sounding bit; fades 200 out / 250 in). One paint site
+    // (refreshReverseQueuedDownloadedRow(), beside the count).
+    private void refreshReverseQueuedDownloadedRow() {
+        java.util.List<Integer> picked = computeReverseQueuedDownloadedIdxs();
+        StringBuilder kb116 = new StringBuilder();
+        for (Integer ti116 : picked) {
+            Talk t116 = talks.get(ti116.intValue());
+            if (kb116.length() > 0) kb116.append(",");
+            kb116.append(t116 == null ? "?" : SiteHttp.identityUrl(t116.url));
+        }
+        String key116 = kb116.toString();
+        if (key116.equals(reverseQueuedDownloadedPickKey)) return;
+        reverseQueuedDownloadedPickKey = key116;
+        if (talkReverseQueuedDownloadedRow == null) return;
+        if (picked.size() < 2) {
+            if (talkReverseQueuedDownloadedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkReverseQueuedDownloadedRow, 200);
+            return;
+        }
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkReverseQueuedDownloadedTitle != null)
+            talkReverseQueuedDownloadedTitle.setText(picked.size() + " " + playNewCountWord + qTotalPlayNewSuf2311(picked));
+        if (talkReverseQueuedDownloadedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkReverseQueuedDownloadedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkReverseQueuedDownloadedRow, 250);
+        } else if (talkReverseQueuedDownloadedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkReverseQueuedDownloadedRow, 250);
+        }
+    }
+
+    // v16.35 (slice 2655): reverse-play the queued DOWNLOADED talks
+    // — the reverseQueuedShown mirror over the queued-downloaded
+    // pick: guards in playAllShown order (empty talks ->
+    // talks_none_for_sayadaw; empty pick -> hs_empty, the
+    // Play-downloaded row's own empty word; a sub-2 pick
+    // refuses silently, the 2+ rule — the row is hidden then
+    // anyway; a null first talk -> no_search_match; debounce
+    // AFTER the guards, v12.28 rule — an invalid tap never
+    // consumes the window); 700ms own clock
+    // (lastReverseQueuedDownloadedMs — separate from the Play /
+    // Queue / Shuffle / Reverse twins' clocks); the pick is
+    // reversed in a COPY (Collections.reverse(copy) — the
+    // queue order itself is never reordered
+    // by the reverse step); the reversed head plays via
+    // openRoom(firstTi) unless it already sounds (stay-put
+    // branch); Fx.morph(v). THE QUEUE REWRITE (the pinned
+    // subset rule — NOT the parent's naive shape): BEFORE
+    // the branch, snapshot the non-subset queued URLs (the
+    // computePlayQueuedIdxs walk MINUS the subset pick, in
+    // queue order — resolve via the same walk, never the raw
+    // queue lines); build the subset rest (reversed pick
+    // from index 1, URLs only, skipping null/empty); then
+    // talkQueue.clear() + addAll(subset rest) + addAll
+    // (non-subset snapshot) and save via
+    // saveTalkQueueKeepingForeign with an EXPLICIT EMPTY
+    // keep set (the parent's keep — the rest were already
+    // queued, the branch adds nothing, only the reversed
+    // head leaves the queue), then refreshQueueMarks +
+    // refreshFavHeader + notifyDataSetChanged (the
+    // reverseQueuedShown tail). NO add loop, NO keep-set
+    // add: the pick entries are already queued — nothing
+    // is added, so the reverseNewShown add loop does NOT
+    // run here and the added/already_in_queue toast does
+    // NOT fire. The stay-put toast counts the FULL
+    // rewritten queue size (dl_queue_prefix +
+    // talkQueue.size() + dl_reverse_queued_suffix); the
+    // play toast counts playable (dl_queue_prefix +
+    // dl_play_reverse_mid + playable + dl_count_close).
+    // The pick is re-resolved fresh here (see
+    // refreshReverseQueuedDownloadedRow), so the tap never trusts
+    // a stale refresh. The effect reads on the chooser at
+    // once (the Room opens at the reversed head, the queue
+    // marks + header re-read through refreshQueueMarks —
+    // the head loses its ◈N mark, the rest re-number in
+    // reversed order, the non-subset talks keep their marks
+    // in original order) and again on the next 1s tick (the
+    // Room's play at the head finds qi = -1 — the head
+    // already left the queue — so the advance's drop is a
+    // no-op and nothing double-drops) — the staging gate.
+    private void reverseQueuedDownloadedShown(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked116 = computeReverseQueuedDownloadedIdxs();
+        if (picked116.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "hs_empty"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (picked116.size() < 2) return;
+        java.util.ArrayList<Integer> reversed116 = new java.util.ArrayList<Integer>(picked116);
+        java.util.Collections.reverse(reversed116);
+        int firstTi116 = reversed116.get(0).intValue();
+        if (firstTi116 < 0 || firstTi116 >= talks.size()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "no_search_match"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Talk first116 = talks.get(firstTi116);
+        boolean firstSounds116 = first116 != null && first116.url != null
+                && ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(first116.url, talkPlayingUrl))
+                        || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(first116.url, talkPlayingLibUrl)));
+        long now116 = android.os.SystemClock.uptimeMillis();
+        if (now116 - lastReverseQueuedDownloadedMs < 700) return;
+        lastReverseQueuedDownloadedMs = now116;
+        int playable116 = 0;
+        for (Integer tiBox116 : reversed116) {
+            int ti116 = tiBox116.intValue();
+            if (ti116 < 0 || ti116 >= talks.size()) continue;
+            Talk t116 = talks.get(ti116);
+            if (t116 == null || t116.url == null || t116.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t116.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t116.url, talkPlayingLibUrl))) continue;
+            playable116++;
+        }
+        java.util.List<Integer> queued116 = computePlayQueuedIdxs();
+        java.util.Set<Integer> pickSet116 = new java.util.HashSet<Integer>(picked116);
+        java.util.ArrayList<String> keep116 = new java.util.ArrayList<String>();
+        for (Integer tiBox116 : queued116) {
+            int ti116 = tiBox116.intValue();
+            if (pickSet116.contains(Integer.valueOf(ti116))) continue;
+            Talk t116 = talks.get(ti116);
+            if (t116 == null || t116.url == null || t116.url.length() == 0) continue;
+            keep116.add(t116.url);
+        }
+        java.util.ArrayList<String> rest116 = new java.util.ArrayList<String>();
+        for (int k116 = 1; k116 < reversed116.size(); k116++) {
+            Talk t116 = talks.get(reversed116.get(k116).intValue());
+            if (t116 == null || t116.url == null || t116.url.length() == 0) continue;
+            rest116.add(t116.url);
+        }
+        talkQueue.clear();
+        talkQueue.addAll(rest116);
+        talkQueue.addAll(keep116);
+        java.util.Set<String> keepSet116 = new java.util.HashSet<String>();
+        saveTalkQueueKeepingForeign(talkQueue, keepSet116);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        if (firstSounds116) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + talkQueue.size() + Lang.t(TalksActivity.this, "dl_reverse_queued_suffix"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "dl_queue_prefix") + Lang.t(TalksActivity.this, "dl_play_reverse_mid") + playable116 + Lang.t(TalksActivity.this, "dl_count_close"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        Fx.morph(v);
+        if (!firstSounds116) openRoom(firstTi116);
     }
 
     // v16.30 (slice 2601): the "Clear queue" row — refresh over
