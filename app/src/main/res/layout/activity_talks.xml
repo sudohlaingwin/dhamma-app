@@ -2209,6 +2209,46 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.37 (slice 2677): "Mark queued new" — one tap marks
+         every queued new talk listened, without playing
+         anything. GONE until a list lands; like its Mark-shown
+         twin it STAYS visible on an empty pick ("0 <word>", the
+         2476 scope — the tap refuses with already_listened
+         instead). The label is composed from attested tokens
+         extracted by the patch, never hand-typed (the queued
+         subset word + the Mark-shown-new label's shown prefix
+         and mark tail); the count ("N <word>") is set in code
+         from the Play-new row's count word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/talkMarkQueuedNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/talkMarkQueuedNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ တန်းစီထားတာ အသစ် နားထောင်ပြီးအဖြစ် မှတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/talkMarkQueuedNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.33 (slice 2632): "Play queued unplayed" — one tap plays
          the queued UNPLAYED talks from the queue head, in queue
          order. GONE until a list lands AND the queue holds an

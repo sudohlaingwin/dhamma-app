@@ -1567,6 +1567,102 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.37 (slice 2673): "Shuffle queued new" — one tap
+         shuffle-plays the queued NEW files from the hand
+         queue. The v6.88 menu verb's visible twin over the
+         new subset (same pick walk, same verb, same
+         toasts). GONE until a list lands; unlike its
+         Mark/Unmark state-verb twins it HIDES while the pick
+         has fewer than 2 files (the Shuffle-queued 2+ rule,
+         carried into the row — with 2+ files a non-playing
+         file always exists). The label is composed from
+         attested tokens extracted by the patch, never
+         hand-typed (the Shuffle-queued subset word + the
+         Play-queued-new subset word + the Downloaded Shuffle
+         verb); the title ("N <word> · 2h 15m") is set in code
+         from the Play-new row's word + the 2308 Play-new
+         total block over the same pick. The shuffled head
+         leaves the queue at tap time and the rest are
+         rewritten as [subset rest] ++ [non-subset snapshot]
+         — the non-subset files stay queued in order.
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlShuffleQueuedNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlShuffleQueuedNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 တန်းစီထားတာ အသစ် ကျပန်း ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlShuffleQueuedNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.37 (slice 2674): "Shuffle queued starred" — one tap
+         shuffle-plays the queued STARRED files from the hand
+         queue. The v6.88 menu verb's visible twin over the
+         starred subset (same pick walk, same verb, same
+         toasts). GONE until a list lands; unlike its
+         Mark/Unmark state-verb twins it HIDES while the pick
+         has fewer than 2 files (the Shuffle-queued 2+ rule,
+         carried into the row — with 2+ files a non-playing
+         file always exists). The label is composed from
+         attested tokens extracted by the patch, never
+         hand-typed (the Shuffle-queued subset word + the
+         Play-queued-starred subset word + the Downloaded Shuffle
+         verb); the title ("N <word> · 2h 15m") is set in code
+         from the Play-new row's word + the 2308 Play-new
+         total block over the same pick. The shuffled head
+         leaves the queue at tap time and the rest are
+         rewritten as [subset rest] ++ [non-subset snapshot]
+         — the non-subset files stay queued in order.
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlShuffleQueuedStarredRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlShuffleQueuedStarredLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔀 တန်းစီထားတာ မှတ်ထားတာ ကျပန်း ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlShuffleQueuedStarredTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.36 (slice 2665): "Shuffle queued listened" — one tap
          shuffle-plays the queued LISTENED files from the hand
          queue. The v6.88 menu verb's visible twin over the
@@ -1699,6 +1795,102 @@
             android:textStyle="bold" />
         <TextView
             android:id="@+id/dlReverseQueuedStarredTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.37 (slice 2675): "Reverse queued new" — one tap
+         reverse-plays the queued NEW files from the hand
+         queue. The v6.88 menu verb's visible twin over the
+         new subset (same pick walk, same verb, same
+         toasts). GONE until a list lands; unlike its
+         Mark/Unmark state-verb twins it HIDES while the pick
+         has fewer than 2 files (the Reverse-queued 2+ rule,
+         carried into the row — with 2+ files a non-playing
+         file always exists). The label is composed from
+         attested tokens extracted by the patch, never
+         hand-typed (the Reverse-queued subset word + the
+         Play-queued-new subset word + the Downloaded Reverse
+         verb); the title ("N <word> · 2h 15m") is set in code
+         from the Play-new row's word + the 2308 Play-new
+         total block over the same pick. The reversed head
+         leaves the queue at tap time and the rest are
+         rewritten as [subset rest] ++ [non-subset snapshot]
+         — the non-subset files stay queued in order.
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlReverseQueuedNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlReverseQueuedNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ အသစ် ပြောင်းပြန် ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlReverseQueuedNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.37 (slice 2676): "Reverse queued listened" — one tap
+         reverse-plays the queued LISTENED files from the hand
+         queue. The v6.88 menu verb's visible twin over the
+         listened subset (same pick walk, same verb, same
+         toasts). GONE until a list lands; unlike its
+         Mark/Unmark state-verb twins it HIDES while the pick
+         has fewer than 2 files (the Reverse-queued 2+ rule,
+         carried into the row — with 2+ files a non-playing
+         file always exists). The label is composed from
+         attested tokens extracted by the patch, never
+         hand-typed (the Reverse-queued subset word + the
+         Play-queued-listened subset word + the Downloaded Reverse
+         verb); the title ("N <word> · 2h 15m") is set in code
+         from the Play-new row's word + the 2308 Play-new
+         total block over the same pick. The reversed head
+         leaves the queue at tap time and the rest are
+         rewritten as [subset rest] ++ [non-subset snapshot]
+         — the non-subset files stay queued in order.
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlReverseQueuedListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlReverseQueuedListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▶ တန်းစီထားတာ နားထောင်ပြီးသား ပြောင်းပြန် ဖွင့်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlReverseQueuedListenedTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
