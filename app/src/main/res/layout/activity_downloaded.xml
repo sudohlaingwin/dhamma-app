@@ -1900,6 +1900,212 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.41 (slice 2714): "Mark queued" — one tap marks
+         every queued unplayed talk listened, without playing
+         anything. GONE until a list lands; like its Mark-shown
+         twin it STAYS visible on an empty pick ("0 <word>",
+         the 2476 scope — the tap refuses with already_listened
+         instead). The label is composed from attested tokens
+         extracted by the patch, never hand-typed (the queued
+         subset word + the Mark-shown label's shown prefix and
+         mark tail); the count ("N <word>") is set in code
+         from the Play-new row's count word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlMarkQueuedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlMarkQueuedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ တန်းစီထားတာ နားထောင်ပြီးအဖြစ် မှတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlMarkQueuedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.41 (slice 2715): "Mark queued starred" — one tap
+         marks every queued starred unplayed talk listened,
+         without playing anything. GONE until a list lands;
+         like its Mark-shown-starred twin it STAYS visible on
+         an empty pick ("0 <word>", the 2476 scope — the tap
+         refuses with already_listened instead). The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the queued subset word + the
+         Mark-shown-starred label's shown prefix and mark-star
+         tail — the tail carries the star); the count
+         ("N <word>") is set in code from the Play-new row's
+         count word — NO total time, nothing plays. nav_glass
+         is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlMarkQueuedStarRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlMarkQueuedStarLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ တန်းစီထားတာ ★ နားထောင်ပြီးအဖြစ် မှတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlMarkQueuedStarTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.41 (slice 2716): "Fav queued" — one tap
+         stars every queued not-favourite talk, without
+         playing anything. GONE until a list lands; like
+         its Fav-shown twin it STAYS visible on an empty
+         pick ("0 <word>", the 2476 scope — the tap refuses
+         with fav_already_starred instead). The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the queued subset word + the
+         Fav-shown label's shown prefix and fav tail); the
+         count ("N <word>") is set in code from the Play-new
+         row's count word — NO total time, nothing plays.
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlFavQueuedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlFavQueuedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ တန်းစီထားတာ အကြိုက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlFavQueuedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.41 (slice 2717): "Fav queued new" — one tap
+         stars every queued new not-favourite talk, without
+         playing anything. GONE until a list lands; like
+         its Fav-shown-new twin it STAYS visible on an empty
+         pick ("0 <word>", the 2476 scope — the tap refuses
+         with fav_already_starred instead). The label is
+         composed from attested tokens extracted by the patch,
+         never hand-typed (the queued subset word + the
+         Fav-shown-new label's shown prefix and fav-new tail);
+         the count ("N <word>") is set in code from the Play-new
+         row's count word — NO total time, nothing plays.
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlFavQueuedNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlFavQueuedNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ တန်းစီထားတာ အသစ် အကြိုက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlFavQueuedNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.41 (slice 2718): "Fav queued listened" — one tap
+         stars every queued listened not-favourite talk,
+         without playing anything. GONE until a list
+         lands; like its Fav-shown-listened twin it STAYS
+         visible on an empty pick ("0 <word>", the 2476
+         scope — the tap refuses with fav_already_starred
+         instead). The label is composed from attested tokens
+         extracted by the patch, never hand-typed (the queued
+         subset word + the Fav-shown-listened label's shown
+         prefix and listened + fav tail); the count
+         ("N <word>") is set in code from the Play-new row's
+         count word — NO total time, nothing plays.
+         nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlFavQueuedListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlFavQueuedListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ တန်းစီထားတာ နားထောင်ပြီးသား အကြိုက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlFavQueuedListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.23 (slice 2523): "Clear queue" — one tap
          empties the hand queue, the held move arm cleared
          too. The menu verb's visible twin (same pick, same
