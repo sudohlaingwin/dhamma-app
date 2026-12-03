@@ -1791,6 +1791,7 @@ public class TalksActivity extends Activity {
         refreshUnqueueQueuedUnplayedRow(); // v16.43 (slice 2735): the Unqueue-queued-unplayed row follows the same funnel, right after the Unqueue-queued-new row (the last queued call)
         refreshUnqueueQueuedStarRow(); // v16.43 (slice 2736): the Unqueue-queued-star row follows the same funnel, right after the Unqueue-queued-unplayed row (the last queued call)
         refreshUnqueueQueuedListenedRow(); // v16.43 (slice 2737): the Unqueue-queued-listened row follows the same funnel, right after the Unqueue-queued-star row (the last queued call)
+        refreshUnqueueQueuedDownloadedRow(); // v16.43 (slice 2738): the Unqueue-queued-downloaded row follows the same funnel, right after the Unqueue-queued-listened row (the last queued call)
     }
     // v4.71: offline check for the chooser header's Up Next mark —
     // the Room's isDownloadedFile (v1.90 map + v1.82 candidates +
@@ -2724,6 +2725,29 @@ public class TalksActivity extends Activity {
     private android.widget.TextView talkUnqueueQueuedListenedTitle = null;
     private String unqueueQueuedListenedPickKey = "";
     private long lastUnqueueQueuedListenedMs = 0;
+    // v16.43 (slice 2738): "Unqueue queued downloaded" row — one tap
+    // removes every queued DOWNLOADED talk from the queue (the
+    // queued ∩ downloaded subset of the hand queue — a small
+    // dedicated intersect pick, computeUnqueueQueuedDownloadedIdxs,
+    // so the row count can never disagree with the tap).
+    // The v16.29 Unqueue verb over the queued walk (the
+    // computePlayQueuedDownloadedIdxs walk PLUS the Unqueue-downloaded
+    // test: isTalkDownloaded(url) fresh per talk, the
+    // computeUnqueueShownDownloadedIdxs test over the queue walk;
+    // the SOUNDING EXCLUSION lives IN the pick — the v16.43
+    // scope's pinned Unqueue carve-out; NO visibleHits gate
+    // — a queued row stays live while a search narrows the
+    // list). The row STAYS visible on an empty pick
+    // ("0 <word>", the 2476 scope — the tap refuses with
+    // not_in_queue instead) and hides only while no list has
+    // landed; own 700ms debounce clock, and it reuses the
+    // Play-new row's count word (same "N <word>") with NO
+    // total time — nothing plays. The queue SHRINKS by the
+    // pick: the unqueue verb writes the queue.
+    private android.view.View talkUnqueueQueuedDownloadedRow = null;
+    private android.widget.TextView talkUnqueueQueuedDownloadedTitle = null;
+    private String unqueueQueuedDownloadedPickKey = "";
+    private long lastUnqueueQueuedDownloadedMs = 0;
     // v16.32 (slice 2620): "Mark shown downloaded" row — one
     // tap marks every shown downloaded talk listened (the
     // downloaded ∩ unplayed subset in display order — a
@@ -15847,6 +15871,22 @@ public class TalksActivity extends Activity {
                 unqueueQueuedListened(v);
             }
         });
+        // v16.43 (slice 2738): wire the Unqueue-queued-downloaded row — one tap
+        // removes every queued downloaded talk from the queue without
+        // starting playback (unqueueQueuedDownloaded; the pick is
+        // re-resolved fresh at tap time, the empty case refuses
+        // with the not_in_queue toast and never consumes the
+        // 700ms guard, and nothing here opens the Room or
+        // plays). A missing id simply never wires.
+        talkUnqueueQueuedDownloadedRow = findViewById(R.id.talkUnqueueQueuedDownloadedRow);
+        talkUnqueueQueuedDownloadedTitle = findViewById(R.id.talkUnqueueQueuedDownloadedTitle);
+        if (talkUnqueueQueuedDownloadedRow != null) talkUnqueueQueuedDownloadedRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.press(v);
+                unqueueQueuedDownloaded(v);
+            }
+        });
         // v16.33 (slice 2632): wire the Play-queued-unplayed row — one tap
         // plays the queued unplayed talks from the queue head, in
         // queue order (playQueuedUnplayedShown; the pick is
@@ -18468,6 +18508,173 @@ public class TalksActivity extends Activity {
         if (adapter != null) adapter.notifyDataSetChanged();
         android.widget.Toast.makeText(TalksActivity.this, removed136 > 0
                 ? Lang.t(TalksActivity.this, "queue_remove_shown_listened_prefix") + removed136 + Lang.t(TalksActivity.this, "removed_suffix")
+                : Lang.t(TalksActivity.this, "not_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.43 (slice 2738): the "Unqueue queued downloaded" pick —
+    // the DOWNLOADED subset of the hand queue, in queue order: the
+    // computePlayQueuedDownloadedIdxs walk (talkQueue IN ORDER,
+    // QueueEntry.parse per line, sameTalk resolve against
+    // talks, skip any URL with no idx, dedupe by idx) PLUS
+    // the Unqueue-downloaded test per resolved talk
+    // (isTalkDownloaded(url) fresh per talk — the
+    // computeUnqueueShownDownloadedIdxs test over the queue walk
+    // instead of the display walk). The SOUNDING EXCLUSION
+    // lives IN the pick (the v16.43 scope's pinned Unqueue
+    // carve-out: unlike the Play/Mark/Fav/Unfav queued picks
+    // the Unqueue tap has no stay-put branch that needs
+    // sounding in the pick, and the row count must never
+    // disagree with the tap — the tap re-checks sounding
+    // too, the v11.14 rule). talkQueueHas is carried in the
+    // test list — implied by the walk itself, kept so the
+    // test lines match the twin's. NO visibleHits gate:
+    // the queued pick resolves talkQueue DIRECTLY, so the
+    // row stays live and correctly counted while a search
+    // narrows the list (the v16.30 pinned behaviour). Do
+    // NOT reuse computePlayQueuedDownloadedIdxs as the pick (it
+    // belongs to the Play verb — each piece needs its own
+    // dedicated fn so the row count can never disagree with
+    // its tap) and do NOT reuse computeUnqueueShownDownloadedIdxs
+    // (a display-order walk with the visibleHits gate —
+    // wrong population, wrong order).
+    private java.util.List<Integer> computeUnqueueQueuedDownloadedIdxs() {
+        java.util.List<Integer> out137 = new java.util.ArrayList<Integer>();
+        if (talks == null || talks.isEmpty()) return out137;
+        for (String q137 : talkQueue) {
+            if (q137 == null || q137.length() == 0) continue;
+            QueueEntry qe137 = QueueEntry.parse(q137);
+            String u137 = qe137 == null ? "" : qe137.url;
+            if (u137 == null || u137.length() == 0) continue;
+            int ti137 = -1;
+            for (int i137 = 0; i137 < talks.size(); i137++)
+                if (SiteHttp.sameTalk(talks.get(i137).url, u137)) { ti137 = i137; break; }
+            if (ti137 < 0) continue;
+            if (out137.contains(Integer.valueOf(ti137))) continue;
+            Talk t137 = talks.get(ti137);
+            if (t137 == null || t137.url == null) continue;
+            String id137 = SiteHttp.identityUrl(t137.url);
+            if (id137 == null) continue;
+            if (!isTalkDownloaded(t137.url)) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t137.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t137.url, talkPlayingLibUrl))) continue;
+            if (!talkQueueHas(t137.url)) continue;
+            out137.add(Integer.valueOf(ti137));
+        }
+        return out137;
+    }
+
+    // v16.43 (slice 2738): the "Unqueue queued downloaded" row —
+    // refresh over the queued-downloaded pick
+    // (computeUnqueueQueuedDownloadedIdxs, the dedicated intersect —
+    // no shared pick expresses queued ∩ downloaded for the unqueue
+    // verb). Title is count only ("N <word>", the Play-new
+    // row's cached count word, shared — no new parse, no
+    // new total fn: nothing plays). ROW STAYS (the
+    // Unqueue-shown twin's 2476 scope, the Unqueue-shown
+    // shape): unlike its Play/Queue twins this row does NOT
+    // hide when the pick empties — it stays visible with a
+    // "0 <word>" title and the tap refuses with
+    // not_in_queue; it hides only while no list has
+    // landed (talks null/empty), and that branch runs
+    // UNGATED so a sayadaw with no talks never shows a
+    // stale "0 <word>" row (the change-gate alone could not
+    // hide it: the empty-pick key "" equals the no-list key
+    // ""). One paint site (refreshUnqueueQueuedDownloadedRow(),
+    // beside the count).
+    private void refreshUnqueueQueuedDownloadedRow() {
+        java.util.List<Integer> picked = computeUnqueueQueuedDownloadedIdxs();
+        StringBuilder kb137 = new StringBuilder();
+        for (Integer ti137 : picked) {
+            Talk t137 = talks.get(ti137.intValue());
+            if (kb137.length() > 0) kb137.append(",");
+            kb137.append(t137 == null ? "?" : SiteHttp.identityUrl(t137.url));
+        }
+        String key137 = kb137.toString();
+        if (talks == null || talks.isEmpty()) {
+            unqueueQueuedDownloadedPickKey = key137;
+            if (talkUnqueueQueuedDownloadedRow == null) return;
+            if (talkUnqueueQueuedDownloadedRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkUnqueueQueuedDownloadedRow, 200);
+            return;
+        }
+        if (key137.equals(unqueueQueuedDownloadedPickKey)) return;
+        unqueueQueuedDownloadedPickKey = key137;
+        if (talkUnqueueQueuedDownloadedRow == null) return;
+        if (playNewCountWord == null) playNewCountWord = playNewCountWordFromSuffix();
+        if (talkUnqueueQueuedDownloadedTitle != null)
+            talkUnqueueQueuedDownloadedTitle.setText(picked.size() + " " + playNewCountWord);
+        if (talkUnqueueQueuedDownloadedRow.getVisibility() != android.view.View.VISIBLE) {
+            talkUnqueueQueuedDownloadedRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(talkUnqueueQueuedDownloadedRow, 250);
+        } else if (talkUnqueueQueuedDownloadedRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(talkUnqueueQueuedDownloadedRow, 250);
+        }
+    }
+
+    // v16.43 (slice 2738): remove the picked queued downloaded
+    // talks from the queue — the unqueueShownDownloadedShown mirror
+    // over the queued-downloaded pick: same guards (empty list / no
+    // talks refuse with the same words; the empty pick
+    // refuses with the shipped not_in_queue toast, the
+    // unqueue verb's own empty word for this exact pick),
+    // same 700ms debounce on its own clock (an invalid tap
+    // never consumes the window, v12.28 rule), same sounding
+    // skip re-checked in the tap loop (the v11.14 rule), same
+    // queue-row tail (refreshQueueMarks + refreshFavHeader +
+    // notifyDataSetChanged) — but NO queue add, NO
+    // first-talk block and NO openRoom: the unqueue verb
+    // never starts playback, never opens the Room. The core
+    // is talkQueueRemove per talk (the sameTalk-aware helper,
+    // so a legacy http twin banked in the queue goes too)
+    // with the removed-only count, so a tap-time
+    // already-unqueued talk never inflates the count; ONE
+    // queue write (saveTalkQueueKeepingForeign, keep null)
+    // plus the queue-row tail — and the toast carries the
+    // twin's own queue_remove_shown_prefix + removed +
+    // removed_suffix, else not_in_queue. The pick is
+    // re-resolved fresh here (see refreshUnqueueQueuedDownloadedRow),
+    // so the tap never trusts a stale refresh. The effect
+    // reads on the chooser at once (the tap's own
+    // refreshQueueMarks + rebind strips the ◈N mark from
+    // every newly-unqueued row, v4.48) and again on the next
+    // 1s tick (syncTalksStrip rebinds on any queue change,
+    // v7.44; the header loses "· ◈ N" when the queue
+    // empties, v4.65; the row title repaints to the shrunken
+    // count) — the staging gate, proved first-hand in
+    // sim2587 G1–G5.
+    private void unqueueQueuedDownloaded(android.view.View v) {
+        if (talks == null || talks.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<Integer> picked137 = computeUnqueueQueuedDownloadedIdxs();
+        if (picked137.isEmpty()) {
+            android.widget.Toast.makeText(TalksActivity.this,
+                    Lang.t(TalksActivity.this, "not_in_queue"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now137 = android.os.SystemClock.uptimeMillis();
+        if (now137 - lastUnqueueQueuedDownloadedMs < 700) return;
+        lastUnqueueQueuedDownloadedMs = now137;
+        int removed137 = 0;
+        for (Integer tiBox137 : picked137) {
+            int ti137 = tiBox137.intValue();
+            if (ti137 < 0 || ti137 >= talks.size()) continue;
+            Talk t137 = talks.get(ti137);
+            if (t137 == null || t137.url == null || t137.url.length() == 0) continue;
+            if ((talkPlayingUrl != null && talkPlayingUrl.length() > 0 && SiteHttp.sameTalk(t137.url, talkPlayingUrl))
+                    || (talkPlayingLibUrl != null && talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t137.url, talkPlayingLibUrl))) continue;
+            if (talkQueueRemove(t137.url)) removed137++;
+        }
+        saveTalkQueueKeepingForeign(talkQueue, (String) null);
+        refreshQueueMarks();
+        if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        android.widget.Toast.makeText(TalksActivity.this, removed137 > 0
+                ? Lang.t(TalksActivity.this, "queue_remove_shown_prefix") + removed137 + Lang.t(TalksActivity.this, "removed_suffix")
                 : Lang.t(TalksActivity.this, "not_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
         Fx.morph(v);
     }
