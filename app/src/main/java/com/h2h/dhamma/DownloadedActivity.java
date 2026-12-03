@@ -3112,6 +3112,29 @@ public class DownloadedActivity extends Activity {
     private android.widget.TextView dlUnmarkQueuedStarTitle = null;
     private String dlUnmarkQueuedStarPickKey = "";
     private long lastDlUnmarkQueuedStarMs = 0;
+    // v16.44 (slice 2747): "Unqueue queued new" row — one tap
+    // removes every queued unlistened talk, without playing
+    // anything. The pick is the QUEUED UNLISTENED subset in
+    // queue order (computeDlUnqueueQueuedNewEntries — the
+    // computeDlPlayQueuedEntries walk PLUS the twin's tests
+    // per resolved entry: NOT in libListenedFiles, path not
+    // the sounding path — the computeDlUnqueueShownNewEntries
+    // test, walk swapped display → queue). NO display gate,
+    // NO queue-only gate — the row stays live and correctly
+    // counted while a search narrows the list. NO resume
+    // gate — Downloaded "new" has none. The row STAYS
+    // visible on an empty pick ("0 <word>", the 2476 scope —
+    // the tap refuses with not_in_queue instead) and hides
+    // only while no list has landed; own 700ms debounce
+    // clock, and it reuses the Play-new row's count word
+    // (same "N <word>") with NO total time — nothing plays.
+    // NO queue add, NO play, NO Room: the unqueue verb
+    // never starts playback — it writes the queue minus
+    // the pick.
+    private android.view.View dlUnqueueQueuedNewRow = null;
+    private android.widget.TextView dlUnqueueQueuedNewTitle = null;
+    private String dlUnqueueQueuedNewPickKey = "";
+    private long lastDlUnqueueQueuedNewMs = 0;
     // v16.23 (slice 2523): "Clear queue" row — one tap
     // empties the hand queue, the held move arm cleared
     // too — the menu verb's visible twin (same pick, same
@@ -5486,6 +5509,144 @@ public class DownloadedActivity extends Activity {
         android.widget.Toast.makeText(DownloadedActivity.this, removed151 > 0
                 ? Lang.t(DownloadedActivity.this, "shown_star_prefix") + removed151 + Lang.t(DownloadedActivity.this, "unmarked_count_suffix")
                 : Lang.t(DownloadedActivity.this, "nothing_to_unmark"), android.widget.Toast.LENGTH_SHORT).show();
+        Fx.morph(v);
+    }
+
+    // v16.44 (slice 2747): the Unqueue-queued-new pick — the
+    // QUEUED UNLISTENED subset in queue order: the
+    // computeDlPlayQueuedEntries walk (libQueueCache IN ORDER,
+    // resolved against the shelf by absolute path, stale paths
+    // skipped) PLUS the Unqueue-new test per resolved entry
+    // (file name NOT in libListenedFiles AND path not the
+    // sounding path — the computeDlUnqueueShownNewEntries
+    // test, walk swapped display → queue). NO resume gate
+    // (Downloaded "new" has none), NO display gate, NO
+    // libQueueOnly gate — the row stays live and correctly
+    // counted while a search narrows the list. Do NOT reuse
+    // computeDlUnqueueShownNewEntries (a display-order walk
+    // with the queue-only gate — wrong population, wrong
+    // order). Do NOT reuse computeDlPlayQueuedEntries (it
+    // returns the WHOLE queue — the row count can never
+    // disagree with its tap).
+    private java.util.List<Entry> computeDlUnqueueQueuedNewEntries() {
+        java.util.ArrayList<Entry> out152 = new java.util.ArrayList<Entry>();
+        if (entries == null) return out152;
+        String cur152 = soundingLibPath();
+        for (String p152 : libQueueCache) {
+            Entry found152 = null;
+            for (Entry e152 : entries)
+                if (e152.file.getAbsolutePath().equals(p152)) { found152 = e152; break; }
+            if (found152 == null) continue;
+            if (libListenedFiles.contains(found152.file.getName())) continue;
+            String u152 = found152.file.getAbsolutePath();
+            if (u152.equals(cur152)) continue;
+            out152.add(found152);
+        }
+        return out152;
+    }
+
+    // v16.44 (slice 2747): the "Unqueue queued new" row — the
+    // v16.20 Unqueue-shown-new verb's visible twin over the
+    // queued-unlistened pick. Title is count only ("N <word>",
+    // the Play-new row's count word, shared — no new parse,
+    // no new total fn: nothing plays). ROW STAYS (the
+    // Unqueue-shown-new twin's 2476 scope, the Unqueue-shown
+    // shape): unlike its Play/Queue twins this row does NOT
+    // hide when the pick empties — it stays visible with a
+    // "0 <word>" title and the tap refuses with
+    // not_in_queue; it hides only while no list has
+    // landed (!dlListLoaded / empty shelf), and that branch
+    // runs UNGATED so a library with no downloads never
+    // shows a stale "0 <word>" row (the change-gate alone
+    // could not hide it: the empty-pick key "" equals the
+    // no-list key ""). NO queue-only gate in the hide branch
+    // — the queued rows stay live in queue-only view. One
+    // paint site (refreshDlUnqueueQueuedNewRow(), beside the
+    // count).
+    private void refreshDlUnqueueQueuedNewRow() {
+        java.util.List<Entry> picked152 = computeDlUnqueueQueuedNewEntries();
+        StringBuilder kb152 = new StringBuilder();
+        for (Entry e152 : picked152) {
+            if (kb152.length() > 0) kb152.append(",");
+            kb152.append(e152 == null || e152.file == null ? "?" : e152.file.getAbsolutePath());
+        }
+        String key152 = kb152.toString();
+        if (!dlListLoaded || entries == null || entries.isEmpty()) {
+            dlUnqueueQueuedNewPickKey = key152;
+            if (dlUnqueueQueuedNewRow == null) return;
+            if (dlUnqueueQueuedNewRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlUnqueueQueuedNewRow, 200);
+            return;
+        }
+        if (key152.equals(dlUnqueueQueuedNewPickKey)) return;
+        dlUnqueueQueuedNewPickKey = key152;
+        if (dlUnqueueQueuedNewRow == null) return;
+        if (dlPlayNewCountWord == null) dlPlayNewCountWord = dlPlayNewCountWordFromSuffix();
+        if (dlUnqueueQueuedNewTitle != null)
+            dlUnqueueQueuedNewTitle.setText(picked152.size() + " " + dlPlayNewCountWord);
+        if (dlUnqueueQueuedNewRow.getVisibility() != android.view.View.VISIBLE) {
+            dlUnqueueQueuedNewRow.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(dlUnqueueQueuedNewRow, 250);
+        } else if (dlUnqueueQueuedNewRow.getAlpha() < 0.999f) {
+            Fx.fadeIn(dlUnqueueQueuedNewRow, 250);
+        }
+    }
+
+    // v16.44 (slice 2747): remove the picked queued unlistened
+    // files from the queue — the unqueueDlShownNew mirror on
+    // the queued-unlistened pick: same guards (empty list
+    // refuses silently, the Downloaded play-tap idiom; the
+    // empty pick refuses with the shipped not_in_queue
+    // toast, the unqueue verb's own empty word for this exact
+    // pick), same 700ms debounce on its own clock (an invalid
+    // tap never consumes the window, v12.28 rule), same
+    // sounding skip re-checked in the tap loop (the
+    // v11.14/v13.17 rule: a sounding file never queues, so
+    // it is never unqueued), same saveLibQueue + updateTotal
+    // tail — but NO queue add, NO first-file block, NO
+    // service.play, NO glide and NO openRoom: the unqueue
+    // verb never starts playback, never opens the Room. The
+    // core is q.remove per pick path over a FULL COPY of
+    // libQueueCache (paths are absolute file paths, so plain
+    // remove is exact), so the count is newly removed files
+    // only; queued files outside the pick stay queued, and
+    // queued LISTENED files stay queued. The keep arg is
+    // null, the removal shape (the :8629 move tail passes
+    // null; saveLibQueue's adopt step already excludes the
+    // removed set via the lastSynced snapshot). The pick is
+    // re-resolved fresh here (see
+    // refreshDlUnqueueQueuedNewRow), so the tap never trusts
+    // a stale refresh. The effect reads on the shelf at once
+    // (saveLibQueue refreshes libQueueCache and rebinds, so
+    // every newly-unqueued row loses its ◈N mark at once,
+    // v5.82) and again on the next 1s tick (the row title
+    // repaints to the shrunken count, refreshLibQueuePreview
+    // re-reads the saved queue, v4.86) — the staging gate,
+    // proved first-hand in sim2747 G1.
+    private void unqueueDlQueuedNew(android.view.View v) {
+        if (!dlListLoaded || entries == null || entries.isEmpty()) return;
+        java.util.List<Entry> picked152 = computeDlUnqueueQueuedNewEntries();
+        if (picked152.isEmpty()) {
+            android.widget.Toast.makeText(DownloadedActivity.this,
+                    Lang.t(DownloadedActivity.this, "not_in_queue"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long now152 = android.os.SystemClock.uptimeMillis();
+        if (now152 - lastDlUnqueueQueuedNewMs < 700) return;
+        lastDlUnqueueQueuedNewMs = now152;
+        java.util.ArrayList<String> q152 = new java.util.ArrayList<String>(libQueueCache);
+        int removed152 = 0;
+        for (Entry e152 : picked152) {
+            if (e152 == null || e152.file == null) continue;
+            String u152 = e152.file.getAbsolutePath();
+            if (u152.equals(soundingLibPath())) continue;
+            if (q152.remove(u152)) removed152++;
+        }
+        saveLibQueue(q152, null, true);
+        updateTotal();
+        android.widget.Toast.makeText(DownloadedActivity.this, removed152 > 0
+                ? Lang.t(DownloadedActivity.this, "queue_remove_shown_new_prefix") + removed152 + Lang.t(DownloadedActivity.this, "removed_suffix")
+                : Lang.t(DownloadedActivity.this, "not_in_queue"), android.widget.Toast.LENGTH_SHORT).show();
         Fx.morph(v);
     }
 
@@ -15313,6 +15474,7 @@ public class DownloadedActivity extends Activity {
             refreshDlUnfavQueuedListenedRow(); // v16.42 (slice 2726): the Unfav-queued-listened row rides the same tick, right after the Unfav-queued-new row (its layout neighbour)
             refreshDlUnmarkQueuedRow(); // v16.42 (slice 2727): the Unmark-queued row rides the same tick, right after the Unfav-queued-listened row (its layout neighbour)
             refreshDlUnmarkQueuedStarRow(); // v16.42 (slice 2728): the Unmark-queued-starred row rides the same tick, right after the Unmark-queued row (its layout neighbour)
+            refreshDlUnqueueQueuedNewRow(); // v16.44 (slice 2747): the Unqueue-queued-new row rides the same tick, right after the Unmark-queued-starred row (its layout neighbour)
             refreshDlClearQueueRow(); // v16.23 (slice 2523): the Clear-queue row rides the same tick, right after the Reverse-queued row (its layout neighbour)
             refreshDlPlayListenedRow(); // v16.16 (slice 2442): the Play-listened row rides the same tick, after the Play-new row — the shown set is fresh for the tick by then
             refreshDlQueueListenedRow(); // v16.17 (slice 2453): the Queue-listened row rides the same tick, after the Play-listened row — the shown set is fresh for the tick by then
@@ -17716,6 +17878,23 @@ public class DownloadedActivity extends Activity {
                 hideKeyboard(v);
                 Fx.tap(DownloadedActivity.this);
                 unmarkDlQueuedStar(v);
+            }
+        });
+        // v16.44 (slice 2747): wire the Unqueue-queued-new row — one
+        // tap removes every queued unlistened talk without
+        // starting playback (unqueueDlQueuedNew; the pick is
+        // re-resolved fresh at tap time, the empty case
+        // refuses with the not_in_queue toast and never
+        // consumes the 700ms guard, and nothing here opens
+        // the Room or plays anything). A missing id simply
+        // never wires.
+        dlUnqueueQueuedNewRow = findViewById(R.id.dlUnqueueQueuedNewRow);
+        dlUnqueueQueuedNewTitle = findViewById(R.id.dlUnqueueQueuedNewTitle);
+        if (dlUnqueueQueuedNewRow != null) dlUnqueueQueuedNewRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard(v);
+                Fx.tap(DownloadedActivity.this);
+                unqueueDlQueuedNew(v);
             }
         });
         // v16.23 (slice 2523): wire the Clear-queue row — one
