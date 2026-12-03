@@ -23580,6 +23580,46 @@ public class TalksActivity extends Activity {
                 }
             }
         } catch (Exception ignored) {}
+        // v16.44 (slice 2751, D5): the chooser header also counts new
+        // talks ("· ● N") — the last mark class without a header
+        // aggregate, though the rows mark new talks with ● (newMark
+        // below) and the Main grid card already aggregates it
+        // ("● N new", v16.12 D3). Dot-exact by construction: the
+        // same four-leg test as the row dot — newTalkUrls contains
+        // the identity URL AND NOT played AND NO resume spot over
+        // 5s (the resumeKeys set from talkPosKeysOver(ctx, 5000),
+        // stream URL plus the downloaded-path leg, exactly like
+        // the ↺ count above) AND NOT the playing talk (both
+        // forms, the v11.76 rule) — so the header and the row dots
+        // can never disagree. NOT the Play-new pick population
+        // (computePlayNewIdxs is display-order and narrowing-gated,
+        // empty under search); the header count survives narrowing.
+        // No second loadNewSet call — the field is already loaded;
+        // null reads as zero. Zero keeps the plain line, like every
+        // sibling guard.
+        int newCount = 0;
+        try {
+            java.util.Set<String> plNew = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("playedTalks", null);
+            java.util.Set<String> rkNew = Prefs.talkPosKeysOver(TalksActivity.this, 5000);
+            if (newTalkUrls != null) {
+                for (Talk t : talks) {
+                    if (!newTalkUrls.contains(SiteHttp.identityUrl(t.url))) continue;
+                    if (plNew != null && plNew.contains(SiteHttp.identityUrl(t.url))) continue;
+                    if (SiteHttp.sameTalk(t.url, talkPlayingUrl)
+                            || (talkPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(t.url, talkPlayingLibUrl))) continue;
+                    if (rkNew.contains(t.url)) continue;
+                    if (talkDlCache.contains(t.url)) {
+                        String dlFnNew = talkDlFileCache.get(t.url);
+                        if (dlFnNew != null) {
+                            String dlPathNew = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                                    android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma/" + dlFnNew).getAbsolutePath();
+                            if (rkNew.contains(dlPathNew)) continue;
+                        }
+                    }
+                    newCount++;
+                }
+            }
+        } catch (Exception ignored) {}
         // v4.71: resolve the Up Next talk BEFORE the download
         // query below, so the same single query can also capture
         // that talk's live ⏳ percent (v4.65 resolved it after the
@@ -23833,6 +23873,7 @@ public class TalksActivity extends Activity {
         if (waitQ > 0) header += " · ◈ " + waitQ;
         if (playedCount > 0) header += " · ✓ " + playedCount;
         if (resumeCount > 0) header += " · ↺ " + resumeCount;
+        if (newCount > 0) header += " · ● " + newCount;
         // v16.01 (slice 2274): the chooser header names the sleep
         // countdown too — the Room drawer header carries it (v4.25:
         // " · 😴 M:SS" / " · 😴 ⏸ M:SS" / fading) but this header
