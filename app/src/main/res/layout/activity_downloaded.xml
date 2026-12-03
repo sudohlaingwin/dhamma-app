@@ -2106,6 +2106,207 @@
             android:textColor="@color/ink"
             android:textSize="15sp" />
     </LinearLayout>
+    <!-- v16.42 (slice 2724): "Unfav queued" — one tap un-stars
+         every queued starred talk, without playing anything.
+         GONE until a list lands; like its Unfav-shown twin
+         it STAYS visible on an empty pick ("0 <word>", the
+         2476 scope — the tap refuses with not_in_fav
+         instead). The label is composed from attested tokens
+         extracted by the patch, never hand-typed (the queued
+         subset word + the Unfav-shown label's shown prefix and
+         unfav tail); the count ("N <word>") is set in code
+         from the Play-new row's count word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlUnfavQueuedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlUnfavQueuedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ တန်းစီထားတာ အကြိုက်မှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlUnfavQueuedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.42 (slice 2725): "Unfav queued new" — one tap un-stars
+         every queued starred unplayed talk, without playing anything.
+         GONE until a list lands; like its Unfav-shown twin
+         it STAYS visible on an empty pick ("0 <word>", the
+         2476 scope — the tap refuses with not_in_fav
+         instead). The label is composed from attested tokens
+         extracted by the patch, never hand-typed (the queued
+         subset word + the Unfav-shown-new label's shown prefix and
+         unfav tail); the count ("N <word>") is set in code
+         from the Play-new row's count word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlUnfavQueuedNewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlUnfavQueuedNewLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ တန်းစီထားတာ အသစ် အကြိုက်မှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlUnfavQueuedNewTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.42 (slice 2726): "Unfav queued listened" — one tap un-stars
+         every queued starred listened talk, without playing anything.
+         GONE until a list lands; like its Unfav-shown twin
+         it STAYS visible on an empty pick ("0 <word>", the
+         2476 scope — the tap refuses with not_in_fav
+         instead). The label is composed from attested tokens
+         extracted by the patch, never hand-typed (the queued
+         subset word + the Unfav-shown-listened label's shown prefix and
+         unfav tail); the count ("N <word>") is set in code
+         from the Play-new row's count word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlUnfavQueuedListenedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlUnfavQueuedListenedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="★ တန်းစီထားတာ နားထောင်ပြီးသား အကြိုက်မှ ထုတ်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlUnfavQueuedListenedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.42 (slice 2727): "Unmark queued" — one tap un-marks
+         every queued listened talk, without playing anything.
+         GONE until a list lands; like its Unmark-shown twin
+         it STAYS visible on an empty pick ("0 <word>", the
+         2476 scope — the tap refuses with nothing_to_unmark
+         instead). The label is composed from attested tokens
+         extracted by the patch, never hand-typed (the queued
+         subset word + the Unmark-shown label's shown prefix
+         and unmark tail); the count ("N <word>") is set in code
+         from the Play-new row's count word — NO total time,
+         nothing plays. nav_glass is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlUnmarkQueuedRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlUnmarkQueuedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ တန်းစီထားတာ နားထောင်ပြီးအဖြစ် ပြန်ဖျက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlUnmarkQueuedTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
+    <!-- v16.42 (slice 2728): "Unmark queued starred" — one tap un-marks
+         every queued listened starred talk, without playing anything.
+         GONE until a list lands; like its Unmark-shown-starred twin
+         it STAYS visible on an empty pick ("0 <word>", the
+         2476 scope — the tap refuses with nothing_to_unmark
+         instead). The label is composed from attested tokens
+         extracted by the patch, never hand-typed (the queued
+         subset word + the star + the Unmark-shown-starred
+         label's shown prefix and unmark tail); the count
+         ("N <word>") is set in code from the Play-new row's
+         count word — NO total time, nothing plays. nav_glass
+         is reused, no new drawable. -->
+    <LinearLayout
+        android:id="@+id/dlUnmarkQueuedStarRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/nav_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/dlUnmarkQueuedStarLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓ တန်းစီထားတာ ★ နားထောင်ပြီးအဖြစ် ပြန်ဖျက်"
+            android:textColor="@color/gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/dlUnmarkQueuedStarTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+    </LinearLayout>
     <!-- v16.23 (slice 2523): "Clear queue" — one tap
          empties the hand queue, the held move arm cleared
          too. The menu verb's visible twin (same pick, same
