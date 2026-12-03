@@ -1845,6 +1845,28 @@ public class MainActivity extends Activity {
         // exact-name catalog match, never a guessed face.
         syncStripPhoto("room".equals(kind) ? sp.getString("lastName", "")
                 : ("lib".equals(kind) ? Fx.stripLibSayadaw(MainActivity.this, sp) : null));
+        // v16.44 (slice 2750, D4): mini-player strip EQ badge — the
+        // v15.33 grid-card twin on the strip photo's bottom-right
+        // corner: the same bars view dances while the talk sounds
+        // and rests low and equal while paused (the twin's 180ms
+        // ease-down on pause), and melts in/out through the
+        // crossfade helper — GONE unless a live session is showing
+        // AND the strip photo is showing (the photo gate reads the
+        // photo-name field, the same gate the photo sync already
+        // carries, so a text-only strip never wears a stray pill).
+        // The two calls ride every 1s tick in the live branch beside
+        // the glyph flip above, in the twin's order; the dance call
+        // is idempotent, so a tick rebind never restarts the dance,
+        // and the crossfade no-ops on the state already showing.
+        // The resume branch calls neither — a resume strip has no
+        // sounding talk. Display-only: no queue add, no playback
+        // call, no strip show/hide change, no glyph change; the
+        // crossfade helper owns the badge's visibility, never a
+        // direct visibility write here.
+        android.view.View stripEqBadge = findViewById(R.id.stripEqBadge);
+        com.h2h.dhamma.EqBarsView stripEqBars = stripEqBadge == null ? null : (com.h2h.dhamma.EqBarsView) stripEqBadge.findViewById(R.id.stripEqBars);
+        if (stripEqBars != null) stripEqBars.setPlaying(AudioService.livePlaying);
+        if (stripEqBadge != null) Fx.crossfadeEqBadge(stripEqBadge, AudioService.liveSession && stripPhotoName != null);
         Fx.showStrip(strip);
     }
 
