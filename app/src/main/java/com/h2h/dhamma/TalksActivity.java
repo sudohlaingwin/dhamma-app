@@ -13906,6 +13906,9 @@ public class TalksActivity extends Activity {
         progress = findViewById(R.id.progress);
         ListView list = findViewById(R.id.list);
         talkList = list;
+        // v16.54 (slice 2851, D2): gold overscroll edge glow
+        // on the talks list (Fx.goldEdge2851).
+        Fx.goldEdge2851(list);
         adapter = new TalkAdapter();
         // v13.36 (Talks T5): the list was wired bare — a missing id
         // NPEd on setAdapter before the rows could ever pour in.

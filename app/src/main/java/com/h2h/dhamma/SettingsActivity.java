@@ -154,6 +154,14 @@ public class SettingsActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
         root = findViewById(R.id.root);
+        // v16.54 (slice 2851, D2): gold overscroll edge glow
+        // on the settings scroll (Fx.goldEdge2851) -- the
+        // ScrollView carries no id in the layout, only its
+        // child content does, so reach it via the parent.
+        View settingsContent2851 = findViewById(R.id.content);
+        if (settingsContent2851 != null
+                && settingsContent2851.getParent() instanceof View)
+            Fx.goldEdge2851((View) settingsContent2851.getParent());
         titleText = findViewById(R.id.titleText);
         // v3.80: RESTORED — the v3.77 Theme/Speed removal cut too wide and deleted
         // these shared assignments, leaving every field below null, so the very

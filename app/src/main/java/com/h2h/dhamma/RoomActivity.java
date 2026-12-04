@@ -11105,6 +11105,9 @@ if (snd67n >= 0) currentIndex = snd67n;
             }
         });
         roomList = findViewById(R.id.roomList);
+        // v16.54 (slice 2851, D2): gold overscroll edge glow
+        // on the drawer list (Fx.goldEdge2851).
+        Fx.goldEdge2851(roomList);
         adapter = new TalkAdapter();
         if (roomList != null) roomList.setAdapter(adapter);
         // v15.97 (slice 2246): the swipe owns this list's touch stream — one listener, so the swipe and the tap / long-press / scroll never fight over it. A swipe DOWN records its candidate and returns false, so the tap, the long-press dialog and the scroll still track; a swipe that arms consumes the gesture from there, so the list never scrolls under the travelling card.

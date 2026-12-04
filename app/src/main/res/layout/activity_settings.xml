@@ -21,7 +21,8 @@
     android:layout_width="match_parent"
     android:layout_height="0dp"
     android:layout_weight="1"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:scrollbarThumbVertical="@drawable/scrollbar_thumb_gold">
 <LinearLayout
     android:id="@+id/content"
     android:layout_width="match_parent"

@@ -4511,4 +4511,26 @@ public class Fx {
         v.setAlpha(1f);
     }
 
+    // v16.54 (slice 2851, D2): gold overscroll edge glow --
+    // no surface set an edge colour (setEdgeEffectColor = 0
+    // across the app), so every list edge glowed platform
+    // grey/blue on the pull, where Spotify / YouTube Music /
+    // Apple Music answer in their brand colour. The edge
+    // now glows the app gold #C9A227. setEdgeEffectColor is
+    // API 29 (on AbsListView and ScrollView, not View) and
+    // minSdk is 24, so older phones keep the platform glow
+    // untouched; a null view simply never wires, like the
+    // guarded binds at every call site.
+    public static void goldEdge2851(View v) {
+        if (v == null) return;
+        if (Build.VERSION.SDK_INT >= 29) {
+            if (v instanceof android.widget.AbsListView)
+                ((android.widget.AbsListView) v)
+                        .setEdgeEffectColor(0xFFC9A227);
+            else if (v instanceof android.widget.ScrollView)
+                ((android.widget.ScrollView) v)
+                        .setEdgeEffectColor(0xFFC9A227);
+        }
+    }
+
 }

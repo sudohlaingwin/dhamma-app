@@ -19192,6 +19192,9 @@ public class DownloadedActivity extends Activity {
         });
         adapter = new DlAdapter();
         dlListView = findViewById(R.id.list);
+        // v16.54 (slice 2851, D2): gold overscroll edge glow
+        // on the downloaded list (Fx.goldEdge2851).
+        Fx.goldEdge2851(dlListView);
         if (dlListView != null) dlListView.setAdapter(adapter);
         wireDlSwipe50(); // v15.47 (slice 1950): Downloaded row swipe
         wireDlStrip(); // v4.40: real mini-player on the library

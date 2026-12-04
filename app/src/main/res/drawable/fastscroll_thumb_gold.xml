@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v16.54 (slice 2853, D4): gold fast-scroll thumb. Four
+     surfaces enabled fast scroll but none set a thumb
+     (fastScrollThumb = 0 across the app), so the drag thumb
+     was the platform grey block. The thumb is now the app
+     gold #C9A227 at 90% alpha, rounded, 12dp wide. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#E6C9A227" />
+    <corners android:radius="6dp" />
+    <size
+        android:width="12dp"
+        android:height="48dp" />
+</shape>
