@@ -517,13 +517,21 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
                 markedTitle.length() > 0 ? markedTitle + widgetSleep : Lang.t(context, "choose_talk"));
         // v13.91 (slice 1083): gold title while a live session
         // sounds — the same gold as the wg_app label (#E8C878),
-        // white otherwise. No new colour, no layout change; the
+        // warm white otherwise. No layout geometry change; the
         // refresh is push-driven on every state edge (notifyState
         // + play/next/prev/stop/destroy), so the colour follows
         // the session with no new timer.
+        // v16.59 (slice 2901, D2): the resting title answers
+        // warm white 0xFFFFF6E0, not pure white -- the widget
+        // face is warm dark (widget_bg #D91E140E, gold rim)
+        // and its label/sounding title are gold-cream, so the
+        // resting line was the one cold white on the home
+        // screen. The layout default is #FFF6E0 byte-equal,
+        // and the sayadaw line warms with it (#CCF3E9D2,
+        // same alpha). Sounding gold-cream untouched.
         boolean sounding = widgetTitleGoldPure(AudioService.liveSession,
                 AudioService.liveHasTrack, AudioService.liveEnded);
-        views.setTextColor(R.id.wg_title, sounding ? 0xFFE8C878 : 0xFFFFFFFF);
+        views.setTextColor(R.id.wg_title, sounding ? 0xFFE8C878 : 0xFFFFF6E0);
         // v16.05 (slice 2299): the widget's sayadaw line carries
         // the queue position too ("· 3/12") — the nine strips have
         // it since v16.01 and the card since 2281, but the home

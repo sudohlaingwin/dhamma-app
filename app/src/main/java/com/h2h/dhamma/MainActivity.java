@@ -527,7 +527,13 @@ public class MainActivity extends Activity {
             // v13.03: real liquid glass — GlassBlur blurs the content behind this surface.
             GlassBlur.attachSearch(searchField, night);
             searchField.setTextColor(night ? Color.WHITE : Color.parseColor("#3B2314"));
-            searchField.setHintTextColor(night ? Color.parseColor("#AAAAAA") : Color.parseColor("#7A6A58"));
+            // v16.59 (slice 2904, D5): the night muted answers
+            // warm cream #C9BBA3, matching the Room secondaries
+            // (slice 2892) -- the day half was always warm
+            // #7A6A58, so neutral grey was the one cold muted.
+            // Same swap at all 25 night-muted sites (Main,
+            // Talks, Downloaded, Settings, Room).
+            searchField.setHintTextColor(night ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58"));
             int f = Prefs.fontSize(this);
             searchField.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, f == 0 ? 14 : (f == 1 ? 16 : 20));
         }
@@ -2926,7 +2932,7 @@ public class MainActivity extends Activity {
 
     // v15.37 (slice 1877): Main grid favourite burst — a gold ★
     // pops at the long-pressed card when it stars a sayadaw, a
-    // muted ☆ when it un-stars (the Instagram/Spotify like-burst
+    // warm muted ☆ when it un-stars (the Instagram/Spotify like-burst
     // idiom, the 1844 Room shape transposed to the grid: the
     // action's feedback lands where the finger is, not in a toast
     // at the screen edge). The view is created once, lazily, on
@@ -2980,8 +2986,15 @@ public class MainActivity extends Activity {
             tv.animate().cancel();
             mainFavBurstGen++;
             final int myGen = mainFavBurstGen;
+            // v16.59 (slice 2902, D3): the remove star answers
+            // warm muted 0xFFB8A284, not neutral grey -- the
+            // add star is app gold and every other muted
+            // surface in the app is warm, so the grey burst
+            // was the one cold glyph. Same warm tone at all
+            // five burst sites (Talks, Downloaded, Room
+            // drawer, Room altar); shadow already on each.
             tv.setText(nowFav ? "\u2605" : "\u2606");
-            tv.setTextColor(nowFav ? 0xFFC9A227 : 0xFFAAAAAA);
+            tv.setTextColor(nowFav ? 0xFFC9A227 : 0xFFB8A284);
             tv.setVisibility(View.VISIBLE);
             tv.measure(android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
                        android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
@@ -3244,7 +3257,7 @@ public class MainActivity extends Activity {
     }
 
     // v15.33 (slice 1835): the empty-search view — a search matching no sayadaw used to leave a blank grid with only a transient toast (slice 1830); every streaming app names the empty state in place. The view fades in 250ms (the app's settled Fx.fadeIn) when a gesture-driven filter pass empties the grid, and fades out 200ms (the v14.33 sleep-line rhythm) when results return; silent passes (rotation / restore) land instantly, the v1.53 rule. Shown only for a real typed query over a loaded catalogue (the key arrives from applyFilter; null hides) — a still-loading or failed catalogue never reads "not found". The text is re-set only when the key changes, so a steady no-match query never rebinds the line; a mid-fadeOut re-show flows back on from its current alpha (Fx.fadeIn is restart-safe, v3.52, and its gen bump stands the fade-out's end action down, so it can never strand the view GONE), and a silent pass on a mid-fadeOut view parks it at full alpha instead.
-    // v16.11 (slice 2353): the talk-results rows — title over sayadaw name, built in code (no new row layout); sizes follow the font-size setting, colours follow the night theme (the grid bind's own #AAAAAA / #7A6A58 muted pair for the sub-line, WHITE / #3B2314 for the title). Rows are recycled through a two-TextView holder on the row's tag; sizes are re-applied on every bind, so a font-size change on return repaints recycled rows too.
+    // v16.11 (slice 2353): the talk-results rows — title over sayadaw name, built in code (no new row layout); sizes follow the font-size setting, colours follow the night theme (the grid bind's own #C9BBA3 / #7A6A58 muted pair for the sub-line, WHITE / #3B2314 for the title). Rows are recycled through a two-TextView holder on the row's tag; sizes are re-applied on every bind, so a font-size change on return repaints recycled rows too.
     private class TalkResultsAdapter2353 extends android.widget.BaseAdapter {
         @Override public int getCount() { return talkHits2353.size(); }
         @Override public Object getItem(int p) { return talkHits2353.get(p); }
@@ -3284,7 +3297,7 @@ public class MainActivity extends Activity {
                     ? (sayadaw2789.length() > 0 ? " \u00B7 " : "") + Fx.fmtTime(dur2789.intValue()) : "");
             holder2353[1].setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkSubSp2353);
             holder2353[1].setText(Fx.highlightQueryIn(sub2789, 0, sayadaw2789.length(), query)); // v16.13 (slice 2399, D3): the match inside the sayadaw name highlights too — TalkIndex.search matches title AND sayadaw, so a query naming the sayadaw must read as a match on the sub-line as well.
-            holder2353[1].setTextColor(cachedNight ? android.graphics.Color.parseColor("#AAAAAA") : android.graphics.Color.parseColor("#7A6A58"));
+            holder2353[1].setTextColor(cachedNight ? android.graphics.Color.parseColor("#C9BBA3") : android.graphics.Color.parseColor("#7A6A58"));
             return v;
         }
     }
@@ -3317,7 +3330,7 @@ public class MainActivity extends Activity {
         if (talkNote2353 != null) {
             int indexed2353 = TalkIndex.indexedSayadaws(Prefs.talkIndexRaw(this)).size();
             talkNote2353.setText(String.format(Lang.t(this, "talk_search_indexed"), indexed2353, all.size()));
-            talkNote2353.setTextColor(cachedNight ? android.graphics.Color.parseColor("#AAAAAA") : android.graphics.Color.parseColor("#7A6A58"));
+            talkNote2353.setTextColor(cachedNight ? android.graphics.Color.parseColor("#C9BBA3") : android.graphics.Color.parseColor("#7A6A58"));
             talkNote2353.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkSubSp2353);
         }
         if (talkResultsAdapter2353 != null) talkResultsAdapter2353.notifyDataSetChanged();
@@ -3952,7 +3965,7 @@ public class MainActivity extends Activity {
             // v16.51 (slice 2824, D3): the group line gains the downloaded-talk count -- " · ⬇ N" appended after the starred count when he has talks of this sayadaw saved offline, hidden when 0/unvisited (no map entry). Count from gridDownloadedCount2824, banked by the heard pass in refreshGridNewDots with the Talks header file-exists honesty gate, so a download landing while Main sits open shows on the next rebind; set on every bind, so a recycled card rebinds its line and a count can never leak onto another sayadaw. Text only, no new view, no new Lang key (glyph + number, the ★ idiom).
             Integer downloadedCount2824 = gridDownloadedCount2824.get(s.url);
             if (groupView != null) groupView.setText(g + (s.talks > 0 ? " · " + s.talks + " talks" : "") + (starredCount2778 != null && starredCount2778.intValue() > 0 ? " · ★ " + starredCount2778.intValue() : "") + (downloadedCount2824 != null && downloadedCount2824.intValue() > 0 ? " · ⬇ " + downloadedCount2824.intValue() : ""));
-            if (groupView != null) groupView.setTextColor(night ? Color.parseColor("#AAAAAA") : Color.parseColor("#7A6A58"));
+            if (groupView != null) groupView.setTextColor(night ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58"));
             if (groupView != null) groupView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, GridViewMode.groupSizeSp(false, cachedGroupSize));
             // v16.11 (slice 2360, C5): the card's listened-progress hairline — the Favourites :743-761 shape: the track (faint gold, XML) holds a solid-gold fill + space split by weight from gridListenedFrac2360, the O(1) map refreshGridNewDots recomputed beside the dot set (no prefs/cache work per card, v1.57/v5.69). Set on every bind, so a recycled card rebinds its weights and its visibility and a bar can never leak onto another sayadaw: fraction present and > 0 shows the track with fill weight = fraction, space weight = 1 - fraction; absent (unvisited sayadaw, fraction unknown) or 0 hides it (GONE). Direct visibility, not a crossfade — the tick rebinds this card on every sounding flip and a melt would replay there. Grid + list modes share this one row layout, so both gain the bar.
             Float frac2360 = gridListenedFrac2360.get(s.url);
@@ -3977,7 +3990,7 @@ public class MainActivity extends Activity {
             if (progTrack2360 != null) Fx.crossfadeHairline(progTrack2360, f2360 > 0f);
             if (progFill2360 != null) progFill2360.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, f2360));
             if (progSpace2360 != null) progSpace2360.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - f2360));
-            // v16.12 (slice 2384, D2): the heard count the C5 bar hides — "12 heard" under the hairline, same gate as the bar (fraction present and > 0, so the count map entry exists); the group line above already carries the total ("· 59 talks"), so the two lines read as "heard X of Y". Change-only text (the tick rebinds this card on every sounding flip); set on every bind, so a recycled card rebinds its text and visibility and a count can never leak onto another sayadaw. Colour follows the group line (night #AAAAAA / day #7A6A58), size stays the XML 9sp sub-caption.
+            // v16.12 (slice 2384, D2): the heard count the C5 bar hides — "12 heard" under the hairline, same gate as the bar (fraction present and > 0, so the count map entry exists); the group line above already carries the total ("· 59 talks"), so the two lines read as "heard X of Y". Change-only text (the tick rebinds this card on every sounding flip); set on every bind, so a recycled card rebinds its text and visibility and a count can never leak onto another sayadaw. Colour follows the group line (night #C9BBA3 / day #7A6A58), size stays the XML 9sp sub-caption.
             TextView heardCount2384 = v.findViewById(R.id.heardCount);
             Integer heard2384 = gridHeardCount2384.get(s.url);
             if (heardCount2384 != null) {
@@ -3996,7 +4009,7 @@ public class MainActivity extends Activity {
                                     Math.round(100f * heard2384.intValue() / s.talks))) + "%" : "");
                     if (!heardWant2384.equals(heardCount2384.getText().toString()))
                         heardCount2384.setText(heardWant2384);
-                    heardCount2384.setTextColor(night ? Color.parseColor("#AAAAAA") : Color.parseColor("#7A6A58"));
+                    heardCount2384.setTextColor(night ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58"));
                     if (heardCount2384.getVisibility() != android.view.View.VISIBLE)
                         heardCount2384.setVisibility(android.view.View.VISIBLE);
                 } else if (heardCount2384.getVisibility() != android.view.View.GONE) {

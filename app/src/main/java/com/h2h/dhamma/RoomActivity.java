@@ -867,7 +867,7 @@ public class RoomActivity extends Activity {
         float sz = f == 0 ? 12 : (f == 1 ? 14 : 16);
         int gold = android.graphics.Color.parseColor("#C9A227");
         int muted = Prefs.isNight(RoomActivity.this)
-                ? android.graphics.Color.parseColor("#AAAAAA")
+                ? android.graphics.Color.parseColor("#C9BBA3")
                 : android.graphics.Color.parseColor("#7A6A58");
         int chipDrawerAllN = talks.size();
         int chipDrawerStarN = 0;
@@ -897,6 +897,15 @@ public class RoomActivity extends Activity {
         paintDrawerChipWeight(chipDrawerStar, drawerFilterMode == 1, animate);
         paintDrawerChipWeight(chipDrawerNew, drawerFilterMode == 2, animate);
         paintDrawerChipWeight(chipDrawerDl, drawerFilterMode == 3, animate);
+        // v16.59 (slice 2903, D4): the selected drawer chip
+        // wears the shared pill behind its gold + bold label,
+        // melting on tap and landing instantly elsewhere --
+        // the Talks/Downloaded v16.58 shape, one more channel
+        // beside colour and weight above.
+        paintDrawerChipPill(chipDrawerAll, drawerFilterMode == 0, animate);
+        paintDrawerChipPill(chipDrawerStar, drawerFilterMode == 1, animate);
+        paintDrawerChipPill(chipDrawerNew, drawerFilterMode == 2, animate);
+        paintDrawerChipPill(chipDrawerDl, drawerFilterMode == 3, animate);
     }
 
     // v16.00 (slice 2268): one writer for a chip's text, change-
@@ -923,6 +932,17 @@ public class RoomActivity extends Activity {
     private void paintDrawerChipWeight(android.widget.TextView chip, boolean bold, boolean animate) {
         if (animate) Fx.meltChipWeight(chip, bold);
         else Fx.setChipWeightNow(chip, bold);
+    }
+
+    // v16.59 (slice 2903, D4): one writer for a drawer chip's
+    // selected pill, in both rhythms -- melt on tap, instant
+    // elsewhere (see Fx.setChipPillNow for why the instant
+    // path must go through the helper too). Mirrors
+    // paintDrawerChipColor and paintDrawerChipWeight above;
+    // the Talks paintChipPill (v16.58) shape verbatim.
+    private void paintDrawerChipPill(android.widget.TextView chip, boolean selected, boolean animate) {
+        if (animate) Fx.crossfadeChipPill(chip, selected);
+        else Fx.setChipPillNow(chip, selected);
     }
 
     // v16.00 (slice 2268): set the drawer filter mode from a chip
@@ -1830,7 +1850,7 @@ public class RoomActivity extends Activity {
             drawerFavBurstGen++;
             final int myGen = drawerFavBurstGen;
             tv.setText(nowFav ? "\u2605" : "\u2606");
-            tv.setTextColor(nowFav ? 0xFFC9A227 : 0xFFAAAAAA);
+            tv.setTextColor(nowFav ? 0xFFC9A227 : 0xFFB8A284);  // slice 2902 warm muted
             tv.setVisibility(View.VISIBLE);
             tv.measure(android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
                        android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
@@ -2666,7 +2686,17 @@ public class RoomActivity extends Activity {
                 row.setPadding(pad, (int) (10 * d), pad, (int) (10 * d));
                 android.widget.TextView tv = new android.widget.TextView(RoomActivity.this);
                 tv.setText("🔖 " + formatTime(marks.get(position)) + bmPctSuf2346(marks.get(position), bmDur2346));
-                tv.setTextColor(0xFFFFFFFF);
+                // v16.59 (slice 2900, D1): the minute row answers
+                // ink, not white. This adapter sits in a 1-arg
+                // AlertDialog whose DhammaAlertDialog theme is
+                // Material.Light (near-white window; title/body
+                // ink/muted since v16.58), so the white minute
+                // text read white-on-near-white -- the mark the
+                // listener opened the list to jump to was the
+                // one line they could not read. 0xFF3B2314 is
+                // @color/ink byte-equal; the delete glyph below
+                // stays white on its dark glass_btn_dark.
+                tv.setTextColor(0xFF3B2314);
                 tv.setTextSize(16);
                 row.addView(tv, new android.widget.LinearLayout.LayoutParams(
                         0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -4463,7 +4493,7 @@ if (snd65 >= 0) currentIndex = snd65;
     }
 
     // v15.34 (slice 1844): favourite burst — a gold ★ pops at the
-    // finger when the altar hold stars the playing talk, a muted ☆
+    // finger when the altar hold stars the playing talk, a warm muted ☆
     // when it un-stars it (the Instagram/Spotify like-burst idiom:
     // the action's feedback lands where the finger is, not in a
     // toast at the screen edge). The view is created once, lazily,
@@ -4510,7 +4540,7 @@ if (snd65 >= 0) currentIndex = snd65;
             favBurstGen++;
             final int myGen = favBurstGen;
             tv.setText(nowFav ? "\u2605" : "\u2606");
-            tv.setTextColor(nowFav ? 0xFFC9A227 : 0xFFAAAAAA);
+            tv.setTextColor(nowFav ? 0xFFC9A227 : 0xFFB8A284);  // slice 2902 warm muted
             tv.setVisibility(View.VISIBLE);
             tv.measure(android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
                        android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
@@ -14138,7 +14168,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             b.setTextColor(android.graphics.Color.parseColor("#C9A227"));
         } else if (repeatMode == 0) {
             b.setText("↻");
-            b.setTextColor(android.graphics.Color.parseColor("#AAAAAA"));
+            b.setTextColor(android.graphics.Color.parseColor("#C9BBA3"));
         } else {
             b.setText("🔁");
             b.setTextColor(android.graphics.Color.parseColor("#C9A227"));
@@ -14157,7 +14187,7 @@ if (snd67q >= 0) currentIndex = snd67q;
         // Edge-only: the 500ms poll re-applies the settled target
         // every tick, and the helper no-ops on it.
         Fx.crossfadeImageTint(b, android.graphics.Color.parseColor(
-                shuffleOn ? "#C9A227" : "#AAAAAA"));
+                shuffleOn ? "#C9A227" : "#C9BBA3"));
     }
 
     // v14.41 (slice 1696): the instant writer for the shuffle
@@ -14170,7 +14200,7 @@ if (snd67q >= 0) currentIndex = snd67q;
         if (b == null) return;
         b.setImageResource(R.drawable.ic_shuffle);
         Fx.setImageTintNow(b, android.graphics.Color.parseColor(
-                shuffleOn ? "#C9A227" : "#AAAAAA"));
+                shuffleOn ? "#C9A227" : "#C9BBA3"));
     }
 
     // v14.64 (slice 1721): the sleep button's tint IS its armed state — gold moon+Z while a sleep timer is armed, white when off, the shuffle button's melt (v14.41) restated for the sleep control. Off is white, not the shuffle's grey: the vector is white, the row's other icons (play/next/prev) are white, and white keeps the resting row byte-identical to today — only the armed state is new. Fx.crossfadeImageTint (250ms, change-only): the first call stamps instantly (no recorded tint yet), so a Room opened with a timer already running paints gold at once and a rotation restores still; a steady 500ms tick no-ops; a rapid arm-then-cancel inside one melt cancels and melts from the current painted colour. Morph + press live on scale, the tint on the colour filter — no channel fight; applyLangLabels' setImageResource never clears the filter, so a language change keeps the tint. No new view, no new button.

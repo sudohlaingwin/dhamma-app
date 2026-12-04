@@ -53,7 +53,7 @@
         android:text="တရားတစ်ပုဒ် ရွေးပါ"
         android:textSize="16sp"
         android:textStyle="bold"
-        android:textColor="#FFFFFF"
+        android:textColor="#FFF6E0"
         android:maxLines="1"
         android:ellipsize="end" />
 
@@ -93,7 +93,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:textSize="13sp"
-            android:textColor="#CCFFFFFF"
+            android:textColor="#CCF3E9D2"
             android:maxLines="1"
             android:ellipsize="end"
             android:visibility="gone" />

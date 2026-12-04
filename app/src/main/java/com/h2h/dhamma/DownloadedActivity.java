@@ -15461,7 +15461,7 @@ public class DownloadedActivity extends Activity {
             dlFavBurstGen++;
             final int myGen = dlFavBurstGen;
             tv.setText(nowFav ? "\u2605" : "\u2606");
-            tv.setTextColor(nowFav ? 0xFFC9A227 : 0xFFAAAAAA);
+            tv.setTextColor(nowFav ? 0xFFC9A227 : 0xFFB8A284);  // slice 2902 warm muted
             tv.setVisibility(View.VISIBLE);
             tv.measure(android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
                        android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
@@ -20453,7 +20453,7 @@ public class DownloadedActivity extends Activity {
         int f = cachedDlFont;
         float sz = f == 0 ? 12 : (f == 1 ? 14 : 16);
         int gold = android.graphics.Color.parseColor("#C9A227");
-        int muted = cachedDlNight ? android.graphics.Color.parseColor("#AAAAAA")
+        int muted = cachedDlNight ? android.graphics.Color.parseColor("#C9BBA3")
                 : android.graphics.Color.parseColor("#7A6A58");
         // v16.00 (slice 2265): chip counts — the filter chips read bare
         // labels today, so the size of each view is invisible until
@@ -21130,7 +21130,7 @@ public class DownloadedActivity extends Activity {
         // changes every keystroke while visible). Sized one
         // step smaller than the empty line at every font
         // setting (12/13/15 vs 14/15/18), same colours
-        // (#AAAAAA night / #7A6A58 day).
+        // (#C9BBA3 night / #7A6A58 day).
         android.view.View dlCountView = findViewById(R.id.dlSearchCount);
         if (dlCountView != null && dlCountView instanceof android.widget.TextView) {
             int cf = Prefs.fontSize(DownloadedActivity.this);
@@ -21139,7 +21139,7 @@ public class DownloadedActivity extends Activity {
                     cf == 0 ? 12 : (cf == 1 ? 13 : 15));
             ((android.widget.TextView) dlCountView).setTextColor(
                     Prefs.isNight(DownloadedActivity.this)
-                            ? android.graphics.Color.parseColor("#AAAAAA")
+                            ? android.graphics.Color.parseColor("#C9BBA3")
                             : android.graphics.Color.parseColor("#7A6A58"));
             boolean isDlNarrowed = !libQueueOnly
                     && (dlQuery.length() > 0 || dlFilterMode != 0);
@@ -21884,7 +21884,7 @@ public class DownloadedActivity extends Activity {
             header.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
                     f == 0 ? 20 : (f == 1 ? 24 : 30));
         }
-        int muted = night ? android.graphics.Color.parseColor("#AAAAAA")
+        int muted = night ? android.graphics.Color.parseColor("#C9BBA3")
                 : android.graphics.Color.parseColor("#7A6A58");
         TextView subtitle = findViewById(R.id.dlSubtitle);
         if (subtitle != null) {
@@ -22525,7 +22525,7 @@ public class DownloadedActivity extends Activity {
     }
 
     private int dlPullMuted2826() {
-        return android.graphics.Color.parseColor(Prefs.isNight(DownloadedActivity.this) ? "#AAAAAA" : "#7A6A58");
+        return android.graphics.Color.parseColor(Prefs.isNight(DownloadedActivity.this) ? "#C9BBA3" : "#7A6A58");
     }
 
     private void dlPullSetHeight2826(int px) {
@@ -28316,7 +28316,7 @@ public class DownloadedActivity extends Activity {
             if (size != null) size.setText((rowSd != null ? rowSd + " · " : "")
                     + String.format("%.1f MB · %s", mb,
                     android.text.format.DateFormat.format("dd/MM/yyyy", e.mod)) + durText99 + resumeHint + qTotalRemainSuf2321(remMs99) + pctSuf2337);
-            if (size != null) size.setTextColor(night ? android.graphics.Color.parseColor("#AAAAAA")
+            if (size != null) size.setTextColor(night ? android.graphics.Color.parseColor("#C9BBA3")
                     : android.graphics.Color.parseColor("#7A6A58"));
             // v1.96: the size+date line stayed at a fixed 13sp while
             // the row title followed the font size — on ကြီး the

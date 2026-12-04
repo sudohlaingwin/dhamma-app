@@ -3948,7 +3948,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
             // (the sub is a note, not a stat value — only the three
             // values above are gold).
             ps2292.setTextColor(Prefs.isNight(this)
-                    ? Color.parseColor("#AAAAAA") : Color.parseColor("#7A6A58"));
+                    ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58"));
             ps2292.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note2292);
         }
         refreshStatsWeekChart2358();
@@ -4008,7 +4008,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         int fs2358 = Prefs.fontSize(this);
         float note2358 = fs2358 == 0 ? 12 : (fs2358 == 1 ? 13 : 16);
         int muted2358 = Prefs.isNight(this)
-                ? Color.parseColor("#AAAAAA") : Color.parseColor("#7A6A58");
+                ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58");
         java.util.Locale loc2358 = statsWeekLocale2358();
         for (int i = 0; i < 7; i++) {
             if (days2358[i] == null) continue;
@@ -4707,7 +4707,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         boolean night = Prefs.isNight(this);
         Fx.applySystemBars(this, night); // v13.07: bars follow the theme
         int ink = night ? Color.WHITE : Color.parseColor("#3B2314");
-        int muted = night ? Color.parseColor("#AAAAAA") : Color.parseColor("#7A6A58");
+        int muted = night ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58");
         root.setBackgroundResource(night ? R.drawable.bg_gradient_night : R.drawable.bg_gradient_day);
         // v1.58: the inner content layout has its own parchment
         // background, which used to cover the ScrollView's night

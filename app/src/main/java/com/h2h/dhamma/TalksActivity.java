@@ -850,7 +850,7 @@ public class TalksActivity extends Activity {
             talksFavBurstGen++;
             final int myGen = talksFavBurstGen;
             tv.setText(nowFav ? "\u2605" : "\u2606");
-            tv.setTextColor(nowFav ? 0xFFC9A227 : 0xFFAAAAAA);
+            tv.setTextColor(nowFav ? 0xFFC9A227 : 0xFFB8A284);  // slice 2902 warm muted
             tv.setVisibility(View.VISIBLE);
             tv.measure(android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
                        android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
@@ -3859,14 +3859,14 @@ public class TalksActivity extends Activity {
                         ef == 0 ? 14 : (ef == 1 ? 15 : 18));
                 // v11.53: the empty line kept its layout muted brown
                 // in both themes, while Downloaded's empty line
-                // switches to #AAAAAA at night — same night value
+                // switches to #C9BBA3 at night — same night value
                 // here, day value exactly the layout colour. Set
                 // beside the size, inside rebuildVisible(), which
                 // applyTheme() calls on create and every return,
                 // so a theme change in Settings lands on return.
                 ((android.widget.TextView) empty).setTextColor(
                         Prefs.isNight(TalksActivity.this)
-                                ? android.graphics.Color.parseColor("#AAAAAA")
+                                ? android.graphics.Color.parseColor("#C9BBA3")
                                 : android.graphics.Color.parseColor("#7A6A58"));
             }
             // v16.45 (slice 2759, D1): clean-empty guided line + Browse-back button — a sayadaw whose page fetched fine but lists zero talks showed only a transient toast, then a blank list (the gate below requires a non-empty list, so the in-place line could never show). The line now names the state persistently (talks_none_for_sayadaw, the toast's own words) with a Browse-back button beneath it (the v15.45 Downloaded twin) that finishes to the catalogue. Gate: talks empty + talkCleanEmpty (set on the clean landing) + no failure (talkLoadFailed) — a failed load keeps btnRetry (v12.31) and never shows this pair; a search/filter no-match keeps the line's own keys and no button (the 2747 rejection stands). Trigger: the load landing sets talkCleanEmpty, then rebuildSearch() → rebuildVisible(); rotation restores the flag and repaints here via onResume's applyTheme, plus the explicit call in the restore branch.
@@ -3933,7 +3933,7 @@ public class TalksActivity extends Activity {
         // (plain setVisibility, no fade — the text changes every
         // keystroke while visible). Sized one step smaller than
         // the empty line at every font setting (12/13/15 vs
-        // 14/15/18), same colours (#AAAAAA night / #7A6A58 day).
+        // 14/15/18), same colours (#C9BBA3 night / #7A6A58 day).
         android.view.View countView = findViewById(R.id.talkSearchCount);
         if (countView != null && countView instanceof android.widget.TextView) {
             int cf = Prefs.fontSize(TalksActivity.this);
@@ -3942,7 +3942,7 @@ public class TalksActivity extends Activity {
                     cf == 0 ? 12 : (cf == 1 ? 13 : 15));
             ((android.widget.TextView) countView).setTextColor(
                     Prefs.isNight(TalksActivity.this)
-                            ? android.graphics.Color.parseColor("#AAAAAA")
+                            ? android.graphics.Color.parseColor("#C9BBA3")
                             : android.graphics.Color.parseColor("#7A6A58"));
             boolean isNarrowed = searchHits != null || filterHits != null;
             boolean showCount = isNarrowed && visibleHits != null
@@ -4062,10 +4062,10 @@ public class TalksActivity extends Activity {
         int gold = android.graphics.Color.parseColor("#C9A227");
         // v11.53: the inactive filter label kept day muted brown
         // (#7A6A58) at night too, while every other muted text
-        // on the themed screens switches to #AAAAAA at night —
+        // on the themed screens switches to #C9BBA3 at night —
         // same night value, day value exactly the layout colour.
         int muted = Prefs.isNight(TalksActivity.this)
-                ? android.graphics.Color.parseColor("#AAAAAA")
+                ? android.graphics.Color.parseColor("#C9BBA3")
                 : android.graphics.Color.parseColor("#7A6A58");
         // v16.00 (slice 2264): chip counts — the filter chips read bare
         // labels today, so the size of each view is invisible until
@@ -4280,7 +4280,7 @@ public class TalksActivity extends Activity {
 
     // v15.43 (slice 1931): the sort button's state colour — gold
     // #C9A227 while oldest-first is on, the night-aware muted
-    // pair (#AAAAAA night / #7A6A58 day) while off. The 1926 ●
+    // pair (#C9BBA3 night / #7A6A58 day) while off. The 1926 ●
     // painter shape: animated melt on the toggle, instant stamp
     // everywhere else (create / return / theme / restore, via
     // refreshTalkPlayAllRow below).
@@ -4306,7 +4306,7 @@ public class TalksActivity extends Activity {
         if (!label.equals(cur == null ? "" : cur.toString())) btnTalkSort.setText(label);
         int color = oldest
                 ? android.graphics.Color.parseColor("#C9A227")
-                : (cachedNight ? android.graphics.Color.parseColor("#AAAAAA") : android.graphics.Color.parseColor("#7A6A58"));
+                : (cachedNight ? android.graphics.Color.parseColor("#C9BBA3") : android.graphics.Color.parseColor("#7A6A58"));
         if (animate) Fx.crossfadeTextColor(btnTalkSort, color);
         else Fx.setTextColorNow(btnTalkSort, color);
     }
@@ -4339,7 +4339,7 @@ public class TalksActivity extends Activity {
 
     // v15.45 (slice 1939): the header star's state — gold
     // #C9A227 while this sayadaw is favourited, the night-aware
-    // muted pair (#AAAAAA night / #7A6A58 day) while not: the
+    // muted pair (#C9BBA3 night / #7A6A58 day) while not: the
     // paintTalkSortBtn language above. The state is re-read
     // fresh from prefs (like refreshFavHeader's own favTalks
     // read), so an external change heals on the next header
@@ -4361,7 +4361,7 @@ public class TalksActivity extends Activity {
         talkHeaderFav = fav;
         talkFavBtn.setText(glyph);
         int color = fav ? android.graphics.Color.parseColor("#C9A227")
-                : (cachedNight ? android.graphics.Color.parseColor("#AAAAAA") : android.graphics.Color.parseColor("#7A6A58"));
+                : (cachedNight ? android.graphics.Color.parseColor("#C9BBA3") : android.graphics.Color.parseColor("#7A6A58"));
         if (animate) Fx.crossfadeTextColor(talkFavBtn, color);
         else Fx.setTextColorNow(talkFavBtn, color);
     }
@@ -23039,12 +23039,12 @@ public class TalksActivity extends Activity {
             searchBox.setHint(Lang.t(TalksActivity.this, "talks_search_hint"));
             // v11.53: the search hint kept its layout muted brown
             // (#7A6A58) in both themes, while Main's hint and the
-            // Downloaded search hint switch to #AAAAAA at night —
+            // Downloaded search hint switch to #C9BBA3 at night —
             // on the near-black night search face the day brown
             // read dim for older eyes. Same night value as Main /
             // Downloaded; day value is exactly the layout colour.
             searchBox.setHintTextColor(night
-                    ? android.graphics.Color.parseColor("#AAAAAA")
+                    ? android.graphics.Color.parseColor("#C9BBA3")
                     : android.graphics.Color.parseColor("#7A6A58"));
             // v9.94: the filter button was set only at wire-up, on tap,
             // on clear and on rotation restore -- never by applyTheme(),
@@ -26366,7 +26366,7 @@ public class TalksActivity extends Activity {
                 // v15.26 (slice 1790): the clock melts in/out instead of popping — the v14.31 card-crossfade fix, now on the duration label: the 1s tick rebinds exactly when a duration lands in talkDurCache, and getView swapped the label in one frame (setVisibility), so a fresh length flashed onto its row while the gold card beside it crossfades (v15.24) and the hairline melts (v15.25). Fx.crossfadeClock (250ms, DecelerateInterpolator, recorded shown state, instant seed on a fresh view) owns the label from here; the text/size/colour reset above stays instant (a value, not an appearance change), like the hairline's weight split.
                 Fx.crossfadeClock(durView, durI99 != null && durI99.intValue() > 0);
                 durView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, cachedFont == 0 ? 12 : (cachedFont == 1 ? 13 : 16));
-                durView.setTextColor(cachedNight ? android.graphics.Color.parseColor("#AAAAAA") : android.graphics.Color.parseColor("#7A6A58"));
+                durView.setTextColor(cachedNight ? android.graphics.Color.parseColor("#C9BBA3") : android.graphics.Color.parseColor("#7A6A58"));
             }
             // v13.85 (slice 1077): Up Next row mark — the Room drawer's v4.13 ▸, now on the chooser rows too: the row the header's Up Next line names carries a ▸ prefix at full alpha, even when already listened, so the imminent talk stands out in the long list instead of hiding behind its ✓ dim. The mark follows upNextRowUrl, the URL refreshFavHeader resolved alongside that line (queued head first, else forward-history top, else shuffle-gated list-next — the Room's peekNextIndex order, restated in the chooser), so the row and the line can never disagree. No ▸ when a foreign queue head waits (upNextRowUrl is empty then, the drawer's v11.60 rule — the foreign head has no row here), while shuffle is on with no head (order unknowable, v5.84), or with no live Room session for this sayadaw (the resolution gates on talkPlayingUrl). The playing row itself never carries it: the guard below, plus the resolution can never name the sounding talk. Set on every bind — the dim above already exempts the marked row (v15.36), so no alpha write lives here any more and the mark can never leak onto the next talk.
             if (titleView != null && !rowPlaying && !rowPlayingLib
@@ -26802,7 +26802,7 @@ public class TalksActivity extends Activity {
     }
 
     private int pullMutedColor() {
-        return android.graphics.Color.parseColor(Prefs.isNight(TalksActivity.this) ? "#AAAAAA" : "#7A6A58");
+        return android.graphics.Color.parseColor(Prefs.isNight(TalksActivity.this) ? "#C9BBA3" : "#7A6A58");
     }
 
     private void pullSetHeight(int px) {

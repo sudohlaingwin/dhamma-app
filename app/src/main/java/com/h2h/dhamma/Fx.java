@@ -1552,7 +1552,9 @@ public class Fx {
     // pill — the Talks chooser (5 chips) and Downloaded library
     // (4 chips) painted selection as gold + bold text only, with
     // no background in either row, while Spotify / YouTube Music
-    // chips carry a filled pill behind the chosen label. The
+    // chips carry a filled pill behind the chosen label; the
+    // Room drawer chips (4) joined in v16.59 (slice 2903, D4).
+    // The
     // shared chip_selected_pill drawable is inset inside the
     // 48dp chip cell (4dp sides, 6dp top/bottom, 18dp corners),
     // so it reads as a chip and never a full-bleed band. Same
@@ -1566,7 +1568,7 @@ public class Fx {
     // repeat paint is a no-op and never restarts the melt, a
     // fresh or hidden chip seeds instantly, and the instant
     // writer records its target so the map can never disagree
-    // with the view. The helper owns these nine chips'
+    // with the view. The helper owns these thirteen chips'
     // backgrounds — no other writer touches them (verified
     // first-hand); text, size, colour, weight and the press
     // squash (scale) live on other channels.
