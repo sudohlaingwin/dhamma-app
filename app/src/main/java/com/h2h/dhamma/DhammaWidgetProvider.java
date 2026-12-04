@@ -509,7 +509,15 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         // card's. No layout change — the v15.94 height budget
         // leaves 2.14dp, so a new view would break the Large fit;
         // appending to the existing line costs no height.
-        String wgSayadaw2299 = sayadaw + Fx.stripQueuePosSuffix(sp, isLib ? "lib" : "room");
+        // v16.51 (slice 2822, D1): the sayadaw line also names
+        // non-default speed / repeat / shuffle (Fx.modeSuffix2822,
+        // the card's own v5.40/v5.41 rule) -- the home screen was
+        // the one playing surface that hid them. Appended beside
+        // the queue position; the 2776 clock still lands after.
+        // Default state appends nothing; the empty-name GONE gate
+        // below is untouched. No new view, no layout change.
+        String wgSayadaw2299 = sayadaw + Fx.stripQueuePosSuffix(sp, isLib ? "lib" : "room")
+                + (sayadaw.length() > 0 ? Fx.modeSuffix2822(context) : "");
         views.setTextViewText(R.id.wg_sayadaw, wgSayadaw2299);
         views.setViewVisibility(R.id.wg_sayadaw,
                 sayadaw.length() > 0 ? android.view.View.VISIBLE : android.view.View.GONE);

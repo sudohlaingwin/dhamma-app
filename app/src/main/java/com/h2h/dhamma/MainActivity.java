@@ -214,6 +214,17 @@ public class MainActivity extends Activity {
     // or unknown — never a guessed count). Text on the existing
     // group line, NOT the banned favStar badge: no new view.
     private java.util.Map<String, Integer> gridStarredCount2778 = new java.util.HashMap<String, Integer>();
+    // v16.51 (slice 2824, D3): downloaded-talk counts for the
+    // grid card's group line -- sayadaw pageUrl -> talks of his
+    // saved offline (dlMap filename present in Downloads/Dhamma,
+    // length > 0, not an in-progress job: the Talks header
+    // isTalkDownloaded honesty gate), counted in the same
+    // computeGridListenedFrac2360 pass that counts heard and
+    // starred. Same lifecycle as the starred map: recomputed by
+    // refreshGridNewDots(), absent means hidden (0, unvisited,
+    // or unknown -- never a guessed count). Text on the
+    // existing group line, no new view.
+    private java.util.Map<String, Integer> gridDownloadedCount2824 = new java.util.HashMap<String, Integer>();
     // v4.60: is the mini strip currently showing the resume mode
     // (dead session + saved spot) instead of a live session? The
     // strip's toggle and long-press read it, so a resume tap
@@ -1828,6 +1839,8 @@ public class MainActivity extends Activity {
         // service's liveEnded flag on its own 1s tick. A replay
         // or auto-advance clears the flag before the next tick.
         if (AudioService.liveEnded) text += " · " + Lang.t(MainActivity.this, "notif_state_ended");
+        // v16.51 (slice 2825, D4): the strip title gains the speed + repeat/shuffle suffix -- Fx.modeSuffix2822, the D1 widget helper with the notification card's v5.40/v5.41 composition (" · 1.5x · 🔂 🔀"), empty at defaults so a default strip reads exactly as before. State text on the existing title, not a button: the banned strip Speed/Repeat/Shuffle buttons stay out, no new view, no new Lang key. Appended after the liveEnded suffix on the strip's own 1s tick, so a mode change shows within a second on all four strips.
+        text += Fx.modeSuffix2822(MainActivity.this);
         // v14.21 (slice 1675): the strip title/sub fade on a talk
         // change, keyed on the talk itself (Room URL / library
         // path) — the composed strings tick every second (sleep
@@ -3710,11 +3723,24 @@ public class MainActivity extends Activity {
         java.util.Map<String, Float> out = new java.util.HashMap<String, Float>();
         gridHeardCount2384.clear();
         gridStarredCount2778.clear();
+        gridDownloadedCount2824.clear();
         try {
             java.util.Set<String> played = getSharedPreferences("dhamma", MODE_PRIVATE)
                     .getStringSet("playedTalks", null);
             java.util.Set<String> resumeKeys = Prefs.talkPosKeysOver(this, 5000);
             java.util.Set<String> fav2778 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
+            // v16.51 (slice 2824, D3): dlMap parsed once for the
+            // whole pass (never per card); a dlMap failure leaves
+            // the downloaded counts hidden, heard/starred intact.
+            org.json.JSONObject dlMap2824 = null;
+            java.util.Set<String> inProg2824 = java.util.Collections.emptySet();
+            try {
+                android.content.SharedPreferences sp2824 = getSharedPreferences("dhamma", MODE_PRIVATE);
+                dlMap2824 = new org.json.JSONObject(sp2824.getString("dlMap", "{}"));
+                inProg2824 = Fx.stripInProgressDlFilenames(this, sp2824);
+            } catch (Exception ignored) {}
+            java.io.File dlDir2824 = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                    android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
             if (list != null) {
                 for (Sayadaw s : list) {
                     if (s == null || s.url == null || s.url.length() == 0 || s.talks <= 0) continue;
@@ -3722,6 +3748,7 @@ public class MainActivity extends Activity {
                     if (cached == null || cached.isEmpty()) continue;
                     int heard = 0;
                     int starred2778 = 0;
+                    int downloaded2824 = 0;
                     for (String[] p : cached) {
                         if (p == null || p.length < 2 || p[1] == null) continue;
                         String id = SiteHttp.identityUrl(p[1]);
@@ -3729,8 +3756,15 @@ public class MainActivity extends Activity {
                         if ((played != null && played.contains(id))
                                 || (resumeKeys != null && resumeKeys.contains(id))) heard++;
                         if (fav2778 != null && fav2778.contains(id)) starred2778++;
+                        String fn2824 = dlMap2824 == null ? "" : dlMap2824.optString(id, "");
+                        if (fn2824.length() == 0 && dlMap2824 != null) fn2824 = dlMap2824.optString(p[1], "");
+                        if (fn2824.length() > 0 && !inProg2824.contains(fn2824)) {
+                            java.io.File f2824 = new java.io.File(dlDir2824, fn2824);
+                            if (f2824.exists() && f2824.length() > 0) downloaded2824++;
+                        }
                     }
                     if (starred2778 > 0) gridStarredCount2778.put(s.url, Integer.valueOf(starred2778));
+                    if (downloaded2824 > 0) gridDownloadedCount2824.put(s.url, Integer.valueOf(downloaded2824));
                     float f = (float) heard / (float) s.talks;
                     if (f > 1f) f = 1f;
                     if (f <= 0f) continue;
@@ -3897,7 +3931,9 @@ public class MainActivity extends Activity {
             // v16.10 (slice 2339): the group line gains the talk count — " · 59 talks" when talks > 0, else exactly today's text.
             // v16.46 (slice 2778, D3): the group line gains the starred-talk count — " · ★ 5" appended after the talk total when he has starred talks of this sayadaw, hidden when 0/unvisited (no map entry). Count from gridStarredCount2778, banked by the heard pass in refreshGridNewDots, so a star toggled in Talks shows on return to Main; set on every bind, so a recycled card rebinds its line and a count can never leak onto another sayadaw. Text only, no new view — not the banned favStar badge. No new Lang key (glyph + number, the header/footer idiom).
             Integer starredCount2778 = gridStarredCount2778.get(s.url);
-            if (groupView != null) groupView.setText(g + (s.talks > 0 ? " · " + s.talks + " talks" : "") + (starredCount2778 != null && starredCount2778.intValue() > 0 ? " · ★ " + starredCount2778.intValue() : ""));
+            // v16.51 (slice 2824, D3): the group line gains the downloaded-talk count -- " · ⬇ N" appended after the starred count when he has talks of this sayadaw saved offline, hidden when 0/unvisited (no map entry). Count from gridDownloadedCount2824, banked by the heard pass in refreshGridNewDots with the Talks header file-exists honesty gate, so a download landing while Main sits open shows on the next rebind; set on every bind, so a recycled card rebinds its line and a count can never leak onto another sayadaw. Text only, no new view, no new Lang key (glyph + number, the ★ idiom).
+            Integer downloadedCount2824 = gridDownloadedCount2824.get(s.url);
+            if (groupView != null) groupView.setText(g + (s.talks > 0 ? " · " + s.talks + " talks" : "") + (starredCount2778 != null && starredCount2778.intValue() > 0 ? " · ★ " + starredCount2778.intValue() : "") + (downloadedCount2824 != null && downloadedCount2824.intValue() > 0 ? " · ⬇ " + downloadedCount2824.intValue() : ""));
             if (groupView != null) groupView.setTextColor(night ? Color.parseColor("#AAAAAA") : Color.parseColor("#7A6A58"));
             if (groupView != null) groupView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, GridViewMode.groupSizeSp(false, cachedGroupSize));
             // v16.11 (slice 2360, C5): the card's listened-progress hairline — the Favourites :743-761 shape: the track (faint gold, XML) holds a solid-gold fill + space split by weight from gridListenedFrac2360, the O(1) map refreshGridNewDots recomputed beside the dot set (no prefs/cache work per card, v1.57/v5.69). Set on every bind, so a recycled card rebinds its weights and its visibility and a bar can never leak onto another sayadaw: fraction present and > 0 shows the track with fill weight = fraction, space weight = 1 - fraction; absent (unvisited sayadaw, fraction unknown) or 0 hides it (GONE). Direct visibility, not a crossfade — the tick rebinds this card on every sounding flip and a melt would replay there. Grid + list modes share this one row layout, so both gain the bar.

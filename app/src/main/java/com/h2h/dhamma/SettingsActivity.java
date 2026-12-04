@@ -3301,6 +3301,8 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
             if (qN > 0) text += " · ◈ " + qN;
         } catch (Exception ignored) {}
         if (AudioService.liveEnded) text += " · " + Lang.t(SettingsActivity.this, "notif_state_ended");
+        // v16.51 (slice 2825, D4): the strip title gains the speed + repeat/shuffle suffix -- Fx.modeSuffix2822, the D1 widget helper with the notification card's v5.40/v5.41 composition (" · 1.5x · 🔂 🔀"), empty at defaults so a default strip reads exactly as before. State text on the existing title, not a button: the banned strip Speed/Repeat/Shuffle buttons stay out, no new view, no new Lang key. Appended after the liveEnded suffix on the strip's own 1s tick, so a mode change shows within a second on all four strips.
+        text += Fx.modeSuffix2822(SettingsActivity.this);
         // v14.21 (slice 1675): the strip title/sub fade on a talk
         // change, keyed on the talk itself (Room URL / library
         // path) — the composed strings tick every second (sleep

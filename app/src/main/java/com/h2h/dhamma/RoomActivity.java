@@ -7970,8 +7970,21 @@ if (snd65 >= 0) currentIndex = snd65;
                         if (remainText != null) {
                             boolean sleepArmed = sleepText != null
                                     && sleepText.getVisibility() == android.view.View.VISIBLE;
+                            // v16.51 (slice 2823, D2): the centre slot also
+                            // names the finish-by wall time while playing
+                            // ("−42:10 · 21:43", speed-adjusted) -- the
+                            // sleep picker's end-of-talk row has shown it
+                            // since v16.49, the Room never did. The 2804
+                            // helper is the honesty gate: paused / no-track
+                            // / unknown length appends nothing and the slot
+                            // keeps its plain remaining time; sleep-armed
+                            // already hides the slot above. The seek-settle
+                            // heldTotal overwrite below stays plain --
+                            // honest during the hold, suffix back next poll.
                             String remainWant = (!sleepArmed && dur > 0)
-                                    ? "−" + formatTime(Math.max(0, dur - pos)) : null;
+                                    ? "−" + formatTime(Math.max(0, dur - pos))
+                                            + Fx.sleepEndOfTalkSuffix2804(RoomActivity.this)
+                                    : null;
                             if (remainWant == null) {
                                 if (remainText.getVisibility() != android.view.View.GONE)
                                     remainText.setVisibility(android.view.View.GONE);

@@ -3069,6 +3069,34 @@ public class Fx {
         return "";
     }
 
+    // v16.51 (slice 2822, D1): speed + repeat/shuffle suffix --
+    // the notification sub has named non-default speed (v5.40)
+    // and the repeat/shuffle glyphs (v5.41) for years, but the
+    // widget (this slice) and the mini-player strips (D4) never
+    // did, so a 1.5x / repeat-one / shuffle session read
+    // exactly like default off the Room. One helper composes
+    // the suffix exactly as the card does -- speed only when
+    // != 1x, repeat-one / repeat-off glyphs, shuffle glyph,
+    // each " \u00B7 "-joined -- so widget, strips and card can
+    // never disagree. Default state appends nothing. No new
+    // Lang key (glyph + speedLabel idiom).
+    public static String modeSuffix2822(Context ctx) {
+        if (ctx == null) return "";
+        String out = "";
+        float spd = Prefs.defaultSpeed(ctx);
+        if (spd != 1.0f) out += " \u00B7 " + speedLabel(spd);
+        String modes = "";
+        int rm = Prefs.repeatMode(ctx);
+        if (rm == 2) modes += "\uD83D\uDD02";
+        else if (rm == 0) modes += "\u21BB";
+        if (Prefs.shuffleOn(ctx)) {
+            if (modes.length() > 0) modes += " ";
+            modes += "\uD83D\uDD00";
+        }
+        if (modes.length() > 0) out += " \u00B7 " + modes;
+        return out;
+    }
+
     // v14.03 (slice 1098): resume-strip duration — the ↺ strip is the
     // only strip surface that never showed a total: it printed the saved
     // position alone and forced its bar to 0, because "no duration

@@ -120,6 +120,21 @@ public class DownloadedActivity extends Activity {
     private boolean dlSwipeRightOk50 = false;
     private int dlSwipeSlop50 = -1;
     private android.animation.ValueAnimator dlSwipeSettle50 = null;
+    // v16.51 (slice 2826, D5): pull-to-refresh state -- the Talks
+    // v15.34 header twin for the library, the last list without
+    // the gesture (Main v16.13, Talks v15.34). The header views,
+    // the finger tracking, the armed/refreshing flags and the one
+    // height animator (settle + collapse share it, identity-
+    // guarded like the Talks pullHeightAnim).
+    private View dlPullHeader2826;
+    private android.widget.ProgressBar dlPullSpinner2826;
+    private TextView dlPullLabel2826;
+    private float dlPullStartY2826 = -1f;
+    private float dlPullLastY2826 = -1f;
+    private boolean dlPullTracking2826 = false;
+    private boolean dlPullArmed2826 = false;
+    private boolean dlPullRefreshing2826 = false;
+    private android.animation.ValueAnimator dlPullHeightAnim2826;
     // v1.55: scroll position to restore once after a rotation (the
     // search text survived since v1.51, the scroll did not).
     private int savedDlScroll = -1;
@@ -14393,6 +14408,8 @@ public class DownloadedActivity extends Activity {
             if (qN > 0) text += " · ◈ " + qN;
         } catch (Exception ignored) {}
         if (AudioService.liveEnded) text += " · " + Lang.t(DownloadedActivity.this, "notif_state_ended");
+        // v16.51 (slice 2825, D4): the strip title gains the speed + repeat/shuffle suffix -- Fx.modeSuffix2822, the D1 widget helper with the notification card's v5.40/v5.41 composition (" · 1.5x · 🔂 🔀"), empty at defaults so a default strip reads exactly as before. State text on the existing title, not a button: the banned strip Speed/Repeat/Shuffle buttons stay out, no new view, no new Lang key. Appended after the liveEnded suffix on the strip's own 1s tick, so a mode change shows within a second on all four strips.
+        text += Fx.modeSuffix2822(DownloadedActivity.this);
         // v14.21 (slice 1675): the strip title/sub fade on a talk
         // change, keyed on the talk itself (Room URL / library
         // path) — the composed strings tick every second (sleep
@@ -22147,9 +22164,25 @@ public class DownloadedActivity extends Activity {
     // file with no dlMap link.
     private void wireDlSwipe50() {
         if (dlListView == null) return;
+        // v16.51 (slice 2826, D5): the pull header views + label
+        // (Lang "retry", the Talks pull label's own word -- no new
+        // key); wired here because the pull chains into this
+        // listener below, the Talks v15.96 shape.
+        dlPullHeader2826 = findViewById(R.id.dlPullHeader2826);
+        dlPullSpinner2826 = findViewById(R.id.dlPullSpinner2826);
+        dlPullLabel2826 = findViewById(R.id.dlPullLabel2826);
+        if (dlPullLabel2826 != null)
+            dlPullLabel2826.setText(Lang.t(this, "retry"));
         dlListView.setOnTouchListener(new android.view.View.OnTouchListener() {
             @Override public boolean onTouch(android.view.View v, android.view.MotionEvent ev) {
-                return dlSwipeOnTouch50(ev);
+                // v16.51 (slice 2826, D5): the swipe claims
+                // horizontal-dominant drags first, the pull claims
+                // the rest -- one listener owns the list (the Talks
+                // v15.96 chain). A swipe DOWN returns false, so the
+                // pull still tracks; a swipe that arms stands the
+                // pull down first and consumes the gesture, so the
+                // pull never sees it.
+                return dlSwipeOnTouch50(ev) || dlPullOnTouch2826(ev);
             }
         });
     }
@@ -22199,6 +22232,14 @@ public class DownloadedActivity extends Activity {
                 dlSwipeDir50 = dir;
                 dlSwipeRow50 = row;
                 dlSwipeCard50 = card;
+                // v16.51 (slice 2826, D5): the pull stands down
+                // first -- a swipe that arms owns the gesture from
+                // here, so the pull header collapses and its
+                // tracking stops instead of growing under the
+                // travelling card (the Talks v15.96 stand-down).
+                dlPullTracking2826 = false;
+                dlPullSetHeight2826(0);
+                dlPullSetArmed2826(false);
                 // The DOWN already started the row's press squash
                 // (Fx.press, v2.08); the swipe takes over from here
                 // and the row never sees UP, so release the squash
@@ -22230,6 +22271,157 @@ public class DownloadedActivity extends Activity {
             if (!dlSwipeArmed50) { dlSwipeReset50(); return false; }
             dlSwipeSettle50(dlSwipeCard50, dlSwipeDir50, null, false);
             return true;
+        }
+        return false;
+    }
+
+    // v16.51 (slice 2826, D5): pull-to-refresh -- the Talks
+    // v15.34 header, restated for the library: a downward drag
+    // at the top of the list grows the header above the list
+    // frame (damped 0.5, arm at 72dp, cap 144dp), the label
+    // crossfades muted -> gold when armed, and releasing past
+    // the threshold re-runs the EXISTING loadList() -- never a
+    // second scan path; the query, filter and sort in force are
+    // kept and the shown set is rebuilt from the re-scanned
+    // shelf. The header IS the refresh indicator while it runs
+    // (gold spinner + settle 56dp, collapse 200ms Decelerate --
+    // the app's own melt rhythm). The pull never consumes an
+    // event -- row taps, long-press and the pick-up/drop move
+    // all keep working; a pull simply never starts while a move
+    // is held. Rotation restores the list, never a pull in
+    // flight: the fresh instance starts GONE.
+    private boolean dlPullAtTop2826() {
+        if (dlListView == null) return false;
+        if (dlListView.getFirstVisiblePosition() != 0) return false;
+        View first = dlListView.getChildAt(0);
+        return first == null || first.getTop() >= 0;
+    }
+
+    private int dlPullDp2826(float dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
+    private int dlPullMuted2826() {
+        return android.graphics.Color.parseColor(Prefs.isNight(DownloadedActivity.this) ? "#AAAAAA" : "#7A6A58");
+    }
+
+    private void dlPullSetHeight2826(int px) {
+        if (dlPullHeader2826 == null) return;
+        android.view.ViewGroup.LayoutParams lp = dlPullHeader2826.getLayoutParams();
+        lp.height = px;
+        dlPullHeader2826.setLayoutParams(lp);
+        dlPullHeader2826.setVisibility(px > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private void dlPullSetArmed2826(boolean armed) {
+        if (dlPullArmed2826 == armed) return;
+        dlPullArmed2826 = armed;
+        if (dlPullLabel2826 == null) return;
+        Fx.crossfadeTextColor(dlPullLabel2826, armed
+                ? android.graphics.Color.parseColor("#C9A227")
+                : dlPullMuted2826());
+    }
+
+    private void dlPullHeightTo2826(int px, long durationMs) {
+        if (dlPullHeader2826 == null) return;
+        if (dlPullHeightAnim2826 != null) dlPullHeightAnim2826.cancel();
+        final int start = dlPullHeader2826.getHeight();
+        if (start == px) return;
+        final android.animation.ValueAnimator anim =
+                android.animation.ValueAnimator.ofInt(start, px);
+        dlPullHeightAnim2826 = anim;
+        anim.setDuration(durationMs);
+        anim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                dlPullSetHeight2826((Integer) a.getAnimatedValue());
+            }
+        });
+        anim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator a) {
+                if (dlPullHeightAnim2826 == anim) dlPullHeightAnim2826 = null;
+            }
+        });
+        anim.start();
+    }
+
+    private void dlPullCollapse2826() {
+        if (dlPullHeader2826 == null || dlPullHeader2826.getVisibility() != View.VISIBLE) return;
+        dlPullHeightTo2826(0, 200);
+    }
+
+    private void dlPullFinish2826() {
+        if (!dlPullRefreshing2826) return;
+        dlPullRefreshing2826 = false;
+        if (dlPullSpinner2826 != null) dlPullSpinner2826.setVisibility(View.GONE);
+        if (dlPullLabel2826 != null) Fx.setTextColorNow(dlPullLabel2826, dlPullMuted2826());
+        dlPullCollapse2826();
+    }
+
+    private boolean dlPullOnTouch2826(android.view.MotionEvent ev) {
+        if (dlListView == null || dlPullHeader2826 == null) return false;
+        int action = ev.getActionMasked();
+        if (action == android.view.MotionEvent.ACTION_DOWN) {
+            if (dlPullRefreshing2826) return false;
+            if (moveHeldPath != null) return false;
+            if (!dlPullAtTop2826()) return false;
+            dlPullStartY2826 = ev.getY();
+            dlPullLastY2826 = ev.getY();
+            dlPullTracking2826 = true;
+            return false;
+        }
+        if (action == android.view.MotionEvent.ACTION_MOVE) {
+            float y = ev.getY();
+            if (!dlPullTracking2826) {
+                // Scrolled up to the top inside this same gesture:
+                // arm here, so a continuous scroll-then-pull works
+                // like the platform pull (no lift needed).
+                if (dlPullRefreshing2826 || moveHeldPath != null) { dlPullLastY2826 = y; return false; }
+                if (dlPullAtTop2826() && y > dlPullLastY2826) {
+                    dlPullStartY2826 = y;
+                    dlPullTracking2826 = true;
+                }
+                dlPullLastY2826 = y;
+                return false;
+            }
+            dlPullLastY2826 = y;
+            float dy = y - dlPullStartY2826;
+            if (dy <= 0) {
+                dlPullSetHeight2826(0);
+                dlPullSetArmed2826(false);
+                return false;
+            }
+            if (dlPullHeightAnim2826 != null) { dlPullHeightAnim2826.cancel(); dlPullHeightAnim2826 = null; }
+            int h = Math.min((int) (dy * 0.5f), dlPullDp2826(144));
+            dlPullSetHeight2826(h);
+            dlPullSetArmed2826(h >= dlPullDp2826(72));
+            return false;
+        }
+        if (action == android.view.MotionEvent.ACTION_UP
+                || action == android.view.MotionEvent.ACTION_CANCEL) {
+            if (!dlPullTracking2826) return false;
+            dlPullTracking2826 = false;
+            dlPullStartY2826 = -1f;
+            dlPullLastY2826 = -1f;
+            if (action == android.view.MotionEvent.ACTION_CANCEL || !dlPullArmed2826) {
+                dlPullSetArmed2826(false);
+                dlPullCollapse2826();
+                return false;
+            }
+            dlPullArmed2826 = false;
+            dlPullRefreshing2826 = true;
+            if (dlPullSpinner2826 != null) dlPullSpinner2826.setVisibility(View.VISIBLE);
+            dlPullHeightTo2826(dlPullDp2826(56), 200);
+            loadList();
+            // loadList is a synchronous local scan -- no network
+            // landing to settle on (Talks settles in pullFinish
+            // from its load landing) -- so the header holds its
+            // settle briefly, the spinner reading as the refresh,
+            // then collapses.
+            if (dlPullHeader2826 != null) dlPullHeader2826.postDelayed(new Runnable() {
+                @Override public void run() { dlPullFinish2826(); }
+            }, 300);
+            return false;
         }
         return false;
     }
