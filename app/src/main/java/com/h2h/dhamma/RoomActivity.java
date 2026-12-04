@@ -2755,6 +2755,13 @@ public class RoomActivity extends Activity {
             }
         };
         bmAdapterBox[0] = bmAdapter;
+        // v16.63 (slice 2940, D2): dialog-answer adoption
+        // in the Room -- every dialog here (bookmark list,
+        // playlist choosers, row menus, delete confirms,
+        // queue-clear, data gate) wires its buttons through
+        // Fx.answered / Fx.dialogAnswer so they squash +
+        // tap-blip like every app surface (see D1 Fx);
+        // list rows stay platform rows, buttons only.
         android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(RoomActivity.this)
                 .setTitle(Lang.t(this, "bm_title"))
                 .setAdapter(bmAdapter, new android.content.DialogInterface.OnClickListener() {
@@ -2801,6 +2808,7 @@ public class RoomActivity extends Activity {
                 })
                 .create();
         dlgBox[0] = dlg;
+        Fx.dialogAnswer(dlg);
         dlg.show();
     }
 
@@ -2904,7 +2912,7 @@ public class RoomActivity extends Activity {
             items50[i50] = ChooserPlAdd.rowLabel2787(names50.get(i50), held2787.size(), in2787);
         }
         items50[names50.size()] = Lang.t(this, "pl_new");
-        new android.app.AlertDialog.Builder(this)
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_choose"))
                 .setItems(items50, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
@@ -2918,8 +2926,7 @@ public class RoomActivity extends Activity {
                                 Lang.t(RoomActivity.this, ChooserPlAdd.toastKey(r50)),
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
-                })
-                .show();
+                }));
     }
 
     // v15.82 (slice 2150): the "new list" dialog for the playlist verb — the Room's showNewPlaylistDialog (v12.80), on the drawer dialog: a name field (pl_name_hint), a Create button (pl_create) and a cancel (btn_no_clear); an empty name re-prompts with the hint toast; the name caps at 40 chars (PLAYLIST_MAX_NAME); create is a no-op for an existing name, so a repeat name just adds to that list; at the 20-list cap a genuinely new name toasts pl_limit (ChooserPlAdd.limitToastKey), any other create failure pl_no_create — neither falls through to the add (the v12.80 leg). The add toasts the same v12.80 result as the choose dialog.
@@ -2941,7 +2948,7 @@ public class RoomActivity extends Activity {
         wrap50.setPadding((int) (24 * d50), (int) (8 * d50),
                 (int) (24 * d50), (int) (4 * d50));
         wrap50.addView(et50);
-        new android.app.AlertDialog.Builder(this)
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
                 .setView(wrap50)
                 .setPositiveButton(Lang.t(this, "pl_create"),
@@ -2971,8 +2978,7 @@ public class RoomActivity extends Activity {
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
     }
 
     // v15.82 (slice 2153): "Play from here" — the drawer in-list dialog's first play verb (the 1942 Talks chooser shape, on the Room's own display mapping and queue): queue this talk + every shown talk below it AND play the anchor now, so a run starts mid-list in one tap. The guards mirror the chooser (empty list / no shown talk / anchor gone refuse with the same words), the anchor is re-resolved from dt at tap time (the v13.13 rule — the dialog can sit open across a filter rebuild, so the captured position may have moved), an anchor filtered out of view falls back to the anchor alone (the v13.04 shape), never a stale range; the 700ms debounce runs on its own clock (an invalid tap never consumes the window, v12.28 rule); the run is picked by the 1942 pure core (PlayFromHere.pick + anchorIndex — the sounding talk and already-queued talks stay where they are) over the drawer's own display order (drawerDisplayCount / drawerTalkIndex, the queue-from-here handler's mapping); the keep set carries every new URL through the funnel's stale drop (saveQueue BEFORE the play step, so the run is persisted before playIndex's own save re-reads prefs — a data-gate cancel then leaves a queued run, not a lost tap); the count toast is the queue-from-here toast, shown before the play step so a gate question cannot swallow it; the anchor plays through playIndex (the row-tap resume rule — savedPosFor, never 0), unless it sounds by tap time, in which case the run still queues and only the play is skipped (the 1942 anchorSounds rule). The fresh-play ahead-drop (v4.43/v13.52) is the row tap's own rule: pre-existing queue lines ahead of the anchor drop, the run below survives and auto-advances. No row fade (the queue-from-here handler has none); the bar follows at once (v14.53). Play from here landed in slice 2153.
@@ -3074,7 +3080,7 @@ public class RoomActivity extends Activity {
             items[i] = ChooserPlAdd.rowLabel2787(names.get(i), held2787.size(), in2787);
         }
         items[names.size()] = Lang.t(this, "pl_new");
-        new android.app.AlertDialog.Builder(this)
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_choose"))
                 .setItems(items, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
@@ -3093,8 +3099,7 @@ public class RoomActivity extends Activity {
                                         : (r == -2 ? "pl_full" : "pl_no_create"))),
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
-                })
-                .show();
+                }));
     }
 
     private void showNewPlaylistDialog(final String url, final String title, final String sd) {
@@ -3115,7 +3120,7 @@ public class RoomActivity extends Activity {
         wrap51.setPadding((int) (24 * d51), (int) (8 * d51),
                 (int) (24 * d51), (int) (4 * d51));
         wrap51.addView(et);
-        new android.app.AlertDialog.Builder(this)
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
                 .setView(wrap51)
                 .setPositiveButton(Lang.t(this, "pl_create"),
@@ -3156,8 +3161,7 @@ public class RoomActivity extends Activity {
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
     }
     // v7.71: scan-proven sounding index for the drawer row bind,
     // cached — the last unpatched reader in the v7.58
@@ -11661,7 +11665,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                         }
                         final String[] fOpts = fOptList.toArray(new String[0]);
                         final String[] fKeyArr = fKeys.toArray(new String[0]);
-                        new android.app.AlertDialog.Builder(RoomActivity.this)
+                        Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
                                 .setTitle(ffe.title.length() > 0 ? ffe.title : ffe.url)
                                 .setItems(fOpts, new android.content.DialogInterface.OnClickListener() {
                                     @Override public void onClick(android.content.DialogInterface d, int which) {
@@ -11696,7 +11700,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                                             }
                                         } else if ("del_one_btn".equals(fKeyArr[which])) {
                                             // v15.54 (slice 1986): delete this downloaded file — the library's single-row delete (doDelete) in drawer form: the confirm is the library's own (del_one_title + the talk title + del_one_btn / del_btn_no), and the positive button mirrors its rules, adapted to the Room. Tap-time re-checks, the v11.70/v11.14 pattern: sounding by tap time refuses with queue_changed (the 1978/1979 mark-leg rule — the Room IS the session's screen, so a stop-then-delete would kill its own playback; the 1984 chooser's stop belongs to Talks, which never binds); a file deleted externally while the dialog sat open refreshes the marks and toasts dl_file_gone, never a guessed delete; the file resolves through TalkFileShare.resolve (the 1956 gate — canonical-path containment + isFile), so a name that no longer resolves to a file on disk toasts dl_file_gone too. A held pick-up/drop arm on this row is cleared (the v7.86 rule, same as menu_queue_remove). The queue line is NOT removed: the URL still streams, so the queue is untouched — the delete is a storage verb, not a queue verb. On a successful delete the dlMap rows for this talk are pruned — all three key forms (the core's pruneKeys, the v14.88 rule) under DlLock like recordTalkDownload, one apply — then the downloaded set is rescanned (refreshDownloadedSet, so the cached set drops the name), the marks refresh, the row melts (the v15.41 menu fade) and the toast is dl_deleted_done; a failed delete toasts delete_failed and changes nothing. A live re-download job is never cancelled — the subset deletes (1951) never cancelled live jobs, only delete-all does; the job re-lands the file. No pause guard (no sheet is left to return from, like the 1975 copy verb and the 1985 go verb).
-                                            new android.app.AlertDialog.Builder(RoomActivity.this)
+                                            Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
                                                     .setTitle(Lang.t(RoomActivity.this, "del_one_title"))
                                                     .setMessage(ffe.title.length() > 0 ? ffe.title : ffe.url)
                                                     .setPositiveButton(Lang.t(RoomActivity.this, "del_one_btn"), new android.content.DialogInterface.OnClickListener() {
@@ -11742,8 +11746,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                                                             }
                                                         }
                                                     })
-                                                    .setNegativeButton(Lang.t(RoomActivity.this, "del_btn_no"), null)
-                                                    .show();
+                                                    .setNegativeButton(Lang.t(RoomActivity.this, "del_btn_no"), null));
                                         } else if ("dl_menu_copy_link".equals(fKeyArr[which])) {
                                             // v15.52 (slice 1975): "Copy this talk's link" — the drawer's clipboard verb: the listener who wanted just this talk's link pasted elsewhere had to share it through the sheet and copy from there. Copies the talk's own original link verbatim (the v6.56 rule — never a bare title, never a guessed link) with the v6.56 clipboard label + toast, through the RoomCopyLink core: the tap-time gate re-checks the offer, so the two can never disagree. No pause guard (no sheet is left to return from) and no file gate (a link is not a file — a streamed-only talk copies too). A copy mutates nothing.
                                             if (RoomCopyLink.canOffer(ffe.url)) {
@@ -11989,8 +11992,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                                             Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "set_as_next"), Toast.LENGTH_SHORT).show();
                                         }
                                     }
-                                })
-                                .show();
+                                }));
                         return true;
                     }
                 }
@@ -12124,7 +12126,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                     }
                     final String[] qOpts = qOptList.toArray(new String[0]);
                     final String[] qKeyArr = qKeys.toArray(new String[0]);
-                    new android.app.AlertDialog.Builder(RoomActivity.this)
+                    Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
                             .setTitle(qt.title != null && qt.title.length() > 0 ? qt.title : qt.url)
                             .setItems(qOpts, new android.content.DialogInterface.OnClickListener() {
                                 @Override public void onClick(android.content.DialogInterface d, int which) {
@@ -12158,7 +12160,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                                         }
                                     } else if ("del_one_btn".equals(qKeyArr[which])) {
                                         // v15.54 (slice 1986): delete this downloaded file — the library's single-row delete in drawer form (see the f-list branch for the rule): the confirm is the library's own, the tap-time sounding re-check refuses with queue_changed (the 1978 mark-leg rule), a file deleted externally toasts dl_file_gone, a held arm is cleared (v7.86), the queue line is NOT removed (the URL still streams), the dlMap rows are pruned under DlLock, the downloaded set is rescanned, the row melts and the toast is dl_deleted_done. No pause guard.
-                                        new android.app.AlertDialog.Builder(RoomActivity.this)
+                                        Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
                                                 .setTitle(Lang.t(RoomActivity.this, "del_one_title"))
                                                 .setMessage(qt.title != null && qt.title.length() > 0 ? qt.title : qt.url)
                                                 .setPositiveButton(Lang.t(RoomActivity.this, "del_one_btn"), new android.content.DialogInterface.OnClickListener() {
@@ -12204,8 +12206,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                                                         }
                                                     }
                                                 })
-                                                .setNegativeButton(Lang.t(RoomActivity.this, "del_btn_no"), null)
-                                                .show();
+                                                .setNegativeButton(Lang.t(RoomActivity.this, "del_btn_no"), null));
                                     } else if ("dl_menu_copy_link".equals(qKeyArr[which])) {
                                         // v15.52 (slice 1975): "Copy this talk's link" — the drawer's clipboard verb (see the f-list branch for the rule).
                                         if (RoomCopyLink.canOffer(qt.url)) {
@@ -12393,8 +12394,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                                         Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "set_as_next"), Toast.LENGTH_SHORT).show();
                                     }
                                 }
-                            })
-                            .show();
+                            }));
                     return true;
                 }
                 // v7.81: full-list long-press queue dialog — the
@@ -12485,7 +12485,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                     if (BookmarkMenu.offerList(Prefs.bookmarkListBoth(RoomActivity.this, st.url).size())) { sOpts.add(Lang.t(RoomActivity.this, "bm_list")); sKeys.add("bm_list"); }
                     final String[] sOptArr = sOpts.toArray(new String[0]);
                     final String[] sKeyArr = sKeys.toArray(new String[0]);
-                    new android.app.AlertDialog.Builder(RoomActivity.this)
+                    Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
                             .setTitle(st.title != null && st.title.length() > 0 ? st.title : st.url)
                             .setItems(sOptArr, new android.content.DialogInterface.OnClickListener() {
                                 @Override public void onClick(android.content.DialogInterface d, int which) {
@@ -12558,8 +12558,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                                         showBookmarkList();
                                     }
                                 }
-                            })
-                            .show();
+                            }));
                     return true;
                 }
                 // v11.75: !drawerSearching() — the sounding-row
@@ -12646,7 +12645,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                     }
                     final String[] dOptArr = dOpts.toArray(new String[0]);
                     final String[] dKeyArr = dKeys.toArray(new String[0]);
-                    new android.app.AlertDialog.Builder(RoomActivity.this)
+                    Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
                             .setTitle(dt.title != null && dt.title.length() > 0 ? dt.title : dt.url)
                             .setItems(dOptArr, new android.content.DialogInterface.OnClickListener() {
                                 @Override public void onClick(android.content.DialogInterface d, int which) {
@@ -12680,7 +12679,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                                         }
                                     } else if ("del_one_btn".equals(dKeyArr[which])) {
                                         // v15.54 (slice 1986): delete this downloaded file — the library's single-row delete in drawer form (see the f-list branch for the rule): the confirm is the library's own, the tap-time sounding re-check refuses with queue_changed (the 1979 mark-leg rule), a file deleted externally toasts dl_file_gone, a held arm is cleared (v7.86), the queue line is NOT removed (the URL still streams), the dlMap rows are pruned under DlLock, the downloaded set is rescanned, the row melts and the toast is dl_deleted_done. No pause guard.
-                                        new android.app.AlertDialog.Builder(RoomActivity.this)
+                                        Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
                                                 .setTitle(Lang.t(RoomActivity.this, "del_one_title"))
                                                 .setMessage(dt.title != null && dt.title.length() > 0 ? dt.title : dt.url)
                                                 .setPositiveButton(Lang.t(RoomActivity.this, "del_one_btn"), new android.content.DialogInterface.OnClickListener() {
@@ -12726,8 +12725,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                                                         }
                                                     }
                                                 })
-                                                .setNegativeButton(Lang.t(RoomActivity.this, "del_btn_no"), null)
-                                                .show();
+                                                .setNegativeButton(Lang.t(RoomActivity.this, "del_btn_no"), null));
                                     } else if ("dl_menu_copy_link".equals(dKeyArr[which])) {
                                         // v15.52 (slice 1975): "Copy this talk's link" — the drawer's clipboard verb (see the f-list branch for the rule).
                                         if (RoomCopyLink.canOffer(dt.url)) {
@@ -12984,8 +12982,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                                         Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "set_as_next"), Toast.LENGTH_SHORT).show();
                                     }
                                 }
-                            })
-                            .show();
+                            }));
                     return true;
                 }
                 // v1.74: opening the chooser must not count as
@@ -13243,7 +13240,7 @@ if (snd65h >= 0) currentIndex = snd65h;
                                 openQueueDrawer();
                             }
                         });
-                    clearDlg78.show();
+                    Fx.dialogAnswer(clearDlg78.create()).show();
                     return true;
                 }
                 if (roomList != null && currentIndex >= 0 && currentIndex < talks.size()) {
@@ -14960,7 +14957,7 @@ if (snd67q >= 0) currentIndex = snd67q;
         } else {
             msg = Lang.t(RoomActivity.this, "queue_clear_prefix") + 0 + Lang.t(RoomActivity.this, "queue_clear_suffix");
         }
-        new android.app.AlertDialog.Builder(RoomActivity.this)
+        Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
                 .setTitle(Lang.t(RoomActivity.this, "queue_clear_title"))
                 .setMessage(msg)
                 .setPositiveButton(Lang.t(RoomActivity.this, "queue_clear_yes"), new android.content.DialogInterface.OnClickListener() {
@@ -14989,8 +14986,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                         Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_cleared"), Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(Lang.t(RoomActivity.this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(RoomActivity.this, "btn_no_clear"), null));
     }
     private void openQueueDrawer() {
         pendingQueue = false;
@@ -15634,7 +15630,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                             try { gateDialog.dismiss(); } catch (Exception ignored) {}
                             gateDialog = null;
                         }
-                        gateDialog = new android.app.AlertDialog.Builder(RoomActivity.this)
+                        gateDialog = Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
                                 .setTitle(Lang.t(RoomActivity.this, "gate_title"))
                                 .setMessage(Lang.t(RoomActivity.this, "gate_msg_head")
                                         + t.title + "”" + sz
@@ -15945,8 +15941,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                                         }
                                         gateDialog = null;
                                     }
-                                })
-                                .show();
+                                }));
                     }
                 });
             }

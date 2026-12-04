@@ -18752,7 +18752,14 @@ public class DownloadedActivity extends Activity {
                 // never an overstatement.
                 long freed2790 = 0;
                 for (Entry e2790 : entries) if (e2790.len > 0) freed2790 += e2790.len;
-                new android.app.AlertDialog.Builder(DownloadedActivity.this)
+                // v16.63 (slice 2941, D3): dialog-answer adoption
+                // on Downloaded -- every dialog here (delete-all,
+                // row menu, shown/subset deletes, playlist
+                // chooser/create, single-row delete) wires its
+                // buttons through Fx.answered so they squash +
+                // tap-blip like every app surface (see D1 Fx);
+                // list rows stay platform rows, buttons only.
+                Fx.answered(new android.app.AlertDialog.Builder(DownloadedActivity.this)
                         .setTitle(Lang.t(DownloadedActivity.this, "del_all_title"))
                         .setMessage(Lang.t(DownloadedActivity.this, "del_all_msg_head") + entries.size() + Lang.t(DownloadedActivity.this, "del_all_msg_tail") + dlFreedSuffix2790(freed2790))
                         .setPositiveButton(Lang.t(DownloadedActivity.this, "del_all_btn"), new android.content.DialogInterface.OnClickListener() {
@@ -18994,8 +19001,7 @@ public class DownloadedActivity extends Activity {
                                 }
                             }
                         })
-                        .setNegativeButton(Lang.t(DownloadedActivity.this, "del_btn_no"), null)
-                        .show();
+                        .setNegativeButton(Lang.t(DownloadedActivity.this, "del_btn_no"), null));
             }
         });
         // v1.21: search the offline library by file title
@@ -24573,7 +24579,7 @@ public class DownloadedActivity extends Activity {
         final String[] opts = items.toArray(new String[0]);
         final String[] optKeys = itemKeys.toArray(new String[0]);
         final java.util.ArrayList<String> q = queue;
-        new android.app.AlertDialog.Builder(DownloadedActivity.this)
+        Fx.answered(new android.app.AlertDialog.Builder(DownloadedActivity.this)
                 .setTitle(t.title)
                 .setItems(opts, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
@@ -24880,7 +24886,7 @@ public class DownloadedActivity extends Activity {
                             if (offerCount == 0) {
                                 Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "nothing_to_delete"), Toast.LENGTH_SHORT).show();
                             } else {
-                                new android.app.AlertDialog.Builder(DownloadedActivity.this)
+                                Fx.answered(new android.app.AlertDialog.Builder(DownloadedActivity.this)
                                         .setTitle(Lang.t(DownloadedActivity.this, "del_shown_title"))
                                         .setMessage(Lang.t(DownloadedActivity.this, "del_shown_msg_head") + offerCount + Lang.t(DownloadedActivity.this, "del_shown_msg_tail") + dlFreedSuffix2790(freedShown2790))
                                         .setPositiveButton(Lang.t(DownloadedActivity.this, "del_shown_btn"), new android.content.DialogInterface.OnClickListener() {
@@ -24912,8 +24918,7 @@ public class DownloadedActivity extends Activity {
                                                 }
                                             }
                                         })
-                                        .setNegativeButton(Lang.t(DownloadedActivity.this, "del_btn_no"), null)
-                                        .show();
+                                        .setNegativeButton(Lang.t(DownloadedActivity.this, "del_btn_no"), null));
                             }
                         } else if ("dl_del_shown_star".equals(choiceKey)
                                 || "dl_del_shown_new".equals(choiceKey)) {
@@ -24957,7 +24962,7 @@ public class DownloadedActivity extends Activity {
                             if (offerCount94 == 0) {
                                 Toast.makeText(DownloadedActivity.this, tag94 + Lang.t(DownloadedActivity.this, "dl_nothing_to_delete_suffix"), Toast.LENGTH_SHORT).show();
                             } else {
-                                new android.app.AlertDialog.Builder(DownloadedActivity.this)
+                                Fx.answered(new android.app.AlertDialog.Builder(DownloadedActivity.this)
                                         .setTitle(tag94 + Lang.t(DownloadedActivity.this, "dl_subset_del_title_suffix"))
                                         .setMessage(tag94 + Lang.t(DownloadedActivity.this, "dl_subset_del_msg_mid") + offerCount94 + Lang.t(DownloadedActivity.this, "dl_subset_del_msg_suffix") + dlFreedSuffix2790(freed94_2790))
                                         .setPositiveButton(tag94 + Lang.t(DownloadedActivity.this, "dl_subset_del_btn_suffix"), new android.content.DialogInterface.OnClickListener() {
@@ -24991,8 +24996,7 @@ public class DownloadedActivity extends Activity {
                                                 }
                                             }
                                         })
-                                        .setNegativeButton(Lang.t(DownloadedActivity.this, "del_btn_no"), null)
-                                        .show();
+                                        .setNegativeButton(Lang.t(DownloadedActivity.this, "del_btn_no"), null));
                             }
                         } else if ("dl_del_shown_listened".equals(choiceKey)) {
                             // v15.47 (slice 1951): delete only the
@@ -25061,7 +25065,7 @@ public class DownloadedActivity extends Activity {
                                     if (!victimSet2790.contains(de51s.file.getName())) continue;
                                     if (de51s.len > 0 && seen51_2790.add(de51s.file.getAbsolutePath())) freed51_2790 += de51s.len;
                                 }
-                                new android.app.AlertDialog.Builder(DownloadedActivity.this)
+                                Fx.answered(new android.app.AlertDialog.Builder(DownloadedActivity.this)
                                         .setTitle(tag51 + Lang.t(DownloadedActivity.this, "dl_subset_del_title_suffix"))
                                         .setMessage(tag51 + Lang.t(DownloadedActivity.this, "dl_subset_del_msg_mid") + offerCount51 + Lang.t(DownloadedActivity.this, "dl_subset_del_msg_suffix") + dlFreedSuffix2790(freed51_2790))
                                         .setPositiveButton(tag51 + Lang.t(DownloadedActivity.this, "dl_subset_del_btn_suffix"), new android.content.DialogInterface.OnClickListener() {
@@ -25101,8 +25105,7 @@ public class DownloadedActivity extends Activity {
                                                 }
                                             }
                                         })
-                                        .setNegativeButton(Lang.t(DownloadedActivity.this, "del_btn_no"), null)
-                                        .show();
+                                        .setNegativeButton(Lang.t(DownloadedActivity.this, "del_btn_no"), null));
                             }
                         } else if ("dl_queue_all_star".equals(choiceKey)) {
                             // v4.59: queue the shelf's favourite files
@@ -27830,7 +27833,7 @@ public class DownloadedActivity extends Activity {
                         // shared tail's rebind, on the row's new mark.
                         fadeMenuMarkedDlRow();
                     }
-                }).show();
+                }));
     }
 
     // v15.73 (slice 2097): the dlMap reverse lookup for the
@@ -27915,7 +27918,7 @@ public class DownloadedActivity extends Activity {
             items97[i97] = ChooserPlAdd.rowLabel2787(names97.get(i97), held2787.size(), in2787);
         }
         items97[names97.size()] = Lang.t(this, "pl_new");
-        new android.app.AlertDialog.Builder(this)
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_choose"))
                 .setItems(items97, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
@@ -27929,8 +27932,7 @@ public class DownloadedActivity extends Activity {
                                 Lang.t(DownloadedActivity.this, DlPlAdd.toastKey(r97)),
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
-                })
-                .show();
+                }));
     }
 
     // v15.73 (slice 2097): the "new list" dialog for the
@@ -27963,7 +27965,7 @@ public class DownloadedActivity extends Activity {
         wrap97.setPadding((int) (24 * d97), (int) (8 * d97),
                 (int) (24 * d97), (int) (4 * d97));
         wrap97.addView(et97);
-        new android.app.AlertDialog.Builder(this)
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
                 .setView(wrap97)
                 .setPositiveButton(Lang.t(this, "pl_create"),
@@ -27993,8 +27995,7 @@ public class DownloadedActivity extends Activity {
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
     }
 
 // v16.08 (slice 2321): the Downloaded row gains its remaining time — the row already names its resume spot (v5.35) and its total length (v13.99, durText99); this appends the time still to go (" · 29:41 left", remaining = total length − resume spot) over the SAME bind, resolved from the caches already in scope (durMs99 from libDurMap, resumeMs from libResumeMap) and formatted by the EXISTING static fmtDlTime (the resume hint's own formatter, mm:ss / h:mm:ss — the 2312 precedent, so no new formatter and no new Lang key); hidden-when-0, an unknown total, a spot at or below 5s, or a remaining <= 0 keeps exactly today's text, never a guessed time, never "· 0:00", never "left" with no number; never the playing row (its live clock overwrites this line while it plays, the hairline's own gate); one paint site (getView's size.setText, beside the total + resume hint); the 2301 footer total, the 2308 Play-new total, the 2312 Continue remaining and the 2319 Play-all total stay untouched.
@@ -28714,7 +28715,7 @@ public class DownloadedActivity extends Activity {
                     // accepted; the confirm path (v2.92 fade-out,
                     // disable, deletion) is untouched.
                     Fx.morph(view);
-                    new android.app.AlertDialog.Builder(DownloadedActivity.this)
+                    Fx.answered(new android.app.AlertDialog.Builder(DownloadedActivity.this)
                             .setTitle(Lang.t(DownloadedActivity.this, "del_one_title"))
                             .setMessage(e.title + dlFreedSuffix2790(e.len)) // v16.47 (slice 2790, D5): the single-row confirm names the MB this one file frees beside its title (e.len, the row's own size figure; zero stays silent).
                             .setPositiveButton(Lang.t(DownloadedActivity.this, "del_one_btn"), new android.content.DialogInterface.OnClickListener() {
@@ -28910,8 +28911,7 @@ public class DownloadedActivity extends Activity {
                                 }
                                 }
                             })
-                            .setNegativeButton(Lang.t(DownloadedActivity.this, "del_btn_no"), null)
-                            .show();
+                            .setNegativeButton(Lang.t(DownloadedActivity.this, "del_btn_no"), null));
                 }
             });
             return v;

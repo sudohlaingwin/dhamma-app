@@ -479,6 +479,13 @@ public class UpdateChecker {
             blockVersion.setText(v);
         }
         if (blockBtn != null) {
+            // v16.63 (slice 2943, D5): the update gate's
+            // button answers the finger -- Fx.press squash
+            // like every app surface (its click already
+            // tap-blips); press returns false so the click
+            // is untouched, and a disabled button never
+            // receives the touch, so no squash mid-download.
+            Fx.press(blockBtn);
             blockBtn.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     Fx.tap(activity);

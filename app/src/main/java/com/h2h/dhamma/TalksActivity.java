@@ -4578,12 +4578,17 @@ public class TalksActivity extends Activity {
                 });
             } else homeTv.setVisibility(android.view.View.GONE);
         }
-        new android.app.AlertDialog.Builder(TalksActivity.this)
+        // v16.63 (slice 2942, D4): dialog-answer adoption
+        // on Talks -- every dialog here (sayadaw info sheet,
+        // playlist chooser/create, long-press chooser, delete
+        // confirm) wires its buttons through Fx.answered so
+        // they squash + tap-blip like every app surface (see
+        // D1 Fx); list rows stay platform rows, buttons only.
+        Fx.answered(new android.app.AlertDialog.Builder(TalksActivity.this)
                 .setView(v)
                 .setPositiveButton(Lang.t(TalksActivity.this, "dlg_close"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) { d.dismiss(); }
-                })
-                .create().show();
+                }));
     }
 
     // v15.46 (slice 1945): the launcher pin helpers for the
@@ -13712,7 +13717,7 @@ public class TalksActivity extends Activity {
             items01[i01] = ChooserPlAdd.rowLabel2787(names01.get(i01), held2787.size(), in2787);
         }
         items01[names01.size()] = Lang.t(this, "pl_new");
-        new android.app.AlertDialog.Builder(this)
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_choose"))
                 .setItems(items01, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
@@ -13726,8 +13731,7 @@ public class TalksActivity extends Activity {
                                 Lang.t(TalksActivity.this, ChooserPlAdd.toastKey(r01)),
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
-                })
-                .show();
+                }));
     }
 
     // v15.74 (slice 2101): the "new list" dialog for the playlist verb — the Room's showNewPlaylistDialog (v12.80), on the chooser dialog: a name field (pl_name_hint), a Create button (pl_create) and a cancel (btn_no_clear); an empty name re-prompts with the hint toast; the name caps at 40 chars (PLAYLIST_MAX_NAME); create is a no-op for an existing name, so a repeat name just adds to that list; at the 20-list cap a genuinely new name toasts pl_limit (ChooserPlAdd.limitToastKey), any other create failure pl_no_create — neither falls through to the add (the v12.80 leg). The add toasts the same v12.80 result as the choose dialog.
@@ -13749,7 +13753,7 @@ public class TalksActivity extends Activity {
         wrap01.setPadding((int) (24 * d01), (int) (8 * d01),
                 (int) (24 * d01), (int) (4 * d01));
         wrap01.addView(et01);
-        new android.app.AlertDialog.Builder(this)
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
                 .setView(wrap01)
                 .setPositiveButton(Lang.t(this, "pl_create"),
@@ -13779,8 +13783,7 @@ public class TalksActivity extends Activity {
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
     }
 
     @Override
@@ -14393,7 +14396,7 @@ public class TalksActivity extends Activity {
                     if (ChooserDelete.canOffer(isTalkDownloaded(dt.url))) { dOpts.add(Lang.t(TalksActivity.this, "del_one_btn")); dKeys.add("del_one_btn"); }
                     final String[] dOptArr = dOpts.toArray(new String[0]);
                     final String[] dKeyArr = dKeys.toArray(new String[0]);
-                    new android.app.AlertDialog.Builder(TalksActivity.this)
+                    Fx.answered(new android.app.AlertDialog.Builder(TalksActivity.this)
                             .setTitle(dt.title != null && dt.title.length() > 0 ? dt.title : dt.url)
                             .setItems(dOptArr, new android.content.DialogInterface.OnClickListener() {
                                 @Override public void onClick(android.content.DialogInterface d, int which) {
@@ -14732,7 +14735,7 @@ public class TalksActivity extends Activity {
                                                     Lang.t(TalksActivity.this, "dl_room_wifi_queued"), android.widget.Toast.LENGTH_LONG).show();
                                     } else if ("del_one_btn".equals(dKeyArr[which])) {
                                         // v15.53 (slice 1984): delete this downloaded file — the library's single-row delete (doDelete) in chooser form: the confirm is the library's own (del_one_title + the talk title + del_one_btn / del_btn_no), and the positive button mirrors its rules. Tap-time re-checks, the v11.70/v11.14 pattern: a file deleted externally while the dialog sat open refreshes the marks and toasts dl_file_gone, never a guessed delete; the file resolves through TalkFileShare.resolve (the 1956 gate — canonical-path containment + isFile), so a name that no longer resolves to a file on disk toasts dl_file_gone too. Sounding by tap time (the v11.12 window) stops the session first with the ACTION_STOP intent (the library v1.56/v11.73 rule; Talks never binds, so the stop goes as the intent, the 7442 pattern). A queued URL is pruned from the hand queue first (the library v4.58 rule). On a successful delete the dlMap rows for this talk are pruned — all three key forms (the slice core's pruneKeys, the v14.88 rule) under DlLock like recordTalkDownload, one apply — then the marks refresh, the header and the row melt (the v15.28 melt), and the toast is dl_deleted_done; a failed delete toasts delete_failed and changes nothing.
-                                        new android.app.AlertDialog.Builder(TalksActivity.this)
+                                        Fx.answered(new android.app.AlertDialog.Builder(TalksActivity.this)
                                                 .setTitle(Lang.t(TalksActivity.this, "del_one_title"))
                                                 .setMessage(dt.title)
                                                 .setPositiveButton(Lang.t(TalksActivity.this, "del_one_btn"), new android.content.DialogInterface.OnClickListener() {
@@ -14780,8 +14783,7 @@ public class TalksActivity extends Activity {
                                                         }
                                                     }
                                                 })
-                                                .setNegativeButton(Lang.t(TalksActivity.this, "del_btn_no"), null)
-                                                .show();
+                                                .setNegativeButton(Lang.t(TalksActivity.this, "del_btn_no"), null));
                                     } else if ("menu_move".equals(dKeyArr[which])) {
                                         // v11.22: tap-time sounding re-check, the
                                         // move branch's missing v11.12/v11.14 leg —
@@ -14909,8 +14911,7 @@ public class TalksActivity extends Activity {
                                         android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, "set_as_next"), android.widget.Toast.LENGTH_SHORT).show();
                                     }
                                 }
-                            })
-                            .show();
+                            }));
                     return true;
                 }
                 suppressSharePause = true;

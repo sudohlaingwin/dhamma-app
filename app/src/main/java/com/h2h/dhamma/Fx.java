@@ -2059,6 +2059,71 @@ public class Fx {
         });
     }
 
+    // v16.63 (slice 2939, D1): dialog-answer completion --
+    // every AlertDialog button in the app was dead under
+    // the finger (no getButton, no OnShowListener anywhere):
+    // no DOWN squash, no tap blip, only the platform ripple
+    // and an instant dismiss, while every app surface --
+    // and the Dev Profile x since v15.27 -- answers the
+    // finger. dialogAnswer registers the show listener
+    // (getButton only resolves once the dialog is shown)
+    // and wires whichever of POSITIVE/NEGATIVE/NEUTRAL the
+    // builder set; answered is the chain-site convenience
+    // (create, wire, show). The button listener combines
+    // squash + tap in ONE touch listener -- Fx.press
+    // installs its own, so a second listener for the tap
+    // would clobber the press -- with the exact Fx.press
+    // beat (0.96 over 110ms DOWN, 180ms overshoot UP) and
+    // the tap blip on ACTION_UP inside the button, before
+    // the click dismisses. It returns false, so the click
+    // and dismiss are untouched; morph stays out (the
+    // dismissing click kills it -- the v15.27 reasoning).
+    // Callers with their own dismiss listener keep it:
+    // dialogAnswer only takes the show slot, pre-show.
+    public static android.app.AlertDialog dialogAnswer(
+            final android.app.AlertDialog dlg) {
+        if (dlg == null) return dlg;
+        dlg.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
+            @Override public void onShow(android.content.DialogInterface d) {
+                answerButton2939(dlg.getButton(
+                        android.content.DialogInterface.BUTTON_POSITIVE));
+                answerButton2939(dlg.getButton(
+                        android.content.DialogInterface.BUTTON_NEGATIVE));
+                answerButton2939(dlg.getButton(
+                        android.content.DialogInterface.BUTTON_NEUTRAL));
+            }
+        });
+        return dlg;
+    }
+    private static void answerButton2939(final android.widget.Button b) {
+        if (b == null) return;
+        b.setOnTouchListener(new View.OnTouchListener() {
+            @Override public boolean onTouch(View view, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        pressScale(view, 0.96f, 110, new DecelerateInterpolator());
+                        break;
+                    case MotionEvent.ACTION_UP:
+                        pressScale(view, 1f, 180, new OvershootInterpolator(1.4f));
+                        if (e.getX() >= 0 && e.getX() < view.getWidth()
+                                && e.getY() >= 0 && e.getY() < view.getHeight())
+                            tap(view.getContext());
+                        break;
+                    case MotionEvent.ACTION_CANCEL:
+                        pressScale(view, 1f, 180, new OvershootInterpolator(1.4f));
+                        break;
+                }
+                return false;
+            }
+        });
+    }
+    public static android.app.AlertDialog answered(
+            android.app.AlertDialog.Builder b) {
+        android.app.AlertDialog dlg = dialogAnswer(b.create());
+        dlg.show();
+        return dlg;
+    }
+
     // v15.29 (slice 1812): swipe the mini-player strip to skip —
     // the strip is the one playback surface with no gesture: the
     // Room altar already swipes left/right to change talk (v4.14)
@@ -4420,7 +4485,11 @@ public class Fx {
         int checked = AudioService.liveSleepEndOfTalk ? items.length - 1 : 0;
         if (!AudioService.liveSleepEndOfTalk)
             for (int i = 0; i < vals.length; i++) if (vals[i] == cur) checked = i;
-        new android.app.AlertDialog.Builder(act)
+        // v16.63 (slice 2942, D4): the strip sleep picker
+        // joins the dialog-answer adoption -- its close
+        // button squashes + tap-blips through answered()
+        // like every dialog button in the app (see D1).
+        answered(new android.app.AlertDialog.Builder(act)
                 .setTitle(Lang.t(act, "sleep"))
                 .setSingleChoiceItems(items, checked, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
@@ -4445,8 +4514,7 @@ public class Fx {
                         android.widget.Toast.makeText(act, msg, android.widget.Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(Lang.t(act, "dlg_close"), null)
-                .show();
+                .setNegativeButton(Lang.t(act, "dlg_close"), null));
     }
 
     // v4.80: strip sleep long-press — cancels at once, mirroring

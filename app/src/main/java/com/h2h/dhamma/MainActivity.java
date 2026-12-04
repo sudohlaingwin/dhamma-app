@@ -1960,6 +1960,12 @@ public class MainActivity extends Activity {
         }
         whatsNewShowing = true;
         final int showCode = current;
+        // v16.63 (slice 2943, D5): dialog-answer adoption
+        // on Main -- the what's-new dialog is the last
+        // AlertDialog in the app; its OK button squashes +
+        // tap-blips through Fx.dialogAnswer (see D1 Fx).
+        // dialogAnswer takes only the show slot pre-show,
+        // so the dismiss listener below keeps its slot.
         android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(MainActivity.this)
                 .setTitle(Lang.t(MainActivity.this, WhatsNew.TITLE_KEY))
                 .setMessage(Lang.t(MainActivity.this, WhatsNew.bodyKey(current)))
@@ -1975,6 +1981,7 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
             }
         });
+        Fx.dialogAnswer(dlg);
         dlg.show();
     }
 

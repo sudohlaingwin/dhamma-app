@@ -817,7 +817,13 @@ public class SettingsActivity extends Activity {
                         + (!"my".equals(Prefs.lang(SettingsActivity.this)) ? 1 : 0)
                         + (Prefs.stripClockRemaining(SettingsActivity.this) ? 1 : 0)
                         + ((storedChan2816 != null && !"playback_media".equals(storedChan2816)) ? 1 : 0);
-                new android.app.AlertDialog.Builder(SettingsActivity.this)
+                // v16.63 (slice 2939, D1): dialog buttons answer
+                // the finger -- Fx.answered wires the press
+                // squash + tap blip onto every button this
+                // builder sets (see Fx.dialogAnswer); the five
+                // chain dialogs here and the six pickers below
+                // all adopt it, list rows stay platform rows.
+                Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                         .setTitle(Lang.t(SettingsActivity.this, "dlg_reset_title"))
                         .setMessage(Lang.t(SettingsActivity.this, "dlg_reset_msg")
                                 + clearCounts2796(changed2816 > 0
@@ -975,8 +981,7 @@ public class SettingsActivity extends Activity {
                                         Lang.t(SettingsActivity.this, "toast_reset"), android.widget.Toast.LENGTH_SHORT).show();
                             }
                         })
-                        .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_reset"), null)
-                        .show();
+                        .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_reset"), null));
             }
         });
         // v3.78: About — Team + Policy (user order 2026-10-30 ~22:35 +07). Team names
@@ -996,11 +1001,10 @@ public class SettingsActivity extends Activity {
         if (rowPolicy != null) rowPolicy.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.morph(v);
-                new android.app.AlertDialog.Builder(SettingsActivity.this)
+                Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                         .setTitle(Lang.t(SettingsActivity.this, "policy_title"))
                         .setMessage(Lang.t(SettingsActivity.this, "policy_msg"))
-                        .setPositiveButton(Lang.t(SettingsActivity.this, "dlg_close"), null)
-                        .show();
+                        .setPositiveButton(Lang.t(SettingsActivity.this, "dlg_close"), null));
             }
         });
         // v13.79 (slice 1071): About → "Check for updates" row — a
@@ -1569,7 +1573,7 @@ android.view.View settingsStripPrev = findViewById(R.id.nowStripPrev);
         // sets the positive button removes below.
         int favSay2796 = Prefs.favNames(this).size();
         int favTalk2796 = Prefs.statsStarredCount(this);
-new android.app.AlertDialog.Builder(SettingsActivity.this)
+Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setTitle(Lang.t(SettingsActivity.this, "dlg_favs_title"))
                 .setMessage(Lang.t(SettingsActivity.this, "dlg_favs_msg") + clearCounts2796(
                         favSay2796 > 0 ? "\u2605 " + Lang.t(this, "ad_sayadaws") + " " + statsNum2292(favSay2796) : "",
@@ -1584,8 +1588,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                         syncLiveService();
                     }
                 })
-                .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
     }
 
     // v1.19: clear play history + resume bar (downloads untouched).
@@ -1599,7 +1602,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         // by the stats section's own statsFmtDur2292.
         int histRecent2796 = Prefs.statsRecent(this).size();
         long histTotal2796 = Prefs.statsTotal(this);
-new android.app.AlertDialog.Builder(SettingsActivity.this)
+Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setTitle(Lang.t(SettingsActivity.this, "dlg_hist_title"))
                 .setMessage(Lang.t(SettingsActivity.this, "dlg_hist_msg") + clearCounts2796(
                         histRecent2796 > 0 ? Lang.t(this, "hs_recent") + " " + statsNum2292(histRecent2796) : "",
@@ -1609,8 +1612,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                         clearHistoryWithLiveGuard();
                     }
                 })
-                .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
     }
 
     // v1.28: clear only the listened ✓ marks on talk rows (history,
@@ -1620,7 +1622,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         // listened marks it removes -- statsPlayedCount reads
         // the same playedTalks set the positive button removes.
         int played2796 = Prefs.statsPlayedCount(this);
-new android.app.AlertDialog.Builder(SettingsActivity.this)
+Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setTitle(Lang.t(SettingsActivity.this, "dlg_played_title"))
                 .setMessage(Lang.t(SettingsActivity.this, "dlg_played_msg") + clearCounts2796(
                         played2796 > 0 ? "\u2713 " + statsNum2292(played2796) : ""))
@@ -1633,8 +1635,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                         refreshStatsSection2292(); // v16.15 (slice 2428, D3): the clear wipes playedTalks — without this the new Heard row would keep the pre-clear count until the next return (the :3343 history-clear precedent)
                     }
                 })
-                .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
     }
 
     // v12.94: one "clear data" row replaces the three clear buttons —
@@ -1676,6 +1677,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                 if ("clearData".equals(openPicker)) openPicker = null;
             }
         });
+        Fx.dialogAnswer(dlg);
         dlg.show();
     }
 
@@ -1743,6 +1745,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                 if ("sleep".equals(openPicker)) openPicker = null;
             }
         });
+        Fx.dialogAnswer(sleepDlg);
         sleepDlg.show();
     }
 
@@ -1796,6 +1799,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                 if ("font".equals(openPicker)) openPicker = null;
             }
         });
+        Fx.dialogAnswer(dlg);
         dlg.show();
     }
 
@@ -1833,6 +1837,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                 if ("lang".equals(openPicker)) openPicker = null;
             }
         });
+        Fx.dialogAnswer(dlg);
         dlg.show();
     }
 
@@ -1997,6 +2002,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                 if ("altar".equals(openPicker)) openPicker = null;
             }
         });
+        Fx.dialogAnswer(dlg);
         dlg.show();
     }
 
@@ -2096,6 +2102,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                 refresh();
             }
         });
+        Fx.dialogAnswer(dlg);
         dlg.show();
         // v16.49 (slice 2807, D4): swap the portrait adapter
         // onto the dialog's own list before the first frame
