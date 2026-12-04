@@ -13707,6 +13707,18 @@ public class DownloadedActivity extends Activity {
         // predicate alone.
         if (ringing) armDlStripPhotoRingBreath();
         else stopDlStripPhotoRingBreath();
+        // v16.50 (slice 2817, D5): strip EQ badge parity --
+        // Main's strip dances its bars on the photo corner
+        // (v16.44); this strip now wears the same pill. The
+        // bind rides the photo sync, which runs at every
+        // visibility edge, so resume/ended/hidden can never
+        // strand it. Shown on the ring's sounding predicate,
+        // dancing only while livePlaying, resting paused.
+        android.view.View stripEqBadge2817 = findViewById(R.id.stripEqBadge);
+        com.h2h.dhamma.EqBarsView stripEqBars2817 = stripEqBadge2817 == null ? null
+                : (com.h2h.dhamma.EqBarsView) stripEqBadge2817.findViewById(R.id.stripEqBars);
+        if (stripEqBars2817 != null) stripEqBars2817.setPlaying(ringing && AudioService.livePlaying);
+        if (stripEqBadge2817 != null) Fx.crossfadeEqBadge(stripEqBadge2817, ringing);
         if (name == null || name.length() == 0) {
             dlStripPhotoName = null;
             if (ring != null) ring.setVisibility(android.view.View.GONE);

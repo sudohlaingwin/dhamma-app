@@ -152,8 +152,10 @@
          single-choice dialog naming the six shipped altar
          photos (RoomView theme names) plus the random
          option; the value shows the chosen photo, or the
-         random word while none is fixed. Same shape as the
-         language row above (label + value + chevron). -->
+         random word while none is fixed. A rounded 36x48dp
+         thumbnail (altarRowThumb, gone by default) shows the
+         fixed photo itself before the label (slice 2815);
+         random keeps no thumbnail. -->
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
@@ -168,6 +170,14 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingVertical="14dp">
+            <ImageView
+                android:id="@+id/altarRowThumb"
+                android:layout_width="36dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="12dp"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
             <TextView
                 android:id="@+id/labelAltar"
                 android:layout_width="0dp"
@@ -197,9 +207,10 @@
     <!-- v15.51 (slice 1970): "Add widget to Home screen" — a nav row
          in Appearance, after the altar row: one tap asks the launcher
          to pin the Dhamma widget (Play/Pause/Next + current talk,
-         v12.67) to the home screen. Same shape as the share-app row
-         (label + chevron, no value — the system pin dialog is the
-         feedback). The row is GONE while pinning is impossible
+         v12.67) to the home screen. Label + value + chevron: the
+         gold check value (widgetValue, gone by default) shows
+         only while the widget is placed (slice 2814). The row
+         is GONE while pinning is impossible
          (API < 26 or an unsupported launcher). -->
     <View
         android:layout_width="match_parent"
@@ -225,6 +236,14 @@
             android:textColor="@color/ink"
             android:textSize="16sp"
             android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widgetValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓"
+            android:textColor="#C9A227"
+            android:textSize="16sp"
+            android:visibility="gone" />
         <TextView
             android:id="@+id/widgetChevron"
             android:layout_width="wrap_content"
@@ -1352,6 +1371,22 @@
                     android:layout_gravity="center"
                     android:scaleType="centerCrop"
                     android:transitionName="roomSayadawPhoto" />
+                <!-- v16.50 (slice 2817, D5): strip EQ badge, the
+                     Main strip twin on the photo corner. -->
+                <FrameLayout
+                    android:id="@+id/stripEqBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|end"
+                    android:layout_margin="2dp"
+                    android:background="@drawable/eq_badge_bg"
+                    android:padding="3dp"
+                    android:visibility="gone">
+                    <com.h2h.dhamma.EqBarsView
+                        android:id="@+id/stripEqBars"
+                        android:layout_width="20dp"
+                        android:layout_height="18dp" />
+                </FrameLayout>
             </FrameLayout>
             <LinearLayout
                 android:layout_width="0dp"

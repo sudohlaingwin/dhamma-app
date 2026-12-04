@@ -25,6 +25,11 @@ public class SettingsActivity extends Activity {
     // photo, or the random word while none is fixed.
     private android.view.View rowAltar;
     private android.widget.TextView altarValue;
+    // v16.50 (slice 2815, D3): the altar row's mini thumbnail --
+    // the fixed shrine photo itself beside its name (the
+    // picker's cached downsample, slice 2798); gone while
+    // random, since no single photo is chosen then.
+    private android.widget.ImageView altarRowThumb;
     // v15.46 (slice 1947): the auto-download scope row (label +
     // value + chevron, like altar) — its value shows how many
     // star favourites the job may check.
@@ -34,6 +39,11 @@ public class SettingsActivity extends Activity {
     // label names the widget (the v12.67 home-screen player); the row
     // hides while pinning is impossible (see the wiring below).
     private android.view.View rowWidget;
+    // v16.50 (slice 2814, D2): the widget row's value -- a gold
+    // check shown only while the widget actually sits on the
+    // home screen (refresh() reads the placed ids); gone
+    // otherwise, so the row reads exactly as before.
+    private android.widget.TextView widgetValue;
     // v12.94 (his order 2026-11-06 ~22:46 +07: Settings rebuilt to the
     // worldwide streaming-app standard): the on/off toggles are Switch
     // views now (Switch extends Button, so the field type only narrows);
@@ -156,9 +166,23 @@ public class SettingsActivity extends Activity {
         langValue = findViewById(R.id.langValue);
         rowAltar = findViewById(R.id.rowAltar);
         altarValue = findViewById(R.id.altarValue);
+        altarRowThumb = findViewById(R.id.altarRowThumb);
+        // v16.50 (slice 2815, D3): rounded corners on the row
+        // thumbnail (the developer-profile clipToOutline idiom,
+        // 8dp radius at this size).
+        if (altarRowThumb != null) {
+            final int altarRadius2815 = (int) (8 * getResources().getDisplayMetrics().density + 0.5f);
+            altarRowThumb.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(android.view.View view, android.graphics.Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), altarRadius2815);
+                }
+            });
+            altarRowThumb.setClipToOutline(true);
+        }
         rowAdChoose = findViewById(R.id.rowAdChoose);
         adChooseValue = findViewById(R.id.adChooseValue);
         rowWidget = findViewById(R.id.rowWidget);
+        widgetValue = findViewById(R.id.widgetValue);
         btnNoti = findViewById(R.id.btnNoti);
         btnAutoplay = findViewById(R.id.btnAutoplay);
         btnRepeat = findViewById(R.id.btnRepeat);
@@ -752,9 +776,44 @@ public class SettingsActivity extends Activity {
                 // is a Settings button, and delete-all's opener
                 // morphs under v2.41.)
                 Fx.morph(v);
+                // v16.50 (slice 2816, D4): the confirm names how many
+                // settings sit off their defaults -- a counting
+                // twin of the positive button's changed chain below
+                // (same 23 conditions, same readers), so the number
+                // is exactly what confirming resets. Zero keeps the
+                // plain message. The label reuses the settings
+                // key and the digits ride statsNum2292, formatted
+                // by the clear confirms' own clearCounts2796.
+                // No new Lang key.
+                String storedChan2816 = getSharedPreferences("dhamma", MODE_PRIVATE).getString("notiChannelId", "playback_media");
+                int changed2816 = (Prefs.isNight(SettingsActivity.this) ? 1 : 0)
+                        + (Prefs.fontSize(SettingsActivity.this) != 1 ? 1 : 0)
+                        + (Prefs.defaultSpeed(SettingsActivity.this) != 1.0f ? 1 : 0)
+                        + (!Prefs.notiEnabled(SettingsActivity.this) ? 1 : 0)
+                        + (!Prefs.autoplay(SettingsActivity.this) ? 1 : 0)
+                        + (Prefs.repeatMode(SettingsActivity.this) != 1 ? 1 : 0)
+                        + (Prefs.shuffleOn(SettingsActivity.this) ? 1 : 0)
+                        + (!Prefs.backgroundEnabled(SettingsActivity.this) ? 1 : 0)
+                        + (Prefs.keepScreenOn(SettingsActivity.this) ? 1 : 0)
+                        + (!Prefs.autoTheme(SettingsActivity.this) ? 1 : 0)
+                        + (Prefs.dlSortMode(SettingsActivity.this) != 0 ? 1 : 0)
+                        + (Prefs.bmSortMode(SettingsActivity.this) != 0 ? 1 : 0)
+                        + (Prefs.newSortMode(SettingsActivity.this) != 0 ? 1 : 0)
+                        + (Prefs.favSortMode(SettingsActivity.this) != 0 ? 1 : 0)
+                        + (Prefs.hsSortMode(SettingsActivity.this) != 0 ? 1 : 0)
+                        + (Prefs.sleepMinutes(SettingsActivity.this) != 0 ? 1 : 0)
+                        + (!Prefs.fxEnabled(SettingsActivity.this) ? 1 : 0)
+                        + (!Prefs.dataSaver(SettingsActivity.this) ? 1 : 0)
+                        + (!Prefs.autoDlEnabled(SettingsActivity.this) ? 1 : 0)
+                        + (Prefs.notiPermAsked(SettingsActivity.this) ? 1 : 0)
+                        + (!"my".equals(Prefs.lang(SettingsActivity.this)) ? 1 : 0)
+                        + (Prefs.stripClockRemaining(SettingsActivity.this) ? 1 : 0)
+                        + ((storedChan2816 != null && !"playback_media".equals(storedChan2816)) ? 1 : 0);
                 new android.app.AlertDialog.Builder(SettingsActivity.this)
                         .setTitle(Lang.t(SettingsActivity.this, "dlg_reset_title"))
-                        .setMessage(Lang.t(SettingsActivity.this, "dlg_reset_msg"))
+                        .setMessage(Lang.t(SettingsActivity.this, "dlg_reset_msg")
+                                + clearCounts2796(changed2816 > 0
+                                        ? Lang.t(SettingsActivity.this, "settings") + " " + statsNum2292(changed2816) : ""))
                         .setPositiveButton(Lang.t(SettingsActivity.this, "btn_reset"), new android.content.DialogInterface.OnClickListener() {
                             @Override public void onClick(android.content.DialogInterface d, int which) {
                                 // v2.91: premium reset-all transition — every
@@ -1559,7 +1618,20 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
     // a chooser names the three clears, each opening its own confirm
     // dialog above (same titles, messages, toasts and clears as before).
     private void showClearDataDialog() {
-        final String[] items = {Lang.t(this, "clear_favs"), Lang.t(this, "clear_history"), Lang.t(this, "clear_played")};
+        // v16.50 (slice 2813, D1): chooser rows name how much each
+        // clear removes -- the confirms gained their counts in
+        // v16.48 (2796) but the chooser stayed plain, so the user
+        // picked blind. Same count sources as the confirms
+        // (their own readers below), statsNum2292 numerals;
+        // a zero count
+        // keeps the plain label. No new Lang key.
+        int fav2813 = Prefs.favNames(this).size() + Prefs.statsStarredCount(this);
+        int hist2813 = Prefs.statsRecent(this).size();
+        int played2813 = Prefs.statsPlayedCount(this);
+        final String[] items = {
+                Lang.t(this, "clear_favs") + (fav2813 > 0 ? " \u00B7 \u2605 " + statsNum2292(fav2813) : ""),
+                Lang.t(this, "clear_history") + (hist2813 > 0 ? " \u00B7 " + statsNum2292(hist2813) : ""),
+                Lang.t(this, "clear_played") + (played2813 > 0 ? " \u00B7 \u2713 " + statsNum2292(played2813) : "")};
         // v13.16: record the open chooser like font/lang/sleep, so a
         // rotation re-shows it instead of losing it (see the onCreate
         // restore); the dismiss listener clears it, so a dismissed
@@ -2598,6 +2670,18 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         // predicate alone.
         if (ringing) armSettingsStripPhotoRingBreath();
         else stopSettingsStripPhotoRingBreath();
+        // v16.50 (slice 2817, D5): strip EQ badge parity --
+        // Main's strip dances its bars on the photo corner
+        // (v16.44); this strip now wears the same pill. The
+        // bind rides the photo sync, which runs at every
+        // visibility edge, so resume/ended/hidden can never
+        // strand it. Shown on the ring's sounding predicate,
+        // dancing only while livePlaying, resting paused.
+        android.view.View stripEqBadge2817 = findViewById(R.id.stripEqBadge);
+        com.h2h.dhamma.EqBarsView stripEqBars2817 = stripEqBadge2817 == null ? null
+                : (com.h2h.dhamma.EqBarsView) stripEqBadge2817.findViewById(R.id.stripEqBars);
+        if (stripEqBars2817 != null) stripEqBars2817.setPlaying(ringing && AudioService.livePlaying);
+        if (stripEqBadge2817 != null) Fx.crossfadeEqBadge(stripEqBadge2817, ringing);
         if (name == null || name.length() == 0) {
             settingsStripPhotoName = null;
             if (ring != null) ring.setVisibility(android.view.View.GONE);
@@ -4706,6 +4790,21 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         // chosen photo's theme name, or the random word while
         // no photo is fixed.
         if (altarValue != null) { String n35 = altarPhotoName35(); altarValue.setText(n35 == null ? Lang.t(this, "altar_random") : n35); altarValue.setTextColor(muted); altarValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); }
+        // v16.50 (slice 2815, D3): the altar row shows the fixed
+        // shrine photo itself, not just its name -- the picker's
+        // own cached thumbnail (slice 2798), so no second decode.
+        // Random (or a failed decode) keeps the thumbnail gone:
+        // no single photo is chosen, so none is shown. Written
+        // here beside the value, so a pick or long-press reset
+        // repaints it inside the same dip. No new Lang key.
+        if (altarRowThumb != null) {
+            int fixed2815 = Prefs.altarPhoto(this);
+            android.graphics.Bitmap bmp2815 = AltarPick.isFixed(fixed2815)
+                    ? altarThumb2798(fixed2815) : null;
+            altarRowThumb.setImageBitmap(bmp2815);
+            altarRowThumb.setVisibility(bmp2815 != null
+                    ? android.view.View.VISIBLE : android.view.View.GONE);
+        }
         // v15.46 (slice 1947): the auto-download scope row's value —
         // how many star favourites the job may check (the effective
         // scope, all of them while nothing is chosen). Latin digits,
@@ -4734,6 +4833,27 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         setBtnText(R.id.btnCheckUpdate, "upd_check");
         setBtnText(R.id.btnShareApp, "about_share_app"); // v15.47 (slice 1948)
         setBtnText(R.id.btnWidget, "settings_add_widget"); // v15.51 (slice 1970)
+        // v16.50 (slice 2814, D2): the widget row now says when
+        // the widget already sits on the home screen -- a gold
+        // check value, shown only while placed. Placed truth is
+        // the AppWidgetManager id list for DhammaWidgetProvider
+        // (the provider's own refresh idiom); refresh() runs on
+        // create, every onResume and every choice tap, so
+        // returning from the pin dialog updates it. Guarded: a
+        // launcher quirk must never crash Settings. No new
+        // Lang key (check glyph only).
+        if (widgetValue != null) {
+            boolean placed2814 = false;
+            try {
+                int[] ids2814 = android.appwidget.AppWidgetManager.getInstance(this)
+                        .getAppWidgetIds(new android.content.ComponentName(this, DhammaWidgetProvider.class));
+                placed2814 = ids2814 != null && ids2814.length > 0;
+            } catch (Exception ignored) {}
+            widgetValue.setText("\u2713");
+            widgetValue.setTextColor(android.graphics.Color.parseColor("#C9A227"));
+            widgetValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn);
+            widgetValue.setVisibility(placed2814 ? android.view.View.VISIBLE : android.view.View.GONE);
+        }
         TextView vv2 = findViewById(R.id.versionValue);
         if (vv2 != null) {
             String vn = "";
