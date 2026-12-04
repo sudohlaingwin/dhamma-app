@@ -1539,6 +1539,10 @@ public class DownloadedActivity extends Activity {
     // v16.14 (slice 2413, R1): storage-usage bar state — dlStoragePainted13 is the last painted signature (used|capacity; null = never painted, so a show always repaints); dlStorageFading13 guards the 200ms hide fade (the footer's fade-out flag idiom).
     private String dlStoragePainted13 = null;
     private boolean dlStorageFading13 = false;
+    // v16.55 (slice 2864, D5): the in-flight fill glide, kept so a
+    // repaint mid-glide cancels and retargets instead of two
+    // animators fighting over the same fill.
+    private android.animation.ValueAnimator dlStorageGlide2864 = null;
     private String dlDirPendingSig = null;
     private int dlDirPendingTicks = 0;
     private boolean dlLiveArrival = false;
@@ -2129,8 +2133,19 @@ public class DownloadedActivity extends Activity {
         // the same single ellipsized line — "sayadaw · title ·
         // mm:ss", the v5.48 preview-row order. sd66 is "" when
         // unknown, so the row keeps today's text exactly.
+        // v16.55 (slice 2860, D1): the Continue row names its
+        // percent heard -- the Downloaded twin of the Talks
+        // row above: spot + time left + the 2844 hairline,
+        // but never the number the library rows name
+        // (qTotalPctSuf2337, v16.10). Same helper over the
+        // hairline's own hairFrac2844, so text and bar can
+        // never disagree; unknown total keeps hairFrac2844
+        // = 0 and the helper returns "", so the row keeps
+        // today's text exactly. The per-mille bucket
+        // already rides key66.
+        String pctSuf2860 = qTotalPctSuf2337(hairFrac2844);
         if (dlContinueTitle != null && e66 != null)
-            dlContinueTitle.setText((sd66.length() > 0 ? sd66 + " · " : "") + e66.title + (fav66 ? " ★" : "") + " · " + Fx.fmtTime(posMs66) + qTotalRemainSuf2312(remMs66));
+            dlContinueTitle.setText((sd66.length() > 0 ? sd66 + " · " : "") + e66.title + (fav66 ? " ★" : "") + " · " + Fx.fmtTime(posMs66) + qTotalRemainSuf2312(remMs66) + pctSuf2860);
         paintDlContinueHair2844(hairFrac2844, path66);
         if (dlContinueRow.getVisibility() != android.view.View.VISIBLE) {
             dlContinueRow.setVisibility(android.view.View.VISIBLE);
@@ -14181,7 +14196,13 @@ public class DownloadedActivity extends Activity {
                 String lClock = Fx.stripClockSuffix(rPos, lDur, Prefs.stripClockRemaining(DownloadedActivity.this));
                 String lClockTxt = lClock.length() > 0 ? lClock : " · " + lTime;
                 // v8.52: Main's v7.94 resume mark, mirrored — the proven file is offline, like Main's lib branch.
-                String want72 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(DownloadedActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "");
+                // v16.55 (slice 2863, D4): both resume branches
+                // name the mode the live strip names (2825) --
+                // Fx.modeSuffix2822 appended after the listened
+                // tick, empty at defaults, so a dead-session
+                // strip no longer hides a non-default mode.
+                // State text only; no strip button returns.
+                String want72 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(DownloadedActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.modeSuffix2822(DownloadedActivity.this);
                 meltResumeStripTitle72(tx, want72);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -14235,7 +14256,7 @@ public class DownloadedActivity extends Activity {
             int rDur = Fx.stripResumeDuration(DownloadedActivity.this, rsp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(DownloadedActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            String want72 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(DownloadedActivity.this, rsp, rUrl) + (rListened ? " ✓" : "");
+            String want72 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(DownloadedActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.modeSuffix2822(DownloadedActivity.this);
             meltResumeStripTitle72(tx, want72);
             if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(rsp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(DownloadedActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
@@ -16972,11 +16993,40 @@ public class DownloadedActivity extends Activity {
         label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, f13 == 0 ? 12 : (f13 == 1 ? 13 : 16));
         String sig13 = usedBytes + "|" + cap13;
         if (sig13.equals(dlStoragePainted13)) return;
+        boolean appear2864 = dlStoragePainted13 == null;
         dlStoragePainted13 = sig13;
         int prog13 = (int) (usedBytes * 1000 / cap13);
         if (prog13 < 0) prog13 = 0;
         if (prog13 > 1000) prog13 = 1000;
-        fill.setProgress(prog13);
+        // v16.55 (slice 2864, D5): the fill glides to its new value
+        // (350ms decelerate -- the downloading-row bar's own motion,
+        // 2841) instead of snapping in one frame: from the last
+        // painted value on a repaint, growing in from 0 when the
+        // bar appears. A repaint mid-glide cancels and retargets
+        // from the painted value. The label and the signature gate
+        // above are untouched, so a steady library touches no view.
+        if (dlStorageGlide2864 != null) dlStorageGlide2864.cancel();
+        final int from2864 = appear2864 ? 0 : fill.getProgress();
+        if (from2864 == prog13) {
+            fill.setProgress(prog13);
+        } else {
+            fill.setProgress(from2864);
+            final android.widget.ProgressBar fill2864 = fill;
+            dlStorageGlide2864 =
+                    android.animation.ValueAnimator.ofInt(from2864, prog13);
+            dlStorageGlide2864.setDuration(350);
+            dlStorageGlide2864.setInterpolator(
+                    new android.view.animation.DecelerateInterpolator());
+            dlStorageGlide2864.addUpdateListener(
+                    new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                        @Override public void onAnimationUpdate(
+                                android.animation.ValueAnimator a) {
+                            fill2864.setProgress(
+                                    ((Integer) a.getAnimatedValue()).intValue());
+                        }
+                    });
+            dlStorageGlide2864.start();
+        }
         // v16.46 (slice 2777, D2): the storage label gains the volume's free space as a numeric parenthetical -- used/capacity alone forced mental subtraction, and Spotify's storage screen names free space outright. The figure is the volume's available bytes read on the same dirs as the capacity (never capacity minus used: capacity is the TOTAL volume, so that subtraction would overstate free space on a shared volume); a failed read hides the suffix and the label keeps its shipped form. Read inside the sig gate, so it repaints exactly when the label does (every library change). No new Lang key -- no free/remaining word exists in Lang, so the suffix stays numeric.
         long free13 = dlStorageFree13();
         label.setText(Lang.t(this, "dl_total_prefix")
@@ -21625,7 +21675,7 @@ public class DownloadedActivity extends Activity {
                         upNextLine = "\n" + Lang.t(DownloadedActivity.this, "next_prefix") + nx.title + nxSdSuffix66 + nxQueueMark
                                 + (libFavFiles.contains(nx.file.getName()) ? " ★" : "")
                                 + (libListenedFiles.contains(nx.file.getName()) ? " ✓" : "")
-                                + (nxRp != null ? " ↺ " + fmtDlTime(nxRp) : "") + qTotSuf2301 + qTotRemSuf2327;
+                                + (nxRp != null ? " ↺ " + fmtDlTime(nxRp) : "") + upNextDurSuf2861(nx.file.getAbsolutePath()) + qTotSuf2301 + qTotRemSuf2327;
                     }
                 }
             }
@@ -27814,6 +27864,23 @@ public class DownloadedActivity extends Activity {
     private String qTotalPctSuf2337(float frac) {
         if (frac > 0f) return " · " + Math.round(frac * 100) + "%";
         return "";
+    }
+
+    // v16.55 (slice 2861, D2): the footer Up Next line names
+    // the next file's own length -- Room's lines carry it
+    // (upNextDurSuf2386, v16.12) after the marks, before the
+    // queue totals, but this mirror named title + sayadaw
+    // + marks + totals only. Same shape over libDurMap
+    // (its two legs fold in at build time, so one get
+    // suffices -- the qTotDur2301 idiom), formatted by
+    // fmtDlTime, the line's own clock. Hidden when
+    // unknown: an unbanked file keeps today's line
+    // byte-identical, never "· 0:00".
+    private String upNextDurSuf2861(String path) {
+        if (path == null) return "";
+        Integer d2861 = libDurMap == null ? null : libDurMap.get(path);
+        if (d2861 == null || d2861.intValue() <= 0) return "";
+        return " · " + fmtDlTime(d2861.intValue());
     }
 
 // v16.09 (slice 2327): the Downloaded footer's Up Next line carries the shown list's remaining time too (" · 2h 15m left") — the same population as the 2301 total (the SHOWN list — libDisplayCount / libEntryAtDisplay), remaining = total − resume spot per entry, summed with the 2301 single-get idiom (libDurMap.get(path), null/<=0 skipped; libResumeMap.get(path), a spot <= 5000ms counts as unstarted and contributes its full duration, the 2320–2323 row rule); unknown duration skipped, a remaining <= 0 contributes 0; hidden unless 0 < remaining < total — when nothing was started the total already says the whole length, and when nothing is left there is nothing to say, never "· 0:00", never "left" with no number; one paint site (the Up Next line's setText, beside qTotSuf2301); the 2301 footer total, the 2308 Play-new total, the 2312 Continue remaining and the 2319 Play-all total stay untouched.

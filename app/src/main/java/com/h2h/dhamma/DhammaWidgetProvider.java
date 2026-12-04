@@ -339,6 +339,38 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         } catch (Exception ignored) {}
     }
 
+    // v16.55 (slice 2862, D3): the widget sayadaw line names
+    // how many hand-queued talks wait behind -- the card
+    // (v5.43) and every strip (v4.68) carry the count, the
+    // home screen never did. Counted by the strips' own
+    // rule so the three surfaces can never disagree: Room
+    // reads waitingQueueCountPure over the saved queue
+    // skipping lastUrl, library counts savedQueueLib paths
+    // still on disk skipping lastLibPath. Hidden at zero:
+    // nothing queued keeps today's line byte-identical.
+    private static String widgetQueueWaitSuffix2862(Context context,
+            SharedPreferences sp, boolean isLib) {
+        try {
+            int qN2862 = 0;
+            if (isLib) {
+                String saved2862 = Prefs.savedQueueLib(context);
+                String curLib2862 = sp.getString("lastLibPath", "");
+                if (saved2862.length() > 0) {
+                    for (String line2862 : saved2862.split("\n"))
+                        if (line2862.trim().length() > 0
+                                && new java.io.File(line2862.trim()).isFile()
+                                && !line2862.trim().equals(curLib2862)) qN2862++;
+                }
+            } else {
+                qN2862 = Prefs.waitingQueueCountPure(
+                        Prefs.savedQueue(context, sp.getString("lastName", "")),
+                        sp.getString("lastUrl", ""));
+            }
+            if (qN2862 > 0) return " \u00B7 \u25C8 " + qN2862;
+        } catch (Exception ignored) {}
+        return "";
+    }
+
     private static RemoteViews buildViews(Context context) {
         SharedPreferences sp = context.getSharedPreferences("dhamma", Context.MODE_PRIVATE);
         boolean hasTrack = AudioService.liveHasTrack;
@@ -516,7 +548,14 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         // the queue position; the 2776 clock still lands after.
         // Default state appends nothing; the empty-name GONE gate
         // below is untouched. No new view, no layout change.
+        // v16.55 (slice 2862, D3): the waiting count lands
+        // beside the queue position, before the mode suffix;
+        // the 2776 clock still appends after. The line
+        // ellipsizes (maxLines 1), so a long name truncates
+        // rather than wraps; the empty-name GONE gate below
+        // is untouched.
         String wgSayadaw2299 = sayadaw + Fx.stripQueuePosSuffix(sp, isLib ? "lib" : "room")
+                + widgetQueueWaitSuffix2862(context, sp, isLib)
                 + (sayadaw.length() > 0 ? Fx.modeSuffix2822(context) : "");
         views.setTextViewText(R.id.wg_sayadaw, wgSayadaw2299);
         views.setViewVisibility(R.id.wg_sayadaw,

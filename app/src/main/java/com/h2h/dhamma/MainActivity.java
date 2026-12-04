@@ -1526,7 +1526,13 @@ public class MainActivity extends Activity {
                 int lDur = Fx.stripResumeDuration(MainActivity.this, sp, rSavedUrl, lPath);
                 String lClock = Fx.stripClockSuffix(rPos, lDur, Prefs.stripClockRemaining(MainActivity.this));
                 String lClockTxt = lClock.length() > 0 ? lClock : " · " + lTime;
-                String want70 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(MainActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "");
+                // v16.55 (slice 2863, D4): both resume branches
+                // name the mode the live strip names (2825) --
+                // Fx.modeSuffix2822 appended after the listened
+                // tick, empty at defaults, so a dead-session
+                // strip no longer hides a non-default mode.
+                // State text only; no strip button returns.
+                String want70 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(MainActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.modeSuffix2822(MainActivity.this);
                 meltResumeStripTitle70(tx, want70);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -1581,7 +1587,7 @@ public class MainActivity extends Activity {
             // today's exact line and empty bar.
             int rDur = Fx.stripResumeDuration(MainActivity.this, sp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(MainActivity.this));
-            String want70 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(MainActivity.this, sp, rUrl) + (rListened ? " ✓" : "");
+            String want70 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(MainActivity.this, sp, rUrl) + (rListened ? " ✓" : "") + Fx.modeSuffix2822(MainActivity.this);
             meltResumeStripTitle70(tx, want70);
             if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(sp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(MainActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");

@@ -2998,7 +2998,13 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                 String lClock = Fx.stripClockSuffix(rPos, lDur, Prefs.stripClockRemaining(SettingsActivity.this));
                 String lClockTxt = lClock.length() > 0 ? lClock : " · " + lTime;
                 // v8.52: Main's v7.94 resume mark, mirrored — the proven file is offline, like Main's lib branch.
-                String want73 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(SettingsActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "");
+                // v16.55 (slice 2863, D4): both resume branches
+                // name the mode the live strip names (2825) --
+                // Fx.modeSuffix2822 appended after the listened
+                // tick, empty at defaults, so a dead-session
+                // strip no longer hides a non-default mode.
+                // State text only; no strip button returns.
+                String want73 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(SettingsActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.modeSuffix2822(SettingsActivity.this);
                 meltResumeStripTitle73(tx, want73);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -3071,7 +3077,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
             int rDur = Fx.stripResumeDuration(SettingsActivity.this, sp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(SettingsActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            String want73 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(SettingsActivity.this, sp, rUrl) + (rListened ? " ✓" : "");
+            String want73 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(SettingsActivity.this, sp, rUrl) + (rListened ? " ✓" : "") + Fx.modeSuffix2822(SettingsActivity.this);
             meltResumeStripTitle73(tx, want73);
             if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(sp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(SettingsActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");

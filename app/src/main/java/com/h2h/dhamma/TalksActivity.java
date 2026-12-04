@@ -4947,6 +4947,34 @@ public class TalksActivity extends Activity {
         return "";
     }
 
+    // v16.55 (slice 2861, D2): the header Up Next lines name
+    // the next talk's own length -- Room's lines carry it
+    // (upNextDurSuf2386, v16.12) after the marks, before the
+    // queue totals, but both mirror branches here named
+    // title + marks + totals only. Same shape over the
+    // local bank: talkDurCache stream form, then the
+    // downloaded-path form gated on the branch's own
+    // downloaded boolean + talkDlFileCache (talkDlCache
+    // scans only this list, so it can never fire for a
+    // foreign head -- the fxRp fallback's own gate),
+    // formatted by Fx.fmtTime, the line's own clock.
+    // Hidden when unknown: an unbanked talk keeps today's
+    // line byte-identical, never "· 0:00".
+    private String upNextDurSuf2861(String url, boolean dl2861) {
+        if (url == null) return "";
+        Integer d2861 = talkDurCache == null ? null : talkDurCache.get(url);
+        if (d2861 == null && talkDurCache != null && dl2861) {
+            String dlFn2861 = talkDlFileCache.get(url);
+            if (dlFn2861 != null) {
+                String dlPath2861 = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma/" + dlFn2861).getAbsolutePath();
+                d2861 = talkDurCache.get(dlPath2861);
+            }
+        }
+        if (d2861 == null || d2861.intValue() <= 0) return "";
+        return " · " + Fx.fmtTime(d2861.intValue());
+    }
+
     // v15.43 (slice 1932): "Continue listening" row — the one-tap
     // return to this sayadaw's in-progress talk (saved spot over
     // 5s, not finished, not the sounding talk). Rides
@@ -5083,8 +5111,19 @@ public class TalksActivity extends Activity {
             return;
         }
         Talk t = talks.get(idx);
+        // v16.55 (slice 2860, D1): the Continue row names its
+        // percent heard -- the row already names the resume
+        // spot and the time left and paints the fraction as
+        // the 2844 hairline, but never named the number the
+        // chooser rows name (qTotalPctSuf2336, v16.10). Same
+        // helper over the hairline's own hairFrac2844, so
+        // text and bar can never disagree; unknown total
+        // keeps hairFrac2844 = 0 and the helper returns "",
+        // so the row keeps today's text exactly. The
+        // per-mille bucket already rides key32.
+        String pctSuf2860 = qTotalPctSuf2336(hairFrac2844);
         if (talkContinueTitle != null && t != null)
-            talkContinueTitle.setText(t.title + (fav32 ? " ★" : "") + " · " + Fx.fmtTime(posMs) + qTotalRemainSuf2320(remMs32));
+            talkContinueTitle.setText(t.title + (fav32 ? " ★" : "") + " · " + Fx.fmtTime(posMs) + qTotalRemainSuf2320(remMs32) + pctSuf2860);
         paintTalkContinueHair2844(hairFrac2844, pickId2844);
         if (talkContinueRow.getVisibility() != android.view.View.VISIBLE) {
             talkContinueRow.setVisibility(android.view.View.VISIBLE);
@@ -24182,7 +24221,7 @@ public class TalksActivity extends Activity {
             }
             if (fxRp > 5000) fxMark += " ↺ " + Fx.fmtTime(fxRp);
             header += "\n" + Lang.t(TalksActivity.this, "next_prefix") + (fxHead.title.length() > 0 ? fxHead.title : fxHead.url)
-                    + " · " + fxHead.sayadaw + fxMark + qTotSuf2300 + qTotRemSuf2328;
+                    + " · " + fxHead.sayadaw + fxMark + upNextDurSuf2861(fxHead.url, fxDl) + qTotSuf2300 + qTotRemSuf2328;
         } else if (nxTalk != null) {
             // v4.71: the Up Next line gains the offline marks the
             // Room surfaces both carry — ⬇ when the named talk is
@@ -24265,7 +24304,7 @@ public class TalksActivity extends Activity {
             }
             header += "\n" + Lang.t(TalksActivity.this, "next_prefix") + nx.title + nxMark + (nxFav ? " ★" : "")
                     + (nxPlayed ? " ✓" : "")
-                    + (nxRp > 5000 ? " ↺ " + Fx.fmtTime(nxRp) : "") + qTotSuf2300 + qTotRemSuf2328;
+                    + (nxRp > 5000 ? " ↺ " + Fx.fmtTime(nxRp) : "") + upNextDurSuf2861(nx.url, nxDl) + qTotSuf2300 + qTotRemSuf2328;
         }
         // v15.31 (slice 1824): snapshot the header text BEFORE the
         // rewrite — the v14.56 tick arm's baseline, now owned here.
@@ -25102,7 +25141,13 @@ public class TalksActivity extends Activity {
                 String lClock = Fx.stripClockSuffix(rPos, lDur, Prefs.stripClockRemaining(TalksActivity.this));
                 String lClockTxt = lClock.length() > 0 ? lClock : " · " + lTime;
                 // v8.52: Main's v7.94 resume mark, mirrored — the proven file is offline, like Main's lib branch.
-                String want71 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(TalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "");
+                // v16.55 (slice 2863, D4): both resume branches
+                // name the mode the live strip names (2825) --
+                // Fx.modeSuffix2822 appended after the listened
+                // tick, empty at defaults, so a dead-session
+                // strip no longer hides a non-default mode.
+                // State text only; no strip button returns.
+                String want71 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(TalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.modeSuffix2822(TalksActivity.this);
                 meltResumeStripTitle71(tx, want71);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -25158,7 +25203,7 @@ public class TalksActivity extends Activity {
             int rDur = Fx.stripResumeDuration(TalksActivity.this, rsp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(TalksActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            String want71 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(TalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "");
+            String want71 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(TalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.modeSuffix2822(TalksActivity.this);
             meltResumeStripTitle71(tx, want71);
             if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(rsp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(TalksActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
