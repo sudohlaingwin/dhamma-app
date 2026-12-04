@@ -4241,6 +4241,24 @@ public class Fx {
                 cal2786.get(java.util.Calendar.MINUTE));
     }
 
+    // v16.49 (slice 2804, D1): the end-of-talk row's end clock --
+    // the preset rows gained theirs in v16.47 (2786) but the last
+    // row stayed plain, so "End of talk" never said when the talk
+    // ends. Remaining media time over the playback speed is the
+    // wall time left (Prefs.defaultSpeed is the only speed
+    // source -- every setSpeed caller passes it); the 2786
+    // formatter renders it. Paused / no-track / unknown length
+    // returns "" and the row keeps its plain label, the presets'
+    // honesty gate. No new Lang key.
+    public static String sleepEndOfTalkSuffix2804(Context ctx2804) {
+        if (!AudioService.livePlaying || !AudioService.liveHasTrack) return "";
+        int rem2804 = AudioService.liveDurationMs - AudioService.livePositionMs;
+        if (rem2804 <= 0) return "";
+        float sp2804 = Prefs.defaultSpeed(ctx2804);
+        if (sp2804 <= 0) sp2804 = 1.0f;
+        return sleepEndClockSuffix2786((long) (rem2804 / sp2804));
+    }
+
     public static void stripSleepPick(final android.app.Activity act) {
         if (act == null) return;
         final String off = Lang.t(act, "off");
@@ -4262,7 +4280,7 @@ public class Fx {
         items[0] = off;
         for (int i2786 = 1; i2786 < vals.length; i2786++)
             items[i2786] = vals[i2786] + " " + min + (AudioService.livePlaying ? sleepEndClockSuffix2786(vals[i2786] * 60000L) : "");
-        items[vals.length] = endLabel;
+        items[vals.length] = endLabel + sleepEndOfTalkSuffix2804(act); // v16.49 (slice 2804, D1): the end-of-talk row names its end clock while a talk plays; plain otherwise
         int cur = Prefs.sleepMinutes(act);
         int checked = AudioService.liveSleepEndOfTalk ? items.length - 1 : 0;
         if (!AudioService.liveSleepEndOfTalk)

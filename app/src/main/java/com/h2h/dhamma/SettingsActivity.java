@@ -1606,7 +1606,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         items[0] = off;
         for (int i2786 = 1; i2786 < vals.length; i2786++)
             items[i2786] = vals[i2786] + " " + min + (AudioService.livePlaying ? Fx.sleepEndClockSuffix2786(vals[i2786] * 60000L) : "");
-        items[vals.length] = endLabel;
+        items[vals.length] = endLabel + Fx.sleepEndOfTalkSuffix2804(this); // v16.49 (slice 2804, D1): the end-of-talk row names its end clock while a talk plays -- the Fx.stripSleepPick twin; plain otherwise
         int cur = Prefs.sleepMinutes(SettingsActivity.this);
         int checked = AudioService.liveSleepEndOfTalk ? items.length - 1 : 0;
         if (!AudioService.liveSleepEndOfTalk)
@@ -1705,7 +1705,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
     }
 
     private void showLangDialog() {
-        final String[] items = Lang.NAMES;
+        final String[] items = new String[Lang.NAMES.length]; for (int i = 0; i < items.length; i++) items[i] = Lang.NAMES[i] + " · " + Lang.tAt(i, "nav_settings"); // v16.49 (slice 2806, D3): each row previews its own language via the existing nav_settings word
         int checked = Lang.index(this);
         openPicker = "lang";
         android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
@@ -1940,6 +1940,50 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         for (int i47 = 0; i47 < names47.size(); i47++) checked47[i47] = chosen47.contains(names47.get(i47));
         final String[] items47 = names47.toArray(new String[0]);
         openPicker = "autoDl";
+        // v16.49 (slice 2807, D4): each scope row carries the
+        // sayadaw's portrait, so choosing whose new talks may
+        // auto-download shows the faces, not just names to
+        // read -- the altar picker's artwork-row pattern on
+        // the last plain sayadaw picker. Portraits resolve
+        // once here, never per bind: catalog URL from the
+        // once-per-process map, bitmap cache-only (memory or
+        // disk, never a download from a dialog), gold initial
+        // circle on a cache miss, so every label starts at
+        // the same x and a recycled row is rebound with its
+        // own face. Builder has no adapter multi-choice
+        // overload, so the plain call below establishes the
+        // checked state + tap listener and this adapter is
+        // swapped onto the dialog's own ListView right after
+        // show() (checked state reapplied there). The stock
+        // multiple-choice row keeps the checked mark;
+        // save-on-tap and Close are unchanged. No new key.
+        final android.graphics.Bitmap[] portraits2807 =
+                new android.graphics.Bitmap[names47.size()];
+        for (int i2807 = 0; i2807 < names47.size(); i2807++) {
+            String name2807 = names47.get(i2807);
+            String url2807 = AudioService.stripPhotoUrlForSayadaw(this, name2807);
+            android.graphics.Bitmap bmp2807 = ImageLoader.cached(this, url2807);
+            portraits2807[i2807] = bmp2807 != null ? bmp2807
+                    : ImageLoader.placeholder(name2807);
+        }
+        android.widget.ArrayAdapter<String> autoDlAdapter2807 =
+                new android.widget.ArrayAdapter<String>(this,
+                        android.R.layout.simple_list_item_multiple_choice, items47) {
+                    @Override public android.view.View getView(int pos2807,
+                            android.view.View convert2807, android.view.ViewGroup parent2807) {
+                        android.view.View row2807 = super.getView(pos2807, convert2807, parent2807);
+                        float den2807 = getContext().getResources().getDisplayMetrics().density;
+                        android.graphics.drawable.BitmapDrawable portrait2807 =
+                                new android.graphics.drawable.BitmapDrawable(
+                                        getContext().getResources(), portraits2807[pos2807]);
+                        int size2807 = (int) (44 * den2807 + 0.5f);
+                        portrait2807.setBounds(0, 0, size2807, size2807);
+                        android.widget.TextView label2807 = (android.widget.TextView) row2807;
+                        label2807.setCompoundDrawables(portrait2807, null, null, null);
+                        label2807.setCompoundDrawablePadding((int) (12 * den2807 + 0.5f));
+                        return row2807;
+                    }
+                };
         android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "ad_choose"))
                 .setMultiChoiceItems(items47, checked47, new android.content.DialogInterface.OnMultiChoiceClickListener() {
@@ -1958,6 +2002,18 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
             }
         });
         dlg.show();
+        // v16.49 (slice 2807, D4): swap the portrait adapter
+        // onto the dialog's own list before the first frame
+        // draws; setAdapter clears the checked choices, so
+        // reapply them from checked47. The multi-choice tap
+        // listener and choice mode stay the dialog's own.
+        android.widget.ListView autoDlList2807 = dlg.getListView();
+        if (autoDlList2807 != null) {
+            autoDlList2807.setAdapter(autoDlAdapter2807);
+            for (int i2807 = 0; i2807 < checked47.length; i2807++) {
+                autoDlList2807.setItemChecked(i2807, checked47[i2807]);
+            }
+        }
     }
 
     // v1.81: count this screen as on top / schedule the background
@@ -3847,13 +3903,13 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                     dp2358(20f), minPx2387,
                     android.view.Gravity.BOTTOM
                             | android.view.Gravity.CENTER_HORIZONTAL));
-            bar2358.setBackgroundColor(Color.parseColor("#C9A227"));
+            bar2358.setBackgroundColor(Color.parseColor("#C9A227")); if (i < 6) bar2358.setAlpha(0.45f); // v16.49 (slice 2805, D2): past days stepped down, today (index 6) stays full gold
             growWeekBar2387(bar2358, minPx2387, barPx2358, i);
             zone2358.addView(bar2358);
             col2358.addView(zone2358);
             android.widget.TextView lab2358 = new android.widget.TextView(this);
             lab2358.setText(statsWeekDay2358(days2358[i], loc2358));
-            lab2358.setTextColor(muted2358);
+            lab2358.setTextColor(i == 6 ? 0xFFC9A227 : muted2358); if (i == 6) lab2358.setTypeface(null, android.graphics.Typeface.BOLD); // v16.49 (slice 2805, D2): today's weekday label gold + bold, past days muted
             lab2358.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note2358);
             lab2358.setGravity(android.view.Gravity.CENTER);
             lab2358.setMaxLines(1);
