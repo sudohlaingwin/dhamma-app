@@ -4,6 +4,16 @@
         <item name="android:colorPrimary">@color/maroon</item>
         <item name="android:colorPrimaryDark">@color/maroon</item>
         <item name="android:colorAccent">@color/gold</item>
+        <!-- v16.57 (slice 2880, D1): warm off-state. The
+             accent above turns a Settings switch ON gold,
+             but colorControlNormal was unset, so every
+             switch OFF (and every unchecked radio) still
+             rendered platform grey: the last grey
+             control in a warm gold/brown app. @color/muted
+             is the app's own warm muted brown, already
+             the sub-caption colour. Dialogs keep their
+             own theme below, untouched. -->
+        <item name="android:colorControlNormal">@color/muted</item>
         <!-- v16.54 (slice 2854, D5): gold press/selection
              highlight. colorAccent was already gold but
              colorControlHighlight/textColorHighlight were

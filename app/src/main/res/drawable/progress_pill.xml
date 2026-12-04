@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v16.57 (slice 2884, D5): pill corners for the six
+     reachable horizontal ProgressBars (strip bars Main,
+     Talks, Downloaded, Settings; Downloaded storage bar;
+     widget bar). They rendered square-ended platform
+     layer-lists, tinted only. Same colours as those tints
+     (track #40C9A227, fill #C9A227), same 2dp radius as
+     the D2 hairline pills, so only the ends change. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <solid android:color="#40C9A227" />
+            <corners android:radius="2dp" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <solid android:color="#C9A227" />
+                <corners android:radius="2dp" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

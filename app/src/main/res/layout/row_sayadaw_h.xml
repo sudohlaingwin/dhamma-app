@@ -87,7 +87,7 @@
         android:layout_width="match_parent"
         android:layout_height="3dp"
         android:layout_marginTop="4dp"
-        android:background="#33C9A227"
+        android:background="@drawable/hair_track_pill"
         android:orientation="horizontal"
         android:visibility="gone"
         android:weightSum="1">
@@ -96,7 +96,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="0"
-            android:background="#C9A227" />
+            android:background="@drawable/hair_fill_pill" />
         <View
             android:id="@+id/progSpace"
             android:layout_width="0dp"

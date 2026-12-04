@@ -293,6 +293,9 @@ public class GlassBlur {
             blurB = null;
             drawable.setBitmap(null, SCALE);
             capturePending = false;
+            // v16.57 (slice 2882, D3): a focus-rim glide must
+            // not outlive its surface.
+            drawable.cancelRimGlide2882();
         }
 
         void refresh() {
@@ -409,6 +412,9 @@ public class GlassBlur {
         // between theme paints still sizes the stroke right.
         boolean focused2850 = false;
         float density2850 = 1f;
+        // v16.57 (slice 2882, D3): the running focus-rim
+        // glide, or null at rest (see glideRim2882).
+        android.animation.ValueAnimator rimAnim2882 = null;
         Rect lastBounds = new Rect();
         Shader lastSheen;
 
@@ -429,6 +435,7 @@ public class GlassBlur {
             View v = owner.view();
             if (v == null) return;
             density2850 = v.getResources().getDisplayMetrics().density;
+            cancelRimGlide2882();
             rimPaint.setStrokeWidth(
                     density2850 * (focused2850 ? 2f : 1f));
             try {
@@ -463,9 +470,70 @@ public class GlassBlur {
             }
             if (f2850 == focused2850) return false;
             focused2850 = f2850;
-            rimPaint.setStrokeWidth(density2850 * (focused2850 ? 2f : 1f));
-            invalidateSelf();
+            glideRim2882();
             return true;
+        }
+
+        // v16.57 (slice 2882, D3): the focus rim glides
+        // 1dp <-> 2dp over 200ms (Decelerate) instead of
+        // snapping in one frame -- every other arrival in
+        // the app already melts (wash v15.29, hairlines,
+        // strip), and Spotify / YouTube Music / Apple Music
+        // all ease the search pill's focus answer. The
+        // glide starts from the CURRENT painted width, so
+        // a mid-glide flip re-targets smoothly from the
+        // interpolated width; the end stamps the exact
+        // target only while its animator is still current
+        // (cancel() fires onAnimationEnd too, so a
+        // superseded glide must never stamp its stale
+        // width over a newer one -- the Fx wash guard).
+        void glideRim2882() {
+            final float to2882 = density2850 * (focused2850 ? 2f : 1f);
+            float from2882 = rimPaint.getStrokeWidth();
+            cancelRimGlide2882();
+            if (from2882 <= 0f || from2882 == to2882) {
+                rimPaint.setStrokeWidth(to2882);
+                invalidateSelf();
+                return;
+            }
+            final android.animation.ValueAnimator anim2882 =
+                    android.animation.ValueAnimator.ofFloat(from2882, to2882);
+            anim2882.setDuration(200);
+            anim2882.setInterpolator(
+                    new android.view.animation.DecelerateInterpolator());
+            rimAnim2882 = anim2882;
+            anim2882.addUpdateListener(
+                    new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                        @Override public void onAnimationUpdate(
+                                android.animation.ValueAnimator a) {
+                            rimPaint.setStrokeWidth(
+                                    ((Float) a.getAnimatedValue()).floatValue());
+                            invalidateSelf();
+                        }
+                    });
+            anim2882.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(
+                        android.animation.Animator a) {
+                    if (rimAnim2882 == anim2882) {
+                        rimAnim2882 = null;
+                        rimPaint.setStrokeWidth(to2882);
+                        invalidateSelf();
+                    }
+                }
+            });
+            anim2882.start();
+        }
+
+        // v16.57 (slice 2882, D3): stop a running glide
+        // without stamping its target -- the field is
+        // cleared first so the end listener's currency
+        // guard stands down. Callers that need an exact
+        // width (setNight, a fresh glide) stamp it
+        // themselves.
+        void cancelRimGlide2882() {
+            android.animation.ValueAnimator a2882 = rimAnim2882;
+            rimAnim2882 = null;
+            if (a2882 != null) a2882.cancel();
         }
 
         // v16.54 (slice 2850, D1): the focused rim over the
@@ -538,7 +606,9 @@ public class GlassBlur {
                 fallback.setBounds(b);
                 fallback.setAlpha(alpha);
                 fallback.draw(canvas);
-                if (focused2850) drawFocusRim2850(canvas, b);
+                if (focused2850
+                        || rimPaint.getStrokeWidth() > density2850 * 1.01f)
+                    drawFocusRim2850(canvas, b);
                 return;
             }
             // Translucent tint over the blur.

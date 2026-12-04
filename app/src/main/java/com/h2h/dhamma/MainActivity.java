@@ -1858,7 +1858,13 @@ public class MainActivity extends Activity {
         android.widget.ProgressBar pb = findViewById(R.id.nowStripProgress);
         // v16.01 (slice 2271): strip queue position — the Room's
         // "N / M" lands after the sayadaw name, before the clock.
-        if (subText != null) subText += Fx.stripQueuePosSuffix(sp, kind) + Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs, Prefs.stripClockRemaining(MainActivity.this));
+        // v16.57 (slice 2883, D4): the strip sub also names the
+        // finish-by wall time while playing ("-42:10 - 21:43",
+        // speed-adjusted) -- the Room centre, notification card
+        // and sleep pickers already do via the 2804 helper; the
+        // strips showed the clock only. Self-gating: paused /
+        // no-track / unknown length appends nothing.
+        if (subText != null) subText += Fx.stripQueuePosSuffix(sp, kind) + Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs, Prefs.stripClockRemaining(MainActivity.this)) + Fx.sleepEndOfTalkSuffix2804(MainActivity.this);
         if (sb != null && subText != null) Fx.fadeStripText(sb, subText, stripTalkId);
         // v4.30: the progress bar itself — the service's own 1s
         // tick (livePositionMs/liveDurationMs) feeds it, so the

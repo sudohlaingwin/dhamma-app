@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v16.57 (slice 2881, D2): listened-progress hairline
+     fill, pill corners, companion to hair_track_pill.
+     Same solid gold #C9A227 (@color/gold), same 2dp
+     radius as the downloading row fill (slice 2841), so
+     the leading edge and the track ends read finished. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#C9A227" />
+    <corners android:radius="2dp" />
+</shape>
