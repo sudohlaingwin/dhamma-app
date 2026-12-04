@@ -8725,6 +8725,23 @@ if (snd65 >= 0) currentIndex = snd65;
                         }
                     }
                     if (resumeCount > 0) want += " · ↺ " + resumeCount;
+                    // v16.45 (slice 2761, D3): the drawer header also counts newly-added talks (" · ● M") — the drawer rows mark new talks with ● (v15.42) but the header counted everything else and never new. Same gap class as the v16.44 D5 Talks header count. Population follows the DRAWER dot verbatim over this list: drawerNewTalkUrls membership AND NOT played (playedSet) AND no resume spot over 5s (the resumeKeys set from talkPosKeysOver(ctx, 5000), stream URL plus the downloaded-path leg, exactly like the ↺ count above — the row's resumeMark gate) AND NOT the playing talk (skip i == currentIndex, the ↺ count's own exclusion). Foreign rows are NOT counted: their set is per-sayadaw (foreignNewSetForSayadaw), not this list's. Zero keeps the plain line, like every sibling guard; it sits after ↺ (last among the counts) before the Up Next line. No new read: the set is the per-load field, null-safe ⇒ 0.
+                    int newCount = 0;
+                    if (drawerNewTalkUrls != null) {
+                        for (int i = 0; i < talks.size(); i++) {
+                            if (i == currentIndex) continue;
+                            String uNew = talks.get(i).url;
+                            if (!drawerNewTalkUrls.contains(SiteHttp.identityUrl(uNew))) continue;
+                            if (playedSet.contains(SiteHttp.identityUrl(uNew))) continue;
+                            if (resumeKeys.contains(uNew)) continue;
+                            if (isDownloadedFile(uNew)) {
+                                String dlNameNew = downloadedFileName(uNew);
+                                if (dlNameNew != null && resumeKeys.contains(downloadsFile(dlNameNew).getAbsolutePath())) continue;
+                            }
+                            newCount++;
+                        }
+                    }
+                    if (newCount > 0) want += " · ● " + newCount;
                     // v4.13: Up Next line — the talk a Next tap would
                     // jump to (wrapping at the last talk, exactly
                     // like the tap and the v4.12 long-press preview),

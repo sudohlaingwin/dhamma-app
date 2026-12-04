@@ -3909,6 +3909,20 @@
         android:textColor="@color/muted"
         android:textSize="15sp"
         android:visibility="gone" />
+    <!-- v16.45 (slice 2759, D1): clean-empty Browse-back button — the
+         empty word explains but offers no way forward (the v15.45
+         Downloaded twin, btnDlBrowse); finishes back to the
+         catalogue. Hidden unless the list is a clean empty
+         (rebuildVisible owns it); the text is the shipped "back"
+         key's Burmese, set from Lang in applyTheme like the retry
+         button beside it. -->
+    <Button
+        android:id="@+id/btnTalkBrowse"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="◀ ပြန်သွားမယ်"
+        android:visibility="gone" />
     <ProgressBar
         android:id="@+id/progress"
         android:layout_width="wrap_content"

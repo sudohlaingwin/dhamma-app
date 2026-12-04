@@ -3629,7 +3629,10 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
             return;
         }
         wl2358.setVisibility(android.view.View.VISIBLE);
-        wl2358.setText(Lang.t(this, "hs_week_label"));
+        // v16.45 (slice 2763, D5): the chart label gains the week's total -- the chart was the only stats surface with no readable number (seven bars, weekday labels, no values, no scale) and no week total existed anywhere in the app. The sum is the already-computed 7-day array (the same reader the chart and the Today row use -- no new tracking); the formatter is the section's own duration formatter, so the total formats identically to the other duration stats. The setText sits after the max<=0 early return, so an empty week still shows no label and no total (the chart's own hidden-when-empty rule). No new view, no new Lang key, no layout change; a separate 9th gold row was rejected (it would duplicate the label).
+        long weekTotal2358 = 0;
+        for (int i = 0; i < 7; i++) weekTotal2358 += secs2358[i];
+        wl2358.setText(Lang.t(this, "hs_week_label") + " · " + statsFmtDur2292(weekTotal2358));
         wc2358.setVisibility(android.view.View.VISIBLE);
         for (android.animation.ValueAnimator a2387
                 : new java.util.ArrayList<android.animation.ValueAnimator>(weekBarAnims2387)) a2387.cancel();

@@ -21114,6 +21114,26 @@ public class DownloadedActivity extends Activity {
             for (Entry e : entries)
                 if (libResumeMap.containsKey(e.file.getAbsolutePath())) resumeCount++;
             if (resumeCount > 0) resumeSuffix = " · ↺ " + resumeCount;
+            // v16.45 (slice 2760, D2): the footer also counts newly-downloaded files (" · ● M") — the shelf rows mark new files with ● (v15.42) but updateTotal counted everything else and never new. Same gap class as the v16.44 D5 Talks header count. Population follows the SHELF dot verbatim: dlNewFiles membership AND not listened AND no resume spot at all (libResumeMap.get == null — the shelf dot's any-spot predicate, NOT the Talks >5s test) AND not the playing file (the v5.81 exclusion, lastLibPath from prefs like the ◈ count). Zero keeps the plain total, like every guard in this footer; it sits after ↺ (last among the counts, the v5.70 precedent) before the 😴 block. No new read: dlNewFiles is the per-load field, null-safe ⇒ 0.
+            String newSuffix = "";
+            int newCount = 0;
+            String curLibNew = "";
+            try {
+                android.content.SharedPreferences fspNew =
+                        getSharedPreferences("dhamma", MODE_PRIVATE);
+                if ("lib".equals(fspNew.getString("lastKind", ""))) {
+                    curLibNew = fspNew.getString("lastLibPath", "");
+                }
+            } catch (Exception ignored) {}
+            for (Entry e : entries) {
+                String npNew = e.file.getAbsolutePath();
+                if (dlNewFiles == null || !dlNewFiles.contains(npNew)) continue;
+                if (libListenedFiles.contains(e.file.getName())) continue;
+                if (libResumeMap.get(npNew) != null) continue;
+                if (curLibNew.length() > 0 && curLibNew.equals(npNew)) continue;
+                newCount++;
+            }
+            if (newCount > 0) newSuffix = " · ● " + newCount;
             // v16.01 (slice 2275): the footer names the sleep
             // countdown too — the Room drawer header carries it
             // (v4.25: " · 😴 M:SS" / " · 😴 ⏸ M:SS" / fading) and
@@ -21374,6 +21394,7 @@ public class DownloadedActivity extends Activity {
                     + queueSuffix
                     + playedSuffix
                     + resumeSuffix
+                    + newSuffix
                     + sleepSuffix
                     + upNextLine;
             if (newText.isEmpty() && !oldText.isEmpty()

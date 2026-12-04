@@ -3863,10 +3863,13 @@ public class TalksActivity extends Activity {
                                 ? android.graphics.Color.parseColor("#AAAAAA")
                                 : android.graphics.Color.parseColor("#7A6A58"));
             }
-            boolean show = visibleHits != null && visibleHits.isEmpty() && !talks.isEmpty();
+            // v16.45 (slice 2759, D1): clean-empty guided line + Browse-back button — a sayadaw whose page fetched fine but lists zero talks showed only a transient toast, then a blank list (the gate below requires a non-empty list, so the in-place line could never show). The line now names the state persistently (talks_none_for_sayadaw, the toast's own words) with a Browse-back button beneath it (the v15.45 Downloaded twin) that finishes to the catalogue. Gate: talks empty + talkCleanEmpty (set on the clean landing) + no failure (talkLoadFailed) — a failed load keeps btnRetry (v12.31) and never shows this pair; a search/filter no-match keeps the line's own keys and no button (the 2747 rejection stands). Trigger: the load landing sets talkCleanEmpty, then rebuildSearch() → rebuildVisible(); rotation restores the flag and repaints here via onResume's applyTheme, plus the explicit call in the restore branch.
+            boolean cleanEmpty = talks != null && talks.isEmpty() && talkCleanEmpty && !talkLoadFailed;
+            boolean show = cleanEmpty || (visibleHits != null && visibleHits.isEmpty() && !talks.isEmpty());
             if (show && empty instanceof android.widget.TextView) {
                 ((android.widget.TextView) empty).setText(
-                        searchQuery != null && searchQuery.length() > 0
+                        cleanEmpty ? Lang.t(TalksActivity.this, "talks_none_for_sayadaw")
+                        : (searchQuery != null && searchQuery.length() > 0
                                 ? Lang.t(TalksActivity.this, "empty_no_search")
                                 : (filterMode == 1
                                         ? Lang.t(TalksActivity.this, "empty_no_fav")
@@ -3874,7 +3877,7 @@ public class TalksActivity extends Activity {
                                                 ? Lang.t(TalksActivity.this, "empty_no_downloaded")
                                                 : (filterMode == 4
                                                         ? Lang.t(TalksActivity.this, "empty_no_listened")
-                                                        : Lang.t(TalksActivity.this, "all_listened")))));
+                                                        : Lang.t(TalksActivity.this, "all_listened"))))));
             }
             // v14.44 (slice 1699): the empty line fades in/out instead
             // of snapping — the chooser's last un-choreographed
@@ -3895,6 +3898,20 @@ public class TalksActivity extends Activity {
                 }
             } else if (empty.getVisibility() == android.view.View.VISIBLE) {
                 Fx.fadeOut(empty, 200);
+            }
+            // v16.45 (slice 2759, D1): the Browse-back button melts with the clean-empty line — same edge-only fade (Fx.fadeIn 250 / fadeOut 200, the v14.44 idiom): it shows only while the clean-empty branch owns the line, never on a search/filter no-match, never on a failed load (btnRetry owns that state). Null-safe before onCreate wires it.
+            android.view.View browseBtn = findViewById(R.id.btnTalkBrowse);
+            if (browseBtn != null) {
+                if (cleanEmpty) {
+                    if (browseBtn.getVisibility() != android.view.View.VISIBLE) {
+                        browseBtn.setVisibility(android.view.View.VISIBLE);
+                        Fx.fadeIn(browseBtn, 250);
+                    } else if (browseBtn.getAlpha() < 0.999f) {
+                        Fx.fadeIn(browseBtn, 250);
+                    }
+                } else if (browseBtn.getVisibility() == android.view.View.VISIBLE) {
+                    Fx.fadeOut(browseBtn, 200);
+                }
             }
         }
         // v15.99 (slice 2257): search result count — the
@@ -14766,6 +14783,16 @@ public class TalksActivity extends Activity {
         // Settings buttons, but this button (and the Room's) never
         // got one, so a retry tap after a failed load felt dead.
         if (retryBtn != null) Fx.press(retryBtn);
+        // v16.45 (slice 2759, D1): wire the clean-empty Browse-back button — one tap finishes back to the catalogue (the v15.45 Downloaded twin's tap, same Fx.tap + Fx.morph beat as the retry button beside it); the button only exists on a clean-empty list, exactly when the listener needs a way forward instead of a blank list. Visibility is owned by rebuildVisible, so this bind is tap-only and never shows it.
+        android.view.View browseBtn59 = findViewById(R.id.btnTalkBrowse);
+        if (browseBtn59 != null) browseBtn59.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(TalksActivity.this);
+                Fx.morph(v);
+                finish();
+            }
+        });
+        if (browseBtn59 != null) Fx.press(browseBtn59);
         // v13.76 (slice 1068): wire the chooser Play All button — one
         // tap queues the shown list and starts it from the top
         // (playAllShown); the button stays GONE until a list lands
@@ -16372,6 +16399,7 @@ public class TalksActivity extends Activity {
                 if (progress != null) progress.setVisibility(View.GONE);
                 if (retryBtn != null) retryBtn.setVisibility(View.GONE);
                 restored = true;
+                rebuildVisible(); // v16.45 (slice 2759, D1): restore the clean-empty line + Browse-back button too — applyTheme's onCreate pass ran before this flag was restored, so the pair paints here at once instead of waiting for onResume's pass.
             }
         }
         if (!restored) loadTalks();
@@ -22771,6 +22799,17 @@ public class TalksActivity extends Activity {
                     f == 0 ? 14 : (f == 1 ? 16 : 18));
             retry.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
             retry.setTextColor(night
+                    ? android.graphics.Color.WHITE
+                    : android.graphics.Color.parseColor("#3B2314"));
+        }
+        // v16.45 (slice 2759, D1): the clean-empty Browse-back button follows the theme like the retry button beside it — same button step (14/16/18), same glass face, same ink/white text; the label follows the UI language via the existing "back" key (the v15.45 twin's key, whose Burmese column is byte-identical to the layout text), so Burmese display is unchanged. applyTheme runs on create and on return, so a language picked in Settings shows here on return.
+        android.widget.Button browse59 = findViewById(R.id.btnTalkBrowse);
+        if (browse59 != null) {
+            browse59.setText(Lang.t(this, "back"));
+            browse59.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                    f == 0 ? 14 : (f == 1 ? 16 : 18));
+            browse59.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
+            browse59.setTextColor(night
                     ? android.graphics.Color.WHITE
                     : android.graphics.Color.parseColor("#3B2314"));
         }

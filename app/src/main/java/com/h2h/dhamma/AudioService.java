@@ -7726,9 +7726,14 @@ public class AudioService extends Service {
                     // banked canonical at every write site).
                     if (nClaim49 == 1 && onlyClaim49 != null && pt != null && pt.contains(SiteHttp.identityUrl(onlyClaim49))) title = "✓ " + title;
                     if (nClaim49 == 1 && onlyClaim49 != null && ft != null && ft.contains(SiteHttp.identityUrl(onlyClaim49))) title = "★ " + title;
+                    // v16.45 (slice 2762, D4): the card title's downloaded mark on the lib branch — currentUrl is the file itself; the widget's lib leg (file-exists + length>0) keeps a stale path from claiming the mark. Lib sessions have no ⬇ anywhere (the v5.93 sub mark is Room-only), so this is new information. NO Room-branch leg: the v5.93 sub already puts " · ⬇" on this card for a downloaded Room talk, and a title ⬇ would duplicate it in both card forms.
+                    java.io.File curFile62 = new java.io.File(currentUrl);
+                    if (curFile62.isFile() && curFile62.length() > 0) title += " ⬇";
                 }
             }
         } catch (Exception ignored) {}
+        // v16.45 (slice 2762, D4): the card title's failed-stream mark — the card named a favourite (★, v4.26) and a listened talk (✓, v16.02) but never a failed stream, so on the shade a failed stream read exactly like a paused talk. ⚠ prepends AFTER the ★/✓ prepends (the widget's ⚠-first position) from the service's own trackError (the same field stateText already reads); a new play() clears it, so ⚠ never sticks to the next talk. stateText is untouched (the v1.73 rule: it keeps "paused", the toast says what happened). One `title` variable feeds both card forms (setContentTitle + notifTitle), so one change marks the card in both. The showNotification fallback card is out of scope (it never gained ★/✓ either). No Room-branch ⬇: the v5.93 sub already carries it for Room sessions.
+        if (trackError) title = "⚠ " + title;
         // v1.47: the notification names the sayadaw, not just the talk —
         // a listener glancing at the shade knows whose talk is playing.
         String sd = sp.getString("lastName", "");
