@@ -4023,17 +4023,29 @@ public class MainActivity extends Activity {
             if (eqBars != null) eqBars.setPlaying(gridPlaying && AudioService.livePlaying);
             if (eqBadge != null) Fx.crossfadeEqBadge(eqBadge, gridPlaying);
             // v16.13 (slice 2401, D5): the sounding card names its talk — the strip below names it, the card never did. The title rides AudioService.liveTitle (the static mirror, set in play() beside liveUrl/currentTitle and cleared on stop, read with no bind like the other live* statics; room AND lib sessions both go through play(), so both kinds name their talk — NOT the prefs lastTitle/lastLibTitle, which persist as "last" after a stop while liveTitle nulls). Shown only while gridPlaying (the same boolean as the tile, the mark and the EQ badge, so the four can never disagree); a failed or buffering talk still shows its title (the card still marks the sayadaw, the strip shows the title with its mark too) and a paused session still shows it (liveSession counts paused as live). Change-only text (the heardCount2384 idiom); visibility set on every bind, so a recycled card rebinds its line and a title can never leak onto another sayadaw. The 1s tick rebinds on a title change (mainGridTitle2401), so an auto-advance under the same sayadaw renames the card within a tick.
+            // v16.66 (slice 2971, D3): the card's two sub-lines
+            // melt like the tile/name/EQ/hairline beside them
+            // instead of snapping VISIBLE/GONE. Identity-
+            // guarded: each line's tag carries the sayadaw it
+            // last bound, so a same-sayadaw rebind melts via
+            // Fx.crossfadeStripBtn while a recycled card
+            // rebound to another sayadaw seeds instantly via
+            // Fx.seedStripBtn -- a title/count can never fade
+            // across sayadaws. Text writes stay instant and
+            // land before the melt.
+            String cardId2971 = (s.url != null && s.url.length() > 0) ? s.url : s.name;
             android.widget.TextView playingTitle2401 = v.findViewById(R.id.playingTitle2401);
             if (playingTitle2401 != null) {
                 String title2401 = (gridPlaying && AudioService.liveTitle != null && AudioService.liveTitle.length() > 0)
                         ? AudioService.liveTitle : null;
-                if (title2401 != null) {
-                    if (!title2401.equals(playingTitle2401.getText().toString()))
-                        playingTitle2401.setText(title2401);
-                    if (playingTitle2401.getVisibility() != android.view.View.VISIBLE)
-                        playingTitle2401.setVisibility(android.view.View.VISIBLE);
-                } else if (playingTitle2401.getVisibility() != android.view.View.GONE) {
-                    playingTitle2401.setVisibility(android.view.View.GONE);
+                if (title2401 != null
+                        && !title2401.equals(playingTitle2401.getText().toString()))
+                    playingTitle2401.setText(title2401);
+                if (cardId2971 != null && cardId2971.equals(playingTitle2401.getTag())) {
+                    Fx.crossfadeStripBtn(playingTitle2401, title2401 != null);
+                } else {
+                    playingTitle2401.setTag(cardId2971);
+                    Fx.seedStripBtn(playingTitle2401, title2401 != null);
                 }
             }
             String g = s.group == null ? "" : s.group;
@@ -4094,10 +4106,16 @@ public class MainActivity extends Activity {
                     if (!heardWant2384.equals(heardCount2384.getText().toString()))
                         heardCount2384.setText(heardWant2384);
                     heardCount2384.setTextColor(night ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58"));
-                    if (heardCount2384.getVisibility() != android.view.View.VISIBLE)
-                        heardCount2384.setVisibility(android.view.View.VISIBLE);
-                } else if (heardCount2384.getVisibility() != android.view.View.GONE) {
-                    heardCount2384.setVisibility(android.view.View.GONE);
+                }
+                // v16.66 (slice 2971, D3): heard line melts on
+                // the same identity guard as the title line.
+                boolean showHeard2971 = heard2384 != null
+                        && heard2384.intValue() > 0 && f2360 > 0f;
+                if (cardId2971 != null && cardId2971.equals(heardCount2384.getTag())) {
+                    Fx.crossfadeStripBtn(heardCount2384, showHeard2971);
+                } else {
+                    heardCount2384.setTag(cardId2971);
+                    Fx.seedStripBtn(heardCount2384, showHeard2971);
                 }
             }
             // v2.07: staggered grid entrance — portraits fade + grow

@@ -1452,6 +1452,11 @@ android.view.View settingsStripPrev = findViewById(R.id.nowStripPrev);
             root.setClipToOutline(true);
         }
         android.view.View fb = dlg.findViewById(R.id.devProfileFb);
+        // v16.66 (slice 2972, D4): the FB icon answers the
+        // finger on DOWN like the close x beside it (press
+        // since v15.27) -- it was morph-only, dead until the
+        // click. Returns false; morph and verb untouched.
+        if (fb != null) Fx.press(fb);
         if (fb != null) fb.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.morph(v);

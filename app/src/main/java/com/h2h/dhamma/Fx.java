@@ -1133,6 +1133,21 @@ public class Fx {
         }
     }
 
+    // v16.66 (slice 2971, D3): instant reseed for a recycled
+    // crossfadeStripBtn view rebound to different content --
+    // record, visibility and alpha land in one frame, and
+    // the fade generation bumps BEFORE the animator cancel
+    // (the v3.19 ordering) so a stale fadeOut end action
+    // can never hide the new content's line.
+    public static void seedStripBtn(final View btn, boolean show) {
+        if (btn == null) return;
+        bumpFadeGen(btn);
+        btn.animate().cancel();
+        stripBtnShown.put(btn, Boolean.valueOf(show));
+        btn.setVisibility(show ? View.VISIBLE : View.GONE);
+        btn.setAlpha(1f);
+    }
+
     // v15.26 (slice 1793): the drawer move-grip melts in/out instead
     // of popping on the queue-only <-> full-list flip — the v14.32
     // card crossfade / v15.25 hairline / v15.26 piece-2 clock melt,

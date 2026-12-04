@@ -4545,6 +4545,13 @@ public class TalksActivity extends Activity {
         if (pageTv != null) {
             if (SayadawInfo.showPageRow(pageUrl)) {
                 pageTv.setText("\uD83C\uDF10 " + Lang.t(TalksActivity.this, "open_orig_page"));
+                // v16.66 (slice 2972, D4): the sheet's two gold
+                // rows answer the finger on DOWN like every
+                // app surface -- they were morph-only, dead
+                // under the finger until the click. The press
+                // touch listener returns false, so tap, morph
+                // and the verb are untouched.
+                Fx.press(pageTv);
                 pageTv.setOnClickListener(new android.view.View.OnClickListener() {
                     @Override public void onClick(android.view.View pv) {
                         Fx.tap(TalksActivity.this);
@@ -4580,6 +4587,7 @@ public class TalksActivity extends Activity {
             if (HomeShortcut.canShow(android.os.Build.VERSION.SDK_INT, isPinShortcutSupported45(), pageUrl)
                     && !isSayadawPinned45()) {
                 homeTv.setText("\u2302 " + Lang.t(TalksActivity.this, "menu_add_home"));
+                Fx.press(homeTv);
                 homeTv.setOnClickListener(new android.view.View.OnClickListener() {
                     @Override public void onClick(android.view.View hv) {
                         Fx.tap(TalksActivity.this);
@@ -15196,6 +15204,15 @@ public class TalksActivity extends Activity {
         // id simply never wires.
         talkPlayNewRow = findViewById(R.id.talkPlayNewRow);
         talkPlayNewTitle = findViewById(R.id.talkPlayNewTitle);
+        // v16.66 (slice 2970, D2): the 23 bulk-action rows
+        // that wired only Fx.tap + verb now press like
+        // their Shuffle/Reverse/Queued siblings and every
+        // Downloaded bulk row -- DOWN squash / UP
+        // overshoot at the wiring site, so the row answers
+        // the finger even when the verb refuses. Fx.press
+        // returns false; click, tap and verb untouched.
+        // The Unmark family stays tap-only (sim2575 L7).
+        if (talkPlayNewRow != null) Fx.press(talkPlayNewRow);
         if (talkPlayNewRow != null) talkPlayNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15226,6 +15243,7 @@ public class TalksActivity extends Activity {
         // here opens the Room). A missing id simply never wires.
         talkQueueNewRow = findViewById(R.id.talkQueueNewRow);
         talkQueueNewTitle = findViewById(R.id.talkQueueNewTitle);
+        if (talkQueueNewRow != null) Fx.press(talkQueueNewRow);
         if (talkQueueNewRow != null) talkQueueNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15239,6 +15257,7 @@ public class TalksActivity extends Activity {
         // the 700ms guard). A missing id simply never wires.
         talkPlayUnplayedRow = findViewById(R.id.talkPlayUnplayedRow);
         talkPlayUnplayedTitle = findViewById(R.id.talkPlayUnplayedTitle);
+        if (talkPlayUnplayedRow != null) Fx.press(talkPlayUnplayedRow);
         if (talkPlayUnplayedRow != null) talkPlayUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15269,6 +15288,7 @@ public class TalksActivity extends Activity {
         // here opens the Room). A missing id simply never wires.
         talkQueueUnplayedRow = findViewById(R.id.talkQueueUnplayedRow);
         talkQueueUnplayedTitle = findViewById(R.id.talkQueueUnplayedTitle);
+        if (talkQueueUnplayedRow != null) Fx.press(talkQueueUnplayedRow);
         if (talkQueueUnplayedRow != null) talkQueueUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15284,6 +15304,7 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkMarkShownRow = findViewById(R.id.talkMarkShownRow);
         talkMarkShownTitle = findViewById(R.id.talkMarkShownTitle);
+        if (talkMarkShownRow != null) Fx.press(talkMarkShownRow);
         if (talkMarkShownRow != null) talkMarkShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15299,6 +15320,7 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkMarkShownStarRow = findViewById(R.id.talkMarkShownStarRow);
         talkMarkShownStarTitle = findViewById(R.id.talkMarkShownStarTitle);
+        if (talkMarkShownStarRow != null) Fx.press(talkMarkShownStarRow);
         if (talkMarkShownStarRow != null) talkMarkShownStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15415,6 +15437,7 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkFavShownRow = findViewById(R.id.talkFavShownRow);
         talkFavShownTitle = findViewById(R.id.talkFavShownTitle);
+        if (talkFavShownRow != null) Fx.press(talkFavShownRow);
         if (talkFavShownRow != null) talkFavShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15430,6 +15453,7 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkFavShownNewRow = findViewById(R.id.talkFavShownNewRow);
         talkFavShownNewTitle = findViewById(R.id.talkFavShownNewTitle);
+        if (talkFavShownNewRow != null) Fx.press(talkFavShownNewRow);
         if (talkFavShownNewRow != null) talkFavShownNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15445,6 +15469,7 @@ public class TalksActivity extends Activity {
         // the Room). A missing id simply never wires.
         talkFavShownListenedRow = findViewById(R.id.talkFavShownListenedRow);
         talkFavShownListenedTitle = findViewById(R.id.talkFavShownListenedTitle);
+        if (talkFavShownListenedRow != null) Fx.press(talkFavShownListenedRow);
         if (talkFavShownListenedRow != null) talkFavShownListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15460,6 +15485,7 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkUnfavShownRow = findViewById(R.id.talkUnfavShownRow);
         talkUnfavShownTitle = findViewById(R.id.talkUnfavShownTitle);
+        if (talkUnfavShownRow != null) Fx.press(talkUnfavShownRow);
         if (talkUnfavShownRow != null) talkUnfavShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15475,6 +15501,7 @@ public class TalksActivity extends Activity {
         // opens the Room). A missing id simply never wires.
         talkUnfavShownNewRow = findViewById(R.id.talkUnfavShownNewRow);
         talkUnfavShownNewTitle = findViewById(R.id.talkUnfavShownNewTitle);
+        if (talkUnfavShownNewRow != null) Fx.press(talkUnfavShownNewRow);
         if (talkUnfavShownNewRow != null) talkUnfavShownNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15571,6 +15598,7 @@ public class TalksActivity extends Activity {
         // the 700ms guard). A missing id simply never wires.
         talkPlayStarredRow = findViewById(R.id.talkPlayStarredRow);
         talkPlayStarredTitle = findViewById(R.id.talkPlayStarredTitle);
+        if (talkPlayStarredRow != null) Fx.press(talkPlayStarredRow);
         if (talkPlayStarredRow != null) talkPlayStarredRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15600,6 +15628,7 @@ public class TalksActivity extends Activity {
         // the 700ms guard). A missing id simply never wires.
         talkPlayListenedRow = findViewById(R.id.talkPlayListenedRow);
         talkPlayListenedTitle = findViewById(R.id.talkPlayListenedTitle);
+        if (talkPlayListenedRow != null) Fx.press(talkPlayListenedRow);
         if (talkPlayListenedRow != null) talkPlayListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15630,6 +15659,7 @@ public class TalksActivity extends Activity {
         // here opens the Room). A missing id simply never wires.
         talkQueueListenedRow = findViewById(R.id.talkQueueListenedRow);
         talkQueueListenedTitle = findViewById(R.id.talkQueueListenedTitle);
+        if (talkQueueListenedRow != null) Fx.press(talkQueueListenedRow);
         if (talkQueueListenedRow != null) talkQueueListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15645,6 +15675,7 @@ public class TalksActivity extends Activity {
         // simply never wires.
         talkQueueStarredRow = findViewById(R.id.talkQueueStarredRow);
         talkQueueStarredTitle = findViewById(R.id.talkQueueStarredTitle);
+        if (talkQueueStarredRow != null) Fx.press(talkQueueStarredRow);
         if (talkQueueStarredRow != null) talkQueueStarredRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15658,6 +15689,7 @@ public class TalksActivity extends Activity {
         // the 700ms guard). A missing id simply never wires.
         talkPlayDownloadedRow = findViewById(R.id.talkPlayDownloadedRow);
         talkPlayDownloadedTitle = findViewById(R.id.talkPlayDownloadedTitle);
+        if (talkPlayDownloadedRow != null) Fx.press(talkPlayDownloadedRow);
         if (talkPlayDownloadedRow != null) talkPlayDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15689,6 +15721,7 @@ public class TalksActivity extends Activity {
         // simply never wires.
         talkQueueDownloadedRow = findViewById(R.id.talkQueueDownloadedRow);
         talkQueueDownloadedTitle = findViewById(R.id.talkQueueDownloadedTitle);
+        if (talkQueueDownloadedRow != null) Fx.press(talkQueueDownloadedRow);
         if (talkQueueDownloadedRow != null) talkQueueDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15704,6 +15737,7 @@ public class TalksActivity extends Activity {
         // opens the Room). A missing id simply never wires.
         talkQueueShownRow = findViewById(R.id.talkQueueShownRow);
         talkQueueShownTitle = findViewById(R.id.talkQueueShownTitle);
+        if (talkQueueShownRow != null) Fx.press(talkQueueShownRow);
         if (talkQueueShownRow != null) talkQueueShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15719,6 +15753,7 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkUnqueueShownRow = findViewById(R.id.talkUnqueueShownRow);
         talkUnqueueShownTitle = findViewById(R.id.talkUnqueueShownTitle);
+        if (talkUnqueueShownRow != null) Fx.press(talkUnqueueShownRow);
         if (talkUnqueueShownRow != null) talkUnqueueShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15734,6 +15769,7 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkUnqueueShownNewRow = findViewById(R.id.talkUnqueueShownNewRow);
         talkUnqueueShownNewTitle = findViewById(R.id.talkUnqueueShownNewTitle);
+        if (talkUnqueueShownNewRow != null) Fx.press(talkUnqueueShownNewRow);
         if (talkUnqueueShownNewRow != null) talkUnqueueShownNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15749,6 +15785,7 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkUnqueueShownUnplayedRow = findViewById(R.id.talkUnqueueShownUnplayedRow);
         talkUnqueueShownUnplayedTitle = findViewById(R.id.talkUnqueueShownUnplayedTitle);
+        if (talkUnqueueShownUnplayedRow != null) Fx.press(talkUnqueueShownUnplayedRow);
         if (talkUnqueueShownUnplayedRow != null) talkUnqueueShownUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15764,6 +15801,7 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkUnqueueShownStarRow = findViewById(R.id.talkUnqueueShownStarRow);
         talkUnqueueShownStarTitle = findViewById(R.id.talkUnqueueShownStarTitle);
+        if (talkUnqueueShownStarRow != null) Fx.press(talkUnqueueShownStarRow);
         if (talkUnqueueShownStarRow != null) talkUnqueueShownStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15779,6 +15817,7 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkUnqueueShownListenedRow = findViewById(R.id.talkUnqueueShownListenedRow);
         talkUnqueueShownListenedTitle = findViewById(R.id.talkUnqueueShownListenedTitle);
+        if (talkUnqueueShownListenedRow != null) Fx.press(talkUnqueueShownListenedRow);
         if (talkUnqueueShownListenedRow != null) talkUnqueueShownListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);

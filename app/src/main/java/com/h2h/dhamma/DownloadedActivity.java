@@ -17046,10 +17046,27 @@ public class DownloadedActivity extends Activity {
             }
             return;
         }
+        // v16.66 (slice 2973, D5): the bar melts in on the
+        // appear edge only -- was GONE, or never painted /
+        // hidden since (the hide path nulls the signature).
+        // The hide already fades and the fill already glides;
+        // the container show was the last snap. Fired before
+        // the signature gate below, so a steady signature on
+        // a hidden bar still melts; refresh rides the tick,
+        // so steady repaints never re-fire it, and a tick
+        // landing mid-entrance leaves the fade alone instead
+        // of the settled correction cancelling it.
+        boolean appear2973 = dlStoragePainted13 == null
+                || bar.getVisibility() != android.view.View.VISIBLE;
         if (dlStorageFading13) dlStorageFading13 = false;
-        bar.animate().cancel();
-        bar.setAlpha(1f);
-        bar.setVisibility(android.view.View.VISIBLE);
+        if (appear2973) {
+            bar.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(bar, 250);
+        } else if (bar.getAlpha() >= 0.999f) {
+            bar.animate().cancel();
+            bar.setAlpha(1f);
+            bar.setVisibility(android.view.View.VISIBLE);
+        }
         int f13 = Prefs.fontSize(this);
         label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, f13 == 0 ? 12 : (f13 == 1 ? 13 : 16));
         String sig13 = usedBytes + "|" + cap13;
@@ -21335,6 +21352,20 @@ public class DownloadedActivity extends Activity {
         // return. Null-safe before onCreate wires the button.
         android.widget.Button pb94 = findViewById(R.id.btnDlPlayAll);
         if (pb94 != null) pb94.setText(Lang.t(DownloadedActivity.this, "dl_play_all_btn") + " (" + libDisplayCount() + ")" + qTotalPlayAllSuf2319());
+        // v16.66 (slice 2969, D1): Delete-All names its count
+        // beside Play-All -- the destructive button was the
+        // one that never said how much it would remove,
+        // though its confirm dialog names the number + the
+        // freed MB. Population is entries.size(), the whole
+        // landed shelf the confirm message and the deletion
+        // loop use -- never libDisplayCount(), the filtered
+        // display Play-All plays. Repainted here on every
+        // filter rebuild and in applyTheme on return, the
+        // pb94 two-site idiom, so it never goes stale after
+        // a delete. Same dl_delete_all_btn word, ASCII
+        // digits in parens; no new Lang key.
+        android.widget.Button db2969 = findViewById(R.id.btnDlDeleteAll);
+        if (db2969 != null) db2969.setText(Lang.t(DownloadedActivity.this, "dl_delete_all_btn") + " (" + entries.size() + ")");
     }
 
     // v15.45 (slice 1938): empty-library Browse button — show it
@@ -22121,7 +22152,10 @@ public class DownloadedActivity extends Activity {
         // Lang key.
         if (pb != null) pb.setText(Lang.t(this, "dl_play_all_btn") + " (" + libDisplayCount() + ")" + qTotalPlayAllSuf2319());
         android.widget.Button db = findViewById(R.id.btnDlDeleteAll);
-        if (db != null) db.setText(Lang.t(this, "dl_delete_all_btn"));
+        // v16.66 (slice 2969, D1): the count rides the
+        // applyTheme repaint too (see the applyDlFilter
+        // site) -- entries.size(), the whole shelf.
+        if (db != null) db.setText(Lang.t(this, "dl_delete_all_btn") + " (" + entries.size() + ")");
         // v15.45 (slice 1938): the empty-library Browse button
         // says "back" — it finishes to the catalogue. Reuses the
         // shipped key (no new Lang key); the layout text is the
