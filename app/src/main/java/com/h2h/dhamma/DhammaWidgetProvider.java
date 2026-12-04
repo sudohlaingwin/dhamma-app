@@ -572,6 +572,10 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
                 AudioService.liveDurationMs, bankedPos2226, bankedDur2226);
         views.setProgressBar(R.id.wg_progress, 1000, wgPermille2226 < 0 ? 0 : wgPermille2226, false);
         views.setViewVisibility(R.id.wg_progress, wgPermille2226 >= 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+        // v16.46 (slice 2776, D1): the sayadaw line gains the talk clock -- the widget drew a progress bar with no numbers, the only playing surface that did not name the clock (strip, notification sub and Room clock row all do). Same formatter (Fx.stripClockSuffix: elapsed/total, or remaining in the strip's own mode pref) and same pos/dur the bar just read (live mirrors, or the banked spot for a dead service), so clock and bar can never disagree; the append re-sets the line here because banked pos/dur only exist below the line's first set. Guarded by the bar's own permille and the line's own non-empty-name rule, so the clock shows exactly when the bar and line show and never conjures a line from an empty name. Rides the existing refreshes (state edges + the progress tick), so it moves as often as the bar. No new view, no new Lang key, no layout change.
+        if (wgPermille2226 >= 0 && sayadaw.length() > 0) {
+            views.setTextViewText(R.id.wg_sayadaw, wgSayadaw2299 + Fx.stripClockSuffix(hasTrack ? AudioService.livePositionMs : bankedPos2226, hasTrack ? AudioService.liveDurationMs : bankedDur2226, Prefs.stripClockRemaining(context)));
+        }
 
         String icon = widgetPlayIconPure(playing);
         views.setImageViewResource(R.id.wg_play,

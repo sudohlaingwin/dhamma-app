@@ -4,9 +4,9 @@
      tradition/group, total talks, the new-talk count, the
      listened time, the original-page link, and the home-screen
      shortcut. The
-     counts deliberately do NOT repeat the header title's
-     downloaded/finished/half-heard counts — the sheet shows
-     only what no surface shows. Shown through the app's
+     v16.46 (slice 2779) adds the heard/starred/downloaded
+     counts line under the new-talk count — the profile-card
+     stats, from the header's own fresh reads. Shown through the app's
      standard AlertDialog.Builder (v15.29 entrance); the
      positive button is the shipped dlg_close key. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -52,6 +52,20 @@
 
     <TextView
         android:id="@+id/infoNew"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:textColor="@color/ink"
+        android:textSize="16sp" />
+
+    <!-- v16.46 (slice 2779, D4): the counts line — heard /
+         starred / downloaded for this sayadaw, glyph + number,
+         each segment hidden when 0, whole line GONE when all
+         zero (the sheet's own gate in showSayadawInfo). Clones
+         infoNew's styling. -->
+    <TextView
+        android:id="@+id/infoCounts"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"

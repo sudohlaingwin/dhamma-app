@@ -4453,6 +4453,35 @@ public class TalksActivity extends Activity {
             if (SayadawInfo.showNewLine(new41)) newTv.setText("\u25CF " + Lang.t(TalksActivity.this, "dl_hint_new_prefix") + new41 + " " + Lang.t(TalksActivity.this, "pl_talks"));
             else newTv.setVisibility(android.view.View.GONE);
         }
+        // v16.46 (slice 2779, D4): the counts line -- heard /
+        // starred / downloaded for THIS sayadaw on his profile
+        // sheet ("\u2713 40 \u00B7 \u2605 5 \u00B7 \u2B07 12"), each segment hidden
+        // when 0 and the whole line GONE when all zero, so a
+        // fresh sayadaw keeps exactly the old sheet. Sources are
+        // the Talks header's own fresh reads (playedTalks +
+        // favTalks identity membership, isTalkDownloaded per
+        // talk), one pass -- sheet and header agree by
+        // construction. No new Lang key (glyph + number).
+        android.widget.TextView countsTv2779 = (android.widget.TextView) v.findViewById(R.id.infoCounts);
+        if (countsTv2779 != null) {
+            int heard2779 = 0, starred2779 = 0, dl2779 = 0;
+            try {
+                java.util.Set<String> pl2779 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("playedTalks", null);
+                java.util.Set<String> ft2779 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
+                for (Talk t : talks) {
+                    String id2779 = SiteHttp.identityUrl(t.url);
+                    if (pl2779 != null && pl2779.contains(id2779)) heard2779++;
+                    if (ft2779 != null && ft2779.contains(id2779)) starred2779++;
+                    try { if (isTalkDownloaded(t.url)) dl2779++; } catch (Exception ignored) {}
+                }
+            } catch (Exception ignored) {}
+            String counts2779 = "";
+            if (heard2779 > 0) counts2779 += "\u2713 " + heard2779;
+            if (starred2779 > 0) counts2779 += (counts2779.length() > 0 ? " \u00B7 " : "") + "\u2605 " + starred2779;
+            if (dl2779 > 0) counts2779 += (counts2779.length() > 0 ? " \u00B7 " : "") + "\u2B07 " + dl2779;
+            if (counts2779.length() > 0) countsTv2779.setText(counts2779);
+            else countsTv2779.setVisibility(android.view.View.GONE);
+        }
         // v16.15 (slice 2426): the "listened Xh" line — the
         // sheet's own question, "how much have I listened to
         // this sayadaw?", that no surface answers today (the

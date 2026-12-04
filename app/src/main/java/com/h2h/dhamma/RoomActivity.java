@@ -3575,9 +3575,7 @@ public class RoomActivity extends Activity {
         if (adapter != null) adapter.notifyDataSetChanged();
         android.widget.TextView header =
                 findViewById(R.id.roomSayadaw);
-        if (header != null) header.setText(sayadawName
-                + (sayadawGroup == null || sayadawGroup.length() == 0
-                        ? "" : " · " + sayadawGroup));
+        if (header != null) header.setText(roomHeaderLine2780());
         // v14.37 (slice 1692): premium handover header pour — a
         // handover to another sayadaw's talk (queue drawer / strip /
         // notification tap while this Room is open) used to swap this
@@ -3835,6 +3833,26 @@ public class RoomActivity extends Activity {
     // portrait, gold initial circle when there is no photo (or no
     // name, "?"). Guarded by loadedSayadawPhotoKey so repeat calls
     // from the create/switch paths are no-ops.
+    // v16.46 (slice 2780, D5): the Room header line -- a leading
+    // star when the sounding sayadaw is one he favourited (the
+    // shared "favs" set the Talks header star toggles), so the
+    // screen he stares at longest finally names favourite state
+    // like every other sayadaw surface. One helper for all three
+    // header paths (fresh open, sayadaw switch, handover) so the
+    // star can never disagree between them; read fresh from prefs
+    // on every call, so a toggle in Talks shows on the next Room
+    // entry or switch. Text only, no new view -- not the banned
+    // Main-grid favStar badge. No new Lang key.
+    private String roomHeaderLine2780() {
+        boolean fav2780 = SayadawFav.isFav(
+                getSharedPreferences("dhamma", MODE_PRIVATE)
+                        .getStringSet("favs", null), sayadawName);
+        return (fav2780 ? "\u2605 " : "")
+                + (sayadawName == null ? "" : sayadawName)
+                + (sayadawGroup == null || sayadawGroup.length() == 0
+                        ? "" : " \u00B7 " + sayadawGroup);
+    }
+
     private void refreshSayadawPhoto() {
         android.widget.ImageView pv = findViewById(R.id.roomSayadawPhoto);
         if (pv == null) return;
@@ -10240,8 +10258,7 @@ if (snd68 >= 0) currentIndex = snd68;
                     savedInstanceState.getLong("roomDriftMs", 0L));
         }
         android.widget.TextView sdName = findViewById(R.id.roomSayadaw);
-        if (sdName != null) sdName.setText(
-                (sayadawName == null ? "" : sayadawName) + (sayadawGroup == null ? "" : " · " + sayadawGroup));
+        if (sdName != null) sdName.setText(roomHeaderLine2780());
         refreshSayadawPhoto(); // v5.38: portrait beside the name
         nowPlaying = findViewById(R.id.roomNowPlaying);
         roomUpNext = findViewById(R.id.roomUpNext);
@@ -13998,9 +14015,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             drawerQueueOnly = false;
             if (adapter != null) adapter.notifyDataSetChanged();
             android.widget.TextView sdNameSwitch = findViewById(R.id.roomSayadaw);
-            if (sdNameSwitch != null) sdNameSwitch.setText(
-                    (sayadawName == null ? "" : sayadawName)
-                            + (sayadawGroup == null ? "" : " · " + sayadawGroup));
+            if (sdNameSwitch != null) sdNameSwitch.setText(roomHeaderLine2780());
             refreshSayadawPhoto(); // v5.38: portrait follows a sayadaw switch
             // v2.65: premium sayadaw-switch header pour — a
             // notification/headset Next that switches the Room to

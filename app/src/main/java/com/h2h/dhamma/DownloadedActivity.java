@@ -16769,9 +16769,12 @@ public class DownloadedActivity extends Activity {
         if (prog13 < 0) prog13 = 0;
         if (prog13 > 1000) prog13 = 1000;
         fill.setProgress(prog13);
+        // v16.46 (slice 2777, D2): the storage label gains the volume's free space as a numeric parenthetical -- used/capacity alone forced mental subtraction, and Spotify's storage screen names free space outright. The figure is the volume's available bytes read on the same dirs as the capacity (never capacity minus used: capacity is the TOTAL volume, so that subtraction would overstate free space on a shared volume); a failed read hides the suffix and the label keeps its shipped form. Read inside the sig gate, so it repaints exactly when the label does (every library change). No new Lang key -- no free/remaining word exists in Lang, so the suffix stays numeric.
+        long free13 = dlStorageFree13();
         label.setText(Lang.t(this, "dl_total_prefix")
                 + String.format("%.1f MB", usedBytes / 1048576.0)
-                + " / " + String.format("%.1f GB", cap13 / 1073741824.0));
+                + " / " + String.format("%.1f GB", cap13 / 1073741824.0)
+                + (free13 >= 0 ? " (" + String.format("%.1f GB", free13 / 1073741824.0) + ")" : ""));
     }
 
     // v16.14 (slice 2413, R1): the download dir's total storage capacity via StatFs — the Dhamma dir first (the dlDirSignature path), the public Downloads dir as fallback; -1 when neither can be statted (fail open — the bar hides, the footer is untouched).
@@ -16790,6 +16793,26 @@ public class DownloadedActivity extends Activity {
                             android.os.Environment.DIRECTORY_DOWNLOADS).getAbsolutePath());
             long total13 = sf13.getTotalBytes();
             if (total13 > 0) return total13;
+        } catch (Exception ignored) {}
+        return -1;
+    }
+
+    // v16.46 (slice 2777, D2): the download volume's available (free) bytes -- the capacity helper's exact dir order (Dhamma dir first, public Downloads fallback) so free and capacity always describe the same volume; -1 when neither can be statted (the label suffix hides, fail open). 0 is a real reading (a full volume) and is returned as-is.
+    private long dlStorageFree13() {
+        try {
+            java.io.File dir13 = new java.io.File(
+                    android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
+            android.os.StatFs sf13 = new android.os.StatFs(dir13.getAbsolutePath());
+            long avail13 = sf13.getAvailableBytes();
+            if (avail13 >= 0) return avail13;
+        } catch (Exception ignored) {}
+        try {
+            android.os.StatFs sf13 = new android.os.StatFs(
+                    android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_DOWNLOADS).getAbsolutePath());
+            long avail13 = sf13.getAvailableBytes();
+            if (avail13 >= 0) return avail13;
         } catch (Exception ignored) {}
         return -1;
     }
