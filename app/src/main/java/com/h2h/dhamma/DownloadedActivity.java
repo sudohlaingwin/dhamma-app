@@ -14202,7 +14202,7 @@ public class DownloadedActivity extends Activity {
                 // tick, empty at defaults, so a dead-session
                 // strip no longer hides a non-default mode.
                 // State text only; no strip button returns.
-                String want72 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(DownloadedActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.modeSuffix2822(DownloadedActivity.this);
+                String want72 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(DownloadedActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(DownloadedActivity.this, rsp, true) + Fx.modeSuffix2822(DownloadedActivity.this);
                 meltResumeStripTitle72(tx, want72);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -14256,7 +14256,7 @@ public class DownloadedActivity extends Activity {
             int rDur = Fx.stripResumeDuration(DownloadedActivity.this, rsp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(DownloadedActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            String want72 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(DownloadedActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.modeSuffix2822(DownloadedActivity.this);
+            String want72 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(DownloadedActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(DownloadedActivity.this, rsp, false) + Fx.modeSuffix2822(DownloadedActivity.this);
             meltResumeStripTitle72(tx, want72);
             if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(rsp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(DownloadedActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
@@ -28003,7 +28003,11 @@ public class DownloadedActivity extends Activity {
                 android.view.View hair73 = v.findViewById(R.id.hairTrack);
                 // v15.25 (slice 1788): the clear goes through the same helper — crossfadeHairline is the track's sole writer now, so the recorded target must follow the paint: a bare setVisibility(GONE) here would leave the map recording shown while the view hides, and the next show bind would no-op and strand the row lineless while half-heard.
                 if (hair73 != null) Fx.crossfadeHairline(hair73, false);
-                v.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+                // v16.56 (slice 2874, D5): the held wash clears
+                // through the same melt helper, so the recorded
+                // target follows the paint and a live melt can
+                // never repaint gold over this empty slot.
+                Fx.crossfadeHeldWash(v, false);
                 v.clearAnimation();
                 return v;
             }
@@ -28016,13 +28020,16 @@ public class DownloadedActivity extends Activity {
             // from another menu drops the mark on the next
             // rebind instead of highlighting a stale row. The
             // wash sits on the row root, so the glass card
-            // itself is untouched, and resets to TRANSPARENT
-            // on every bind so it never leaks onto a recycled
-            // row, like the chooser.
+            // itself is untouched.
+            // v16.56 (slice 2874, D5): the wash melts in/out
+            // through Fx.crossfadeHeldWash (the drawer motion
+            // since v15.29) instead of snapping; a recycled row
+            // melts to its own state, so the wash never leaks
+            // onto the next file.
             boolean held = moveHeldPath != null
                     && moveHeldPath.equals(e.file.getAbsolutePath())
                     && libQueueCache.contains(e.file.getAbsolutePath());
-            v.setBackgroundColor(held ? 0x33C9A227 : android.graphics.Color.TRANSPARENT);
+            Fx.crossfadeHeldWash(v, held);
             // v13.38: DlAdapter D6 — every view bound in getView is
             // now null-guarded (same M9/F5 class as Main v13.32,
             // Settings v13.34, Talks v13.36, Downloaded onCreate
@@ -28114,7 +28121,19 @@ public class DownloadedActivity extends Activity {
             String newMark42 = (!rowPlaying && !rowListened
                     && libResumeMap.get(e.file.getAbsolutePath()) == null
                     && dlNewFiles != null && dlNewFiles.contains(e.file.getAbsolutePath())) ? "● " : "";
-            if (title != null) title.setText(Fx.soundingRowMark(rowPlaying, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(DownloadedActivity.this, "notif_state_buffering") : "", "\u25B6")
+            // v16.56 (slice 2870, D1): the search-match highlight
+            // -- the matched query substring inside the title
+            // turns gold (Fx.highlightQueryIn, v16.13), as Main
+            // results and Talks rows already do; Downloaded was
+            // the last search surface whose rows never showed
+            // why they matched. Only the title region is
+            // spanned: the prefix marks are measured from the
+            // same concatenation, so the span can never swallow
+            // a mark. Empty dlQuery returns today's text
+            // exactly; a recycled row rebinds its spans on
+            // every bind. String.valueOf keeps the old
+            // null-title rendering ("null").
+            String prefix2870 = Fx.soundingRowMark(rowPlaying, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(DownloadedActivity.this, "notif_state_buffering") : "", "\u25B6")
                     + (libFavFiles.contains(e.file.getName()) ? "★ " : "")
                     + (rowListened ? "✓ " : "")
                     + newMark42
@@ -28125,8 +28144,9 @@ public class DownloadedActivity extends Activity {
                     // service-restart play can still sit saved in
                     // the queue even though Next/tap trims it).
                     + (held ? "✋ " : "")
-                    + libQMark
-                    + e.title);
+                    + libQMark;
+            String title2870 = String.valueOf(e.title);
+            if (title != null) title.setText(Fx.highlightQueryIn(prefix2870 + title2870, prefix2870.length(), prefix2870.length() + title2870.length(), dlQuery));
             // v15.30 (slice 1820): the sounding-row title colour melts on the flip instead of snapping — the last snap in the sounding-row transition (card v15.24, hairline v15.25, clock v15.26): the 1s tick rebinds exactly when a track changes, and getView swapped the title colour in one frame (bare setTextColor), so an auto-advance flashed the gold name in or out while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — its reason was that fading the whole label to ease a 2-char mark would flash the row; here no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▶ prefix + title text stay instant; the listened dim (alpha, below) is untouched.
             if (title != null) Fx.crossfadeTextColor(title, rowPlaying
                     ? android.graphics.Color.parseColor("#C9A227")

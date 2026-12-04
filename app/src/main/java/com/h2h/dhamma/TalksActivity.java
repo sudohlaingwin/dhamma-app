@@ -25147,7 +25147,7 @@ public class TalksActivity extends Activity {
                 // tick, empty at defaults, so a dead-session
                 // strip no longer hides a non-default mode.
                 // State text only; no strip button returns.
-                String want71 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(TalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.modeSuffix2822(TalksActivity.this);
+                String want71 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(TalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(TalksActivity.this, rsp, true) + Fx.modeSuffix2822(TalksActivity.this);
                 meltResumeStripTitle71(tx, want71);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -25203,7 +25203,7 @@ public class TalksActivity extends Activity {
             int rDur = Fx.stripResumeDuration(TalksActivity.this, rsp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(TalksActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            String want71 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(TalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.modeSuffix2822(TalksActivity.this);
+            String want71 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(TalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(TalksActivity.this, rsp, false) + Fx.modeSuffix2822(TalksActivity.this);
             meltResumeStripTitle71(tx, want71);
             if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(rsp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(TalksActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
@@ -25941,6 +25941,10 @@ public class TalksActivity extends Activity {
                 if (staleLeft39 != null) staleLeft39.setText("");
                 android.widget.TextView staleRight39 = v.findViewById(R.id.talkSwipeRight);
                 if (staleRight39 != null) staleRight39.setText("");
+                // v16.56 (slice 2874, D5): the held wash clears
+                // through the same melt helper, so a recycled
+                // held row never keeps its gold on a stale slot.
+                Fx.crossfadeHeldWash(v, false);
                 return v;
             }
             // v3.47: premium recycled-row squash hygiene, the one
@@ -26390,10 +26394,13 @@ public class TalksActivity extends Activity {
                 eqBars.setPlaying(eqSounding && AudioService.livePlaying);
             }
             // v5.77: held-row wash (see the ✋ mark above) — on the
-            // row root, so the glass card itself is untouched, and
-            // reset to TRANSPARENT on every bind, so the wash can
-            // never leak onto a recycled row, like the drawer.
-            v.setBackgroundColor(held ? 0x33C9A227 : android.graphics.Color.TRANSPARENT);
+            // row root, so the glass card itself is untouched.
+            // v16.56 (slice 2874, D5): the wash melts in/out
+            // through Fx.crossfadeHeldWash (the drawer motion
+            // since v15.29) instead of snapping; a recycled row
+            // melts to its own state, so the wash never leaks
+            // onto the next talk.
+            Fx.crossfadeHeldWash(v, held);
             // v4.47: queue menu button — the chooser's rows could only
             // be tapped (open in Room) or long-pressed (share); a queue
             // could only be built inside the Room drawer. The ⋮ opens

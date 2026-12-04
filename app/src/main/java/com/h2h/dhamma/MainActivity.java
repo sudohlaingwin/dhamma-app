@@ -1532,7 +1532,7 @@ public class MainActivity extends Activity {
                 // tick, empty at defaults, so a dead-session
                 // strip no longer hides a non-default mode.
                 // State text only; no strip button returns.
-                String want70 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(MainActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.modeSuffix2822(MainActivity.this);
+                String want70 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(MainActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(MainActivity.this, sp, true) + Fx.modeSuffix2822(MainActivity.this);
                 meltResumeStripTitle70(tx, want70);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -1587,7 +1587,7 @@ public class MainActivity extends Activity {
             // today's exact line and empty bar.
             int rDur = Fx.stripResumeDuration(MainActivity.this, sp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(MainActivity.this));
-            String want70 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(MainActivity.this, sp, rUrl) + (rListened ? " ✓" : "") + Fx.modeSuffix2822(MainActivity.this);
+            String want70 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(MainActivity.this, sp, rUrl) + (rListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(MainActivity.this, sp, false) + Fx.modeSuffix2822(MainActivity.this);
             meltResumeStripTitle70(tx, want70);
             if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(sp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(MainActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
@@ -3954,7 +3954,21 @@ public class MainActivity extends Activity {
             android.view.View progTrack2360 = v.findViewById(R.id.progTrack);
             android.view.View progFill2360 = v.findViewById(R.id.progFill);
             android.view.View progSpace2360 = v.findViewById(R.id.progSpace);
-            if (progTrack2360 != null) progTrack2360.setVisibility(f2360 > 0f ? android.view.View.VISIBLE : android.view.View.GONE);
+            // v16.56 (slice 2871, D2): the hairline melts in/out
+            // instead of popping -- the v15.25/v15.26 card fix,
+            // now on the Main grid card, the last hairline still
+            // swapped in one frame while Talks, Downloaded and
+            // the Room drawer melt theirs. This supersedes the
+            // v16.11 direct-visibility choice above: its fear
+            // was a melt replaying on every tick rebind, but
+            // Fx.crossfadeHairline records the shown state, so
+            // a same-state rebind is a no-op and a fresh
+            // (recycled) card seeds instantly -- only a real
+            // heard/unheard flip melts, over 250ms. The
+            // fill/space weight split below stays an instant
+            // layout update (a progress value, not an
+            // appearance change).
+            if (progTrack2360 != null) Fx.crossfadeHairline(progTrack2360, f2360 > 0f);
             if (progFill2360 != null) progFill2360.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, f2360));
             if (progSpace2360 != null) progSpace2360.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - f2360));
             // v16.12 (slice 2384, D2): the heard count the C5 bar hides — "12 heard" under the hairline, same gate as the bar (fraction present and > 0, so the count map entry exists); the group line above already carries the total ("· 59 talks"), so the two lines read as "heard X of Y". Change-only text (the tick rebinds this card on every sounding flip); set on every bind, so a recycled card rebinds its text and visibility and a count can never leak onto another sayadaw. Colour follows the group line (night #AAAAAA / day #7A6A58), size stays the XML 9sp sub-caption.

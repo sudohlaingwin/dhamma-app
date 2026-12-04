@@ -3097,6 +3097,42 @@ public class Fx {
         return out;
     }
 
+    // v16.56 (slice 2872, D3): resume-strip waiting count --
+    // the live strips name how many talks wait behind the
+    // sounding one (" \u00B7 \u25C8 N", v4.68), the card does
+    // (v5.43) and the widget learned it in v16.55 (2862),
+    // but the dead-session resume strip never did. Counts
+    // by the widget's own saved-queue rule so resume
+    // strip, live strip, card and widget can never
+    // disagree: Room reads waitingQueueCountPure over
+    // savedQueue(lastName) skipping lastUrl; library
+    // counts savedQueueLib paths still on disk skipping
+    // lastLibPath. Hidden at zero -- nothing queued keeps
+    // today's title byte-identical.
+    public static String resumeWaitSuffix2872(Context ctx,
+            android.content.SharedPreferences sp, boolean isLib) {
+        if (ctx == null || sp == null) return "";
+        try {
+            int qN2872 = 0;
+            if (isLib) {
+                String saved2872 = Prefs.savedQueueLib(ctx);
+                String curLib2872 = sp.getString("lastLibPath", "");
+                if (saved2872.length() > 0) {
+                    for (String line2872 : saved2872.split("\n"))
+                        if (line2872.trim().length() > 0
+                                && new java.io.File(line2872.trim()).isFile()
+                                && !line2872.trim().equals(curLib2872)) qN2872++;
+                }
+            } else {
+                qN2872 = Prefs.waitingQueueCountPure(
+                        Prefs.savedQueue(ctx, sp.getString("lastName", "")),
+                        sp.getString("lastUrl", ""));
+            }
+            if (qN2872 > 0) return " \u00B7 \u25C8 " + qN2872;
+        } catch (Exception ignored) {}
+        return "";
+    }
+
     // v14.03 (slice 1098): resume-strip duration — the ↺ strip is the
     // only strip surface that never showed a total: it printed the saved
     // position alone and forced its bar to 0, because "no duration

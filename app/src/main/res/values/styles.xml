@@ -40,13 +40,23 @@
 
     <!-- v15.29 (slice 1811): the AlertDialog theme — the parent is
          exactly the framework default the 1-arg Builder resolved
-         before (Theme.Material.Light.Dialog.Alert), so buttons,
-         colours and layout are byte-for-byte what they were; the
-         ONLY override is windowAnimationStyle. The UpdateChecker
-         fullscreen gate and the Dev Profile custom Dialog are plain
+         before (Theme.Material.Light.Dialog.Alert), so layout is
+         byte-for-byte what it was. The UpdateChecker fullscreen
+         gate and the Dev Profile custom Dialog are plain
          android.app.Dialogs, not AlertDialogs, so neither is
          touched by this. -->
+    <!-- v16.56 (slice 2873, D4): gold accent in dialogs. The
+         dialog theme does not inherit AppTheme, so its buttons
+         rendered platform teal while every other surface
+         answers in app gold. The three items below are
+         AppTheme's own, byte-equal (colorAccent @color/gold,
+         20% press / 35% selection translucent gold); every
+         1-arg Builder site inherits them through
+         android:alertDialogTheme above. -->
     <style name="DhammaAlertDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
         <item name="android:windowAnimationStyle">@style/DhammaDialogAnimation</item>
+        <item name="android:colorAccent">@color/gold</item>
+        <item name="android:colorControlHighlight">#33C9A227</item>
+        <item name="android:textColorHighlight">#59C9A227</item>
     </style>
 </resources>
