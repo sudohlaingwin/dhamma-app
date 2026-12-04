@@ -13050,7 +13050,7 @@ if (snd65h >= 0) currentIndex = snd65h;
                     // the header, minus the sounding talk; the clear action itself is unchanged
                     // (it empties the whole queue, stale lines included; the playing talk keeps
                     // playing). Normal queues are byte-identical (no stale lines, no duplicates).
-                    int waitQ83 = 0;
+                    int waitQ83 = 0; long waitMs2800 = 0; boolean waitKnown2800 = true; // v16.48 (slice 2800, D5): total waiting time, shown only when every waiting length is known
                     java.util.ArrayList<String> waitSeen38 = new java.util.ArrayList<String>();
                     for (String waitLine38 : drawerQueueDisplayLines()) {
                         String waitUrl38 = queueLineUrl(waitLine38);
@@ -13061,14 +13061,14 @@ if (snd65h >= 0) currentIndex = snd65h;
                         // only" when only the sounding talk waited.
                         if (waitUrl38.length() == 0 || waitSeen38.contains(SiteHttp.identityUrl(waitUrl38))) continue;
                         waitSeen38.add(SiteHttp.identityUrl(waitUrl38));
-                        if (playUrl83 == null || !SiteHttp.sameTalk(waitUrl38, playUrl83)) waitQ83++;
+                        if (playUrl83 == null || !SiteHttp.sameTalk(waitUrl38, playUrl83)) { waitQ83++; Integer wd2800 = drawerDurCache == null ? null : drawerDurCache.get(waitUrl38); if (wd2800 == null && drawerDurCache != null && isDownloadedFile(waitUrl38)) { String wdl2800 = downloadedFileName(waitUrl38); if (wdl2800 != null) wd2800 = drawerDurCache.get(downloadsFile(wdl2800).getAbsolutePath()); } if (wd2800 == null || wd2800.intValue() <= 0) waitKnown2800 = false; else waitMs2800 += wd2800.intValue(); }
                     }
                     // v11.81: the "only the playing talk is left" line is true only when
                     // something IS sounding — when the queue holds only stale (pruned-from-
                     // view) lines and nothing plays, it lied. Count the honest 0 instead.
                     String clearMsg83;
                     if (waitQ83 > 0) {
-                        clearMsg83 = Lang.t(RoomActivity.this, "queue_clear_prefix") + waitQ83 + Lang.t(RoomActivity.this, "queue_clear_suffix");
+                        clearMsg83 = Lang.t(RoomActivity.this, "queue_clear_prefix") + waitQ83 + Lang.t(RoomActivity.this, "queue_clear_suffix") + (waitKnown2800 && waitMs2800 > 0 ? "\n\u00B7 " + qTotalFmtDur2295(waitMs2800 / 1000) : "");
                     } else if (playUrl83 != null && playUrl83.length() > 0) {
                         clearMsg83 = Lang.t(RoomActivity.this, "queue_clear_only_playing");
                     } else {
@@ -14711,8 +14711,8 @@ if (snd67q >= 0) currentIndex = snd67q;
                 } else if (!queueBarClearFading30) cl.setVisibility(android.view.View.GONE);
             }
             if (cl.getVisibility() == android.view.View.VISIBLE
-                    && !Lang.t(RoomActivity.this, "queue_clear_yes").equals(cl.getText().toString()))
-                cl.setText(Lang.t(RoomActivity.this, "queue_clear_yes"));
+                    && !(Lang.t(RoomActivity.this, "queue_clear_yes") + (n > 0 ? " \u00B7 " + n : "")).equals(cl.getText().toString()))
+                cl.setText(Lang.t(RoomActivity.this, "queue_clear_yes") + (n > 0 ? " \u00B7 " + n : "")); // v16.48 (slice 2799, D4): + waiting count
             // v15.46 (slice 1946): the Clean button — the same
             // visibility family as Clear (queue-only view only),
             // shown only while a finished talk waits in the queue;
@@ -14753,8 +14753,8 @@ if (snd67q >= 0) currentIndex = snd67q;
                     } else if (!queueBarCleanFading46) cln46.setVisibility(android.view.View.GONE);
                 }
                 if (cln46.getVisibility() == android.view.View.VISIBLE
-                        && !Lang.t(RoomActivity.this, "queue_clean_listened").equals(cln46.getText().toString()))
-                    cln46.setText(Lang.t(RoomActivity.this, "queue_clean_listened"));
+                        && !(Lang.t(RoomActivity.this, "queue_clean_listened") + (listenedWaiting46 > 0 ? " \u00B7 " + listenedWaiting46 : "")).equals(cln46.getText().toString()))
+                    cln46.setText(Lang.t(RoomActivity.this, "queue_clean_listened") + (listenedWaiting46 > 0 ? " \u00B7 " + listenedWaiting46 : "")); // v16.48 (slice 2799, D4): + finished count
             }
         } catch (Exception ignored) {}
     }
@@ -14801,7 +14801,7 @@ if (snd67q >= 0) currentIndex = snd67q;
 
     private void showClearQueueDialog72() {
         String playUrl = soundingUrlForQueue();
-        int waitQ = 0;
+        int waitQ = 0; long waitMs2800 = 0; boolean waitKnown2800 = true; // v16.48 (slice 2800, D5): total waiting time, shown only when every waiting length is known
         java.util.ArrayList<String> seen = new java.util.ArrayList<String>();
         for (String line : drawerQueueDisplayLines()) {
             String u = queueLineUrl(line);
@@ -14811,11 +14811,11 @@ if (snd67q >= 0) currentIndex = snd67q;
             // dialog quoted N+1 instead of the only-playing line.
             if (u.length() == 0 || seen.contains(SiteHttp.identityUrl(u))) continue;
             seen.add(SiteHttp.identityUrl(u));
-            if (playUrl == null || !SiteHttp.sameTalk(u, playUrl)) waitQ++;
+            if (playUrl == null || !SiteHttp.sameTalk(u, playUrl)) { waitQ++; Integer wd2800 = drawerDurCache == null ? null : drawerDurCache.get(u); if (wd2800 == null && drawerDurCache != null && isDownloadedFile(u)) { String wdl2800 = downloadedFileName(u); if (wdl2800 != null) wd2800 = drawerDurCache.get(downloadsFile(wdl2800).getAbsolutePath()); } if (wd2800 == null || wd2800.intValue() <= 0) waitKnown2800 = false; else waitMs2800 += wd2800.intValue(); }
         }
         String msg;
         if (waitQ > 0) {
-            msg = Lang.t(RoomActivity.this, "queue_clear_prefix") + waitQ + Lang.t(RoomActivity.this, "queue_clear_suffix");
+            msg = Lang.t(RoomActivity.this, "queue_clear_prefix") + waitQ + Lang.t(RoomActivity.this, "queue_clear_suffix") + (waitKnown2800 && waitMs2800 > 0 ? "\n\u00B7 " + qTotalFmtDur2295(waitMs2800 / 1000) : "");
         } else if (playUrl != null && playUrl.length() > 0) {
             msg = Lang.t(RoomActivity.this, "queue_clear_only_playing");
         } else {

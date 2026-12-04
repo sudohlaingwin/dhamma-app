@@ -1457,13 +1457,41 @@ android.view.View settingsStripPrev = findViewById(R.id.nowStripPrev);
         }
     }
 
+    // v16.48 (slice 2796, D1): the live counts a clear
+    // confirmation is about to remove, as their own line under
+    // the existing message ("\u2605 sayadaw 3 \u00B7 \u2605 Favourite talks 5") --
+    // every clear confirm named only the kind of data, never how
+    // much of it there is, so clearing meant guessing whether
+    // three talks or three hundred were about to go. Each part
+    // counts exactly the population its clear removes (the
+    // public Prefs readers, no new tracking); a zero part stays
+    // silent and all-zero keeps exactly the plain message.
+    // Labels reuse existing Lang keys; digits ride the stats
+    // section's statsNum2292. No new Lang key.
+    private String clearCounts2796(String... parts2796) {
+        StringBuilder sb2796 = new StringBuilder();
+        for (String p2796 : parts2796) {
+            if (p2796 == null || p2796.length() == 0) continue;
+            sb2796.append(sb2796.length() == 0 ? "\n" : " \u00B7 ").append(p2796);
+        }
+        return sb2796.toString();
+    }
+
     // v1.30: clear favourite sayadaws + favourite talks in one tap
     // (history, listened marks and downloads are untouched). v12.94:
     // reached from the single "clear data" row's chooser, not its own button.
     private void showClearFavsDialog() {
+        // v16.48 (slice 2796, D1): the confirm names how many
+        // favourite sayadaws and starred talks it removes --
+        // favNames/statsStarredCount read the same favs/favTalks
+        // sets the positive button removes below.
+        int favSay2796 = Prefs.favNames(this).size();
+        int favTalk2796 = Prefs.statsStarredCount(this);
 new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setTitle(Lang.t(SettingsActivity.this, "dlg_favs_title"))
-                .setMessage(Lang.t(SettingsActivity.this, "dlg_favs_msg"))
+                .setMessage(Lang.t(SettingsActivity.this, "dlg_favs_msg") + clearCounts2796(
+                        favSay2796 > 0 ? "\u2605 " + Lang.t(this, "ad_sayadaws") + " " + statsNum2292(favSay2796) : "",
+                        favTalk2796 > 0 ? Lang.t(this, "hs_fav_talks") + " " + statsNum2292(favTalk2796) : ""))
                 .setPositiveButton(Lang.t(SettingsActivity.this, "btn_clear"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         getSharedPreferences("dhamma", MODE_PRIVATE).edit()
@@ -1481,9 +1509,19 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
     // v1.19: clear play history + resume bar (downloads untouched).
     // v12.94: reached from the "clear data" chooser.
     private void showClearHistoryDialog() {
+        // v16.48 (slice 2796, D1): the confirm names the
+        // recently-listened rows and the total listening time it
+        // removes -- statsRecent/statsTotal read the
+        // listenStats66 store doClearHistory removes in the same
+        // editor as the history/resume keys (v14.04), formatted
+        // by the stats section's own statsFmtDur2292.
+        int histRecent2796 = Prefs.statsRecent(this).size();
+        long histTotal2796 = Prefs.statsTotal(this);
 new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setTitle(Lang.t(SettingsActivity.this, "dlg_hist_title"))
-                .setMessage(Lang.t(SettingsActivity.this, "dlg_hist_msg"))
+                .setMessage(Lang.t(SettingsActivity.this, "dlg_hist_msg") + clearCounts2796(
+                        histRecent2796 > 0 ? Lang.t(this, "hs_recent") + " " + statsNum2292(histRecent2796) : "",
+                        histTotal2796 > 0 ? Lang.t(this, "hs_total_label") + " " + statsFmtDur2292(histTotal2796) : ""))
                 .setPositiveButton(Lang.t(SettingsActivity.this, "btn_clear"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         clearHistoryWithLiveGuard();
@@ -1496,9 +1534,14 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
     // v1.28: clear only the listened ✓ marks on talk rows (history,
     // favourites and downloads are untouched). v12.94: chooser-reached.
     private void showClearPlayedDialog() {
+        // v16.48 (slice 2796, D1): the confirm names how many
+        // listened marks it removes -- statsPlayedCount reads
+        // the same playedTalks set the positive button removes.
+        int played2796 = Prefs.statsPlayedCount(this);
 new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setTitle(Lang.t(SettingsActivity.this, "dlg_played_title"))
-                .setMessage(Lang.t(SettingsActivity.this, "dlg_played_msg"))
+                .setMessage(Lang.t(SettingsActivity.this, "dlg_played_msg") + clearCounts2796(
+                        played2796 > 0 ? "\u2713 " + statsNum2292(played2796) : ""))
                 .setPositiveButton(Lang.t(SettingsActivity.this, "btn_clear"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         getSharedPreferences("dhamma", MODE_PRIVATE).edit()
@@ -1621,9 +1664,28 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         // exactly as before.
         int checked = Math.max(0, Math.min(2, Prefs.fontSize(this)));
         openPicker = "font";
+        // v16.48 (slice 2797, D2): each row previews its choice
+        // at the size that choice actually gives talk/title
+        // text (14/16/20sp, the strip-title mapping in
+        // refresh()), so the picker shows the real thing
+        // instead of three same-size labels -- the Spotify/
+        // Apple Music text-size pattern. Checked state and
+        // pick behaviour unchanged; no new Lang key.
+        final float[] fontSp2797 = {14f, 16f, 20f};
+        android.widget.ArrayAdapter<String> fontAdapter2797 =
+                new android.widget.ArrayAdapter<String>(this,
+                        android.R.layout.simple_list_item_single_choice, items) {
+                    @Override public android.view.View getView(int pos2797,
+                            android.view.View convert2797, android.view.ViewGroup parent2797) {
+                        android.view.View row2797 = super.getView(pos2797, convert2797, parent2797);
+                        ((android.widget.TextView) row2797).setTextSize(
+                                android.util.TypedValue.COMPLEX_UNIT_SP, fontSp2797[pos2797]);
+                        return row2797;
+                    }
+                };
         android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "font_label"))
-                .setSingleChoiceItems(items, checked, new android.content.DialogInterface.OnClickListener() {
+                .setSingleChoiceItems(fontAdapter2797, checked, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         d.dismiss();
                         int o = Prefs.fontSize(SettingsActivity.this);
@@ -1679,6 +1741,83 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         dlg.show();
     }
 
+    // v16.48 (slice 2798, D3): altar-picker thumbnails. The six
+    // asset paths mirror RoomView.THEME_FILES in the same order
+    // (that array stays private to RoomView; this picker is its
+    // only other reader, and a row past the array's end fails
+    // soft to the plain label). Decoded bitmaps are cached
+    // process-wide -- bitmaps only, never a Context -- so
+    // reopening the picker never re-decodes; a failed decode is
+    // remembered too, so a broken asset is not retried per bind.
+    private static final String[] altarFiles2798 = {
+            "room/altar_ai.jpg", "room/altar_t1.jpg", "room/altar_t2.jpg",
+            "room/altar_t3.jpg", "room/altar_t4.jpg", "room/altar_t5.jpg" };
+    private static final android.graphics.Bitmap[] altarThumbs2798 =
+            new android.graphics.Bitmap[RoomView.PHOTO_COUNT];
+    private static final boolean[] altarThumbTried2798 =
+            new boolean[RoomView.PHOTO_COUNT];
+
+    // v16.48 (slice 2798, D3): one altar photo downsampled for
+    // the picker row (decode width at least 192px = the 48dp
+    // thumb on xxxhdpi, never the full 1120/1280px asset) and
+    // centre-cropped to the row's 3:4, so the fixed thumb bounds
+    // can never stretch it. The assets are portrait (1:2 and
+    // 2:3); a 3:4 centre crop keeps the Buddha's head and the
+    // lamp flames in frame. Any failure returns null and the
+    // row keeps its plain label -- picking never blocks on art.
+    private android.graphics.Bitmap altarThumb2798(int photo2798) {
+        if (photo2798 < 0 || photo2798 >= altarFiles2798.length
+                || photo2798 >= altarThumbs2798.length) return null;
+        if (altarThumbTried2798[photo2798]) return altarThumbs2798[photo2798];
+        altarThumbTried2798[photo2798] = true;
+        android.graphics.Bitmap bmp2798 = null;
+        try {
+            android.graphics.BitmapFactory.Options bounds2798 =
+                    new android.graphics.BitmapFactory.Options();
+            bounds2798.inJustDecodeBounds = true;
+            java.io.InputStream in2798 = getAssets().open(altarFiles2798[photo2798]);
+            try {
+                android.graphics.BitmapFactory.decodeStream(in2798, null, bounds2798);
+            } finally {
+                in2798.close();
+            }
+            int sample2798 = 1;
+            while (bounds2798.outWidth / (sample2798 * 2) >= 192) sample2798 *= 2;
+            android.graphics.BitmapFactory.Options opts2798 =
+                    new android.graphics.BitmapFactory.Options();
+            opts2798.inSampleSize = sample2798;
+            opts2798.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565;
+            in2798 = getAssets().open(altarFiles2798[photo2798]);
+            try {
+                bmp2798 = android.graphics.BitmapFactory.decodeStream(in2798, null, opts2798);
+            } finally {
+                in2798.close();
+            }
+            if (bmp2798 != null) {
+                int w2798 = bmp2798.getWidth();
+                int h2798 = bmp2798.getHeight();
+                int cropW2798 = Math.min(w2798, h2798 * 3 / 4);
+                int cropH2798 = Math.min(h2798, w2798 * 4 / 3);
+                if (cropW2798 > 0 && cropH2798 > 0
+                        && (cropW2798 != w2798 || cropH2798 != h2798)) {
+                    android.graphics.Bitmap cropped2798 =
+                            android.graphics.Bitmap.createBitmap(bmp2798,
+                                    (w2798 - cropW2798) / 2, (h2798 - cropH2798) / 2,
+                                    cropW2798, cropH2798);
+                    if (cropped2798 != bmp2798) {
+                        bmp2798.recycle();
+                        bmp2798 = cropped2798;
+                    }
+                }
+            }
+        } catch (Exception ignored2798) {
+            if (bmp2798 != null) bmp2798.recycle();
+            bmp2798 = null;
+        }
+        altarThumbs2798[photo2798] = bmp2798;
+        return bmp2798;
+    }
+
     // v15.44 (slice 1935): "Choose your altar" — the Room's shrine
     // photo was a fresh random roll on every open and every talk
     // change (v12.91), so a listener who loved one altar could
@@ -1705,9 +1844,47 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         }
         final int checked35 = AltarPick.choiceForFixed(Prefs.altarPhoto(this));
         openPicker = "altar";
+        // v16.48 (slice 2798, D3): each photo row carries a real
+        // 48x64dp thumbnail of the altar it picks, so choosing a
+        // shrine photo shows the shrine -- the Spotify/Apple
+        // Music artwork-row pattern -- instead of six names to
+        // guess from. The stock single-choice row keeps the
+        // checked mark; the thumb rides as its start compound
+        // drawable. The random row (and any row whose art failed
+        // to decode) gets a transparent thumb of the same size,
+        // so every label starts at the same x and a recycled row
+        // can never show another photo's art. Checked state and
+        // pick behaviour unchanged; no new Lang key.
+        android.widget.ArrayAdapter<String> altarAdapter2798 =
+                new android.widget.ArrayAdapter<String>(this,
+                        android.R.layout.simple_list_item_single_choice, items35) {
+                    @Override public android.view.View getView(int pos2798,
+                            android.view.View convert2798, android.view.ViewGroup parent2798) {
+                        android.view.View row2798 = super.getView(pos2798, convert2798, parent2798);
+                        float den2798 = getContext().getResources().getDisplayMetrics().density;
+                        android.graphics.drawable.Drawable thumb2798 = null;
+                        if (pos2798 >= 1) {
+                            android.graphics.Bitmap bmp2798 = altarThumb2798(pos2798 - 1);
+                            if (bmp2798 != null) {
+                                thumb2798 = new android.graphics.drawable.BitmapDrawable(
+                                        getContext().getResources(), bmp2798);
+                            }
+                        }
+                        if (thumb2798 == null) {
+                            thumb2798 = new android.graphics.drawable.ColorDrawable(
+                                    android.graphics.Color.TRANSPARENT);
+                        }
+                        thumb2798.setBounds(0, 0, (int) (48 * den2798 + 0.5f),
+                                (int) (64 * den2798 + 0.5f));
+                        android.widget.TextView label2798 = (android.widget.TextView) row2798;
+                        label2798.setCompoundDrawables(thumb2798, null, null, null);
+                        label2798.setCompoundDrawablePadding((int) (12 * den2798 + 0.5f));
+                        return row2798;
+                    }
+                };
         android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "altar_photo"))
-                .setSingleChoiceItems(items35, checked35, new android.content.DialogInterface.OnClickListener() {
+                .setSingleChoiceItems(altarAdapter2798, checked35, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         d.dismiss();
                         int old35 = Prefs.altarPhoto(SettingsActivity.this);
