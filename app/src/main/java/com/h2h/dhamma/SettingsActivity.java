@@ -3432,7 +3432,8 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
     private static String stripSleepValueLive65(String s) {
         if (s == null) return "";
         String t = s.replaceAll(" · −⏸ [0-9:]+$", " · −⏸");
-        return t.replaceAll(" · −[0-9:]+( · [0-9]{2}:[0-9]{2})?$", " · −"); // v16.47 (slice 2786, D1): strip the end clock with the countdown, so a minute boundary is a pure tick and never melts the value
+        t = t.replaceAll(" · −[0-9:]+( · [0-9]{2}:[0-9]{2})?$", " · −"); // v16.47 (slice 2786, D1): strip the end clock with the countdown, so a minute boundary is a pure tick and never melts the value
+        return t.replaceAll(" · [0-9]{2}:[0-9]{2}$", ""); // v16.52 (slice 2832, D1): the end-of-talk finish-by clock is live text too -- strip it so its minute flip is a pure tick, never a melt (the 2786 rule)
     }
 
     private void updateSleepCountdown() {
@@ -3445,7 +3446,14 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
             // v4.82: the one-shot has no countdown to show — the
             // button names it instead of the minute pref.
             if (sleepWatchService != null && sleepWatchService.isSleepEndOfTalk()) {
-                want = Lang.t(this, "sleep_end");
+                // v16.52 (slice 2832, D1): the armed one-shot names
+                // its finish-by clock -- the pickers' end-of-talk
+                // rows have since v16.49 and the Room clock since
+                // v16.51, but this value stayed plain. The helper
+                // self-gates (paused / no-track -> ""), so a
+                // suspended one-shot keeps the plain label. No new
+                // Lang key.
+                want = Lang.t(this, "sleep_end") + Fx.sleepEndOfTalkSuffix2804(this);
             } else if (rem > 0 && sl > 0) {
                 // v11.88: same clock as the strip (AudioService.sleepClock) — the manual
                 // M:SS format read "60:00" at the instant a 60-minute timer was armed
@@ -3897,8 +3905,23 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         if (ps2292 != null) {
             String sub2292 = "";
             if (top2292 != null) {
-                try { sub2292 = statsFmtDur2292(Long.parseLong(top2292[1])); }
-                catch (Exception ignored) {}
+                try {
+                    long topSec2834 = Long.parseLong(top2292[1]);
+                    sub2292 = statsFmtDur2292(topSec2834)
+                            // v16.52 (slice 2834, D3): the sub names
+                            // the top sayadaw's share of the total --
+                            // "12h . 34%", the percent behind the
+                            // duration, total2292 already in scope.
+                            // Digits ride statsNum2292 like every
+                            // value in the section; clamped 1..100
+                            // so a real share never reads 0% and a
+                            // store inconsistency never over 100%.
+                            // No new Lang key.
+                            + (total2292 > 0 && topSec2834 > 0
+                                    ? " \u00B7 " + statsNum2292(Math.max(1, Math.min(100,
+                                            Math.round(100f * topSec2834 / total2292)))) + "%"
+                                    : "");
+                } catch (Exception ignored) {}
             }
             ps2292.setText(sub2292);
             // muted, like the downloaded-size note under the Downloaded row

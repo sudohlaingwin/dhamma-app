@@ -16685,6 +16685,12 @@ public class DownloadedActivity extends Activity {
         StringBuilder sig98 = new StringBuilder();
         sig98.append(count);
         for (DlProgJob98 j98 : jobs98) sig98.append('|').append(j98.title).append('|').append(dlProgDetail2788(j98));
+        // v16.52 (slice 2835, D4): the header's aggregate MB
+        // remaining joins the signature, so the section
+        // repaints exactly when that displayed figure moves
+        // (two jobs each shifting under a rounding step can
+        // move the sum while every row detail stands still).
+        sig98.append('|').append(dlProgRemainingSuffix2835());
         dlProgJobsSig98 = sig98.toString();
         return changed;
     }
@@ -16705,7 +16711,8 @@ public class DownloadedActivity extends Activity {
         boolean night = cachedDlNight;
         float d98 = getResources().getDisplayMetrics().density;
         android.widget.TextView h98 = new android.widget.TextView(this);
-        h98.setText("⏳ " + dlProgJobs98.size() + Lang.t(this, "dl_downloading_suffix"));
+        h98.setText("⏳ " + dlProgJobs98.size() + Lang.t(this, "dl_downloading_suffix")
+                + dlProgRemainingSuffix2835());
         h98.setTextColor(android.graphics.Color.parseColor("#C9A227"));
         h98.setTextSize(13);
         h98.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -16726,6 +16733,27 @@ public class DownloadedActivity extends Activity {
         if (job98.paused)
             detail2788 = detail2788.length() == 0 ? "\u23F8" : "\u23F8 " + detail2788;
         return detail2788;
+    }
+
+    // v16.52 (slice 2835, D4): the aggregate MB still to land
+    // across every live job, as a numeric suffix
+    // (" \u00B7 33.3 MB", the row detail's own "%.1f MB" shape)
+    // for the section header -- the count alone never said
+    // how much is left. Only jobs with both byte counts
+    // known contribute (an unknown total or landed count is
+    // never guessed), each clamped at zero so an over-read
+    // job cannot subtract from the others, and the suffix
+    // stays silent under the 0.05 MB rounding floor so it
+    // never reads "0.0 MB" in the last seconds. No new
+    // Lang key (numeric suffix, the slice-2777 idiom).
+    private String dlProgRemainingSuffix2835() {
+        long rem2835 = 0;
+        if (dlProgJobs98 != null)
+            for (DlProgJob98 j2835 : dlProgJobs98)
+                if (j2835.total > 0 && j2835.done >= 0)
+                    rem2835 += Math.max(0, j2835.total - j2835.done);
+        return rem2835 >= 52429
+                ? " \u00B7 " + String.format("%.1f MB", rem2835 / 1048576.0) : "";
     }
 
     // v16.47 (slice 2790, D5): the MB a delete confirmation will

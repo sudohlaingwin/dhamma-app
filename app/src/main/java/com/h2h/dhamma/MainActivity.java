@@ -3950,7 +3950,18 @@ public class MainActivity extends Activity {
             Integer heard2384 = gridHeardCount2384.get(s.url);
             if (heardCount2384 != null) {
                 if (heard2384 != null && heard2384.intValue() > 0 && f2360 > 0f) {
-                    String heardWant2384 = heard2384.intValue() + " heard";
+                    // v16.52 (slice 2833, D2): the heard line names
+                    // its percent -- "12 heard · 20%", the number
+                    // behind the hairline, as Talks/Downloaded rows
+                    // have named theirs since v16.10. From heard /
+                    // talks, NOT the sliver-clamped f2360 (which
+                    // would claim 3% for 1 of 500); clamped 1..100
+                    // so heard > 0 never reads 0% and a cache longer
+                    // than the baked count never reads over 100%.
+                    // No new Lang key.
+                    String heardWant2384 = heard2384.intValue() + " heard"
+                            + (s.talks > 0 ? " · " + Math.max(1, Math.min(100,
+                                    Math.round(100f * heard2384.intValue() / s.talks))) + "%" : "");
                     if (!heardWant2384.equals(heardCount2384.getText().toString()))
                         heardCount2384.setText(heardWant2384);
                     heardCount2384.setTextColor(night ? Color.parseColor("#AAAAAA") : Color.parseColor("#7A6A58"));

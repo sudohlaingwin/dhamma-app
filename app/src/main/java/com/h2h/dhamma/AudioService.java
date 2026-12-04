@@ -7791,7 +7791,20 @@ public class AudioService extends Service {
         int dur = getDuration();
         int pos = getPosition();
 // v16.09 (slice 2331): the card clock follows the strip remaining mode — the strips already flip on Prefs.stripClockRemaining (tap any strip clock), but the shade/lock-screen card always showed pos/dur, so a listener off the Room could never see the time left there. Remaining mode shows " · −" + fmtTime(dur − pos) (the Room :7902 / Fx.stripClockSuffix idiom, clamped at 0), else today's pos/dur. Rides the card's existing rebuilds — no new timer, no new formatter, no new Lang key, no layout change.
-        if (dur > 0 && pos >= 0) sub = who + cardQueuePos81 + (Prefs.stripClockRemaining(this) ? " · −" + fmtTime(Math.max(0, dur - pos)) : " · " + fmtTime(pos) + " / " + fmtTime(dur)) + " · " + stateText;
+        // v16.52 (slice 2836, D5): the card clock also names the
+        // finish-by wall time while playing ("12:34 / 54:10 ·
+        // 21:43 · playing", speed-adjusted) -- the Room centre
+        // slot gained it in v16.51 (slice 2823) and the sleep
+        // pickers in v16.47/v16.49, but the shade/lock-screen
+        // card never did, so a listener with the phone locked
+        // could not see when the talk ends. The 2804 helper is
+        // the honesty gate: paused / no-track / unknown length
+        // appends nothing and the card keeps its plain clock.
+        // dur > 0 branch only; the no-clock sub and the
+        // fallback card stay plain (v16.45 precedent). Rides
+        // the card's existing rebuilds -- no new timer, no new
+        // Lang key, plain card only.
+        if (dur > 0 && pos >= 0) sub = who + cardQueuePos81 + (Prefs.stripClockRemaining(this) ? " · −" + fmtTime(Math.max(0, dur - pos)) : " · " + fmtTime(pos) + " / " + fmtTime(dur)) + Fx.sleepEndOfTalkSuffix2804(this) + " · " + stateText;
         // v5.39: sleep countdown on the plain card — the Room line
         // (\"😴 mm:ss\" / \"😴 ⏸ mm:ss\" / end-of-talk) and the strips
         // both show it, but the shade/lock-screen card never did, so
