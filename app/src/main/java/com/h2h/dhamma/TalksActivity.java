@@ -22981,8 +22981,14 @@ public class TalksActivity extends Activity {
             retry.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
                     f == 0 ? 14 : (f == 1 ? 16 : 18));
             retry.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
+            // v16.61 (slice 2921, D2): Talks' night ink answers
+            // warm white #FFF6E0, not pure white -- Main went
+            // warm in D1, and cold white sat beside the warm
+            // cream muted and gold on the dark-brown night
+            // surfaces. Same swap at all eight Talks night-ink
+            // sites; day ink #3B2314 untouched.
             retry.setTextColor(night
-                    ? android.graphics.Color.WHITE
+                    ? android.graphics.Color.parseColor("#FFF6E0")
                     : android.graphics.Color.parseColor("#3B2314"));
         }
         // v16.45 (slice 2759, D1): the clean-empty Browse-back button follows the theme like the retry button beside it — same button step (14/16/18), same glass face, same ink/white text; the label follows the UI language via the existing "back" key (the v15.45 twin's key, whose Burmese column is byte-identical to the layout text), so Burmese display is unchanged. applyTheme runs on create and on return, so a language picked in Settings shows here on return.
@@ -22993,7 +22999,7 @@ public class TalksActivity extends Activity {
                     f == 0 ? 14 : (f == 1 ? 16 : 18));
             browse59.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
             browse59.setTextColor(night
-                    ? android.graphics.Color.WHITE
+                    ? android.graphics.Color.parseColor("#FFF6E0")
                     : android.graphics.Color.parseColor("#3B2314"));
         }
         // v13.76 (slice 1068): Play All button follows the theme like
@@ -23014,7 +23020,7 @@ public class TalksActivity extends Activity {
                     f == 0 ? 14 : (f == 1 ? 16 : 18));
             pa76.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
             pa76.setTextColor(night
-                    ? android.graphics.Color.WHITE
+                    ? android.graphics.Color.parseColor("#FFF6E0")
                     : android.graphics.Color.parseColor("#3B2314"));
         }
         // v13.93 (slice 1088): Shuffle follows the theme like
@@ -23029,7 +23035,7 @@ public class TalksActivity extends Activity {
                     f == 0 ? 14 : (f == 1 ? 16 : 18));
             sh93.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
             sh93.setTextColor(night
-                    ? android.graphics.Color.WHITE
+                    ? android.graphics.Color.parseColor("#FFF6E0")
                     : android.graphics.Color.parseColor("#3B2314"));
         }
         android.widget.ListView list = findViewById(R.id.list);
@@ -23040,7 +23046,7 @@ public class TalksActivity extends Activity {
             // v13.03: real liquid glass — GlassBlur blurs the content behind this surface.
             GlassBlur.attachSearch(searchBox, night);
             searchBox.setTextColor(night
-                    ? android.graphics.Color.WHITE
+                    ? android.graphics.Color.parseColor("#FFF6E0")
                     : android.graphics.Color.parseColor("#3B2314"));
             // v9.91: the search hint was set only in wireSearchBox
             // (onCreate), so a language picked in Settings while
@@ -24990,7 +24996,7 @@ public class TalksActivity extends Activity {
         android.view.View strip = findViewById(R.id.nowStrip);
         if (strip == null) return;
         boolean night = cachedNight;
-        int navText = night ? android.graphics.Color.WHITE
+        int navText = night ? android.graphics.Color.parseColor("#FFF6E0")
                 : android.graphics.Color.parseColor("#3B2314");
         int gold = android.graphics.Color.parseColor("#C9A227");
         // v13.03: real liquid glass — GlassBlur blurs the content behind this surface.
@@ -25942,7 +25948,7 @@ public class TalksActivity extends Activity {
         // v13.03: real liquid glass — GlassBlur blurs the content behind this surface.
             GlassBlur.attachSearch(searchBox, night);
         searchBox.setTextColor(night
-                ? android.graphics.Color.WHITE
+                ? android.graphics.Color.parseColor("#FFF6E0")
                 : android.graphics.Color.parseColor("#3B2314"));
         // v9.97: size here too -- applyTheme() already ran before this
         // wire (see its comment above), so without this a fresh open
@@ -26335,7 +26341,7 @@ public class TalksActivity extends Activity {
             if (titleView != null) Fx.crossfadeTextColor(titleView, (rowPlaying || rowPlayingLib)
                     ? android.graphics.Color.parseColor("#C9A227")
                     : (cachedNight
-                    ? android.graphics.Color.WHITE
+                    ? android.graphics.Color.parseColor("#FFF6E0")
                     : android.graphics.Color.parseColor("#3B2314")));
             // v13.83 (slice 1075): listened rows sit dimmer — the Room
             // drawer's v4.12 Spotify pattern, now on the chooser too:

@@ -2845,7 +2845,13 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         android.view.View strip = findViewById(R.id.nowStrip);
         if (strip == null) return;
         boolean night = Prefs.isNight(this);
-        int navText = night ? android.graphics.Color.WHITE
+        // v16.61 (slice 2923, D4): Settings' night ink answers
+        // warm white #FFF6E0, not pure white -- Main/Talks/
+        // Downloaded went warm in D1-D3, and cold white sat
+        // beside the warm cream muted and gold on the
+        // dark-brown night surfaces. Same swap at the refresh
+        // ink below; day ink #3B2314 untouched.
+        int navText = night ? android.graphics.Color.parseColor("#FFF6E0")
                 : android.graphics.Color.parseColor("#3B2314");
         int gold = android.graphics.Color.parseColor("#C9A227");
         // v13.03: real liquid glass — GlassBlur blurs the content behind this surface.
@@ -4712,7 +4718,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
             getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         boolean night = Prefs.isNight(this);
         Fx.applySystemBars(this, night); // v13.07: bars follow the theme
-        int ink = night ? Color.WHITE : Color.parseColor("#3B2314");
+        int ink = night ? Color.parseColor("#FFF6E0") : Color.parseColor("#3B2314");
         int muted = night ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58");
         root.setBackgroundResource(night ? R.drawable.bg_gradient_night : R.drawable.bg_gradient_day);
         // v1.58: the inner content layout has its own parchment

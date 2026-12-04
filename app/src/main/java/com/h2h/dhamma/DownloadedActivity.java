@@ -1751,7 +1751,7 @@ public class DownloadedActivity extends Activity {
         Fx.crossfadeTextColor(tb, dlShuffle
                 ? android.graphics.Color.parseColor("#C9A227")
                 : (Prefs.isNight(DownloadedActivity.this)
-                        ? android.graphics.Color.WHITE
+                        ? android.graphics.Color.parseColor("#FFF6E0")
                         : android.graphics.Color.parseColor("#3B2314")));
     }
 
@@ -13991,7 +13991,13 @@ public class DownloadedActivity extends Activity {
         android.view.View strip = findViewById(R.id.nowStrip);
         if (strip == null) return;
         boolean night = cachedDlNight;
-        int navText = night ? android.graphics.Color.WHITE
+        // v16.61 (slice 2922, D3): Downloaded's night ink answers
+        // warm white #FFF6E0, not pure white -- Main went warm
+        // in D1 and Talks in D2, and cold white sat beside the
+        // warm cream muted and gold on the dark-brown night
+        // surfaces. Same swap at all nine Downloaded night-ink
+        // sites; day ink #3B2314 untouched.
+        int navText = night ? android.graphics.Color.parseColor("#FFF6E0")
                 : android.graphics.Color.parseColor("#3B2314");
         int gold = android.graphics.Color.parseColor("#C9A227");
         // v13.03: real liquid glass — GlassBlur blurs the content behind this surface.
@@ -14909,7 +14915,7 @@ public class DownloadedActivity extends Activity {
         int f = Prefs.fontSize(this);
         float sz = f == 0 ? 13 : (f == 1 ? 15 : 17);
         boolean night = cachedDlNight;
-        int rowText = night ? android.graphics.Color.WHITE
+        int rowText = night ? android.graphics.Color.parseColor("#FFF6E0")
                 : android.graphics.Color.parseColor("#3B2314");
         final boolean handQueue = hasHandQueue;
         android.widget.TextView header = new android.widget.TextView(this);
@@ -16884,7 +16890,7 @@ public class DownloadedActivity extends Activity {
         line98.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         android.widget.TextView t98 = new android.widget.TextView(this);
         t98.setText(job98.title);
-        t98.setTextColor(night ? android.graphics.Color.WHITE : android.graphics.Color.parseColor("#3B2314"));
+        t98.setTextColor(night ? android.graphics.Color.parseColor("#FFF6E0") : android.graphics.Color.parseColor("#3B2314"));
         t98.setTextSize(15);
         t98.setSingleLine(true);
         t98.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -21932,7 +21938,7 @@ public class DownloadedActivity extends Activity {
             // both themes instead of a leftover light widget.
             // v13.03: real liquid glass — GlassBlur blurs the content behind this surface.
             GlassBlur.attachSearch(search, night);
-            search.setTextColor(night ? android.graphics.Color.WHITE
+            search.setTextColor(night ? android.graphics.Color.parseColor("#FFF6E0")
                     : android.graphics.Color.parseColor("#3B2314"));
             search.setHintTextColor(muted);
         }
@@ -21961,10 +21967,10 @@ public class DownloadedActivity extends Activity {
                 if (id == R.id.btnDlRandom)
                     Fx.setTextColorNow(b, dlShuffle
                             ? android.graphics.Color.parseColor("#C9A227")
-                            : (night ? android.graphics.Color.WHITE : android.graphics.Color.parseColor("#3B2314")));
+                            : (night ? android.graphics.Color.parseColor("#FFF6E0") : android.graphics.Color.parseColor("#3B2314")));
                 else
                     b.setTextColor(night
-                            ? android.graphics.Color.WHITE
+                            ? android.graphics.Color.parseColor("#FFF6E0")
                             : android.graphics.Color.parseColor("#3B2314"));
             }
         }
@@ -28209,7 +28215,7 @@ public class DownloadedActivity extends Activity {
             // v15.30 (slice 1820): the sounding-row title colour melts on the flip instead of snapping — the last snap in the sounding-row transition (card v15.24, hairline v15.25, clock v15.26): the 1s tick rebinds exactly when a track changes, and getView swapped the title colour in one frame (bare setTextColor), so an auto-advance flashed the gold name in or out while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — its reason was that fading the whole label to ease a 2-char mark would flash the row; here no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▶ prefix + title text stay instant; the listened dim (alpha, below) is untouched.
             if (title != null) Fx.crossfadeTextColor(title, rowPlaying
                     ? android.graphics.Color.parseColor("#C9A227")
-                    : (night ? android.graphics.Color.WHITE
+                    : (night ? android.graphics.Color.parseColor("#FFF6E0")
                     : android.graphics.Color.parseColor("#3B2314")));
             // v13.84 (slice 1076): listened rows sit dimmer — the Room drawer's v4.12 Spotify pattern, now on the library too (the chooser got it in v13.83): a ✓ file's title reads at 0.6 alpha so the next unheard file stands out at a glance. Set on every bind (1.0f otherwise) so a recycled row rebinds its alpha here and a dim can never leak onto the next file; the playing row is never dimmed — its gold tile owns its emphasis.
             // v15.36 (slice 1861): the dim melts through
@@ -28559,7 +28565,7 @@ public class DownloadedActivity extends Activity {
                 // themed just above. Same colours as those buttons.
                 delBtn.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
                 delBtn.setTextColor(night
-                        ? android.graphics.Color.WHITE
+                        ? android.graphics.Color.parseColor("#FFF6E0")
                         : android.graphics.Color.parseColor("#3B2314"));
                 // v2.11: the per-row delete button sits inside a row
                 // that already squashes (v2.08), but a touch on the

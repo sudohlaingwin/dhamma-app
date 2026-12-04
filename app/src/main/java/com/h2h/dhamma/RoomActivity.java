@@ -84,7 +84,7 @@ public class RoomActivity extends Activity {
     // every tick, mirroring the speed/download/fav/share buttons.
     private Button roomRepeatBtn;
     private android.widget.ImageButton roomShuffleBtn; // v7.28: vector icon, not a text glyph
-    // v14.64 (slice 1721): Room sleep button, cached like roomShuffleBtn above so the 500ms poll can melt its tint change-only without a findViewById every tick. Same vector-icon class (ic_sleep, white moon+Z).
+    // v14.64 (slice 1721): Room sleep button, cached like roomShuffleBtn above so the 500ms poll can melt its tint change-only without a findViewById every tick. Same vector-icon class (ic_sleep, warm white moon+Z).
     private android.widget.ImageButton roomSleepBtn;
     // v16.53 (slice 2845, D5): armed sleep-moon breath loop --
     // null when still; applySleepTint owns start/stop, onPause
@@ -6920,7 +6920,7 @@ if (snd65 >= 0) currentIndex = snd65;
                             // still never re-fades.
                             // v15.38 (slice 1884): skip the fade-in while a melt owns alpha — the melt's own rise returns it to 1 (270ms < the 500ms poll gap, so the gate re-fires on a later tick if still needed). Without this the gate would start a ViewPropertyAnimator fade under the melt's ObjectAnimator dip.
                             if ((wasGone || sleepText.getAlpha() < 0.999f) && sleepTextMelt == null) Fx.fadeIn(sleepText, 250);
-                            // v14.64 (slice 1721): the moon carries the armed state too — gold while a timer is armed, white when off, melting over 250ms like the shuffle tint (v14.41). Same armed predicate as the line above (sleepWant != null), so the button and the line can never disagree: countdown, end-of-talk, fading and pause-suspended all count as armed, exactly the states that keep the line visible. The v4.25 "button needs no state" note predates the v14.41 tint-melt idiom; the line still names the countdown, the button now names it at a glance. First poll tick stamps instantly (crossfadeImageTint's no-recorded-tint path), steady ticks no-op, morph/press are scale-only so no channel fight.
+                            // v14.64 (slice 1721): the moon carries the armed state too — gold while a timer is armed, warm white when off, melting over 250ms like the shuffle tint (v14.41). Same armed predicate as the line above (sleepWant != null), so the button and the line can never disagree: countdown, end-of-talk, fading and pause-suspended all count as armed, exactly the states that keep the line visible. The v4.25 "button needs no state" note predates the v14.41 tint-melt idiom; the line still names the countdown, the button now names it at a glance. First poll tick stamps instantly (crossfadeImageTint's no-recorded-tint path), steady ticks no-op, morph/press are scale-only so no channel fight.
                             applySleepTint(roomSleepBtn, sleepWant != null);
                         }
                     } catch (Exception ignored) {}
@@ -14234,11 +14234,11 @@ if (snd67q >= 0) currentIndex = snd67q;
                 shuffleOn ? "#C9A227" : "#C9BBA3"));
     }
 
-    // v14.64 (slice 1721): the sleep button's tint IS its armed state — gold moon+Z while a sleep timer is armed, white when off, the shuffle button's melt (v14.41) restated for the sleep control. Off is white, not the shuffle's grey: the vector is white, the row's other icons (play/next/prev) are white, and white keeps the resting row byte-identical to today — only the armed state is new. Fx.crossfadeImageTint (250ms, change-only): the first call stamps instantly (no recorded tint yet), so a Room opened with a timer already running paints gold at once and a rotation restores still; a steady 500ms tick no-ops; a rapid arm-then-cancel inside one melt cancels and melts from the current painted colour. Morph + press live on scale, the tint on the colour filter — no channel fight; applyLangLabels' setImageResource never clears the filter, so a language change keeps the tint. No new view, no new button.
+    // v14.64 (slice 1721): the sleep button's tint IS its armed state — gold moon+Z while a sleep timer is armed, white when off, the shuffle button's melt (v14.41) restated for the sleep control. Off is white, not the shuffle's grey: the vector is white, the row's other icons (play/next/prev) are white, and white keeps the resting row byte-identical to today — only the armed state is new. v16.61 (slice 2924, D5): the resting tint and the vector answer warm white #FFF6E0, matching the transport row. Fx.crossfadeImageTint (250ms, change-only): the first call stamps instantly (no recorded tint yet), so a Room opened with a timer already running paints gold at once and a rotation restores still; a steady 500ms tick no-ops; a rapid arm-then-cancel inside one melt cancels and melts from the current painted colour. Morph + press live on scale, the tint on the colour filter — no channel fight; applyLangLabels' setImageResource never clears the filter, so a language change keeps the tint. No new view, no new button.
     private void applySleepTint(android.widget.ImageButton b, boolean armed) {
         if (b == null) return;
         Fx.crossfadeImageTint(b, android.graphics.Color.parseColor(
-                armed ? "#C9A227" : "#FFFFFF"));
+                armed ? "#C9A227" : "#FFF6E0"));
         // v16.53 (slice 2845, D5): while armed the gold moon also
         // breathes -- alpha 1 <-> 0.65 on a 1200ms reverse loop
         // (the roomPulse/glowPulse idiom, slower and shallower: a
@@ -17008,9 +17008,14 @@ if (snd67q >= 0) currentIndex = snd67q;
                             + (fe.title.length() > 0 ? fe.title : fe.url)
                             + fResume + remSuf2323 + pctSuf2338 + " · " + fe.sayadaw);
                     // v15.30 (slice 1820): the foreign-head row's title colour melts on the flip instead of snapping — the same last snap as the main drawer branch below (card v14.32, held wash v15.29): the 500ms poll rebinds the drawer on a resync, and this branch swapped the title colour in one frame (bare setTextColor) while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▸/★/✓/⬇ marks + title text stay instant.
+                    // v16.61 (slice 2923, D4): the drawer row
+                    // title's resting ink answers warm white
+                    // #FFF6E0, not pure white, matching the
+                    // batch; gold sounding half untouched.
+                    // Same swap on the in-list branch below.
                     if (fTitle != null) Fx.crossfadeTextColor(fTitle, fSounding
                             ? android.graphics.Color.parseColor("#C9A227")
-                            : android.graphics.Color.WHITE);
+                            : android.graphics.Color.parseColor("#FFF6E0"));
                     // v12.92: raised row tile — gold tile for the sounding row, glass tile otherwise; set on every bind so a recycled view never keeps a stale tile.
                     // v14.32 (slice 1687): the tile used to snap on a sounding flip — the 500ms poll rebinds the drawer on a resync (currentIndex = resync59 + notifyDataSetChanged) and every open/queue/download rebind re-set the background in one frame, so a talk advancing, ending or handing over with the drawer open flashed the gold tile from one row to the next. It now crossfades through the v14.31 helper (same TransitionDrawable model: 250ms, crossFade on, recorded target, no-op when unchanged, instant seed on a fresh view) — the ▸/★/✓/⬇ marks and the title text stay instant per the v14.16 settled decision (its colour melts, v15.30).
                     android.view.View fRowCard = v.findViewById(R.id.rowCard);
@@ -17409,7 +17414,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             // v15.30 (slice 1820): the sounding-row title colour melts on the flip instead of snapping — the last snap in the sounding-row transition (card v14.32, hairline v15.26, clock v15.26, held wash v15.29): the 500ms poll rebinds the drawer on a resync, and getView swapped the title colour in one frame (bare setTextColor), so a talk advancing, ending or handing over with the drawer open flashed the gold name in or out while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — its reason was that fading the whole label to ease a 2-char mark would flash the row; here no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▶/★/✓/⬇ marks + title text stay instant; the listened dim (alpha, below) now melts (v15.38, slice 1888).
             if (titleView != null) Fx.crossfadeTextColor(titleView, rowPlaying116
                     ? android.graphics.Color.parseColor("#C9A227")
-                    : android.graphics.Color.WHITE);
+                    : android.graphics.Color.parseColor("#FFF6E0"));
             // v12.92: raised row tile — gold tile for the playing row, glass tile otherwise; set on every bind so a recycled view never keeps a stale tile.
             // v14.32 (slice 1687): same crossfade as the foreign branch above — the tile used to snap on a sounding flip while the drawer sat open; now it melts through Fx.crossfadeCardTile (v14.31 helper: 250ms, crossFade on, recorded target, no-op when unchanged, instant seed on a fresh view). Marks and title text stay instant per the v14.16 settled decision (its colour melts, v15.30).
             android.view.View rowCard = v.findViewById(R.id.rowCard);

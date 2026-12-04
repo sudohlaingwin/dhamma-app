@@ -526,7 +526,14 @@ public class MainActivity extends Activity {
         if (searchField != null) {
             // v13.03: real liquid glass — GlassBlur blurs the content behind this surface.
             GlassBlur.attachSearch(searchField, night);
-            searchField.setTextColor(night ? Color.WHITE : Color.parseColor("#3B2314"));
+            // v16.61 (slice 2920, D1): Main's night ink answers
+            // warm white #FFF6E0, not pure white -- the
+            // widget/update gate/Dev Profile already do
+            // (v16.59/v16.60), and cold white sat beside the
+            // warm cream muted and gold on the dark-brown
+            // night surfaces. Same swap at all six Main
+            // night-ink sites; day ink #3B2314 untouched.
+            searchField.setTextColor(night ? Color.parseColor("#FFF6E0") : Color.parseColor("#3B2314"));
             // v16.59 (slice 2904, D5): the night muted answers
             // warm cream #C9BBA3, matching the Room secondaries
             // (slice 2892) -- the day half was always warm
@@ -551,7 +558,7 @@ public class MainActivity extends Activity {
         if (navBar != null)
             // v13.03: real liquid glass — GlassBlur blurs the content behind this surface.
             GlassBlur.attach(navBar, night);
-        int navText = night ? Color.WHITE : Color.parseColor("#3B2314");
+        int navText = night ? Color.parseColor("#FFF6E0") : Color.parseColor("#3B2314");
         int gold = Color.parseColor("#C9A227");
         for (int id : new int[]{R.id.navPlayerIcon, R.id.navSettingsIcon}) {
             TextView v = findViewById(id);
@@ -1348,7 +1355,7 @@ public class MainActivity extends Activity {
         android.view.View strip = findViewById(R.id.nowStrip);
         if (strip == null) return;
         boolean night = cachedNight;
-        int navText = night ? android.graphics.Color.WHITE
+        int navText = night ? android.graphics.Color.parseColor("#FFF6E0")
                 : android.graphics.Color.parseColor("#3B2314");
         int gold = android.graphics.Color.parseColor("#C9A227");
         // v13.03: real liquid glass — GlassBlur blurs the content behind this surface.
@@ -1361,8 +1368,8 @@ public class MainActivity extends Activity {
         // v10.94: strip glyphs follow navText, not forced white —
         // day mode paints the strip nav_glass (translucent white)
         // over the cream background, so pure-white glyphs were
-        // invisible in day mode on all four strips (night is
-        // unchanged: navText IS white on the dark glass).
+        // invisible in day mode on all four strips (night
+        // paints warm white #FFF6E0 on the dark glass).
         if (tg != null) tg.setTextColor(navText);
         // v16.60 (slice 2911, D2): the sub-line takes the
         // muted pair (night cream / day muted brown) so the
@@ -1978,7 +1985,7 @@ public class MainActivity extends Activity {
                 if (mainPulseTick == null) return;
                 try {
                     syncMainPulseFromVisibleCards();
-                    syncNavPlayerLiveTint(cachedNight ? android.graphics.Color.WHITE
+                    syncNavPlayerLiveTint(cachedNight ? android.graphics.Color.parseColor("#FFF6E0")
                             : android.graphics.Color.parseColor("#3B2314"),
                             android.graphics.Color.parseColor("#C9A227"));
                     syncNowStrip(); // v4.15: mini now-playing strip, below
@@ -3294,7 +3301,7 @@ public class MainActivity extends Activity {
             String title2789 = hit2353.title == null ? "" : hit2353.title;
             holder2353[0].setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkTitleSp2353);
             holder2353[0].setText(Fx.highlightQueryIn(mark2789 + title2789, mark2789.length(), mark2789.length() + title2789.length(), query)); // v16.13 (slice 2399, D3): the matched query substring turns gold in the result title (the same helper as the Talks rows; the sayadaw sub-line below matches the same way).
-            holder2353[0].setTextColor(cachedNight ? android.graphics.Color.WHITE : android.graphics.Color.parseColor("#3B2314"));
+            holder2353[0].setTextColor(cachedNight ? android.graphics.Color.parseColor("#FFF6E0") : android.graphics.Color.parseColor("#3B2314"));
             Integer dur2789 = talkDurCache2789.get(hitId2789);
             if ((dur2789 == null || dur2789.intValue() <= 0) && hit2353.url != null)
                 dur2789 = talkDurCache2789.get(hit2353.url);
@@ -3936,7 +3943,7 @@ public class MainActivity extends Activity {
             // group line below stays bare: theme paint, not
             // sounding state.
             if (nameView != null) Fx.crossfadeTextColor(nameView, gridPlaying ? Color.parseColor("#C9A227")
-                    : (night ? Color.WHITE : Color.parseColor("#3B2314")));
+                    : (night ? Color.parseColor("#FFF6E0") : Color.parseColor("#3B2314")));
             if (nameView != null) nameView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, GridViewMode.nameSizeSp(false, cachedNameSize));
             if (nameView != null) armMainPulseFor(nameView, s.name);
             // v15.33 (slice 1838): live EQ badge on the sounding card's photo — the last now-playing surface with a static mark: the chooser rows dance their bars (v15.29/15.30), the drawer rows dance theirs, the Library row pulses (v2.25) and the Room breathes (v3.99), but the grid card only ever wore a static "▶ " prefix + gold name. The badge is the same EqBarsView (gold, 3 bars, 180ms ramp in, 180ms ease-down on pause — v15.32) in a dark pill on the photo's bottom-right corner, like the playing indicator on album art: it dances while the talk sounds, rests low and equal while paused, and melts in/out with the sounding flip through Fx.crossfadeEqBadge (the v15.25 crossfadeEqSlot record pattern, single view — no number to swap here). setPlaying is idempotent, so a tick rebind of the same sounding card never restarts the dance; the badge owns only its own alpha/visibility, so the entrance pour (alpha+scale on the card), the press squash (scale on the card root) and the tile crossfade (background) never fight it. A recycled card rebinds its badge on every bind, so the badge can never leak onto another sayadaw.
