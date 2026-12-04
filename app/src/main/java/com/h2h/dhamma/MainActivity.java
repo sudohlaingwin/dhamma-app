@@ -3372,7 +3372,27 @@ public class MainActivity extends Activity {
                 if (animate) Fx.fadeIn(talkResultsList2353, 250);
                 else talkResultsList2353.setAlpha(1f);
             }
-            if (gridView != null) gridView.setVisibility(android.view.View.GONE);
+            // v16.65 (slice 2959, D1): the grid melts out
+            // under the results instead of snapping GONE --
+            // the list already fades in (250ms) in this
+            // same FrameLayout, so the swap was half a
+            // crossfade: results dissolving in over a grid
+            // that vanished in one frame. fadeOut is
+            // gen-guarded and restores alpha 1 at GONE;
+            // a mid-fade grid re-aims from its current
+            // alpha, and a silent pass (rotation/restore)
+            // still lands instantly with alpha reset.
+            if (gridView != null
+                    && gridView.getVisibility()
+                            == android.view.View.VISIBLE) {
+                if (animate) Fx.fadeOut(gridView, 200);
+                else {
+                    Fx.cancelFade(gridView);
+                    gridView.setVisibility(
+                            android.view.View.GONE);
+                    gridView.setAlpha(1f);
+                }
+            }
         } else {
             if (talkResultsList2353.getVisibility() == android.view.View.VISIBLE) {
                 if (animate) Fx.fadeOut(talkResultsList2353, 200);
@@ -3382,7 +3402,29 @@ public class MainActivity extends Activity {
                     talkResultsList2353.setAlpha(1f);
                 }
             }
-            if (gridView != null) gridView.setVisibility(android.view.View.VISIBLE);
+            // v16.65 (slice 2959, D1): clearing the query
+            // melts the grid back in beneath the fading
+            // results (250ms, the list fadeIn mirror)
+            // instead of popping it in one frame. Only a
+            // returning grid fades -- was-GONE, or caught
+            // mid-fade-out (alpha < 1, re-aimed upward
+            // from where it is); a settled visible grid
+            // is untouched, so per-keystroke passes never
+            // restart the melt. Silent passes land at
+            // once with alpha reset, as before.
+            if (gridView != null) {
+                boolean gridBack2959 = gridView.getVisibility()
+                        != android.view.View.VISIBLE
+                        || gridView.getAlpha() < 0.999f;
+                gridView.setVisibility(
+                        android.view.View.VISIBLE);
+                if (animate && gridBack2959)
+                    Fx.fadeIn(gridView, 250);
+                else if (!animate) {
+                    Fx.cancelFade(gridView);
+                    gridView.setAlpha(1f);
+                }
+            }
         }
     }
 
@@ -3698,6 +3740,7 @@ public class MainActivity extends Activity {
                 int action = ev.getActionMasked();
                 if (action == android.view.MotionEvent.ACTION_DOWN) {
                     gridView.animate().cancel(); // a glide home still running must not fight the drag
+                    Fx.cancelFade(pullSpinner2400); // v16.65 (slice 2962, D4): nor may its spinner fade -- the drag owns the alpha again
                     pullStartY2400 = ev.getY();
                     pullDragging2400 = false;
                     pullOffset2400 = 0f;
@@ -3719,6 +3762,11 @@ public class MainActivity extends Activity {
                     pullOffset2400 = offset;
                     gridView.setTranslationY(offset);
                     if (pullSpinner2400 != null) {
+                        // v16.65 (slice 2962, D4): a spinner fade
+                        // from the last glide home must not fight
+                        // the drag alpha set here (its end action
+                        // would GONE the spinner mid-pull).
+                        Fx.cancelFade(pullSpinner2400);
                         pullSpinner2400.setVisibility(android.view.View.VISIBLE);
                         pullSpinner2400.setAlpha(Math.min(1f, offset / (float) pullThreshold2400));
                     }
@@ -3735,20 +3783,25 @@ public class MainActivity extends Activity {
                             all.clear(); // loadCatalog only ever appends — a second load without this doubles the grid
                             loadCatalog();
                             applyFilter(false);
+                            // v16.65 (slice 2962, D4): the spinner
+                            // fades out alongside the 250ms glide
+                            // home instead of sitting at full alpha
+                            // then snapping GONE at its end
+                            // (Fx.fadeOut owns the GONE + alpha
+                            // restore now).
+                            Fx.fadeOut(pullSpinner2400, 250);
                             gridView.animate().translationY(0f).setDuration(250)
                                     .withEndAction(new Runnable() {
                                         @Override public void run() {
                                             pullRefreshing2400 = false;
-                                            if (pullSpinner2400 != null) pullSpinner2400.setVisibility(android.view.View.GONE);
                                         }
                                     }).start();
                         } else {
-                            gridView.animate().translationY(0f).setDuration(200)
-                                    .withEndAction(new Runnable() {
-                                        @Override public void run() {
-                                            if (pullSpinner2400 != null) pullSpinner2400.setVisibility(android.view.View.GONE);
-                                        }
-                                    }).start();
+                            // v16.65 (slice 2962, D4): spinner
+                            // fades with the 200ms glide home
+                            // (Fx.fadeOut owns GONE + alpha).
+                            Fx.fadeOut(pullSpinner2400, 200);
+                            gridView.animate().translationY(0f).setDuration(200).start();
                         }
                         return true;
                     }
@@ -3758,12 +3811,11 @@ public class MainActivity extends Activity {
                     if (pullDragging2400) {
                         pullDragging2400 = false;
                         pullOffset2400 = 0f;
-                        gridView.animate().translationY(0f).setDuration(200)
-                                .withEndAction(new Runnable() {
-                                    @Override public void run() {
-                                        if (pullSpinner2400 != null) pullSpinner2400.setVisibility(android.view.View.GONE);
-                                    }
-                                }).start();
+                        // v16.65 (slice 2962, D4): spinner fades
+                        // with the 200ms glide home (Fx.fadeOut
+                        // owns GONE + alpha restore).
+                        Fx.fadeOut(pullSpinner2400, 200);
+                        gridView.animate().translationY(0f).setDuration(200).start();
                         return true;
                     }
                     return false;

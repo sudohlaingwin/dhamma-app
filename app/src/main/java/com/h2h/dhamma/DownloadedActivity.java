@@ -1775,7 +1775,16 @@ public class DownloadedActivity extends Activity {
 
     // v15.57 (slice 2002): "Jump to the playing file" — the Downloaded list's floating gold ▶ button that glides to the sounding file when it has scrolled off-screen. The jump already existed two ways, both hidden or conditional — the header long-press (v4.15) and the fresh-open landing (v3.95) — but while browsing with a live session, a listener who scrolled away from the playing row had no visible way back: the header is off-screen exactly when the jump is needed, the same visible, reachable-form class as the Talks back-to-top (1940) and jump-to-playing (1994) buttons. The button sits at the list's bottom-end corner (88dp above the ↑, the Talks stacking — slice 2003). Pure index logic lives in DlJumpPlaying; the Activity owns the button, the scroll listener, the glide and the fade.
     private void wireDlPlayingBtn() {
+        // v16.65 (slice 2960, D2): the floating jump
+        // button morphs on click but never squashed
+        // under the finger -- the gold circle read dead
+        // on DOWN beside the back-to-top twin that
+        // already squashes (v16.62 D3). Fx.press wires
+        // the shared DOWN squash / UP spring-back; the
+        // click morph is untouched (it returns false)
+        // and the fade owns alpha only.
         dlPlayingBtn = findViewById(R.id.dlPlayingBtn);
+        if (dlPlayingBtn != null) Fx.press(dlPlayingBtn);
         if (dlPlayingBtn != null) dlPlayingBtn.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
                 // v10.43: bound-trackless stop — liveSession stays true but the mirror is false, so toast instead of gliding to a stopped file (the v4.15 guard verbatim: no_file_playing, the library's own word).
@@ -1889,7 +1898,16 @@ public class DownloadedActivity extends Activity {
     // all_listened (the 1926 word), never scrolls nowhere. A
     // missing button simply never wires.
     private void wireDlUnheardBtn() {
+        // v16.65 (slice 2960, D2): the floating jump
+        // button morphs on click but never squashed
+        // under the finger -- the gold circle read dead
+        // on DOWN beside the back-to-top twin that
+        // already squashes (v16.62 D3). Fx.press wires
+        // the shared DOWN squash / UP spring-back; the
+        // click morph is untouched (it returns false)
+        // and the fade owns alpha only.
         dlUnheardBtn = findViewById(R.id.dlUnheardBtn);
+        if (dlUnheardBtn != null) Fx.press(dlUnheardBtn);
         if (dlUnheardBtn != null) dlUnheardBtn.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
                 if (dlListView == null || libDisplayCount() == 0) {
@@ -22712,7 +22730,12 @@ public class DownloadedActivity extends Activity {
     private void dlPullFinish2826() {
         if (!dlPullRefreshing2826) return;
         dlPullRefreshing2826 = false;
-        if (dlPullSpinner2826 != null) dlPullSpinner2826.setVisibility(View.GONE);
+        // v16.65 (slice 2962, D4): the spinner melts out with
+        // the 200ms header collapse instead of snapping GONE
+        // while the header is still closing (Fx.fadeOut ends
+        // GONE with alpha restored, generation-guarded, so a
+        // re-pull mid-fade supersedes it cleanly).
+        if (dlPullSpinner2826 != null) Fx.fadeOut(dlPullSpinner2826, 200);
         if (dlPullLabel2826 != null) Fx.setTextColorNow(dlPullLabel2826, dlPullMuted2826());
         dlPullCollapse2826();
     }
@@ -22769,7 +22792,17 @@ public class DownloadedActivity extends Activity {
             }
             dlPullArmed2826 = false;
             dlPullRefreshing2826 = true;
-            if (dlPullSpinner2826 != null) dlPullSpinner2826.setVisibility(View.VISIBLE);
+            // v16.65 (slice 2962, D4): the spinner fades in
+            // over the same 200ms the header settles to its
+            // hold height, instead of snapping VISIBLE at
+            // full alpha on release (fadeIn leaves visibility
+            // to the caller, hence VISIBLE first; a re-pull
+            // during the finish fade re-targets from the
+            // alpha the spinner actually has).
+            if (dlPullSpinner2826 != null) {
+                dlPullSpinner2826.setVisibility(View.VISIBLE);
+                Fx.fadeIn(dlPullSpinner2826, 200);
+            }
             dlPullHeightTo2826(dlPullDp2826(56), 200);
             loadList();
             // loadList is a synchronous local scan -- no network

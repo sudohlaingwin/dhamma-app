@@ -4760,7 +4760,16 @@ public class TalksActivity extends Activity {
     // failure toasts no_talk_playing (the v4.15 word), never
     // scrolls nowhere. A missing button simply never wires.
     private void wireTalkPlayingBtn() {
+        // v16.65 (slice 2960, D2): the floating jump
+        // button morphs on click but never squashed
+        // under the finger -- the gold circle read dead
+        // on DOWN beside the back-to-top twin that
+        // already squashes (v16.62 D3). Fx.press wires
+        // the shared DOWN squash / UP spring-back; the
+        // click morph is untouched (it returns false)
+        // and the fade owns alpha only.
         talkPlayingBtn = findViewById(R.id.talkPlayingBtn);
+        if (talkPlayingBtn != null) Fx.press(talkPlayingBtn);
         if (talkPlayingBtn != null) talkPlayingBtn.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
                 // v10.43: bound-trackless stop — liveSession stays true but the mirror is false, so toast instead of gliding to a stopped talk (the v4.15 guard verbatim).
@@ -4869,7 +4878,16 @@ public class TalksActivity extends Activity {
     // Any guard failure toasts all_listened (the 1926 word),
     // never scrolls nowhere. A missing button simply never wires.
     private void wireTalkUnheardBtn() {
+        // v16.65 (slice 2960, D2): the floating jump
+        // button morphs on click but never squashed
+        // under the finger -- the gold circle read dead
+        // on DOWN beside the back-to-top twin that
+        // already squashes (v16.62 D3). Fx.press wires
+        // the shared DOWN squash / UP spring-back; the
+        // click morph is untouched (it returns false)
+        // and the fade owns alpha only.
         talkUnheardBtn = findViewById(R.id.talkUnheardBtn);
+        if (talkUnheardBtn != null) Fx.press(talkUnheardBtn);
         if (talkUnheardBtn != null) talkUnheardBtn.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
                 if (talkList == null || talks == null || talks.isEmpty()) {
@@ -26929,7 +26947,12 @@ public class TalksActivity extends Activity {
     private void pullFinish() {
         if (!pullRefreshing) return;
         pullRefreshing = false;
-        if (pullSpinner != null) pullSpinner.setVisibility(View.GONE);
+        // v16.65 (slice 2962, D4): the spinner melts out with
+        // the 200ms header collapse instead of snapping GONE
+        // while the header is still closing (Fx.fadeOut ends
+        // GONE with alpha restored, generation-guarded, so a
+        // re-pull mid-fade supersedes it cleanly).
+        if (pullSpinner != null) Fx.fadeOut(pullSpinner, 200);
         if (pullLabel != null) Fx.setTextColorNow(pullLabel, pullMutedColor());
         pullCollapse();
     }
@@ -26988,7 +27011,17 @@ public class TalksActivity extends Activity {
             }
             pullArmed = false;
             pullRefreshing = true;
-            if (pullSpinner != null) pullSpinner.setVisibility(View.VISIBLE);
+            // v16.65 (slice 2962, D4): the spinner fades in
+            // over the same 200ms the header settles to its
+            // hold height, instead of snapping VISIBLE at
+            // full alpha on release (fadeIn leaves visibility
+            // to the caller, hence VISIBLE first; a re-pull
+            // during the finish fade re-targets from the
+            // alpha the spinner actually has).
+            if (pullSpinner != null) {
+                pullSpinner.setVisibility(View.VISIBLE);
+                Fx.fadeIn(pullSpinner, 200);
+            }
             pullHeightTo(pullDp(56), 200);
             loadTalks();
             return false;

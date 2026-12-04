@@ -457,6 +457,12 @@ public class UpdateChecker {
         // in update_block.xml today, so no live behaviour changes.
         blockSkip = (Button) blockDialog.findViewById(R.id.updSkip);
         if (blockSkip != null) {
+            // v16.65 (slice 2963, D5): the skip escape
+            // hatch answers the finger too -- Fx.press
+            // squash like its update-button sibling
+            // (v16.63 D5); press returns false so the
+            // click is untouched.
+            Fx.press(blockSkip);
             blockSkip.setText(Lang.t(activity, "upd_skip"));
             blockSkip.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {

@@ -5022,7 +5022,12 @@ if (snd65 >= 0) currentIndex = snd65;
                     }
                     if (elapsedText != null) elapsedText.setText("0:00");
                     if (totalText != null) totalText.setText("0:00");
-                    if (remainText != null) remainText.setVisibility(android.view.View.GONE);
+                    // v16.65 (slice 2961, D3): the adopt reset
+                    // hides through the same helper -- a direct
+                    // GONE here would desync its recorded shown
+                    // state and strand the line hidden (the next
+                    // poll show would no-op on the stale record).
+                    if (remainText != null) Fx.crossfadeStripBtn(remainText, false);
                 }
             }
             if (snd73 >= 0) currentIndex = snd73;
@@ -8065,14 +8070,28 @@ if (snd65 >= 0) currentIndex = snd65;
                                     ? "−" + formatTime(Math.max(0, dur - pos))
                                             + Fx.sleepEndOfTalkSuffix2804(RoomActivity.this)
                                     : null;
+                            // v16.65 (slice 2961, D3): the remaining
+                            // line melts on its edges instead of
+                            // snapping GONE/VISIBLE in the poll --
+                            // the sleep line sharing this centre
+                            // slot already fades/melts, so a sleep
+                            // arm now crossfades the two lines and
+                            // a duration arriving fades the line
+                            // in. Fx.crossfadeStripBtn (250ms,
+                            // recorded shown state) owns the
+                            // visibility: first paint adopts
+                            // instantly, steady ticks no-op, a
+                            // mid-fade flip re-targets from the
+                            // alpha the line actually has. The
+                            // per-second setText above stays
+                            // instant -- never melt a ticking
+                            // clock.
                             if (remainWant == null) {
-                                if (remainText.getVisibility() != android.view.View.GONE)
-                                    remainText.setVisibility(android.view.View.GONE);
+                                Fx.crossfadeStripBtn(remainText, false);
                             } else {
                                 if (!remainWant.equals(remainText.getText().toString()))
                                     remainText.setText(remainWant);
-                                if (remainText.getVisibility() != android.view.View.VISIBLE)
-                                    remainText.setVisibility(android.view.View.VISIBLE);
+                                Fx.crossfadeStripBtn(remainText, true);
                             }
                         }
                         int cur = seekBar == null ? 0 : seekBar.getProgress();
