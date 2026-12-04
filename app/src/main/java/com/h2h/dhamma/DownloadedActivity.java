@@ -20510,6 +20510,15 @@ public class DownloadedActivity extends Activity {
         paintDlChipWeight(chipDlStar, dlFilterMode == 1, animate);
         paintDlChipWeight(chipDlNew, dlFilterMode == 2, animate);
         paintDlChipWeight(chipDlListened, dlFilterMode == 3, animate);
+        // v16.58 (slice 2891, D2): the selected chip wears the
+        // shared pill behind its gold + bold label, melting on
+        // tap and landing instantly elsewhere — the colour and
+        // weight rhythms above, one more channel (the chooser
+        // chips' twin).
+        paintDlChipPill(chipDlAll, dlFilterMode == 0, animate);
+        paintDlChipPill(chipDlStar, dlFilterMode == 1, animate);
+        paintDlChipPill(chipDlNew, dlFilterMode == 2, animate);
+        paintDlChipPill(chipDlListened, dlFilterMode == 3, animate);
     }
 
     // v14.40 (slice 1695): one writer for a library chip's colour,
@@ -20528,6 +20537,16 @@ public class DownloadedActivity extends Activity {
     private void paintDlChipWeight(android.widget.TextView chip, boolean bold, boolean animate) {
         if (animate) Fx.meltChipWeight(chip, bold);
         else Fx.setChipWeightNow(chip, bold);
+    }
+
+    // v16.58 (slice 2891, D2): one writer for a library chip's
+    // selected pill, in both rhythms — melt on tap, instant
+    // elsewhere (see Fx.setChipPillNow for why the instant path
+    // must go through the helper too). Mirrors the chooser's
+    // paintChipPill.
+    private void paintDlChipPill(android.widget.TextView chip, boolean selected, boolean animate) {
+        if (animate) Fx.crossfadeChipPill(chip, selected);
+        else Fx.setChipPillNow(chip, selected);
     }
 
     // v13.75 (slice 1066): one direct-set path for the filter mode —

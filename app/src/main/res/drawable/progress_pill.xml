@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v16.57 (slice 2884, D5): pill corners for the six
+<!-- v16.57 (slice 2884, D5): pill corners for the seven
      reachable horizontal ProgressBars (strip bars Main,
      Talks, Downloaded, Settings; Downloaded storage bar;
-     widget bar). They rendered square-ended platform
+     widget bar; update-gate bar, slice 2894). They rendered
+     square-ended platform
      layer-lists, tinted only. Same colours as those tints
      (track #40C9A227, fill #C9A227), same 2dp radius as
      the D2 hairline pills, so only the ends change. -->

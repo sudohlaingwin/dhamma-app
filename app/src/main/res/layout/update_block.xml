@@ -35,6 +35,12 @@
         android:textColor="#C9A227"
         android:textSize="15sp"
         android:textStyle="bold" />
+    <!-- v16.58 (slice 2894, D5): the update bar wears the
+         shared pill like every other reachable horizontal
+         bar (2884) — same gold fill, translucent gold
+         track, 2dp round ends instead of the square
+         platform track. Safe here: blockBar is only ever
+         setProgress-driven, never indeterminate. -->
     <ProgressBar
         android:id="@+id/updBar"
         style="?android:attr/progressBarStyleHorizontal"
@@ -43,7 +49,7 @@
         android:layout_marginTop="24dp"
         android:max="100"
         android:progress="0"
-        android:progressTint="#C9A227"
+        android:progressDrawable="@drawable/progress_pill"
         android:visibility="invisible" />
     <TextView
         android:id="@+id/updStatus"
@@ -76,7 +82,7 @@
         android:layout_marginTop="12dp"
         android:background="@android:color/transparent"
         android:text="ဒီဗားရှင်းနဲ့ပဲ ဆက်သုံးမယ်"
-        android:textColor="#AAAAAA"
+        android:textColor="#C9BBA3"
         android:textSize="15sp"
         android:visibility="gone" />
 </LinearLayout>

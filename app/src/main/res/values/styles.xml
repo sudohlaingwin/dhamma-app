@@ -68,5 +68,17 @@
         <item name="android:colorAccent">@color/gold</item>
         <item name="android:colorControlHighlight">#33C9A227</item>
         <item name="android:textColorHighlight">#59C9A227</item>
+        <!-- v16.58 (slice 2890, D1): warm completion. The
+             accent above turned dialog buttons gold
+             (v16.56) and AppTheme turned switch off-states
+             muted (v16.57), but this theme still left the
+             off-state control and the body text at
+             platform grey and near-black: every picker
+             radio OFF and every dialog line read cold
+             against the warm app behind it. The three
+             items are AppTheme own values, byte-equal. -->
+        <item name="android:colorControlNormal">@color/muted</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/muted</item>
     </style>
 </resources>

@@ -1548,6 +1548,75 @@ public class Fx {
         v.setAlpha(1.0f);
     }
 
+    // v16.58 (slice 2891, D2): the selected filter chip wears a
+    // pill — the Talks chooser (5 chips) and Downloaded library
+    // (4 chips) painted selection as gold + bold text only, with
+    // no background in either row, while Spotify / YouTube Music
+    // chips carry a filled pill behind the chosen label. The
+    // shared chip_selected_pill drawable is inset inside the
+    // 48dp chip cell (4dp sides, 6dp top/bottom, 18dp corners),
+    // so it reads as a chip and never a full-bleed band. Same
+    // two rhythms as the chip colour (v14.39/v14.40) and weight
+    // (v15.38) beside it: a tap melts the pill in/out over the
+    // same 250ms through a TransitionDrawable starting from the
+    // background actually painted (a mid-melt re-target never
+    // jumps), while create / theme / language / rotation /
+    // clear land instantly through setChipPillNow. Recorded
+    // target per view (the crossfadeTextColor discipline): a
+    // repeat paint is a no-op and never restarts the melt, a
+    // fresh or hidden chip seeds instantly, and the instant
+    // writer records its target so the map can never disagree
+    // with the view. The helper owns these nine chips'
+    // backgrounds — no other writer touches them (verified
+    // first-hand); text, size, colour, weight and the press
+    // squash (scale) live on other channels.
+    private static java.util.WeakHashMap<View, Boolean> chipPillTarget =
+            new java.util.WeakHashMap<View, Boolean>();
+    public static void crossfadeChipPill(final android.widget.TextView v,
+                                         final boolean selected) {
+        if (v == null) return;
+        Boolean cur = chipPillTarget.get(v);
+        if (cur != null && cur.booleanValue() == selected) return;
+        if (cur == null || v.getVisibility() != View.VISIBLE) {
+            setChipPillNow(v, selected);
+            return;
+        }
+        chipPillTarget.put(v, Boolean.valueOf(selected));
+        android.graphics.drawable.Drawable from = v.getBackground();
+        if (from == null) {
+            from = new android.graphics.drawable.ColorDrawable(
+                    android.graphics.Color.TRANSPARENT);
+        } else {
+            from = from.mutate();
+        }
+        android.graphics.drawable.Drawable to = selected
+                ? v.getResources().getDrawable(
+                        R.drawable.chip_selected_pill, null).mutate()
+                : new android.graphics.drawable.ColorDrawable(
+                        android.graphics.Color.TRANSPARENT);
+        android.graphics.drawable.TransitionDrawable td =
+                new android.graphics.drawable.TransitionDrawable(
+                        new android.graphics.drawable.Drawable[]{from, to});
+        td.setCrossFadeEnabled(true);
+        v.setBackground(td);
+        td.startTransition(250);
+    }
+
+    // v16.58 (slice 2891, D2): the instant writer for a chip
+    // whose pill crossfadeChipPill owns — stamps the pill (or
+    // clears it) at once AND records the target, so a later
+    // melt can never no-op against a stale map entry and strand
+    // the wrong chip pilled. Replacing the background detaches
+    // any in-flight TransitionDrawable, which then paints
+    // nowhere. Same discipline as setTextColorNow (v14.39).
+    public static void setChipPillNow(final android.widget.TextView v,
+                                      final boolean selected) {
+        if (v == null) return;
+        chipPillTarget.put(v, Boolean.valueOf(selected));
+        if (selected) v.setBackgroundResource(R.drawable.chip_selected_pill);
+        else v.setBackground(null);
+    }
+
     // v15.37 (slice 1882): the sounding ring breath now eases out on
     // stop — the last snap in the ring family. All seven ring breaths
     // (chooser header 1845, Room header 1846, Main/Talks/Settings/

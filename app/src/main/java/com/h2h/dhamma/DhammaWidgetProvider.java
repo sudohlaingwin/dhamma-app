@@ -620,8 +620,21 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         views.setProgressBar(R.id.wg_progress, 1000, wgPermille2226 < 0 ? 0 : wgPermille2226, false);
         views.setViewVisibility(R.id.wg_progress, wgPermille2226 >= 0 ? android.view.View.VISIBLE : android.view.View.GONE);
         // v16.46 (slice 2776, D1): the sayadaw line gains the talk clock -- the widget drew a progress bar with no numbers, the only playing surface that did not name the clock (strip, notification sub and Room clock row all do). Same formatter (Fx.stripClockSuffix: elapsed/total, or remaining in the strip's own mode pref) and same pos/dur the bar just read (live mirrors, or the banked spot for a dead service), so clock and bar can never disagree; the append re-sets the line here because banked pos/dur only exist below the line's first set. Guarded by the bar's own permille and the line's own non-empty-name rule, so the clock shows exactly when the bar and line show and never conjures a line from an empty name. Rides the existing refreshes (state edges + the progress tick), so it moves as often as the bar. No new view, no new Lang key, no layout change.
+        // v16.58 (slice 2893, D4): the sayadaw line gains the
+        // finish-by wall time after the clock -- Room centre,
+        // notification card, sleep pickers and all 9 strip subs
+        // already name it (2883); the widget was the last
+        // playing surface that did not. Same self-gating helper
+        // in the strips' own order (queue pos + clock +
+        // finish-by): paused / no-track / unknown length
+        // returns "", so the banked dead-service clock and the
+        // paused clock keep today's exact text and only a
+        // sounding talk gains the " · HH:MM". The line
+        // ellipsizes (maxLines 1), so no height cost; rides the
+        // same refreshes as the clock. No new Lang key, no
+        // layout change.
         if (wgPermille2226 >= 0 && sayadaw.length() > 0) {
-            views.setTextViewText(R.id.wg_sayadaw, wgSayadaw2299 + Fx.stripClockSuffix(hasTrack ? AudioService.livePositionMs : bankedPos2226, hasTrack ? AudioService.liveDurationMs : bankedDur2226, Prefs.stripClockRemaining(context)));
+            views.setTextViewText(R.id.wg_sayadaw, wgSayadaw2299 + Fx.stripClockSuffix(hasTrack ? AudioService.livePositionMs : bankedPos2226, hasTrack ? AudioService.liveDurationMs : bankedDur2226, Prefs.stripClockRemaining(context)) + Fx.sleepEndOfTalkSuffix2804(context));
         }
 
         String icon = widgetPlayIconPure(playing);

@@ -6833,9 +6833,12 @@ if (snd65 >= 0) currentIndex = snd65;
                                 if (wasGone) sleepText.setText(sleepWant);
                                 else meltSleepText(sleepWant);
                             }
+                            // v16.58 (slice 2892, D3): the sleep line's
+                            // resting colour is the Room warm cream
+                            // #C9BBA3, matching its layout value.
                             int wantColor = sleepGold
                                     ? android.graphics.Color.parseColor("#C9A227")
-                                    : android.graphics.Color.parseColor("#AAAAAA");
+                                    : android.graphics.Color.parseColor("#C9BBA3");
                             // v14.34 (slice 1689): the under-a-minute
                             // gold flip melts instead of snapping —
                             // Fx.crossfadeTextColor interpolates the
@@ -9219,9 +9222,11 @@ int nxIdx = peekNextIndex(); // v4.32: Up Next names the queued head first
         boolean wasGone = sleepText.getVisibility() == android.view.View.GONE;
         if (wasGone) sleepText.setVisibility(android.view.View.VISIBLE);
         if (!want.equals(sleepText.getText().toString())) sleepText.setText(want);
+        // v16.58 (slice 2892, D3): seed in the same warm cream
+        // the poll paints, so resume never flashes neutral grey.
         Fx.crossfadeTextColor(sleepText, gold
                 ? android.graphics.Color.parseColor("#C9A227")
-                : android.graphics.Color.parseColor("#AAAAAA"));
+                : android.graphics.Color.parseColor("#C9BBA3"));
         // v14.64 (slice 1721): seed the moon with the line — a strip -> Room entry with a timer armed must not show a gold countdown line beside a white moon for a beat (the v14.35 detached-entrance class); the poll stays authoritative and corrects any drift within a tick, and a no-timer resume leaves the button for the poll exactly like the line.
         applySleepTint(roomSleepBtn, true);
     }
@@ -17019,7 +17024,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                     // property of the talk). Hidden when no
                     // duration was ever stored — never guessed.
                     // Size follows the bind's local tf (12/13/16);
-                    // colour is fixed #AAAAAA on the dark drawer
+                    // colour is fixed #C9BBA3 warm cream (slice 2892) on the dark drawer
                     // surface.
                     android.widget.TextView durView100 = v.findViewById(R.id.talkDur);
                     if (durView100 != null) {
@@ -17037,7 +17042,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                         // v15.26 (slice 1790): the clock melts in/out instead of popping — the v14.31 card-crossfade fix, now on the duration label: the 500ms poll rebinds the drawer on a resync and every open/queue/download rebind re-painted in one frame (setVisibility), so a fresh length flashed onto its row while the gold card beside it crossfades (v14.32) and the hairline melts (v15.26 piece 1/5). Fx.crossfadeClock (250ms, DecelerateInterpolator, recorded shown state, instant seed on a fresh view) owns the label from here; the text/size/colour reset above stays instant (a value, not an appearance change), like the hairline's weight split.
                         Fx.crossfadeClock(durView100, durI100 != null && durI100.intValue() > 0);
                         durView100.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, tf == 0 ? 12 : (tf == 1 ? 13 : 16));
-                        durView100.setTextColor(android.graphics.Color.parseColor("#AAAAAA"));
+                        durView100.setTextColor(android.graphics.Color.parseColor("#C9BBA3"));  // slice 2892 warm cream
                     }
                     // v13.73: visible move grip on the foreign queue row.
                     bindMoveGrip73(v, fe.url, fe.title.length() > 0 ? fe.title : fe.url, true, fe.sayadaw);
@@ -17455,7 +17460,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             // position is on the strip, the length is a property
             // of the talk). Hidden when no duration was ever
             // stored — never guessed. Size follows the bind's
-            // local tf (12/13/16); colour is fixed #AAAAAA on
+            // local tf (12/13/16); colour is fixed #C9BBA3 warm cream (slice 2892) on
             // the dark drawer surface.
             android.widget.TextView durView100 = v.findViewById(R.id.talkDur);
             if (durView100 != null) {
@@ -17473,7 +17478,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                 // v15.26 (slice 1790): the clock melts in/out instead of popping — the v14.31 card-crossfade fix, now on the duration label: the 500ms poll rebinds the drawer on a resync and every open/queue/download rebind re-painted in one frame (setVisibility), so a fresh length flashed onto its row while the gold card beside it crossfades (v14.32) and the hairline melts (v15.26 piece 1/5). Fx.crossfadeClock (250ms, DecelerateInterpolator, recorded shown state, instant seed on a fresh view) owns the label from here; the text/size/colour reset above stays instant (a value, not an appearance change), like the hairline's weight split.
                 Fx.crossfadeClock(durView100, durI100 != null && durI100.intValue() > 0);
                 durView100.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, tf == 0 ? 12 : (tf == 1 ? 13 : 16));
-                durView100.setTextColor(android.graphics.Color.parseColor("#AAAAAA"));
+                durView100.setTextColor(android.graphics.Color.parseColor("#C9BBA3"));  // slice 2892 warm cream
             }
             // v13.73: visible move grip on the in-list queue row.
             bindMoveGrip73(v, t.url, t.title, false, null);
