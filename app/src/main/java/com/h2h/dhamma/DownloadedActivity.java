@@ -1530,6 +1530,12 @@ public class DownloadedActivity extends Activity {
             new java.util.ArrayList<DlProgJob98>();
     private String dlProgJobsSig98 = "";
     private String dlProgJobsPainted98 = null;
+    // v16.53 (slice 2841, D1): last painted fill fraction per
+    // downloading job title, so a rebuilt row glides its bar
+    // from where the last paint left it instead of snapping;
+    // cleared when the section empties.
+    private java.util.Map<String, Float> dlProgFrac2841 =
+            new java.util.HashMap<String, Float>();
     // v16.14 (slice 2413, R1): storage-usage bar state — dlStoragePainted13 is the last painted signature (used|capacity; null = never painted, so a show always repaints); dlStorageFading13 guards the 200ms hide fade (the footer's fade-out flag idiom).
     private String dlStoragePainted13 = null;
     private boolean dlStorageFading13 = false;
@@ -1992,12 +1998,69 @@ public class DownloadedActivity extends Activity {
     // play in place (v4.22).
     private android.view.View dlContinueRow = null;
     private android.widget.TextView dlContinueTitle = null;
+    private android.view.View dlContinueHair = null;
+    private android.view.View dlContinueHairFill = null;
+    private android.view.View dlContinueHairSpace = null;
+    private float dlContinueHairFrac2844 = 0f;
+    private String dlContinueHairPick2844 = "";
+    private android.animation.ValueAnimator dlContinueHairAnim2844 = null;
     private String dlContinuePickKey = "";
     private String dlContinuePickPath = null;
 // v16.07 (slice 2312): the Continue row gains its remaining time — the row already names its sayadaw (2272), its star (2287) and its resume position ("sayadaw · title ★ · mm:ss"); this appends the time still to go (" · 1h 20m left", remaining = total length − position) over the SAME pick (path66 — the DlContinuePick pick), resolved with the 2301 single-get idiom (libDurMap.get(path66), null/<=0 skipped — the two-leg resolve is already folded into libDurMap at build time, ~lines 448–461) and formatted by the EXISTING qTotalFmtDur2301 (the 2295 idiom — "2h 15m" with hs_hour/hs_min/hs_sec, Myanmar digits in Burmese), so no new formatter and no new Lang key; hidden-when-0, an unknown length or a remaining <= 0 keeps exactly today's text, never a guessed time, never "· 0:00", never "left" with no number; one paint site (refreshDlContinueRow(), beside the position) — the remaining rides the change key (key66), so a duration arriving after the first paint repaints the row on the next tick instead of waiting for a new pick; the 2301 footer total (the whole shown list) and the 2308 Play-new total stay untouched.
     private String qTotalRemainSuf2312(long remMs66) {
         if (remMs66 > 0) return " · " + qTotalFmtDur2301(remMs66 / 1000) + " left";
         return "";
+    }
+
+    // v16.53 (slice 2844, D4): Continue-row progress hairline --
+    // the chooser row's gold line (v13.97) under the Continue
+    // title: fraction heard = resume spot / total length,
+    // clamped 0.03-1 like the chooser, on the same 3dp
+    // translucent-gold track. Unknown duration (frac 0) hides
+    // it -- never a guessed fraction, and no % number (the
+    // reserved Continue-row % text stays reserved). The fill
+    // weight glides 350ms Decelerate from the last painted
+    // fraction (the D1 downloading-bar idiom), growing in from
+    // 0 on appear / pick change; the change key gates repaints,
+    // so a steady tick never restarts the glide.
+    private void paintDlContinueHair2844(float frac2844, String pick2844) {
+        if (!pick2844.equals(dlContinueHairPick2844)) {
+            dlContinueHairPick2844 = pick2844;
+            dlContinueHairFrac2844 = 0f;
+        }
+        if (dlContinueHair == null || dlContinueHairFill == null || dlContinueHairSpace == null) return;
+        if (frac2844 <= 0f) {
+            if (dlContinueHairAnim2844 != null) dlContinueHairAnim2844.cancel();
+            dlContinueHairFrac2844 = 0f;
+            dlContinueHair.setVisibility(android.view.View.GONE);
+            return;
+        }
+        dlContinueHair.setVisibility(android.view.View.VISIBLE);
+        final float from2844 = dlContinueHairFrac2844;
+        dlContinueHairFrac2844 = frac2844;
+        final android.widget.LinearLayout.LayoutParams fillLp2844 =
+                new android.widget.LinearLayout.LayoutParams(0,
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, from2844);
+        final android.widget.LinearLayout.LayoutParams spaceLp2844 =
+                new android.widget.LinearLayout.LayoutParams(0,
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - from2844);
+        dlContinueHairFill.setLayoutParams(fillLp2844);
+        dlContinueHairSpace.setLayoutParams(spaceLp2844);
+        if (dlContinueHairAnim2844 != null) dlContinueHairAnim2844.cancel();
+        if (from2844 == frac2844) return;
+        final android.view.View track2844 = dlContinueHair;
+        dlContinueHairAnim2844 = android.animation.ValueAnimator.ofFloat(from2844, frac2844);
+        dlContinueHairAnim2844.setDuration(350);
+        dlContinueHairAnim2844.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        dlContinueHairAnim2844.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                float f2844 = ((Float) a.getAnimatedValue()).floatValue();
+                fillLp2844.weight = f2844;
+                spaceLp2844.weight = 1f - f2844;
+                track2844.requestLayout();
+            }
+        });
+        dlContinueHairAnim2844.start();
     }
 
     private void refreshDlContinueRow() {
@@ -2039,17 +2102,24 @@ public class DownloadedActivity extends Activity {
         boolean fav66 = path66 != null && libFavFiles.contains(DlContinuePick.fileName(path66));
         // v16.07 (slice 2312): the remaining time — total length minus the resume position, via the 2301 single-get idiom; null/<=0/overrun all read 0, so the row keeps today's text.
         long remMs66 = 0;
+        float hairFrac2844 = 0f;
         if (path66 != null) {
             Integer durMs66 = libDurMap == null ? null : libDurMap.get(path66);
             if (durMs66 != null && durMs66.intValue() > 0) remMs66 = (long) durMs66.intValue() - posMs66;
             if (remMs66 < 0) remMs66 = 0;
+            // v16.53 (slice 2844, D4): fraction heard for the hairline -- the chooser gate (spot > 5s, known total, clamp 0.03-1); unknown total stays 0 and the line hides.
+            if (durMs66 != null && durMs66.intValue() > 0 && posMs66 > 5000) {
+                hairFrac2844 = Math.min(1f, (float) posMs66 / (float) durMs66.intValue());
+                if (hairFrac2844 < 0.03f) hairFrac2844 = 0.03f;
+            }
         }
-        String key66 = path66 == null ? "" : path66 + "|" + posMs66 + "|" + sd66 + "|" + (fav66 ? "1" : "0") + "|" + remMs66;
+        String key66 = path66 == null ? "" : path66 + "|" + posMs66 + "|" + sd66 + "|" + (fav66 ? "1" : "0") + "|" + remMs66 + "|" + Math.round(hairFrac2844 * 1000);
         if (key66.equals(dlContinuePickKey)) return;
         dlContinuePickKey = key66;
         dlContinuePickPath = path66;
         if (dlContinueRow == null) return;
         if (path66 == null) {
+            paintDlContinueHair2844(0f, "");
             if (dlContinueRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlContinueRow, 200);
             return;
         }
@@ -2061,6 +2131,7 @@ public class DownloadedActivity extends Activity {
         // unknown, so the row keeps today's text exactly.
         if (dlContinueTitle != null && e66 != null)
             dlContinueTitle.setText((sd66.length() > 0 ? sd66 + " · " : "") + e66.title + (fav66 ? " ★" : "") + " · " + Fx.fmtTime(posMs66) + qTotalRemainSuf2312(remMs66));
+        paintDlContinueHair2844(hairFrac2844, path66);
         if (dlContinueRow.getVisibility() != android.view.View.VISIBLE) {
             dlContinueRow.setVisibility(android.view.View.VISIBLE);
             Fx.fadeIn(dlContinueRow, 250);
@@ -16704,6 +16775,7 @@ public class DownloadedActivity extends Activity {
         android.view.ViewGroup g98 = (android.view.ViewGroup) section;
         g98.removeAllViews();
         if (dlProgJobs98 == null || dlProgJobs98.isEmpty()) {
+            dlProgFrac2841.clear(); // v16.53 (slice 2841, D1): no jobs, no remembered fractions -- the next download grows in fresh
             section.setVisibility(android.view.View.GONE);
             return;
         }
@@ -16801,17 +16873,59 @@ public class DownloadedActivity extends Activity {
             android.widget.LinearLayout track98 = new android.widget.LinearLayout(this);
             track98.setOrientation(android.widget.LinearLayout.HORIZONTAL);
             track98.setWeightSum(1f);
-            track98.setBackgroundColor(android.graphics.Color.parseColor("#33C9A227"));
+            // v16.53 (slice 2841, D1): the bar is a pill and it
+            // glides -- track and fill were square
+            // setBackgroundColor blocks and the fill snapped a
+            // whole percent step per repaint, the last snapping
+            // progress surface (the strip glides, the week bars
+            // grow). Same colours, 2dp corners on the 3dp bar;
+            // the fill weight eases from the job's last painted
+            // fraction to the new one over 350ms Decelerate,
+            // growing in from 0 on a first sighting. A steady
+            // repaint starts no animator, and a superseded
+            // glide only writes a detached row's layoutParams.
+            android.graphics.drawable.GradientDrawable trackBg2841 =
+                    new android.graphics.drawable.GradientDrawable();
+            trackBg2841.setColor(android.graphics.Color.parseColor("#33C9A227"));
+            trackBg2841.setCornerRadius(2f * d98);
+            track98.setBackground(trackBg2841);
             android.widget.LinearLayout.LayoutParams tp98 = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (3 * d98));
             tp98.topMargin = (int) (4 * d98);
             float frac98 = job98.pct / 100f;
             if (frac98 < 0f) frac98 = 0f;
             if (frac98 > 1f) frac98 = 1f;
             android.view.View fill98 = new android.view.View(this);
-            fill98.setBackgroundColor(android.graphics.Color.parseColor("#C9A227"));
-            track98.addView(fill98, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, frac98));
+            android.graphics.drawable.GradientDrawable fillBg2841 =
+                    new android.graphics.drawable.GradientDrawable();
+            fillBg2841.setColor(android.graphics.Color.parseColor("#C9A227"));
+            fillBg2841.setCornerRadius(2f * d98);
+            fill98.setBackground(fillBg2841);
+            Float prev2841 = dlProgFrac2841.get(job98.title);
+            final float from2841 = prev2841 == null ? 0f : prev2841.floatValue();
+            dlProgFrac2841.put(job98.title, frac98);
+            final android.widget.LinearLayout.LayoutParams fillLp2841 =
+                    new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, from2841);
+            final android.widget.LinearLayout.LayoutParams spaceLp2841 =
+                    new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - from2841);
+            track98.addView(fill98, fillLp2841);
             android.view.View space98 = new android.view.View(this);
-            track98.addView(space98, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - frac98));
+            track98.addView(space98, spaceLp2841);
+            if (from2841 != frac98) {
+                final android.widget.LinearLayout track2841 = track98;
+                android.animation.ValueAnimator glide2841 =
+                        android.animation.ValueAnimator.ofFloat(from2841, frac98);
+                glide2841.setDuration(350);
+                glide2841.setInterpolator(new android.view.animation.DecelerateInterpolator());
+                glide2841.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                    @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                        float f2841 = ((Float) a.getAnimatedValue()).floatValue();
+                        fillLp2841.weight = f2841;
+                        spaceLp2841.weight = 1f - f2841;
+                        track2841.requestLayout();
+                    }
+                });
+                glide2841.start();
+            }
             row98.addView(track98, tp98);
         }
         return row98;
@@ -17432,6 +17546,9 @@ public class DownloadedActivity extends Activity {
         // before any sound or queue touch).
         dlContinueRow = findViewById(R.id.dlContinueRow);
         dlContinueTitle = findViewById(R.id.dlContinueTitle);
+        dlContinueHair = findViewById(R.id.dlContinueHair);
+        dlContinueHairFill = findViewById(R.id.dlContinueHairFill);
+        dlContinueHairSpace = findViewById(R.id.dlContinueHairSpace);
         if (dlContinueRow != null) dlContinueRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 String path66 = dlContinuePickPath;

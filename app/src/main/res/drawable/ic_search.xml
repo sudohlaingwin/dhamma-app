@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v16.53 (slice 2843, D3): search magnifier for the Main, Talks
+     and Downloaded search fields. Gold stroke matches the search
+     pill rim in both themes; 20dp intrinsic size beside 16sp text. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#C9A227"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M4,10.5a6.5,6.5 0 1,0 13,0a6.5,6.5 0 1,0 -13,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#C9A227"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M15.3,15.3L20,20" />
+</vector>

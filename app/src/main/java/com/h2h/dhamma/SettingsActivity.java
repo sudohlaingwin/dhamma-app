@@ -4012,7 +4012,20 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                     dp2358(20f), minPx2387,
                     android.view.Gravity.BOTTOM
                             | android.view.Gravity.CENTER_HORIZONTAL));
-            bar2358.setBackgroundColor(Color.parseColor("#C9A227")); if (i < 6) bar2358.setAlpha(0.45f); // v16.49 (slice 2805, D2): past days stepped down, today (index 6) stays full gold
+            // v16.53 (slice 2842, D2): rounded bar tops -- the
+            // week bars were square setBackgroundColor blocks
+            // (GradientDrawable = 0 in this file) under the
+            // grow-in, hard square tops while the downloading
+            // bar just became a pill (D1). Top-only 4dp corners
+            // on the 20dp bar, bottom square on the baseline;
+            // same gold, same alpha split. The grow-in writes
+            // height only, so the shape rides the animation.
+            android.graphics.drawable.GradientDrawable barBg2842 =
+                    new android.graphics.drawable.GradientDrawable();
+            barBg2842.setColor(Color.parseColor("#C9A227"));
+            float barR2842 = dp2358(4f);
+            barBg2842.setCornerRadii(new float[]{barR2842, barR2842, barR2842, barR2842, 0f, 0f, 0f, 0f});
+            bar2358.setBackground(barBg2842); if (i < 6) bar2358.setAlpha(0.45f); // v16.49 (slice 2805, D2): past days stepped down, today (index 6) stays full gold
             growWeekBar2387(bar2358, minPx2387, barPx2358, i);
             zone2358.addView(bar2358);
             col2358.addView(zone2358);

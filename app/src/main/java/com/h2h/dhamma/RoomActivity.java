@@ -86,6 +86,10 @@ public class RoomActivity extends Activity {
     private android.widget.ImageButton roomShuffleBtn; // v7.28: vector icon, not a text glyph
     // v14.64 (slice 1721): Room sleep button, cached like roomShuffleBtn above so the 500ms poll can melt its tint change-only without a findViewById every tick. Same vector-icon class (ic_sleep, white moon+Z).
     private android.widget.ImageButton roomSleepBtn;
+    // v16.53 (slice 2845, D5): armed sleep-moon breath loop --
+    // null when still; applySleepTint owns start/stop, onPause
+    // and onDestroy stop it so it never pins a hidden Room.
+    private android.animation.ObjectAnimator sleepMoonBreath2845 = null;
     // v2.07: premium play motion — gold glow ring + morph bounce.
     private View playGlow;
     // v15.94 (slice 2225): the gold progress arc around the Room play button — the thin gold arc that sweeps around the play control as the talk plays, so a glance says how far through the talk. The view paints nothing but its own track and arc in the app's gold; the poll drives it change-only, and it stays gone until a talk has a duration. The glow and the morph animators touch the button and the glow only, so no fight.
@@ -6801,6 +6805,14 @@ if (snd65 >= 0) currentIndex = snd65;
                         if (sleepWant == null) {
                             // v15.38 (slice 1884): cancel an in-flight melt first — see cancelSleepTextMelt.
                             cancelSleepTextMelt();
+                            // v16.53 (slice 2845, D5): the disarm call that never
+                            // existed -- both old call sites passed true, so the
+                            // moon stayed gold after the timer ended/cancelled
+                            // until the Room was recreated. Now the tint melts
+                            // back to white (v14.64's own rule), the breath
+                            // cancels and alpha eases back to 1; steady
+                            // disarmed ticks no-op inside the helper.
+                            applySleepTint(roomSleepBtn, false);
                             // v14.33 (slice 1688): the countdown fades out
                             // instead of vanishing — Fx.fadeOut (200ms,
                             // GONE at the end, gen-guarded v3.62), the
@@ -14158,6 +14170,44 @@ if (snd67q >= 0) currentIndex = snd67q;
         if (b == null) return;
         Fx.crossfadeImageTint(b, android.graphics.Color.parseColor(
                 armed ? "#C9A227" : "#FFFFFF"));
+        // v16.53 (slice 2845, D5): while armed the gold moon also
+        // breathes -- alpha 1 <-> 0.65 on a 1200ms reverse loop
+        // (the roomPulse/glowPulse idiom, slower and shallower: a
+        // bedtime cue, not an alert), so an armed timer reads at a
+        // glance even before the countdown line is found. Alpha is
+        // a free channel here: the tint lives on the colour
+        // filter, Fx.press squash on scale. Change-only: the
+        // 500ms poll and the onResume seed re-apply every tick /
+        // return and a running breath is never restarted; the
+        // disarm ease-back is cancelled first so the two alpha
+        // writers never overlap.
+        if (armed) {
+            if (sleepMoonBreath2845 == null) {
+                b.animate().cancel();
+                sleepMoonBreath2845 = android.animation.ObjectAnimator.ofFloat(b, "alpha", 1f, 0.65f);
+                sleepMoonBreath2845.setDuration(1200);
+                sleepMoonBreath2845.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+                sleepMoonBreath2845.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                sleepMoonBreath2845.start();
+            }
+        } else {
+            stopSleepMoonBreath2845(true);
+        }
+    }
+
+    // v16.53 (slice 2845, D5): stop the moon breath and restore
+    // alpha 1 -- eased over 200ms on disarm (the roomPulse stop
+    // idiom, never a snap from 0.65), instant on lifecycle exit.
+    // A steady disarmed tick (no breath, alpha already 1) is a
+    // no-op, so the poll's every-tick disarm call stays free.
+    private void stopSleepMoonBreath2845(boolean ease2845) {
+        boolean wasBreathing2845 = sleepMoonBreath2845 != null;
+        if (sleepMoonBreath2845 != null) { sleepMoonBreath2845.cancel(); sleepMoonBreath2845 = null; }
+        if (roomSleepBtn == null) return;
+        if (!wasBreathing2845 && roomSleepBtn.getAlpha() >= 0.999f) return;
+        roomSleepBtn.animate().cancel();
+        if (ease2845) roomSleepBtn.animate().alpha(1f).setDuration(200).start();
+        else roomSleepBtn.setAlpha(1f);
     }
 
     private int peekNextIndex() {
@@ -18433,6 +18483,12 @@ if (snd67q >= 0) currentIndex = snd67q;
         // destroy path passes through onPause, so no separate
         // onDestroy finish is needed (the retry-fade rule below).
         stopRoomHeaderRingBreath();
+        // v16.53 (slice 2845, D5): same for the sleep-moon breath
+        // -- a hidden Room must not keep breathing, and the
+        // infinite animator would pin the dead activity past a
+        // rotation. Alpha back to 1 at once; the onResume seed /
+        // restarted poll re-arms it on return if still armed.
+        stopSleepMoonBreath2845(false);
         // v2.34: same for a mid-nudge Next button — a leave
         // mid-nudge must not strand it offset; the next tap
         // re-arms it from 0.
@@ -18539,6 +18595,11 @@ if (snd67q >= 0) currentIndex = snd67q;
         // a finish without pause still ends it here).
         if (roomPulse != null) { roomPulse.cancel(); roomPulse = null; }
         if (roomPulseView != null) { android.view.View pvDestroy = roomPulseView; roomPulseView = null; roomPulseSettling = false; pvDestroy.animate().cancel(); pvDestroy.setAlpha(1f); } // v3.13: cancel a running pulse-stop fade too, so it never writes mid-fade values after the instant reset; v3.19: view + flag cleared BEFORE the cancel, same cancelled-settle end-action guard as onPause
+        // v16.53 (slice 2845, D5): defensive -- the moon breath
+        // must not outlive the activity (onPause already stops it
+        // on a normal leave; a finish without pause still ends it
+        // here, alpha restored).
+        stopSleepMoonBreath2845(false);
         // v2.34: defensive — same Next-nudge reset on destroy.
         if (nextNudge != null) { nextNudge.cancel(); nextNudge = null; }
         android.view.View nextDestroy = findViewById(R.id.roomNext);

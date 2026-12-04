@@ -138,6 +138,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/search_bg"
+            android:drawableStart="@drawable/ic_search"
+            android:drawablePadding="8dp"
             android:hint="တရားခေါင်းစဉ် ရှာပါ…"
             android:imeOptions="actionSearch"
             android:inputType="text"
@@ -3888,16 +3890,47 @@
             android:textColor="@color/gold"
             android:textSize="15sp"
             android:textStyle="bold" />
-        <TextView
-            android:id="@+id/talkContinueTitle"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/ink"
-            android:textSize="15sp" />
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/talkContinueTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/ink"
+                android:textSize="15sp" />
+            <!-- v16.53 (slice 2844, D4): Continue progress hairline:
+                 the chooser row's gold line (v13.97) under the title,
+                 fraction heard = resume spot / total length. GONE
+                 unless a known duration paints it (refreshContinueRow
+                 owns the weights); no % number. -->
+            <LinearLayout
+                android:id="@+id/talkContinueHair"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginTop="4dp"
+                android:background="#33C9A227"
+                android:orientation="horizontal"
+                android:visibility="gone"
+                android:weightSum="1">
+                <View
+                    android:id="@+id/talkContinueHairFill"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="0"
+                    android:background="@color/gold" />
+                <View
+                    android:id="@+id/talkContinueHairSpace"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
     <TextView
         android:id="@+id/talkSearchEmpty"

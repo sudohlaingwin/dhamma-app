@@ -2135,6 +2135,12 @@ public class TalksActivity extends Activity {
     // only when such a talk exists.
     private android.view.View talkContinueRow = null;
     private android.widget.TextView talkContinueTitle = null;
+    private android.view.View talkContinueHair = null;
+    private android.view.View talkContinueHairFill = null;
+    private android.view.View talkContinueHairSpace = null;
+    private float talkContinueHairFrac2844 = 0f;
+    private String talkContinueHairPick2844 = "";
+    private android.animation.ValueAnimator talkContinueHairAnim2844 = null;
     private String continuePickKey = "";
     private int continuePickIdx = -1;
     // v15.44 (slice 1933): "Play new" row — one tap queues +
@@ -4954,10 +4960,63 @@ public class TalksActivity extends Activity {
     // openRoom flight (see the wiring below); the Room resumes
     // from the saved spot (v1.56 re-entry), so this is a return,
     // never a replay.
+    // v16.53 (slice 2844, D4): Continue-row progress hairline --
+    // the chooser row's gold line (v13.97) under the Continue
+    // title: fraction heard = resume spot / total length,
+    // clamped 0.03-1 like the chooser, on the same 3dp
+    // translucent-gold track. Unknown duration (frac 0) hides
+    // it -- never a guessed fraction, and no % number (the
+    // reserved Continue-row % text stays reserved). The fill
+    // weight glides 350ms Decelerate from the last painted
+    // fraction (the D1 downloading-bar idiom), growing in from
+    // 0 on appear / pick change; the change key gates repaints,
+    // so a steady tick never restarts the glide.
+    private void paintTalkContinueHair2844(float frac2844, String pick2844) {
+        if (!pick2844.equals(talkContinueHairPick2844)) {
+            talkContinueHairPick2844 = pick2844;
+            talkContinueHairFrac2844 = 0f;
+        }
+        if (talkContinueHair == null || talkContinueHairFill == null || talkContinueHairSpace == null) return;
+        if (frac2844 <= 0f) {
+            if (talkContinueHairAnim2844 != null) talkContinueHairAnim2844.cancel();
+            talkContinueHairFrac2844 = 0f;
+            talkContinueHair.setVisibility(android.view.View.GONE);
+            return;
+        }
+        talkContinueHair.setVisibility(android.view.View.VISIBLE);
+        final float from2844 = talkContinueHairFrac2844;
+        talkContinueHairFrac2844 = frac2844;
+        final android.widget.LinearLayout.LayoutParams fillLp2844 =
+                new android.widget.LinearLayout.LayoutParams(0,
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, from2844);
+        final android.widget.LinearLayout.LayoutParams spaceLp2844 =
+                new android.widget.LinearLayout.LayoutParams(0,
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - from2844);
+        talkContinueHairFill.setLayoutParams(fillLp2844);
+        talkContinueHairSpace.setLayoutParams(spaceLp2844);
+        if (talkContinueHairAnim2844 != null) talkContinueHairAnim2844.cancel();
+        if (from2844 == frac2844) return;
+        final android.view.View track2844 = talkContinueHair;
+        talkContinueHairAnim2844 = android.animation.ValueAnimator.ofFloat(from2844, frac2844);
+        talkContinueHairAnim2844.setDuration(350);
+        talkContinueHairAnim2844.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        talkContinueHairAnim2844.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                float f2844 = ((Float) a.getAnimatedValue()).floatValue();
+                fillLp2844.weight = f2844;
+                spaceLp2844.weight = 1f - f2844;
+                track2844.requestLayout();
+            }
+        });
+        talkContinueHairAnim2844.start();
+    }
+
     private void refreshContinueRow() {
         int idx = -1;
         int posMs = 0;
         long remMs32 = 0;
+        float hairFrac2844 = 0f;
+        String pickId2844 = "";
         String key32 = "";
         boolean fav32 = false;
         if (talks != null && !talks.isEmpty() && visibleHits == null) {
@@ -5004,8 +5063,14 @@ public class TalksActivity extends Activity {
                     }
                     if (durMs32 != null && durMs32.intValue() > 0) remMs32 = (long) durMs32.intValue() - posMs;
                     if (remMs32 < 0) remMs32 = 0;
+                    // v16.53 (slice 2844, D4): fraction heard for the hairline -- the chooser gate (spot > 5s, known total, clamp 0.03-1); unknown total stays 0 and the line hides.
+                    if (durMs32 != null && durMs32.intValue() > 0 && posMs > 5000) {
+                        hairFrac2844 = Math.min(1f, (float) posMs / (float) durMs32.intValue());
+                        if (hairFrac2844 < 0.03f) hairFrac2844 = 0.03f;
+                    }
                 }
-                key32 = id32 + "|" + posMs + "|" + (fav32 ? "1" : "0") + "|" + remMs32;
+                pickId2844 = id32 == null ? "" : id32;
+                key32 = id32 + "|" + posMs + "|" + (fav32 ? "1" : "0") + "|" + remMs32 + "|" + Math.round(hairFrac2844 * 1000);
             }
         }
         if (key32.equals(continuePickKey)) return;
@@ -5013,12 +5078,14 @@ public class TalksActivity extends Activity {
         continuePickIdx = idx;
         if (talkContinueRow == null) return;
         if (idx < 0) {
+            paintTalkContinueHair2844(0f, "");
             if (talkContinueRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkContinueRow, 200);
             return;
         }
         Talk t = talks.get(idx);
         if (talkContinueTitle != null && t != null)
             talkContinueTitle.setText(t.title + (fav32 ? " ★" : "") + " · " + Fx.fmtTime(posMs) + qTotalRemainSuf2320(remMs32));
+        paintTalkContinueHair2844(hairFrac2844, pickId2844);
         if (talkContinueRow.getVisibility() != android.view.View.VISIBLE) {
             talkContinueRow.setVisibility(android.view.View.VISIBLE);
             Fx.fadeIn(talkContinueRow, 250);
@@ -14975,6 +15042,9 @@ public class TalksActivity extends Activity {
         // and a missing id simply never wires.
         talkContinueRow = findViewById(R.id.talkContinueRow);
         talkContinueTitle = findViewById(R.id.talkContinueTitle);
+        talkContinueHair = findViewById(R.id.talkContinueHair);
+        talkContinueHairFill = findViewById(R.id.talkContinueHairFill);
+        talkContinueHairSpace = findViewById(R.id.talkContinueHairSpace);
         if (talkContinueRow != null) talkContinueRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (continuePickIdx < 0 || continuePickIdx >= talks.size()) return;
