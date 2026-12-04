@@ -89,6 +89,10 @@ public class MainActivity extends Activity {
     private android.widget.BaseAdapter talkResultsAdapter2353;
     private float talkTitleSp2353 = 16f;
     private float talkSubSp2353 = 13f;
+    // v16.47 (slice 2789, D4): the global-search row snapshots -- favourite talks, listened talks and banked durations, copied once per refresh that shows hits (never read per row bind, the v1.59 rule). Membership is by canonical identity URL: TalkIndex stores identity URLs, favTalks/playedTalks hold canonical https after the v13.66 migration, and the duration store writes identity twins at bank time. An unknown duration stays absent -- the sub-line never guesses a length.
+    private java.util.Set<String> talkFavSet2789 = new java.util.HashSet<String>();
+    private java.util.Set<String> talkPlayedSet2789 = new java.util.HashSet<String>();
+    private java.util.Map<String, Integer> talkDurCache2789 = new java.util.HashMap<String, Integer>();
     private Set<String> favs = new HashSet<String>();
     // v15.98 (slice 2254): the jump button is gone on his order.
     // v15.98 (slice 2253): the recent searches are gone on his order.
@@ -3232,11 +3236,23 @@ public class MainActivity extends Activity {
                 holder2353 = (android.widget.TextView[]) ((android.widget.LinearLayout) v).getTag();
             }
             TalkIndex.Entry hit2353 = talkHits2353.get(pos);
+            // v16.47 (slice 2789, D4): the row names what the listener already knows about this talk -- \u2605 for a favourite, \u2713 for listened-to-the-end (the settled mark order, read from the per-refresh snapshots by canonical identity URL), and the banked length after the sayadaw when one is known. Highlight spans cover only the title/sayadaw regions: the mark prefix offsets the title span, the duration suffix sits after the sayadaw span, so neither can swallow a mark or a clock.
+            String hitId2789 = hit2353.url == null ? "" : SiteHttp.identityUrl(hit2353.url);
+            if (hitId2789 == null) hitId2789 = hit2353.url;
+            String mark2789 = (talkFavSet2789.contains(hitId2789) ? "\u2605 " : "")
+                    + (talkPlayedSet2789.contains(hitId2789) ? "\u2713 " : "");
+            String title2789 = hit2353.title == null ? "" : hit2353.title;
             holder2353[0].setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkTitleSp2353);
-            holder2353[0].setText(Fx.highlightQueryIn(hit2353.title, 0, hit2353.title == null ? 0 : hit2353.title.length(), query)); // v16.13 (slice 2399, D3): the matched query substring turns gold in the result title (the same helper as the Talks rows; the sayadaw sub-line below matches the same way).
+            holder2353[0].setText(Fx.highlightQueryIn(mark2789 + title2789, mark2789.length(), mark2789.length() + title2789.length(), query)); // v16.13 (slice 2399, D3): the matched query substring turns gold in the result title (the same helper as the Talks rows; the sayadaw sub-line below matches the same way).
             holder2353[0].setTextColor(cachedNight ? android.graphics.Color.WHITE : android.graphics.Color.parseColor("#3B2314"));
+            Integer dur2789 = talkDurCache2789.get(hitId2789);
+            if ((dur2789 == null || dur2789.intValue() <= 0) && hit2353.url != null)
+                dur2789 = talkDurCache2789.get(hit2353.url);
+            String sayadaw2789 = hit2353.sayadaw == null ? "" : hit2353.sayadaw;
+            String sub2789 = sayadaw2789 + (dur2789 != null && dur2789.intValue() > 0
+                    ? (sayadaw2789.length() > 0 ? " \u00B7 " : "") + Fx.fmtTime(dur2789.intValue()) : "");
             holder2353[1].setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkSubSp2353);
-            holder2353[1].setText(Fx.highlightQueryIn(hit2353.sayadaw, 0, hit2353.sayadaw == null ? 0 : hit2353.sayadaw.length(), query)); // v16.13 (slice 2399, D3): the match inside the sayadaw name highlights too — TalkIndex.search matches title AND sayadaw, so a query naming the sayadaw must read as a match on the sub-line as well.
+            holder2353[1].setText(Fx.highlightQueryIn(sub2789, 0, sayadaw2789.length(), query)); // v16.13 (slice 2399, D3): the match inside the sayadaw name highlights too — TalkIndex.search matches title AND sayadaw, so a query naming the sayadaw must read as a match on the sub-line as well.
             holder2353[1].setTextColor(cachedNight ? android.graphics.Color.parseColor("#AAAAAA") : android.graphics.Color.parseColor("#7A6A58"));
             return v;
         }
@@ -3249,6 +3265,24 @@ public class MainActivity extends Activity {
         talkTitleSp2353 = f2353 == 0 ? 14f : (f2353 == 1 ? 16f : 20f);
         talkSubSp2353 = f2353 == 0 ? 12f : (f2353 == 1 ? 13f : 16f);
         boolean show2353 = !talkHits2353.isEmpty();
+        if (show2353) {
+            // v16.47 (slice 2789, D4): refresh the row snapshots before the rebind -- one copy/parse per refresh that shows hits, never per row. Migration first (the v13.66 rule) so a pre-migration http row still marks its https twin; a failed read clears all three snapshots rather than painting a stale or mixed state.
+            try {
+                Prefs.migrateLegacyHttpRows66(this);
+                android.content.SharedPreferences sp2789 = getSharedPreferences("dhamma", MODE_PRIVATE);
+                java.util.Set<String> fav2789 = sp2789.getStringSet("favTalks", null);
+                talkFavSet2789 = fav2789 == null ? new java.util.HashSet<String>()
+                        : new java.util.HashSet<String>(fav2789);
+                java.util.Set<String> played2789 = sp2789.getStringSet("playedTalks", null);
+                talkPlayedSet2789 = played2789 == null ? new java.util.HashSet<String>()
+                        : new java.util.HashSet<String>(played2789);
+                talkDurCache2789 = Prefs.talkDurMap(this);
+            } catch (Exception ignored2789) {
+                talkFavSet2789 = new java.util.HashSet<String>();
+                talkPlayedSet2789 = new java.util.HashSet<String>();
+                talkDurCache2789 = new java.util.HashMap<String, Integer>();
+            }
+        }
         if (talkNote2353 != null) {
             int indexed2353 = TalkIndex.indexedSayadaws(Prefs.talkIndexRaw(this)).size();
             talkNote2353.setText(String.format(Lang.t(this, "talk_search_indexed"), indexed2353, all.size()));

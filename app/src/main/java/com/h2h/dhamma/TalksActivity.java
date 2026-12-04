@@ -13569,7 +13569,16 @@ public class TalksActivity extends Activity {
         final String sdF01 = sayadawName;
         final java.util.List<String> names01 = Prefs.playlistNames(this);
         final String[] items01 = new String[names01.size() + 1];
-        for (int i01 = 0; i01 < names01.size(); i01++) items01[i01] = names01.get(i01);
+        // v16.47 (slice 2787, D2): chooser rows name their consequence -- "\u2713 Morning \u00B7 12": the per-list talk count (always shown, the Playlist lists row's "0 talks" rule) and a \u2713 prefix when this talk is already in that list, so no tap is spent earning the pl_exists toast. Membership is playlistAdd's exact identity test in its exact order (migrate, streamUrlFor, playlistSameTalkPure over playlistItems), so the \u2713 can never disagree with that toast; the tap still files by names01.get(which) -- ordering and toasts unchanged.
+        Prefs.migrateLegacyHttpRows66(this);
+        final String stream2787 = Prefs.streamUrlFor(this, streamUrl);
+        for (int i01 = 0; i01 < names01.size(); i01++) {
+            java.util.List<QueueEntry> held2787 = Prefs.playlistItems(this, names01.get(i01));
+            boolean in2787 = false;
+            for (QueueEntry q2787 : held2787)
+                if (Prefs.playlistSameTalkPure(q2787.url, stream2787)) { in2787 = true; break; }
+            items01[i01] = ChooserPlAdd.rowLabel2787(names01.get(i01), held2787.size(), in2787);
+        }
         items01[names01.size()] = Lang.t(this, "pl_new");
         new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_choose"))

@@ -4231,6 +4231,16 @@ public class Fx {
     // choice is written to the same pref, so the Room/library sync
     // and the next talk agree with the strip, and the live talk
     // picks it up at once through ACTION_SLEEP with no bind.
+    // v16.47 (slice 2786, D1): the sleep timer's end clock -- " · 23:45", the wall time a timer armed for msFromNow would stop the talk. The pickers named only the duration, so "30 min" at 23:15 never said 23:45 without mental arithmetic; Apple/Spotify timers name the end time outright. Numeric-only suffix (no new Lang key, the slice-2777 idiom), Locale.US digits like AudioService.sleepClock (the v13.51 mixed-digit rule). "" for ms <= 0, so callers append unconditionally inside their own live gate.
+    public static String sleepEndClockSuffix2786(long msFromNow) {
+        if (msFromNow <= 0) return "";
+        java.util.Calendar cal2786 = java.util.Calendar.getInstance();
+        cal2786.add(java.util.Calendar.MILLISECOND, (int) Math.min(msFromNow, Integer.MAX_VALUE));
+        return String.format(java.util.Locale.US, " · %02d:%02d",
+                cal2786.get(java.util.Calendar.HOUR_OF_DAY),
+                cal2786.get(java.util.Calendar.MINUTE));
+    }
+
     public static void stripSleepPick(final android.app.Activity act) {
         if (act == null) return;
         final String off = Lang.t(act, "off");
@@ -4247,7 +4257,12 @@ public class Fx {
         // it arms the live service without touching the minute pref,
         // so it reads checked only while actually armed.
         final String endLabel = Lang.t(act, "sleep_end");
-        final String[] items = {off, "5 " + min, "15 " + min, "30 " + min, "60 " + min, endLabel};
+        // v16.47 (slice 2786, D1): preset labels gain the end clock while a talk plays ("15 min · 23:45") -- gated on livePlaying because a paused pick suspends and a no-session pick arms at the next talk, where a wall clock would lie; off/end-of-talk keep their plain labels.
+        final String[] items = new String[vals.length + 1];
+        items[0] = off;
+        for (int i2786 = 1; i2786 < vals.length; i2786++)
+            items[i2786] = vals[i2786] + " " + min + (AudioService.livePlaying ? sleepEndClockSuffix2786(vals[i2786] * 60000L) : "");
+        items[vals.length] = endLabel;
         int cur = Prefs.sleepMinutes(act);
         int checked = AudioService.liveSleepEndOfTalk ? items.length - 1 : 0;
         if (!AudioService.liveSleepEndOfTalk)

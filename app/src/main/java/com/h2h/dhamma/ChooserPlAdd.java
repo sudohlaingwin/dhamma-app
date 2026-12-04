@@ -49,6 +49,10 @@ public class ChooserPlAdd {
     // name); a create that failed on a genuinely new name at
     // the 20-list cap toasts pl_limit, any other create
     // failure pl_no_create — neither falls through to the add.
+    // v16.47 (slice 2787, D2): the chooser row label -- "\u2713 Morning \u00B7 12". The count is always shown (the Playlist lists row shows "0 talks" unconditionally; a bare name cannot say empty, and here the count is the row's whole added fact, unlike the slice-2778 secondary star count that hides at 0). The \u2713 prefix is the row-mark idiom ("\u2713 " before the title) and appears only when the caller found this talk already in that list by playlistAdd's own identity test. Pure string math, so every chooser surface formats identically; no Lang key (numeric/check suffix).
+    static String rowLabel2787(String name, int count, boolean alreadyIn) {
+        return (alreadyIn ? "\u2713 " : "") + name + " \u00B7 " + count;
+    }
     static String limitToastKey(boolean created, boolean nameHeld, int heldSize) {
         if (created) return null;
         if (nameHeld) return null;

@@ -1558,7 +1558,12 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         // item, mirroring the strip picker — it arms the
         // live service without touching the minute pref.
         final String endLabel = Lang.t(SettingsActivity.this, "sleep_end");
-        final String[] items = {off, "5 " + min, "15 " + min, "30 " + min, "60 " + min, endLabel};
+        // v16.47 (slice 2786, D1): preset labels gain the end clock while a talk plays ("15 min · 23:45") -- the Fx.stripSleepPick twin, same livePlaying gate (a paused/no-session pick has no honest wall clock); off/end-of-talk keep their plain labels.
+        final String[] items = new String[vals.length + 1];
+        items[0] = off;
+        for (int i2786 = 1; i2786 < vals.length; i2786++)
+            items[i2786] = vals[i2786] + " " + min + (AudioService.livePlaying ? Fx.sleepEndClockSuffix2786(vals[i2786] * 60000L) : "");
+        items[vals.length] = endLabel;
         int cur = Prefs.sleepMinutes(SettingsActivity.this);
         int checked = AudioService.liveSleepEndOfTalk ? items.length - 1 : 0;
         if (!AudioService.liveSleepEndOfTalk)
@@ -3108,7 +3113,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
     private static String stripSleepValueLive65(String s) {
         if (s == null) return "";
         String t = s.replaceAll(" · −⏸ [0-9:]+$", " · −⏸");
-        return t.replaceAll(" · −[0-9:]+$", " · −");
+        return t.replaceAll(" · −[0-9:]+( · [0-9]{2}:[0-9]{2})?$", " · −"); // v16.47 (slice 2786, D1): strip the end clock with the countdown, so a minute boundary is a pure tick and never melts the value
     }
 
     private void updateSleepCountdown() {
@@ -3127,7 +3132,7 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
                 // M:SS format read "60:00" at the instant a 60-minute timer was armed
                 // while the strip read "1:00:00" for the same timer (H:MM:SS at ≥3600s).
                 want = sl + Lang.t(this, "sleep_min")
-                        + " · −" + AudioService.sleepClock(rem);
+                        + " · −" + AudioService.sleepClock(rem) + Fx.sleepEndClockSuffix2786(rem); // v16.47 (slice 2786, D1): the armed timer names its end clock beside the countdown; running branch only -- the suspended remainder below has no honest wall time
             } else if (susp > 0 && sl > 0) {
                 // v13.49 (F1): while the talk is paused the timer is suspended,
                 // not running — getSleepRemainingMs() reads 0 and the button used

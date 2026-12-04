@@ -1492,7 +1492,7 @@ public class DownloadedActivity extends Activity {
     private int dlProgFirstPct = -1;
     private String dlProgSig = "";
     // v16.13 (slice 2398, D2): the live-download jobs behind the
-    // "Downloading" section — one DlProgJob98 (title + pct) per
+    // "Downloading" section — one DlProgJob98 (title + pct + bytes + paused) per
     // job, built in the SAME scanDlProgress pass that feeds the
     // footer, so the section's row count can never disagree with
     // the footer "⏳ N" (one scan, one job set). dlProgJobsSig98
@@ -1503,7 +1503,13 @@ public class DownloadedActivity extends Activity {
     private static class DlProgJob98 {
         final String title;
         final int pct;
-        DlProgJob98(String t, int p) { title = t; pct = p; }
+        // v16.47 (slice 2788, D3): the bytes/status scanDlProgress already read -- kept now so the row can name MB landed and a paused job cannot masquerade as running.
+        final long done;
+        final long total;
+        final boolean paused;
+        DlProgJob98(String t, int p, long d, long tot, boolean paused2788) {
+            title = t; pct = p; done = d; total = tot; paused = paused2788;
+        }
     }
     private java.util.List<DlProgJob98> dlProgJobs98 =
             new java.util.ArrayList<DlProgJob98>();
@@ -16621,13 +16627,14 @@ public class DownloadedActivity extends Activity {
                                 || (src != null && dlUrls != null && (dlUrls.contains(src) || dlUrls.contains(SiteHttp.identityUrl(src))));
                         if (!ours) continue;
                         count++;
-                        // v16.13 (slice 2398, D2): one section row per job — the title is the DownloadManager title (the talk title the enqueue set, the footer's own source); an empty title falls back to the filename (local URI basename, else the dlMap name for the source URL), decoded the Entry way, so the row still names its talk. The pct is the footer's own done/total, -1 while the total is unknown (a PENDING job whose headers have not arrived) — the row then shows no number and no bar, the footer's bare-⏳ rule. The footer derivation below is byte-untouched.
+                        // v16.13 (slice 2398, D2): one section row per job — the title is the DownloadManager title (the talk title the enqueue set, the footer's own source); an empty title falls back to the filename (local URI basename, else the dlMap name for the source URL), decoded the Entry way, so the row still names its talk. The pct is the footer's own done/total, -1 while the total is unknown (a PENDING job whose headers have not arrived) — the row then shows no number and no bar, the footer's bare-⏳ rule. v16.47 (slice 2788, D3): done/total/status are kept on the job so the row can name MB landed and mark a paused job; the footer derivation below is byte-untouched.
                         String jobTitle98 = titleCol >= 0 && c.getString(titleCol) != null ? c.getString(titleCol) : "";
                         long jobDone98 = doneCol >= 0 ? c.getLong(doneCol) : -1;
                         long jobTot98 = totalCol >= 0 ? c.getLong(totalCol) : -1;
                         int jobPct98 = (jobDone98 >= 0 && jobTot98 > 0) ? (int) (jobDone98 * 100 / jobTot98) : -1;
                         if (jobTitle98.length() == 0) jobTitle98 = dlProgJobTitle98(local, src);
-                        jobs98.add(new DlProgJob98(jobTitle98, jobPct98));
+                        jobs98.add(new DlProgJob98(jobTitle98, jobPct98, jobDone98, jobTot98,
+                                st == android.app.DownloadManager.STATUS_PAUSED));
                         if (firstTitle.length() == 0) {
                             firstTitle = titleCol >= 0 && c.getString(titleCol) != null ? c.getString(titleCol) : "";
                             long done = doneCol >= 0 ? c.getLong(doneCol) : -1;
@@ -16648,7 +16655,7 @@ public class DownloadedActivity extends Activity {
         dlProgJobs98 = jobs98;
         StringBuilder sig98 = new StringBuilder();
         sig98.append(count);
-        for (DlProgJob98 j98 : jobs98) sig98.append('|').append(j98.title).append('|').append(j98.pct);
+        for (DlProgJob98 j98 : jobs98) sig98.append('|').append(j98.title).append('|').append(dlProgDetail2788(j98));
         dlProgJobsSig98 = sig98.toString();
         return changed;
     }
@@ -16679,6 +16686,34 @@ public class DownloadedActivity extends Activity {
     }
 
     // v16.13 (slice 2398, D2): one downloading row — title (15sp, the Play-new / Continue row size; single line, ellipsised) + live "N%" in gold beside it, over a thin gold bar (the v13.97 listened-hairline shape: 3dp track #33C9A227, gold fill weighted pct/100). An unknown pct (PENDING, no total yet) shows no number and no bar — the footer's bare-⏳ rule — never a guessed 0%.
+    // v16.47 (slice 2788, D3): the row's gold detail cluster -- "12.3 / 45.6 MB \u00B7 27%" when both byte counts are known, "12.3 MB" while the total has not arrived, and a \u23F8 mark in front only for a DownloadManager-paused job. Unknown or zero landed bytes stay silent (never a guessed size); a paused job with no byte reading still shows the bare mark. The same string joins the repaint signature, so the section repaints exactly when the displayed MB/pause fact changes.
+    private static String dlProgDetail2788(DlProgJob98 job98) {
+        String detail2788 = "";
+        if (job98.done >= 0 && job98.total > 0)
+            detail2788 = String.format("%.1f / %.1f MB \u00B7 %d%%",
+                    job98.done / 1048576.0, job98.total / 1048576.0, job98.pct);
+        else if (job98.done > 0)
+            detail2788 = String.format("%.1f MB", job98.done / 1048576.0);
+        if (job98.paused)
+            detail2788 = detail2788.length() == 0 ? "\u23F8" : "\u23F8 " + detail2788;
+        return detail2788;
+    }
+
+    // v16.47 (slice 2790, D5): the MB a delete confirmation will
+    // free, as a numeric suffix (" \u00B7 123.4 MB", the footer's own
+    // "%.1f MB" shape) -- every delete confirm named only a talk
+    // count (or, single-row, just the title), so freeing space
+    // meant guessing which delete actually buys room. The sum is
+    // Entry.len (scan-time size, the row's own figure) over exactly
+    // the population that confirm will delete, deduped by path so
+    // a duplicated display row can never double-count a file.
+    // Zero/unknown bytes stay silent -- never a guessed size. No
+    // new Lang key (numeric suffix, the slice-2777 idiom).
+    private static String dlFreedSuffix2790(long bytes2790) {
+        return bytes2790 > 0
+                ? " \u00B7 " + String.format("%.1f MB", bytes2790 / 1048576.0) : "";
+    }
+
     private android.view.View dlProgRow98(DlProgJob98 job98, boolean night, float d98) {
         android.widget.LinearLayout row98 = new android.widget.LinearLayout(this);
         row98.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -16693,11 +16728,13 @@ public class DownloadedActivity extends Activity {
         t98.setEllipsize(android.text.TextUtils.TruncateAt.END);
         android.widget.LinearLayout.LayoutParams lp98 = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         line98.addView(t98, lp98);
-        if (job98.pct >= 0) {
+        String detail2788 = dlProgDetail2788(job98);
+        if (detail2788.length() > 0) {
             android.widget.TextView p98 = new android.widget.TextView(this);
-            p98.setText(job98.pct + "%");
+            p98.setText(detail2788);
             p98.setTextColor(android.graphics.Color.parseColor("#C9A227"));
-            p98.setTextSize(14);
+            p98.setTextSize(13);
+            p98.setSingleLine(true);
             android.widget.LinearLayout.LayoutParams pp98 = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
             pp98.leftMargin = (int) (8 * d98);
             line98.addView(p98, pp98);
@@ -18385,9 +18422,19 @@ public class DownloadedActivity extends Activity {
                 // Settings toggle tap); only the nothing-to-delete
                 // refusal above skips it.
                 Fx.morph(v);
+                // v16.47 (slice 2790, D5): the confirm names the MB it
+                // frees -- Entry.len summed over the whole entries
+                // shelf, exactly the population the deletion loop
+                // below removes (and the storage bar's own
+                // population). Live jobs delete-all cancels are not
+                // landed files, so their partial bytes are never
+                // counted: the figure is the landed library freed,
+                // never an overstatement.
+                long freed2790 = 0;
+                for (Entry e2790 : entries) if (e2790.len > 0) freed2790 += e2790.len;
                 new android.app.AlertDialog.Builder(DownloadedActivity.this)
                         .setTitle(Lang.t(DownloadedActivity.this, "del_all_title"))
-                        .setMessage(Lang.t(DownloadedActivity.this, "del_all_msg_head") + entries.size() + Lang.t(DownloadedActivity.this, "del_all_msg_tail"))
+                        .setMessage(Lang.t(DownloadedActivity.this, "del_all_msg_head") + entries.size() + Lang.t(DownloadedActivity.this, "del_all_msg_tail") + dlFreedSuffix2790(freed2790))
                         .setPositiveButton(Lang.t(DownloadedActivity.this, "del_all_btn"), new android.content.DialogInterface.OnClickListener() {
                             @Override public void onClick(android.content.DialogInterface d, int which) {
                                 // v2.93: premium delete-all list fade-out —
@@ -24285,18 +24332,26 @@ public class DownloadedActivity extends Activity {
                             // that empties explains itself with
                             // the existing empty view.
                             int offerCount = 0;
+                            // v16.47 (slice 2790, D5): the MB this subset
+                            // delete frees, accumulated in the offer loop
+                            // itself so the sum covers exactly the offered
+                            // population (playing file excluded, deduped
+                            // by path).
+                            long freedShown2790 = 0;
+                            java.util.Set<String> seenShown2790 = new java.util.HashSet<String>();
                             for (int i = 0; i < libDisplayCount(); i++) {
                                 Entry de = libEntryAtDisplay(i);
                                 if (de == null) continue;
                                 if (de.file.getAbsolutePath().equals(cur)) continue;
                                 offerCount++;
+                                if (de.len > 0 && seenShown2790.add(de.file.getAbsolutePath())) freedShown2790 += de.len;
                             }
                             if (offerCount == 0) {
                                 Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "nothing_to_delete"), Toast.LENGTH_SHORT).show();
                             } else {
                                 new android.app.AlertDialog.Builder(DownloadedActivity.this)
                                         .setTitle(Lang.t(DownloadedActivity.this, "del_shown_title"))
-                                        .setMessage(Lang.t(DownloadedActivity.this, "del_shown_msg_head") + offerCount + Lang.t(DownloadedActivity.this, "del_shown_msg_tail"))
+                                        .setMessage(Lang.t(DownloadedActivity.this, "del_shown_msg_head") + offerCount + Lang.t(DownloadedActivity.this, "del_shown_msg_tail") + dlFreedSuffix2790(freedShown2790))
                                         .setPositiveButton(Lang.t(DownloadedActivity.this, "del_shown_btn"), new android.content.DialogInterface.OnClickListener() {
                                             @Override public void onClick(android.content.DialogInterface d2, int which2) {
                                                 // v11.25: confirm-time sounding re-check is the unbound-window mirror, not the bound-only read — v11.24 fixed the menu-build gates and the tap-time count but left this pair bound-only, so with the service unbound (bind pending/dropped while the session sounds) the confirm loop deleted the sounding file even though the confirm count had excluded it.
@@ -24352,6 +24407,13 @@ public class DownloadedActivity extends Activity {
                             final boolean fav94 = "dl_del_shown_star".equals(choiceKey);
                             final String tag94 = fav94 ? Lang.t(DownloadedActivity.this, "dl_tag_shown_star") : Lang.t(DownloadedActivity.this, "dl_tag_shown_new");
                             int offerCount94 = 0;
+                            // v16.47 (slice 2790, D5): the MB this subset
+                            // delete frees, accumulated in the offer loop
+                            // itself (subset filter + playing exclusion +
+                            // path dedupe), so sum and count can never
+                            // describe different populations.
+                            long freed94_2790 = 0;
+                            java.util.Set<String> seen94_2790 = new java.util.HashSet<String>();
                             for (int i = 0; i < libDisplayCount(); i++) {
                                 Entry de94 = libEntryAtDisplay(i);
                                 if (de94 == null) continue;
@@ -24359,13 +24421,14 @@ public class DownloadedActivity extends Activity {
                                 else { if (libListenedFiles.contains(de94.file.getName())) continue; }
                                 if (de94.file.getAbsolutePath().equals(cur)) continue;
                                 offerCount94++;
+                                if (de94.len > 0 && seen94_2790.add(de94.file.getAbsolutePath())) freed94_2790 += de94.len;
                             }
                             if (offerCount94 == 0) {
                                 Toast.makeText(DownloadedActivity.this, tag94 + Lang.t(DownloadedActivity.this, "dl_nothing_to_delete_suffix"), Toast.LENGTH_SHORT).show();
                             } else {
                                 new android.app.AlertDialog.Builder(DownloadedActivity.this)
                                         .setTitle(tag94 + Lang.t(DownloadedActivity.this, "dl_subset_del_title_suffix"))
-                                        .setMessage(tag94 + Lang.t(DownloadedActivity.this, "dl_subset_del_msg_mid") + offerCount94 + Lang.t(DownloadedActivity.this, "dl_subset_del_msg_suffix"))
+                                        .setMessage(tag94 + Lang.t(DownloadedActivity.this, "dl_subset_del_msg_mid") + offerCount94 + Lang.t(DownloadedActivity.this, "dl_subset_del_msg_suffix") + dlFreedSuffix2790(freed94_2790))
                                         .setPositiveButton(tag94 + Lang.t(DownloadedActivity.this, "dl_subset_del_btn_suffix"), new android.content.DialogInterface.OnClickListener() {
                                             @Override public void onClick(android.content.DialogInterface d2, int which2) {
                                                 // v11.25: same unbound-window mirror as the v6.39 confirm above.
@@ -24452,9 +24515,24 @@ public class DownloadedActivity extends Activity {
                                 Toast.makeText(DownloadedActivity.this, tag51 + Lang.t(DownloadedActivity.this, "dl_nothing_to_delete_suffix"), Toast.LENGTH_SHORT).show();
                             } else {
                                 final int offerCount51 = victims51.size();
+                                // v16.47 (slice 2790, D5): the MB this subset
+                                // delete frees -- Entry.len over the display
+                                // rows whose name the pick chose (the sounding
+                                // file is already excluded by the pick),
+                                // deduped by path so a duplicated display row
+                                // or a repeated victim name counts once.
+                                java.util.Set<String> victimSet2790 = new java.util.HashSet<String>(victims51);
+                                java.util.Set<String> seen51_2790 = new java.util.HashSet<String>();
+                                long freed51_2790 = 0;
+                                for (int i = 0; i < libDisplayCount(); i++) {
+                                    Entry de51s = libEntryAtDisplay(i);
+                                    if (de51s == null) continue;
+                                    if (!victimSet2790.contains(de51s.file.getName())) continue;
+                                    if (de51s.len > 0 && seen51_2790.add(de51s.file.getAbsolutePath())) freed51_2790 += de51s.len;
+                                }
                                 new android.app.AlertDialog.Builder(DownloadedActivity.this)
                                         .setTitle(tag51 + Lang.t(DownloadedActivity.this, "dl_subset_del_title_suffix"))
-                                        .setMessage(tag51 + Lang.t(DownloadedActivity.this, "dl_subset_del_msg_mid") + offerCount51 + Lang.t(DownloadedActivity.this, "dl_subset_del_msg_suffix"))
+                                        .setMessage(tag51 + Lang.t(DownloadedActivity.this, "dl_subset_del_msg_mid") + offerCount51 + Lang.t(DownloadedActivity.this, "dl_subset_del_msg_suffix") + dlFreedSuffix2790(freed51_2790))
                                         .setPositiveButton(tag51 + Lang.t(DownloadedActivity.this, "dl_subset_del_btn_suffix"), new android.content.DialogInterface.OnClickListener() {
                                             @Override public void onClick(android.content.DialogInterface d2, int which2) {
                                                 // v11.25: same unbound-window mirror as the v6.39/v6.94 confirms above.
@@ -27295,7 +27373,16 @@ public class DownloadedActivity extends Activity {
         final String sdF97 = sd97;
         final java.util.List<String> names97 = Prefs.playlistNames(this);
         final String[] items97 = new String[names97.size() + 1];
-        for (int i97 = 0; i97 < names97.size(); i97++) items97[i97] = names97.get(i97);
+        // v16.47 (slice 2787, D2): chooser rows name their consequence -- "\u2713 Morning \u00B7 12": the per-list talk count (always shown, the Playlist lists row's "0 talks" rule) and a \u2713 prefix when this talk is already in that list, so no tap is spent earning the pl_exists toast. Membership is playlistAdd's exact identity test in its exact order (migrate, streamUrlFor, playlistSameTalkPure over playlistItems), so the \u2713 can never disagree with that toast; the tap still files by names97.get(which) -- ordering and toasts unchanged.
+        Prefs.migrateLegacyHttpRows66(this);
+        final String stream2787 = Prefs.streamUrlFor(this, streamUrl);
+        for (int i97 = 0; i97 < names97.size(); i97++) {
+            java.util.List<QueueEntry> held2787 = Prefs.playlistItems(this, names97.get(i97));
+            boolean in2787 = false;
+            for (QueueEntry q2787 : held2787)
+                if (Prefs.playlistSameTalkPure(q2787.url, stream2787)) { in2787 = true; break; }
+            items97[i97] = ChooserPlAdd.rowLabel2787(names97.get(i97), held2787.size(), in2787);
+        }
         items97[names97.size()] = Lang.t(this, "pl_new");
         new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_choose"))
@@ -28047,7 +28134,7 @@ public class DownloadedActivity extends Activity {
                     Fx.morph(view);
                     new android.app.AlertDialog.Builder(DownloadedActivity.this)
                             .setTitle(Lang.t(DownloadedActivity.this, "del_one_title"))
-                            .setMessage(e.title)
+                            .setMessage(e.title + dlFreedSuffix2790(e.len)) // v16.47 (slice 2790, D5): the single-row confirm names the MB this one file frees beside its title (e.len, the row's own size figure; zero stays silent).
                             .setPositiveButton(Lang.t(DownloadedActivity.this, "del_one_btn"), new android.content.DialogInterface.OnClickListener() {
                                 @Override public void onClick(android.content.DialogInterface d, int which) {
                                 // v2.92: premium single-row delete fade-out —
