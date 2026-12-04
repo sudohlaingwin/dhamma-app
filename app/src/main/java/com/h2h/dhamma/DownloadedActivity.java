@@ -16826,6 +16826,12 @@ public class DownloadedActivity extends Activity {
         if (dlProgJobsSig98.equals(dlProgJobsPainted98)) return;
         dlProgJobsPainted98 = dlProgJobsSig98;
         android.view.ViewGroup g98 = (android.view.ViewGroup) section;
+        // v16.64 (slice 2952, D4): capture the show edge before
+        // the rebuild -- only a GONE->VISIBLE arrival melts in
+        // (fadeIn 250 below); percent-tick repaints while the
+        // section is already up never re-fade.
+        boolean dlSectionWasHidden2952 =
+                section.getVisibility() != android.view.View.VISIBLE;
         g98.removeAllViews();
         if (dlProgJobs98 == null || dlProgJobs98.isEmpty()) {
             dlProgFrac2841.clear(); // v16.53 (slice 2841, D1): no jobs, no remembered fractions -- the next download grows in fresh
@@ -16844,6 +16850,11 @@ public class DownloadedActivity extends Activity {
         h98.setPadding(0, (int) (2 * d98), 0, (int) (6 * d98));
         g98.addView(h98);
         for (DlProgJob98 j98 : dlProgJobs98) g98.addView(dlProgRow98(j98, night, d98));
+        // v16.64 (slice 2952, D4): the section used to pop in
+        // one frame when a download started; it melts in now.
+        // Disappearance stays a snap -- children cleared, the
+        // landed library row masks the exit.
+        if (dlSectionWasHidden2952) Fx.fadeIn(section, 250);
     }
 
     // v16.13 (slice 2398, D2): one downloading row — title (15sp, the Play-new / Continue row size; single line, ellipsised) + live "N%" in gold beside it, over a thin gold bar (the v13.97 listened-hairline shape: 3dp track #33C9A227, gold fill weighted pct/100). An unknown pct (PENDING, no total yet) shows no number and no bar — the footer's bare-⏳ rule — never a guessed 0%.
@@ -19007,6 +19018,10 @@ public class DownloadedActivity extends Activity {
         // v1.21: search the offline library by file title
         final android.widget.EditText dlSearch = findViewById(R.id.searchDl);
         dlSearchField = dlSearch;
+        // v16.64 (slice 2950, D2): Downloaded search
+        // answers focus like Main -- gold ring eases
+        // in while typing (Fx.searchFocusRing, D1).
+        if (dlSearch != null) Fx.searchFocusRing(dlSearch);
         if (dlSearch != null) dlSearch.setHint(Lang.t(DownloadedActivity.this, "dl_search_hint"));
         // v4.20: keyboard Search key dismisses the keyboard — same
         // missing editor action as the Main search: the Search key
@@ -21230,9 +21245,11 @@ public class DownloadedActivity extends Activity {
         // on would otherwise count a queue view). Hidden at 0
         // matches (the empty word owns that state) and while
         // unfiltered; totalText keeps the unfiltered total.
-        // Snaps (plain setVisibility, no fade — the text
-        // changes every keystroke while visible). Sized one
-        // step smaller than the empty line at every font
+        // The edges melt since v16.64 (slice 2951, D3):
+        // fadeIn 250 on show, fadeOut 200 on hide;
+        // per-keystroke text while visible stays plain
+        // setText. Sized one step smaller than the empty
+        // line at every font
         // setting (12/13/15 vs 14/15/18), same colours
         // (#C9BBA3 night / #7A6A58 day).
         android.view.View dlCountView = findViewById(R.id.dlSearchCount);
@@ -21252,9 +21269,18 @@ public class DownloadedActivity extends Activity {
             if (showDlCount) {
                 String dlCountText = shownDl.size() + " / " + entries.size();
                 ((android.widget.TextView) dlCountView).setText(dlCountText);
-                dlCountView.setVisibility(android.view.View.VISIBLE);
-            } else {
-                dlCountView.setVisibility(android.view.View.GONE);
+                // v16.64 (slice 2951, D3): count line melts
+                // at its edges like the Talks twin --
+                // fadeIn 250 on the show edge (re-armed
+                // mid-fade), plain setText per keystroke.
+                if (dlCountView.getVisibility() != android.view.View.VISIBLE) {
+                    dlCountView.setVisibility(android.view.View.VISIBLE);
+                    Fx.fadeIn(dlCountView, 250);
+                } else if (dlCountView.getAlpha() < 0.999f) {
+                    Fx.fadeIn(dlCountView, 250);
+                }
+            } else if (dlCountView.getVisibility() == android.view.View.VISIBLE) {
+                Fx.fadeOut(dlCountView, 200);
             }
         }
         // v14.40 (slice 1695): consume the chip-melt flag here —

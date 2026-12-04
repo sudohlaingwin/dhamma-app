@@ -3929,9 +3929,11 @@ public class TalksActivity extends Activity {
         // with no search/filter, so a visibleHits-only gate
         // would show a permanent "N / N". Hidden at 0 matches
         // (the empty line owns that state) and while unfiltered;
-        // the header counts keep the unfiltered total. Snaps
-        // (plain setVisibility, no fade — the text changes every
-        // keystroke while visible). Sized one step smaller than
+        // the header counts keep the unfiltered total. The
+        // edges melt since v16.64 (slice 2951, D3): fadeIn
+        // 250 on show, fadeOut 200 on hide; per-keystroke
+        // text while visible stays plain setText. Sized one
+        // step smaller than
         // the empty line at every font setting (12/13/15 vs
         // 14/15/18), same colours (#C9BBA3 night / #7A6A58 day).
         android.view.View countView = findViewById(R.id.talkSearchCount);
@@ -3950,9 +3952,18 @@ public class TalksActivity extends Activity {
             if (showCount) {
                 String countText = visibleHits.size() + " / " + talks.size();
                 ((android.widget.TextView) countView).setText(countText);
-                countView.setVisibility(android.view.View.VISIBLE);
-            } else {
-                countView.setVisibility(android.view.View.GONE);
+                // v16.64 (slice 2951, D3): count line melts
+                // at its edges like the Browse button above
+                // -- fadeIn 250 on the show edge (re-armed
+                // mid-fade), plain setText per keystroke.
+                if (countView.getVisibility() != android.view.View.VISIBLE) {
+                    countView.setVisibility(android.view.View.VISIBLE);
+                    Fx.fadeIn(countView, 250);
+                } else if (countView.getAlpha() < 0.999f) {
+                    Fx.fadeIn(countView, 250);
+                }
+            } else if (countView.getVisibility() == android.view.View.VISIBLE) {
+                Fx.fadeOut(countView, 200);
             }
         }
         // v16.04 (slice 2293): the Play-all button names its count — the
@@ -13826,6 +13837,17 @@ public class TalksActivity extends Activity {
             talkFavSet = f39 == null ? new java.util.HashSet<String>() : new java.util.HashSet<String>(f39);
         } catch (Exception ignored) {}
         talkFavBtn = (android.widget.TextView) findViewById(R.id.talkFavBtn);
+        // v16.64 (slice 2953, D5): the header trio (star /
+        // info / share) answered the finger with tap blip +
+        // click morph only -- no DOWN squash, so the glyphs
+        // read dead until the click landed, while every
+        // other Talks header surface squashes under the
+        // finger. Fx.press wires the shared DOWN squash /
+        // UP spring-back at wiring for all three; it
+        // returns false, so clicks are untouched, and the
+        // star/info morphs cancel the press squash
+        // themselves (Fx.morph -> cancelPress).
+        if (talkFavBtn != null) Fx.press(talkFavBtn);
         if (talkFavBtn != null) talkFavBtn.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
                 Fx.tap(TalksActivity.this);
@@ -13837,6 +13859,7 @@ public class TalksActivity extends Activity {
         // screen (see showSayadawInfo below). Fx.tap beat at
         // the click site, morph + sheet in the body.
         talkInfoBtn = (android.widget.TextView) findViewById(R.id.talkInfoBtn);
+        if (talkInfoBtn != null) Fx.press(talkInfoBtn);
         if (talkInfoBtn != null) talkInfoBtn.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
                 Fx.tap(TalksActivity.this);
@@ -13849,6 +13872,7 @@ public class TalksActivity extends Activity {
         // screen (see shareSayadaw below). Fx.tap beat at the
         // click site, share sheet in the body.
         talkShareBtn = (android.widget.TextView) findViewById(R.id.talkShareBtn);
+        if (talkShareBtn != null) Fx.press(talkShareBtn);
         if (talkShareBtn != null) talkShareBtn.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
                 Fx.tap(TalksActivity.this);
@@ -25879,6 +25903,10 @@ public class TalksActivity extends Activity {
         // v13.35: removed the unused row local (findViewById result never read).
         searchBox = (android.widget.EditText) findViewById(R.id.talkSearch);
         if (searchBox == null) return;
+        // v16.64 (slice 2950, D2): Talks search answers
+        // focus like Main -- gold ring eases in while
+        // typing (Fx.searchFocusRing, see D1 Fx).
+        Fx.searchFocusRing(searchBox);
         searchBox.setHint(Lang.t(TalksActivity.this, "talks_search_hint"));
         searchBox.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}

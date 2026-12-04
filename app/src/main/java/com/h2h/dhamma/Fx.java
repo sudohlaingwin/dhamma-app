@@ -2124,6 +2124,74 @@ public class Fx {
         return dlg;
     }
 
+    // v16.64 (slice 2949, D1): search focus ring -- no
+    // search field in the app answered focus (no
+    // OnFocusChangeListener anywhere): tapping search
+    // showed only cursor + keyboard, while Spotify /
+    // YouTube Music / Apple Music brighten the field
+    // border on focus. A stroke-only foreground ring
+    // (2dp full gold #C9A227 over the 1dp #99C9A227 rim,
+    // 28dp corners matching GlassBlur.attachSearch)
+    // eases its drawable alpha in on focus and out on
+    // blur; the foreground slot leaves the GlassBlur
+    // background and its repaint untouched, and the
+    // transparent fill can never obscure text or cursor.
+    // Idempotent per field (WeakHashMap guard, the
+    // fadeGens/pressAnims idiom); a field already focused
+    // at wiring seeds alpha 255 so no ring pops in late.
+    private static java.util.WeakHashMap<View,
+            android.graphics.drawable.GradientDrawable>
+            focusRings2949 = new java.util.WeakHashMap<View,
+            android.graphics.drawable.GradientDrawable>();
+    private static java.util.WeakHashMap<View,
+            android.animation.ValueAnimator> focusRingAnims2949 =
+            new java.util.WeakHashMap<View,
+            android.animation.ValueAnimator>();
+    public static void searchFocusRing(
+            final android.widget.EditText field) {
+        if (field == null || focusRings2949.containsKey(field))
+            return;
+        float density = field.getResources()
+                .getDisplayMetrics().density;
+        final android.graphics.drawable.GradientDrawable ring =
+                new android.graphics.drawable.GradientDrawable();
+        ring.setShape(android.graphics.drawable
+                .GradientDrawable.RECTANGLE);
+        ring.setColor(0);
+        ring.setStroke(Math.max(1, Math.round(2f * density)),
+                0xFFC9A227);
+        ring.setCornerRadius(28f * density);
+        ring.setAlpha(field.isFocused() ? 255 : 0);
+        field.setForeground(ring);
+        focusRings2949.put(field, ring);
+        field.setOnFocusChangeListener(
+                new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v,
+                    boolean hasFocus) {
+                android.animation.ValueAnimator old =
+                        focusRingAnims2949.remove(field);
+                if (old != null) old.cancel();
+                android.animation.ValueAnimator anim =
+                        android.animation.ValueAnimator.ofInt(
+                                ring.getAlpha(),
+                                hasFocus ? 255 : 0);
+                anim.setDuration(hasFocus ? 180 : 150);
+                anim.setInterpolator(
+                        new DecelerateInterpolator());
+                anim.addUpdateListener(new android.animation
+                        .ValueAnimator.AnimatorUpdateListener() {
+                    @Override public void onAnimationUpdate(
+                            android.animation.ValueAnimator a) {
+                        ring.setAlpha((Integer)
+                                a.getAnimatedValue());
+                    }
+                });
+                focusRingAnims2949.put(field, anim);
+                anim.start();
+            }
+        });
+    }
+
     // v15.29 (slice 1812): swipe the mini-player strip to skip —
     // the strip is the one playback surface with no gesture: the
     // Room altar already swipes left/right to change talk (v4.14)

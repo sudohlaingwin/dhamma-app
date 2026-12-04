@@ -2859,6 +2859,11 @@ public class MainActivity extends Activity {
                 .getStringSet("favs", new HashSet<String>()));
 
         searchField = findViewById(R.id.search);
+        // v16.64 (slice 2949, D1): Main search answers
+        // focus -- gold ring eases in while typing
+        // (Fx.searchFocusRing, see D1 Fx).
+        if (searchField != null)
+            Fx.searchFocusRing(searchField);
         // v1.48: restore the pre-rotation query (see onSaveInstanceState).
         if (savedInstanceState != null) query = savedInstanceState.getString("q", "");
         // v13.16: restore the no-match toast guard with the query (see
