@@ -9420,7 +9420,14 @@ int nxIdx = peekNextIndex(); // v4.32: Up Next names the queued head first
 
     // v15.99 (slice 2259): wire the drawer back-to-top button — one tap glides the open list to the top (the Talks 1940 / Downloaded 2003 shape: the tap needs no gate — the button only shows past row 8, so a tap always has somewhere to go; no keyboard to hide — the drawer search box was removed v10.41, so the 2003 hideKeyboard line has nothing to hide from). A missing button simply never wires; a missing list never scrolls.
     private void wireRoomTopBtn() {
+        // v16.62 (slice 2932, D3): the back-to-top button
+        // morphs on click but never squashed under the
+        // finger -- the gold circle read dead on DOWN.
+        // Fx.press wires the shared DOWN squash / UP
+        // spring-back; the click morph is untouched (it
+        // returns false) and the fade owns alpha only.
         roomTopBtn = findViewById(R.id.roomTopBtn);
+        if (roomTopBtn != null) Fx.press(roomTopBtn);
         if (roomTopBtn != null) roomTopBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(RoomActivity.this);

@@ -4670,7 +4670,14 @@ public class TalksActivity extends Activity {
     // never wires; the pull-to-refresh touch listener owns a
     // different callback, so the two never fight.
     private void wireTalkTopBtn() {
+        // v16.62 (slice 2932, D3): the back-to-top button
+        // morphs on click but never squashed under the
+        // finger -- the gold circle read dead on DOWN.
+        // Fx.press wires the shared DOWN squash / UP
+        // spring-back; the click morph is untouched (it
+        // returns false) and the fade owns alpha only.
         talkTopBtn = findViewById(R.id.talkTopBtn);
+        if (talkTopBtn != null) Fx.press(talkTopBtn);
         if (talkTopBtn != null) talkTopBtn.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
                 Fx.tap(TalksActivity.this);
@@ -15008,10 +15015,17 @@ public class TalksActivity extends Activity {
         // wires.
         talkReverseShownRow = findViewById(R.id.talkReverseShownRow);
         talkReverseShownTitle = findViewById(R.id.talkReverseShownTitle);
+        // v16.62 (slice 2934, D5): the header action rows
+        // installed Fx.press inside onClick -- that only
+        // installs the touch listener, so the first tap on
+        // every row never squashed. Fx.press now wires at
+        // each row's wiring site (the D4 shape); the click
+        // morph is untouched (it returns false) and the
+        // talk-row bind press below is unchanged.
+        if (talkReverseShownRow != null) Fx.press(talkReverseShownRow);
         if (talkReverseShownRow != null) talkReverseShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 reversePlayShown(v);
             }
         });
@@ -15024,10 +15038,10 @@ public class TalksActivity extends Activity {
         // sounds). A missing id simply never wires.
         talkReverseNewRow = findViewById(R.id.talkReverseNewRow);
         talkReverseNewTitle = findViewById(R.id.talkReverseNewTitle);
+        if (talkReverseNewRow != null) Fx.press(talkReverseNewRow);
         if (talkReverseNewRow != null) talkReverseNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 reverseNewShown(v);
             }
         });
@@ -15040,10 +15054,10 @@ public class TalksActivity extends Activity {
         // sounds). A missing id simply never wires.
         talkReverseUnplayedRow = findViewById(R.id.talkReverseUnplayedRow);
         talkReverseUnplayedTitle = findViewById(R.id.talkReverseUnplayedTitle);
+        if (talkReverseUnplayedRow != null) Fx.press(talkReverseUnplayedRow);
         if (talkReverseUnplayedRow != null) talkReverseUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 reverseUnplayedShown(v);
             }
         });
@@ -15056,10 +15070,10 @@ public class TalksActivity extends Activity {
         // sounds). A missing id simply never wires.
         talkReverseStarredRow = findViewById(R.id.talkReverseStarredRow);
         talkReverseStarredTitle = findViewById(R.id.talkReverseStarredTitle);
+        if (talkReverseStarredRow != null) Fx.press(talkReverseStarredRow);
         if (talkReverseStarredRow != null) talkReverseStarredRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 reverseStarredShown(v);
             }
         });
@@ -15072,10 +15086,10 @@ public class TalksActivity extends Activity {
         // sounds). A missing id simply never wires.
         talkReverseListenedRow = findViewById(R.id.talkReverseListenedRow);
         talkReverseListenedTitle = findViewById(R.id.talkReverseListenedTitle);
+        if (talkReverseListenedRow != null) Fx.press(talkReverseListenedRow);
         if (talkReverseListenedRow != null) talkReverseListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 reverseListenedShown(v);
             }
         });
@@ -15088,10 +15102,10 @@ public class TalksActivity extends Activity {
         // sounds). A missing id simply never wires.
         talkReverseDownloadedRow = findViewById(R.id.talkReverseDownloadedRow);
         talkReverseDownloadedTitle = findViewById(R.id.talkReverseDownloadedTitle);
+        if (talkReverseDownloadedRow != null) Fx.press(talkReverseDownloadedRow);
         if (talkReverseDownloadedRow != null) talkReverseDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 reverseDownloadedShown(v);
             }
         });
@@ -15120,6 +15134,7 @@ public class TalksActivity extends Activity {
         talkContinueHair = findViewById(R.id.talkContinueHair);
         talkContinueHairFill = findViewById(R.id.talkContinueHairFill);
         talkContinueHairSpace = findViewById(R.id.talkContinueHairSpace);
+        if (talkContinueRow != null) Fx.press(talkContinueRow);
         if (talkContinueRow != null) talkContinueRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (continuePickIdx < 0 || continuePickIdx >= talks.size()) return;
@@ -15127,7 +15142,6 @@ public class TalksActivity extends Activity {
                 if (now32 - lastRowTapOpenMs < 700) return;
                 lastRowTapOpenMs = now32;
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 openRoom(continuePickIdx);
             }
         });
@@ -15154,10 +15168,10 @@ public class TalksActivity extends Activity {
         // sounds). A missing id simply never wires.
         talkShuffleNewRow = findViewById(R.id.talkShuffleNewRow);
         talkShuffleNewTitle = findViewById(R.id.talkShuffleNewTitle);
+        if (talkShuffleNewRow != null) Fx.press(talkShuffleNewRow);
         if (talkShuffleNewRow != null) talkShuffleNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 shuffleNewShown(v);
             }
         });
@@ -15197,10 +15211,10 @@ public class TalksActivity extends Activity {
         // sounds). A missing id simply never wires.
         talkShuffleUnplayedRow = findViewById(R.id.talkShuffleUnplayedRow);
         talkShuffleUnplayedTitle = findViewById(R.id.talkShuffleUnplayedTitle);
+        if (talkShuffleUnplayedRow != null) Fx.press(talkShuffleUnplayedRow);
         if (talkShuffleUnplayedRow != null) talkShuffleUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 shuffleUnplayedShown(v);
             }
         });
@@ -15257,10 +15271,10 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkMarkShownNewRow = findViewById(R.id.talkMarkShownNewRow);
         talkMarkShownNewTitle = findViewById(R.id.talkMarkShownNewTitle);
+        if (talkMarkShownNewRow != null) Fx.press(talkMarkShownNewRow);
         if (talkMarkShownNewRow != null) talkMarkShownNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 markShownNewShown(v);
             }
         });
@@ -15274,10 +15288,10 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkMarkShownDownloadedRow = findViewById(R.id.talkMarkShownDownloadedRow);
         talkMarkShownDownloadedTitle = findViewById(R.id.talkMarkShownDownloadedTitle);
+        if (talkMarkShownDownloadedRow != null) Fx.press(talkMarkShownDownloadedRow);
         if (talkMarkShownDownloadedRow != null) talkMarkShownDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 markShownDownloadedShown(v);
             }
         });
@@ -15433,10 +15447,10 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkFavShownUnplayedRow = findViewById(R.id.talkFavShownUnplayedRow);
         talkFavShownUnplayedTitle = findViewById(R.id.talkFavShownUnplayedTitle);
+        if (talkFavShownUnplayedRow != null) Fx.press(talkFavShownUnplayedRow);
         if (talkFavShownUnplayedRow != null) talkFavShownUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 favShownUnplayedShown(v);
             }
         });
@@ -15449,10 +15463,10 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkFavShownDownloadedRow = findViewById(R.id.talkFavShownDownloadedRow);
         talkFavShownDownloadedTitle = findViewById(R.id.talkFavShownDownloadedTitle);
+        if (talkFavShownDownloadedRow != null) Fx.press(talkFavShownDownloadedRow);
         if (talkFavShownDownloadedRow != null) talkFavShownDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 favShownDownloadedShown(v);
             }
         });
@@ -15466,10 +15480,10 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkUnfavShownUnplayedRow = findViewById(R.id.talkUnfavShownUnplayedRow);
         talkUnfavShownUnplayedTitle = findViewById(R.id.talkUnfavShownUnplayedTitle);
+        if (talkUnfavShownUnplayedRow != null) Fx.press(talkUnfavShownUnplayedRow);
         if (talkUnfavShownUnplayedRow != null) talkUnfavShownUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unfavShownUnplayedShown(v);
             }
         });
@@ -15483,10 +15497,10 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkUnfavShownListenedRow = findViewById(R.id.talkUnfavShownListenedRow);
         talkUnfavShownListenedTitle = findViewById(R.id.talkUnfavShownListenedTitle);
+        if (talkUnfavShownListenedRow != null) Fx.press(talkUnfavShownListenedRow);
         if (talkUnfavShownListenedRow != null) talkUnfavShownListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unfavShownListenedShown(v);
             }
         });
@@ -15500,10 +15514,10 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkUnfavShownDownloadedRow = findViewById(R.id.talkUnfavShownDownloadedRow);
         talkUnfavShownDownloadedTitle = findViewById(R.id.talkUnfavShownDownloadedTitle);
+        if (talkUnfavShownDownloadedRow != null) Fx.press(talkUnfavShownDownloadedRow);
         if (talkUnfavShownDownloadedRow != null) talkUnfavShownDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unfavShownDownloadedShown(v);
             }
         });
@@ -15529,10 +15543,10 @@ public class TalksActivity extends Activity {
         // sounds). A missing id simply never wires.
         talkShuffleStarredRow = findViewById(R.id.talkShuffleStarredRow);
         talkShuffleStarredTitle = findViewById(R.id.talkShuffleStarredTitle);
+        if (talkShuffleStarredRow != null) Fx.press(talkShuffleStarredRow);
         if (talkShuffleStarredRow != null) talkShuffleStarredRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 shuffleStarredShown(v);
             }
         });
@@ -15558,10 +15572,10 @@ public class TalksActivity extends Activity {
         // sounds). A missing id simply never wires.
         talkShuffleListenedRow = findViewById(R.id.talkShuffleListenedRow);
         talkShuffleListenedTitle = findViewById(R.id.talkShuffleListenedTitle);
+        if (talkShuffleListenedRow != null) Fx.press(talkShuffleListenedRow);
         if (talkShuffleListenedRow != null) talkShuffleListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 shuffleListenedShown(v);
             }
         });
@@ -15616,10 +15630,10 @@ public class TalksActivity extends Activity {
         // sounds). A missing id simply never wires.
         talkShuffleDownloadedRow = findViewById(R.id.talkShuffleDownloadedRow);
         talkShuffleDownloadedTitle = findViewById(R.id.talkShuffleDownloadedTitle);
+        if (talkShuffleDownloadedRow != null) Fx.press(talkShuffleDownloadedRow);
         if (talkShuffleDownloadedRow != null) talkShuffleDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 shuffleDownloadedShown(v);
             }
         });
@@ -15737,10 +15751,10 @@ public class TalksActivity extends Activity {
         // then fires instead). A missing id simply never wires.
         talkPlayQueuedRow = findViewById(R.id.talkPlayQueuedRow);
         talkPlayQueuedTitle = findViewById(R.id.talkPlayQueuedTitle);
+        if (talkPlayQueuedRow != null) Fx.press(talkPlayQueuedRow);
         if (talkPlayQueuedRow != null) talkPlayQueuedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 playQueuedShown(v);
             }
         });
@@ -15754,10 +15768,10 @@ public class TalksActivity extends Activity {
         // instead). A missing id simply never wires.
         talkPlayQueuedNewRow = findViewById(R.id.talkPlayQueuedNewRow);
         talkPlayQueuedNewTitle = findViewById(R.id.talkPlayQueuedNewTitle);
+        if (talkPlayQueuedNewRow != null) Fx.press(talkPlayQueuedNewRow);
         if (talkPlayQueuedNewRow != null) talkPlayQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 playQueuedNewShown(v);
             }
         });
@@ -15770,10 +15784,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkMarkQueuedNewRow = findViewById(R.id.talkMarkQueuedNewRow);
         talkMarkQueuedNewTitle = findViewById(R.id.talkMarkQueuedNewTitle);
+        if (talkMarkQueuedNewRow != null) Fx.press(talkMarkQueuedNewRow);
         if (talkMarkQueuedNewRow != null) talkMarkQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 markQueuedNew(v);
             }
         });
@@ -15786,10 +15800,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkFavQueuedNewRow = findViewById(R.id.talkFavQueuedNewRow);
         talkFavQueuedNewTitle = findViewById(R.id.talkFavQueuedNewTitle);
+        if (talkFavQueuedNewRow != null) Fx.press(talkFavQueuedNewRow);
         if (talkFavQueuedNewRow != null) talkFavQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 favQueuedNew(v);
             }
         });
@@ -15802,10 +15816,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkFavQueuedUnplayedRow = findViewById(R.id.talkFavQueuedUnplayedRow);
         talkFavQueuedUnplayedTitle = findViewById(R.id.talkFavQueuedUnplayedTitle);
+        if (talkFavQueuedUnplayedRow != null) Fx.press(talkFavQueuedUnplayedRow);
         if (talkFavQueuedUnplayedRow != null) talkFavQueuedUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 favQueuedUnplayed(v);
             }
         });
@@ -15818,10 +15832,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkFavQueuedListenedRow = findViewById(R.id.talkFavQueuedListenedRow);
         talkFavQueuedListenedTitle = findViewById(R.id.talkFavQueuedListenedTitle);
+        if (talkFavQueuedListenedRow != null) Fx.press(talkFavQueuedListenedRow);
         if (talkFavQueuedListenedRow != null) talkFavQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 favQueuedListened(v);
             }
         });
@@ -15834,10 +15848,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkFavQueuedDownloadedRow = findViewById(R.id.talkFavQueuedDownloadedRow);
         talkFavQueuedDownloadedTitle = findViewById(R.id.talkFavQueuedDownloadedTitle);
+        if (talkFavQueuedDownloadedRow != null) Fx.press(talkFavQueuedDownloadedRow);
         if (talkFavQueuedDownloadedRow != null) talkFavQueuedDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 favQueuedDownloaded(v);
             }
         });
@@ -15850,10 +15864,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkMarkQueuedStarRow = findViewById(R.id.talkMarkQueuedStarRow);
         talkMarkQueuedStarTitle = findViewById(R.id.talkMarkQueuedStarTitle);
+        if (talkMarkQueuedStarRow != null) Fx.press(talkMarkQueuedStarRow);
         if (talkMarkQueuedStarRow != null) talkMarkQueuedStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 markQueuedStar(v);
             }
         });
@@ -15866,10 +15880,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkUnfavQueuedNewRow = findViewById(R.id.talkUnfavQueuedNewRow);
         talkUnfavQueuedNewTitle = findViewById(R.id.talkUnfavQueuedNewTitle);
+        if (talkUnfavQueuedNewRow != null) Fx.press(talkUnfavQueuedNewRow);
         if (talkUnfavQueuedNewRow != null) talkUnfavQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unfavQueuedNew(v);
             }
         });
@@ -15882,10 +15896,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkUnfavQueuedUnplayedRow = findViewById(R.id.talkUnfavQueuedUnplayedRow);
         talkUnfavQueuedUnplayedTitle = findViewById(R.id.talkUnfavQueuedUnplayedTitle);
+        if (talkUnfavQueuedUnplayedRow != null) Fx.press(talkUnfavQueuedUnplayedRow);
         if (talkUnfavQueuedUnplayedRow != null) talkUnfavQueuedUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unfavQueuedUnplayed(v);
             }
         });
@@ -15898,10 +15912,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkUnfavQueuedListenedRow = findViewById(R.id.talkUnfavQueuedListenedRow);
         talkUnfavQueuedListenedTitle = findViewById(R.id.talkUnfavQueuedListenedTitle);
+        if (talkUnfavQueuedListenedRow != null) Fx.press(talkUnfavQueuedListenedRow);
         if (talkUnfavQueuedListenedRow != null) talkUnfavQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unfavQueuedListened(v);
             }
         });
@@ -15914,10 +15928,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkUnfavQueuedDownloadedRow = findViewById(R.id.talkUnfavQueuedDownloadedRow);
         talkUnfavQueuedDownloadedTitle = findViewById(R.id.talkUnfavQueuedDownloadedTitle);
+        if (talkUnfavQueuedDownloadedRow != null) Fx.press(talkUnfavQueuedDownloadedRow);
         if (talkUnfavQueuedDownloadedRow != null) talkUnfavQueuedDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unfavQueuedDownloaded(v);
             }
         });
@@ -15930,10 +15944,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkMarkQueuedDownloadedRow = findViewById(R.id.talkMarkQueuedDownloadedRow);
         talkMarkQueuedDownloadedTitle = findViewById(R.id.talkMarkQueuedDownloadedTitle);
+        if (talkMarkQueuedDownloadedRow != null) Fx.press(talkMarkQueuedDownloadedRow);
         if (talkMarkQueuedDownloadedRow != null) talkMarkQueuedDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 markQueuedDownloaded(v);
             }
         });
@@ -15946,10 +15960,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkUnmarkQueuedRow = findViewById(R.id.talkUnmarkQueuedRow);
         talkUnmarkQueuedTitle = findViewById(R.id.talkUnmarkQueuedTitle);
+        if (talkUnmarkQueuedRow != null) Fx.press(talkUnmarkQueuedRow);
         if (talkUnmarkQueuedRow != null) talkUnmarkQueuedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unmarkQueued(v);
             }
         });
@@ -15962,10 +15976,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkUnmarkQueuedStarRow = findViewById(R.id.talkUnmarkQueuedStarRow);
         talkUnmarkQueuedStarTitle = findViewById(R.id.talkUnmarkQueuedStarTitle);
+        if (talkUnmarkQueuedStarRow != null) Fx.press(talkUnmarkQueuedStarRow);
         if (talkUnmarkQueuedStarRow != null) talkUnmarkQueuedStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unmarkQueuedStar(v);
             }
         });
@@ -15978,10 +15992,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkUnmarkQueuedNewRow = findViewById(R.id.talkUnmarkQueuedNewRow);
         talkUnmarkQueuedNewTitle = findViewById(R.id.talkUnmarkQueuedNewTitle);
+        if (talkUnmarkQueuedNewRow != null) Fx.press(talkUnmarkQueuedNewRow);
         if (talkUnmarkQueuedNewRow != null) talkUnmarkQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unmarkQueuedNew(v);
             }
         });
@@ -15994,10 +16008,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkUnmarkQueuedDownloadedRow = findViewById(R.id.talkUnmarkQueuedDownloadedRow);
         talkUnmarkQueuedDownloadedTitle = findViewById(R.id.talkUnmarkQueuedDownloadedTitle);
+        if (talkUnmarkQueuedDownloadedRow != null) Fx.press(talkUnmarkQueuedDownloadedRow);
         if (talkUnmarkQueuedDownloadedRow != null) talkUnmarkQueuedDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unmarkQueuedDownloaded(v);
             }
         });
@@ -16010,10 +16024,10 @@ public class TalksActivity extends Activity {
         // queue). A missing id simply never wires.
         talkMarkQueuedUnplayedRow = findViewById(R.id.talkMarkQueuedUnplayedRow);
         talkMarkQueuedUnplayedTitle = findViewById(R.id.talkMarkQueuedUnplayedTitle);
+        if (talkMarkQueuedUnplayedRow != null) Fx.press(talkMarkQueuedUnplayedRow);
         if (talkMarkQueuedUnplayedRow != null) talkMarkQueuedUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 markQueuedUnplayed(v);
             }
         });
@@ -16026,10 +16040,10 @@ public class TalksActivity extends Activity {
         // plays). A missing id simply never wires.
         talkUnqueueQueuedNewRow = findViewById(R.id.talkUnqueueQueuedNewRow);
         talkUnqueueQueuedNewTitle = findViewById(R.id.talkUnqueueQueuedNewTitle);
+        if (talkUnqueueQueuedNewRow != null) Fx.press(talkUnqueueQueuedNewRow);
         if (talkUnqueueQueuedNewRow != null) talkUnqueueQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unqueueQueuedNew(v);
             }
         });
@@ -16042,10 +16056,10 @@ public class TalksActivity extends Activity {
         // plays). A missing id simply never wires.
         talkUnqueueQueuedUnplayedRow = findViewById(R.id.talkUnqueueQueuedUnplayedRow);
         talkUnqueueQueuedUnplayedTitle = findViewById(R.id.talkUnqueueQueuedUnplayedTitle);
+        if (talkUnqueueQueuedUnplayedRow != null) Fx.press(talkUnqueueQueuedUnplayedRow);
         if (talkUnqueueQueuedUnplayedRow != null) talkUnqueueQueuedUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unqueueQueuedUnplayed(v);
             }
         });
@@ -16058,10 +16072,10 @@ public class TalksActivity extends Activity {
         // plays). A missing id simply never wires.
         talkUnqueueQueuedStarRow = findViewById(R.id.talkUnqueueQueuedStarRow);
         talkUnqueueQueuedStarTitle = findViewById(R.id.talkUnqueueQueuedStarTitle);
+        if (talkUnqueueQueuedStarRow != null) Fx.press(talkUnqueueQueuedStarRow);
         if (talkUnqueueQueuedStarRow != null) talkUnqueueQueuedStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unqueueQueuedStar(v);
             }
         });
@@ -16074,10 +16088,10 @@ public class TalksActivity extends Activity {
         // plays). A missing id simply never wires.
         talkUnqueueQueuedListenedRow = findViewById(R.id.talkUnqueueQueuedListenedRow);
         talkUnqueueQueuedListenedTitle = findViewById(R.id.talkUnqueueQueuedListenedTitle);
+        if (talkUnqueueQueuedListenedRow != null) Fx.press(talkUnqueueQueuedListenedRow);
         if (talkUnqueueQueuedListenedRow != null) talkUnqueueQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unqueueQueuedListened(v);
             }
         });
@@ -16090,10 +16104,10 @@ public class TalksActivity extends Activity {
         // plays). A missing id simply never wires.
         talkUnqueueQueuedDownloadedRow = findViewById(R.id.talkUnqueueQueuedDownloadedRow);
         talkUnqueueQueuedDownloadedTitle = findViewById(R.id.talkUnqueueQueuedDownloadedTitle);
+        if (talkUnqueueQueuedDownloadedRow != null) Fx.press(talkUnqueueQueuedDownloadedRow);
         if (talkUnqueueQueuedDownloadedRow != null) talkUnqueueQueuedDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unqueueQueuedDownloaded(v);
             }
         });
@@ -16107,10 +16121,10 @@ public class TalksActivity extends Activity {
         // instead). A missing id simply never wires.
         talkPlayQueuedUnplayedRow = findViewById(R.id.talkPlayQueuedUnplayedRow);
         talkPlayQueuedUnplayedTitle = findViewById(R.id.talkPlayQueuedUnplayedTitle);
+        if (talkPlayQueuedUnplayedRow != null) Fx.press(talkPlayQueuedUnplayedRow);
         if (talkPlayQueuedUnplayedRow != null) talkPlayQueuedUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 playQueuedUnplayedShown(v);
             }
         });
@@ -16124,10 +16138,10 @@ public class TalksActivity extends Activity {
         // instead). A missing id simply never wires.
         talkPlayQueuedStarredRow = findViewById(R.id.talkPlayQueuedStarredRow);
         talkPlayQueuedStarredTitle = findViewById(R.id.talkPlayQueuedStarredTitle);
+        if (talkPlayQueuedStarredRow != null) Fx.press(talkPlayQueuedStarredRow);
         if (talkPlayQueuedStarredRow != null) talkPlayQueuedStarredRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 playQueuedStarredShown(v);
             }
         });
@@ -16141,10 +16155,10 @@ public class TalksActivity extends Activity {
         // instead). A missing id simply never wires.
         talkPlayQueuedListenedRow = findViewById(R.id.talkPlayQueuedListenedRow);
         talkPlayQueuedListenedTitle = findViewById(R.id.talkPlayQueuedListenedTitle);
+        if (talkPlayQueuedListenedRow != null) Fx.press(talkPlayQueuedListenedRow);
         if (talkPlayQueuedListenedRow != null) talkPlayQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 playQueuedListenedShown(v);
             }
         });
@@ -16158,10 +16172,10 @@ public class TalksActivity extends Activity {
         // instead). A missing id simply never wires.
         talkPlayQueuedDownloadedRow = findViewById(R.id.talkPlayQueuedDownloadedRow);
         talkPlayQueuedDownloadedTitle = findViewById(R.id.talkPlayQueuedDownloadedTitle);
+        if (talkPlayQueuedDownloadedRow != null) Fx.press(talkPlayQueuedDownloadedRow);
         if (talkPlayQueuedDownloadedRow != null) talkPlayQueuedDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 playQueuedDownloadedShown(v);
             }
         });
@@ -16175,10 +16189,10 @@ public class TalksActivity extends Activity {
         // behind it). A missing id simply never wires.
         talkShuffleQueuedRow = findViewById(R.id.talkShuffleQueuedRow);
         talkShuffleQueuedTitle = findViewById(R.id.talkShuffleQueuedTitle);
+        if (talkShuffleQueuedRow != null) Fx.press(talkShuffleQueuedRow);
         if (talkShuffleQueuedRow != null) talkShuffleQueuedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 shuffleQueuedShown(v);
             }
         });
@@ -16193,10 +16207,10 @@ public class TalksActivity extends Activity {
         // in queue order). A missing id simply never wires.
         talkShuffleQueuedNewRow = findViewById(R.id.talkShuffleQueuedNewRow);
         talkShuffleQueuedNewTitle = findViewById(R.id.talkShuffleQueuedNewTitle);
+        if (talkShuffleQueuedNewRow != null) Fx.press(talkShuffleQueuedNewRow);
         if (talkShuffleQueuedNewRow != null) talkShuffleQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 shuffleQueuedNewShown(v);
             }
         });
@@ -16211,10 +16225,10 @@ public class TalksActivity extends Activity {
         // in queue order). A missing id simply never wires.
         talkShuffleQueuedUnplayedRow = findViewById(R.id.talkShuffleQueuedUnplayedRow);
         talkShuffleQueuedUnplayedTitle = findViewById(R.id.talkShuffleQueuedUnplayedTitle);
+        if (talkShuffleQueuedUnplayedRow != null) Fx.press(talkShuffleQueuedUnplayedRow);
         if (talkShuffleQueuedUnplayedRow != null) talkShuffleQueuedUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 shuffleQueuedUnplayedShown(v);
             }
         });
@@ -16229,10 +16243,10 @@ public class TalksActivity extends Activity {
         // in queue order). A missing id simply never wires.
         talkShuffleQueuedStarredRow = findViewById(R.id.talkShuffleQueuedStarredRow);
         talkShuffleQueuedStarredTitle = findViewById(R.id.talkShuffleQueuedStarredTitle);
+        if (talkShuffleQueuedStarredRow != null) Fx.press(talkShuffleQueuedStarredRow);
         if (talkShuffleQueuedStarredRow != null) talkShuffleQueuedStarredRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 shuffleQueuedStarredShown(v);
             }
         });
@@ -16247,10 +16261,10 @@ public class TalksActivity extends Activity {
         // in queue order). A missing id simply never wires.
         talkShuffleQueuedListenedRow = findViewById(R.id.talkShuffleQueuedListenedRow);
         talkShuffleQueuedListenedTitle = findViewById(R.id.talkShuffleQueuedListenedTitle);
+        if (talkShuffleQueuedListenedRow != null) Fx.press(talkShuffleQueuedListenedRow);
         if (talkShuffleQueuedListenedRow != null) talkShuffleQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 shuffleQueuedListenedShown(v);
             }
         });
@@ -16265,10 +16279,10 @@ public class TalksActivity extends Activity {
         // in queue order). A missing id simply never wires.
         talkShuffleQueuedDownloadedRow = findViewById(R.id.talkShuffleQueuedDownloadedRow);
         talkShuffleQueuedDownloadedTitle = findViewById(R.id.talkShuffleQueuedDownloadedTitle);
+        if (talkShuffleQueuedDownloadedRow != null) Fx.press(talkShuffleQueuedDownloadedRow);
         if (talkShuffleQueuedDownloadedRow != null) talkShuffleQueuedDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 shuffleQueuedDownloadedShown(v);
             }
         });
@@ -16282,10 +16296,10 @@ public class TalksActivity extends Activity {
         // already rewritten behind it). A missing id simply never wires.
         talkReverseQueuedRow = findViewById(R.id.talkReverseQueuedRow);
         talkReverseQueuedTitle = findViewById(R.id.talkReverseQueuedTitle);
+        if (talkReverseQueuedRow != null) Fx.press(talkReverseQueuedRow);
         if (talkReverseQueuedRow != null) talkReverseQueuedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 reverseQueuedShown(v);
             }
         });
@@ -16300,10 +16314,10 @@ public class TalksActivity extends Activity {
         // in queue order). A missing id simply never wires.
         talkReverseQueuedNewRow = findViewById(R.id.talkReverseQueuedNewRow);
         talkReverseQueuedNewTitle = findViewById(R.id.talkReverseQueuedNewTitle);
+        if (talkReverseQueuedNewRow != null) Fx.press(talkReverseQueuedNewRow);
         if (talkReverseQueuedNewRow != null) talkReverseQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 reverseQueuedNewShown(v);
             }
         });
@@ -16318,10 +16332,10 @@ public class TalksActivity extends Activity {
         // in queue order). A missing id simply never wires.
         talkReverseQueuedUnplayedRow = findViewById(R.id.talkReverseQueuedUnplayedRow);
         talkReverseQueuedUnplayedTitle = findViewById(R.id.talkReverseQueuedUnplayedTitle);
+        if (talkReverseQueuedUnplayedRow != null) Fx.press(talkReverseQueuedUnplayedRow);
         if (talkReverseQueuedUnplayedRow != null) talkReverseQueuedUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 reverseQueuedUnplayedShown(v);
             }
         });
@@ -16336,10 +16350,10 @@ public class TalksActivity extends Activity {
         // in queue order). A missing id simply never wires.
         talkReverseQueuedStarredRow = findViewById(R.id.talkReverseQueuedStarredRow);
         talkReverseQueuedStarredTitle = findViewById(R.id.talkReverseQueuedStarredTitle);
+        if (talkReverseQueuedStarredRow != null) Fx.press(talkReverseQueuedStarredRow);
         if (talkReverseQueuedStarredRow != null) talkReverseQueuedStarredRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 reverseQueuedStarredShown(v);
             }
         });
@@ -16354,10 +16368,10 @@ public class TalksActivity extends Activity {
         // in queue order). A missing id simply never wires.
         talkReverseQueuedListenedRow = findViewById(R.id.talkReverseQueuedListenedRow);
         talkReverseQueuedListenedTitle = findViewById(R.id.talkReverseQueuedListenedTitle);
+        if (talkReverseQueuedListenedRow != null) Fx.press(talkReverseQueuedListenedRow);
         if (talkReverseQueuedListenedRow != null) talkReverseQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 reverseQueuedListenedShown(v);
             }
         });
@@ -16372,10 +16386,10 @@ public class TalksActivity extends Activity {
         // in queue order). A missing id simply never wires.
         talkReverseQueuedDownloadedRow = findViewById(R.id.talkReverseQueuedDownloadedRow);
         talkReverseQueuedDownloadedTitle = findViewById(R.id.talkReverseQueuedDownloadedTitle);
+        if (talkReverseQueuedDownloadedRow != null) Fx.press(talkReverseQueuedDownloadedRow);
         if (talkReverseQueuedDownloadedRow != null) talkReverseQueuedDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 reverseQueuedDownloadedShown(v);
             }
         });
@@ -16389,10 +16403,10 @@ public class TalksActivity extends Activity {
         // simply never wires.
         talkClearQueueRow = findViewById(R.id.talkClearQueueRow);
         talkClearQueueTitle = findViewById(R.id.talkClearQueueTitle);
+        if (talkClearQueueRow != null) Fx.press(talkClearQueueRow);
         if (talkClearQueueRow != null) talkClearQueueRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 clearQueueShown(v);
             }
         });
@@ -16406,10 +16420,10 @@ public class TalksActivity extends Activity {
         // never wires.
         talkUnqueueShownDownloadedRow = findViewById(R.id.talkUnqueueShownDownloadedRow);
         talkUnqueueShownDownloadedTitle = findViewById(R.id.talkUnqueueShownDownloadedTitle);
+        if (talkUnqueueShownDownloadedRow != null) Fx.press(talkUnqueueShownDownloadedRow);
         if (talkUnqueueShownDownloadedRow != null) talkUnqueueShownDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
-                Fx.press(v);
                 unqueueShownDownloadedShown(v);
             }
         });
@@ -25696,7 +25710,14 @@ public class TalksActivity extends Activity {
                 }
             });
         }
+        // v16.62 (slice 2931, D2): the strip toggle morphs on
+        // click but never squashed under the finger, while
+        // prev/next beside it already press -- the most-tapped
+        // strip control read dead on DOWN. Fx.press wires the
+        // shared DOWN squash / UP spring-back; click and the
+        // long-press stop are untouched (it returns false).
         android.view.View nowToggle = findViewById(R.id.nowStripToggle);
+        if (nowToggle != null) Fx.press(nowToggle);
         if (nowToggle != null) nowToggle.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 // v4.61: resume mode has no live track to toggle

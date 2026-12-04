@@ -2565,7 +2565,14 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        // v16.62 (slice 2931, D2): the strip toggle morphs on
+        // click but never squashed under the finger, while
+        // prev/next beside it already press -- the most-tapped
+        // strip control read dead on DOWN. Fx.press wires the
+        // shared DOWN squash / UP spring-back; click and the
+        // long-press stop are untouched (it returns false).
         android.view.View nowToggle = findViewById(R.id.nowStripToggle);
+        if (nowToggle != null) Fx.press(nowToggle);
         if (nowToggle != null) nowToggle.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 // v4.60: in resume mode there is no live track to

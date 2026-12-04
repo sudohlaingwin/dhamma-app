@@ -12786,7 +12786,14 @@ public class DownloadedActivity extends Activity {
 
     // v15.57 (slice 2003): "Back to top" — the Downloaded list's floating gold ↑ button, the 1940 Talks mirror: the header tap (v4.13) already jumps to the top, but the header is off-screen exactly when the jump is needed, so deep in a long library the listener had to drag all the way back by hand. The button sits at the list's bottom-end corner (16dp, the Talks 1940 slot) and the ▶ jump button moves up to 88dp above it (the Talks stacking). Pure threshold logic lives in ScrollTop; the Activity owns the button, the scroll listener, the glide and the fade.
     private void wireDlTopBtn() {
+        // v16.62 (slice 2932, D3): the back-to-top button
+        // morphs on click but never squashed under the
+        // finger -- the gold circle read dead on DOWN.
+        // Fx.press wires the shared DOWN squash / UP
+        // spring-back; the click morph is untouched (it
+        // returns false) and the fade owns alpha only.
         dlTopBtn = findViewById(R.id.dlTopBtn);
+        if (dlTopBtn != null) Fx.press(dlTopBtn);
         if (dlTopBtn != null) dlTopBtn.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
                 Fx.tap(DownloadedActivity.this);
@@ -15657,8 +15664,15 @@ public class DownloadedActivity extends Activity {
                 }
             });
         }
+        // v16.62 (slice 2931, D2): the strip toggle morphs on
+        // click but never squashed under the finger, while
+        // prev/next beside it already press -- the most-tapped
+        // strip control read dead on DOWN. Fx.press wires the
+        // shared DOWN squash / UP spring-back; click and the
+        // long-press stop are untouched (it returns false).
         android.view.View nowToggle = findViewById(R.id.nowStripToggle);
         if (nowToggle != null) {
+            Fx.press(nowToggle);
             nowToggle.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     // v4.62: in resume mode there is no live track
@@ -17617,6 +17631,14 @@ public class DownloadedActivity extends Activity {
         dlContinueHair = findViewById(R.id.dlContinueHair);
         dlContinueHairFill = findViewById(R.id.dlContinueHairFill);
         dlContinueHairSpace = findViewById(R.id.dlContinueHairSpace);
+        // v16.62 (slice 2933, D4): the header action rows
+        // morph on click but never squashed under the
+        // finger -- they read dead on DOWN while the shelf
+        // rows answer. Fx.press wires the shared DOWN
+        // squash / UP spring-back at each row's wiring
+        // site; the click morph is untouched (it returns
+        // false) and the fades own alpha only.
+        if (dlContinueRow != null) Fx.press(dlContinueRow);
         if (dlContinueRow != null) dlContinueRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 String path66 = dlContinuePickPath;
@@ -17657,6 +17679,7 @@ public class DownloadedActivity extends Activity {
         // id simply never wires.
         dlPlayNewRow = findViewById(R.id.dlPlayNewRow);
         dlPlayNewTitle = findViewById(R.id.dlPlayNewTitle);
+        if (dlPlayNewRow != null) Fx.press(dlPlayNewRow);
         if (dlPlayNewRow != null) dlPlayNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17673,6 +17696,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlQueueUnplayedRow = findViewById(R.id.dlQueueUnplayedRow);
         dlQueueUnplayedTitle = findViewById(R.id.dlQueueUnplayedTitle);
+        if (dlQueueUnplayedRow != null) Fx.press(dlQueueUnplayedRow);
         if (dlQueueUnplayedRow != null) dlQueueUnplayedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17689,6 +17713,7 @@ public class DownloadedActivity extends Activity {
         // A missing id simply never wires.
         dlMarkShownRow = findViewById(R.id.dlMarkShownRow);
         dlMarkShownTitle = findViewById(R.id.dlMarkShownTitle);
+        if (dlMarkShownRow != null) Fx.press(dlMarkShownRow);
         if (dlMarkShownRow != null) dlMarkShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17704,6 +17729,7 @@ public class DownloadedActivity extends Activity {
         // here opens the Room). A missing id simply never wires.
         dlQueueAllRow = findViewById(R.id.dlQueueAllRow);
         dlQueueAllTitle = findViewById(R.id.dlQueueAllTitle);
+        if (dlQueueAllRow != null) Fx.press(dlQueueAllRow);
         if (dlQueueAllRow != null) dlQueueAllRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17720,6 +17746,7 @@ public class DownloadedActivity extends Activity {
         // here opens the Room). A missing id simply never wires.
         dlUnqueueShownRow = findViewById(R.id.dlUnqueueShownRow);
         dlUnqueueShownTitle = findViewById(R.id.dlUnqueueShownTitle);
+        if (dlUnqueueShownRow != null) Fx.press(dlUnqueueShownRow);
         if (dlUnqueueShownRow != null) dlUnqueueShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17736,6 +17763,7 @@ public class DownloadedActivity extends Activity {
         // the Room). A missing id simply never wires.
         dlFavShownRow = findViewById(R.id.dlFavShownRow);
         dlFavShownTitle = findViewById(R.id.dlFavShownTitle);
+        if (dlFavShownRow != null) Fx.press(dlFavShownRow);
         if (dlFavShownRow != null) dlFavShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17753,6 +17781,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlUnfavShownRow = findViewById(R.id.dlUnfavShownRow);
         dlUnfavShownTitle = findViewById(R.id.dlUnfavShownTitle);
+        if (dlUnfavShownRow != null) Fx.press(dlUnfavShownRow);
         if (dlUnfavShownRow != null) dlUnfavShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17770,6 +17799,7 @@ public class DownloadedActivity extends Activity {
         // id simply never wires.
         dlUnqueueShownNewRow = findViewById(R.id.dlUnqueueShownNewRow);
         dlUnqueueShownNewTitle = findViewById(R.id.dlUnqueueShownNewTitle);
+        if (dlUnqueueShownNewRow != null) Fx.press(dlUnqueueShownNewRow);
         if (dlUnqueueShownNewRow != null) dlUnqueueShownNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17787,6 +17817,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlFavShownNewRow = findViewById(R.id.dlFavShownNewRow);
         dlFavShownNewTitle = findViewById(R.id.dlFavShownNewTitle);
+        if (dlFavShownNewRow != null) Fx.press(dlFavShownNewRow);
         if (dlFavShownNewRow != null) dlFavShownNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17804,6 +17835,7 @@ public class DownloadedActivity extends Activity {
         // id simply never wires.
         dlUnqueueShownListenedRow = findViewById(R.id.dlUnqueueShownListenedRow);
         dlUnqueueShownListenedTitle = findViewById(R.id.dlUnqueueShownListenedTitle);
+        if (dlUnqueueShownListenedRow != null) Fx.press(dlUnqueueShownListenedRow);
         if (dlUnqueueShownListenedRow != null) dlUnqueueShownListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17821,6 +17853,7 @@ public class DownloadedActivity extends Activity {
         // id simply never wires.
         dlUnqueueShownStarRow = findViewById(R.id.dlUnqueueShownStarRow);
         dlUnqueueShownStarTitle = findViewById(R.id.dlUnqueueShownStarTitle);
+        if (dlUnqueueShownStarRow != null) Fx.press(dlUnqueueShownStarRow);
         if (dlUnqueueShownStarRow != null) dlUnqueueShownStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17838,6 +17871,7 @@ public class DownloadedActivity extends Activity {
         // id simply never wires.
         dlUnfavShownNewRow = findViewById(R.id.dlUnfavShownNewRow);
         dlUnfavShownNewTitle = findViewById(R.id.dlUnfavShownNewTitle);
+        if (dlUnfavShownNewRow != null) Fx.press(dlUnfavShownNewRow);
         if (dlUnfavShownNewRow != null) dlUnfavShownNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17855,6 +17889,7 @@ public class DownloadedActivity extends Activity {
         // missing id simply never wires.
         dlFavShownListenedRow = findViewById(R.id.dlFavShownListenedRow);
         dlFavShownListenedTitle = findViewById(R.id.dlFavShownListenedTitle);
+        if (dlFavShownListenedRow != null) Fx.press(dlFavShownListenedRow);
         if (dlFavShownListenedRow != null) dlFavShownListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17872,6 +17907,7 @@ public class DownloadedActivity extends Activity {
         // missing id simply never wires.
         dlUnfavShownListenedRow = findViewById(R.id.dlUnfavShownListenedRow);
         dlUnfavShownListenedTitle = findViewById(R.id.dlUnfavShownListenedTitle);
+        if (dlUnfavShownListenedRow != null) Fx.press(dlUnfavShownListenedRow);
         if (dlUnfavShownListenedRow != null) dlUnfavShownListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17889,6 +17925,7 @@ public class DownloadedActivity extends Activity {
         // missing id simply never wires.
         dlMarkShownStarRow = findViewById(R.id.dlMarkShownStarRow);
         dlMarkShownStarTitle = findViewById(R.id.dlMarkShownStarTitle);
+        if (dlMarkShownStarRow != null) Fx.press(dlMarkShownStarRow);
         if (dlMarkShownStarRow != null) dlMarkShownStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17906,6 +17943,7 @@ public class DownloadedActivity extends Activity {
         // missing id simply never wires.
         dlUnmarkShownStarRow = findViewById(R.id.dlUnmarkShownStarRow);
         dlUnmarkShownStarTitle = findViewById(R.id.dlUnmarkShownStarTitle);
+        if (dlUnmarkShownStarRow != null) Fx.press(dlUnmarkShownStarRow);
         if (dlUnmarkShownStarRow != null) dlUnmarkShownStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17923,6 +17961,7 @@ public class DownloadedActivity extends Activity {
         // missing id simply never wires.
         dlUnmarkShownRow = findViewById(R.id.dlUnmarkShownRow);
         dlUnmarkShownTitle = findViewById(R.id.dlUnmarkShownTitle);
+        if (dlUnmarkShownRow != null) Fx.press(dlUnmarkShownRow);
         if (dlUnmarkShownRow != null) dlUnmarkShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17941,6 +17980,7 @@ public class DownloadedActivity extends Activity {
         // missing id simply never wires.
         dlPlayShownRow = findViewById(R.id.dlPlayShownRow);
         dlPlayShownTitle = findViewById(R.id.dlPlayShownTitle);
+        if (dlPlayShownRow != null) Fx.press(dlPlayShownRow);
         if (dlPlayShownRow != null) dlPlayShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17961,6 +18001,7 @@ public class DownloadedActivity extends Activity {
         // id simply never wires.
         dlShuffleShownRow = findViewById(R.id.dlShuffleShownRow);
         dlShuffleShownTitle = findViewById(R.id.dlShuffleShownTitle);
+        if (dlShuffleShownRow != null) Fx.press(dlShuffleShownRow);
         if (dlShuffleShownRow != null) dlShuffleShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -17981,6 +18022,7 @@ public class DownloadedActivity extends Activity {
         // wires.
         dlShuffleShownStarRow = findViewById(R.id.dlShuffleShownStarRow);
         dlShuffleShownStarTitle = findViewById(R.id.dlShuffleShownStarTitle);
+        if (dlShuffleShownStarRow != null) Fx.press(dlShuffleShownStarRow);
         if (dlShuffleShownStarRow != null) dlShuffleShownStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18001,6 +18043,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlShuffleShownNewRow = findViewById(R.id.dlShuffleShownNewRow);
         dlShuffleShownNewTitle = findViewById(R.id.dlShuffleShownNewTitle);
+        if (dlShuffleShownNewRow != null) Fx.press(dlShuffleShownNewRow);
         if (dlShuffleShownNewRow != null) dlShuffleShownNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18021,6 +18064,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlShuffleShownListenedRow = findViewById(R.id.dlShuffleShownListenedRow);
         dlShuffleShownListenedTitle = findViewById(R.id.dlShuffleShownListenedTitle);
+        if (dlShuffleShownListenedRow != null) Fx.press(dlShuffleShownListenedRow);
         if (dlShuffleShownListenedRow != null) dlShuffleShownListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18040,6 +18084,7 @@ public class DownloadedActivity extends Activity {
         // id simply never wires.
         dlReverseShownRow = findViewById(R.id.dlReverseShownRow);
         dlReverseShownTitle = findViewById(R.id.dlReverseShownTitle);
+        if (dlReverseShownRow != null) Fx.press(dlReverseShownRow);
         if (dlReverseShownRow != null) dlReverseShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18060,6 +18105,7 @@ public class DownloadedActivity extends Activity {
         // wires.
         dlReverseShownStarRow = findViewById(R.id.dlReverseShownStarRow);
         dlReverseShownStarTitle = findViewById(R.id.dlReverseShownStarTitle);
+        if (dlReverseShownStarRow != null) Fx.press(dlReverseShownStarRow);
         if (dlReverseShownStarRow != null) dlReverseShownStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18080,6 +18126,7 @@ public class DownloadedActivity extends Activity {
         // wires.
         dlReverseShownNewRow = findViewById(R.id.dlReverseShownNewRow);
         dlReverseShownNewTitle = findViewById(R.id.dlReverseShownNewTitle);
+        if (dlReverseShownNewRow != null) Fx.press(dlReverseShownNewRow);
         if (dlReverseShownNewRow != null) dlReverseShownNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18100,6 +18147,7 @@ public class DownloadedActivity extends Activity {
         // wires.
         dlReverseShownListenedRow = findViewById(R.id.dlReverseShownListenedRow);
         dlReverseShownListenedTitle = findViewById(R.id.dlReverseShownListenedTitle);
+        if (dlReverseShownListenedRow != null) Fx.press(dlReverseShownListenedRow);
         if (dlReverseShownListenedRow != null) dlReverseShownListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18119,6 +18167,7 @@ public class DownloadedActivity extends Activity {
         // A missing id simply never wires.
         dlPlayQueuedRow = findViewById(R.id.dlPlayQueuedRow);
         dlPlayQueuedTitle = findViewById(R.id.dlPlayQueuedTitle);
+        if (dlPlayQueuedRow != null) Fx.press(dlPlayQueuedRow);
         if (dlPlayQueuedRow != null) dlPlayQueuedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18137,6 +18186,7 @@ public class DownloadedActivity extends Activity {
         // rule). A missing id simply never wires.
         dlPlayQueuedNewRow = findViewById(R.id.dlPlayQueuedNewRow);
         dlPlayQueuedNewTitle = findViewById(R.id.dlPlayQueuedNewTitle);
+        if (dlPlayQueuedNewRow != null) Fx.press(dlPlayQueuedNewRow);
         if (dlPlayQueuedNewRow != null) dlPlayQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18156,6 +18206,7 @@ public class DownloadedActivity extends Activity {
         // wires.
         dlPlayQueuedListenedRow = findViewById(R.id.dlPlayQueuedListenedRow);
         dlPlayQueuedListenedTitle = findViewById(R.id.dlPlayQueuedListenedTitle);
+        if (dlPlayQueuedListenedRow != null) Fx.press(dlPlayQueuedListenedRow);
         if (dlPlayQueuedListenedRow != null) dlPlayQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18175,6 +18226,7 @@ public class DownloadedActivity extends Activity {
         // wires.
         dlPlayQueuedStarredRow = findViewById(R.id.dlPlayQueuedStarredRow);
         dlPlayQueuedStarredTitle = findViewById(R.id.dlPlayQueuedStarredTitle);
+        if (dlPlayQueuedStarredRow != null) Fx.press(dlPlayQueuedStarredRow);
         if (dlPlayQueuedStarredRow != null) dlPlayQueuedStarredRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18195,6 +18247,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlShuffleQueuedRow = findViewById(R.id.dlShuffleQueuedRow);
         dlShuffleQueuedTitle = findViewById(R.id.dlShuffleQueuedTitle);
+        if (dlShuffleQueuedRow != null) Fx.press(dlShuffleQueuedRow);
         if (dlShuffleQueuedRow != null) dlShuffleQueuedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18215,6 +18268,7 @@ public class DownloadedActivity extends Activity {
         // wires.
         dlShuffleQueuedNewRow = findViewById(R.id.dlShuffleQueuedNewRow);
         dlShuffleQueuedNewTitle = findViewById(R.id.dlShuffleQueuedNewTitle);
+        if (dlShuffleQueuedNewRow != null) Fx.press(dlShuffleQueuedNewRow);
         if (dlShuffleQueuedNewRow != null) dlShuffleQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18235,6 +18289,7 @@ public class DownloadedActivity extends Activity {
         // wires.
         dlShuffleQueuedStarredRow = findViewById(R.id.dlShuffleQueuedStarredRow);
         dlShuffleQueuedStarredTitle = findViewById(R.id.dlShuffleQueuedStarredTitle);
+        if (dlShuffleQueuedStarredRow != null) Fx.press(dlShuffleQueuedStarredRow);
         if (dlShuffleQueuedStarredRow != null) dlShuffleQueuedStarredRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18255,6 +18310,7 @@ public class DownloadedActivity extends Activity {
         // wires.
         dlShuffleQueuedListenedRow = findViewById(R.id.dlShuffleQueuedListenedRow);
         dlShuffleQueuedListenedTitle = findViewById(R.id.dlShuffleQueuedListenedTitle);
+        if (dlShuffleQueuedListenedRow != null) Fx.press(dlShuffleQueuedListenedRow);
         if (dlShuffleQueuedListenedRow != null) dlShuffleQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18275,6 +18331,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlReverseQueuedRow = findViewById(R.id.dlReverseQueuedRow);
         dlReverseQueuedTitle = findViewById(R.id.dlReverseQueuedTitle);
+        if (dlReverseQueuedRow != null) Fx.press(dlReverseQueuedRow);
         if (dlReverseQueuedRow != null) dlReverseQueuedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18295,6 +18352,7 @@ public class DownloadedActivity extends Activity {
         // wires.
         dlReverseQueuedStarredRow = findViewById(R.id.dlReverseQueuedStarredRow);
         dlReverseQueuedStarredTitle = findViewById(R.id.dlReverseQueuedStarredTitle);
+        if (dlReverseQueuedStarredRow != null) Fx.press(dlReverseQueuedStarredRow);
         if (dlReverseQueuedStarredRow != null) dlReverseQueuedStarredRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18315,6 +18373,7 @@ public class DownloadedActivity extends Activity {
         // wires.
         dlReverseQueuedNewRow = findViewById(R.id.dlReverseQueuedNewRow);
         dlReverseQueuedNewTitle = findViewById(R.id.dlReverseQueuedNewTitle);
+        if (dlReverseQueuedNewRow != null) Fx.press(dlReverseQueuedNewRow);
         if (dlReverseQueuedNewRow != null) dlReverseQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18335,6 +18394,7 @@ public class DownloadedActivity extends Activity {
         // wires.
         dlReverseQueuedListenedRow = findViewById(R.id.dlReverseQueuedListenedRow);
         dlReverseQueuedListenedTitle = findViewById(R.id.dlReverseQueuedListenedTitle);
+        if (dlReverseQueuedListenedRow != null) Fx.press(dlReverseQueuedListenedRow);
         if (dlReverseQueuedListenedRow != null) dlReverseQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18352,6 +18412,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlMarkQueuedRow = findViewById(R.id.dlMarkQueuedRow);
         dlMarkQueuedTitle = findViewById(R.id.dlMarkQueuedTitle);
+        if (dlMarkQueuedRow != null) Fx.press(dlMarkQueuedRow);
         if (dlMarkQueuedRow != null) dlMarkQueuedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18369,6 +18430,7 @@ public class DownloadedActivity extends Activity {
         // queue). A missing id simply never wires.
         dlMarkQueuedStarRow = findViewById(R.id.dlMarkQueuedStarRow);
         dlMarkQueuedStarTitle = findViewById(R.id.dlMarkQueuedStarTitle);
+        if (dlMarkQueuedStarRow != null) Fx.press(dlMarkQueuedStarRow);
         if (dlMarkQueuedStarRow != null) dlMarkQueuedStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18386,6 +18448,7 @@ public class DownloadedActivity extends Activity {
         // writes the queue). A missing id simply never wires.
         dlFavQueuedRow = findViewById(R.id.dlFavQueuedRow);
         dlFavQueuedTitle = findViewById(R.id.dlFavQueuedTitle);
+        if (dlFavQueuedRow != null) Fx.press(dlFavQueuedRow);
         if (dlFavQueuedRow != null) dlFavQueuedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18403,6 +18466,7 @@ public class DownloadedActivity extends Activity {
         // writes the queue). A missing id simply never wires.
         dlFavQueuedNewRow = findViewById(R.id.dlFavQueuedNewRow);
         dlFavQueuedNewTitle = findViewById(R.id.dlFavQueuedNewTitle);
+        if (dlFavQueuedNewRow != null) Fx.press(dlFavQueuedNewRow);
         if (dlFavQueuedNewRow != null) dlFavQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18420,6 +18484,7 @@ public class DownloadedActivity extends Activity {
         // writes the queue). A missing id simply never wires.
         dlFavQueuedListenedRow = findViewById(R.id.dlFavQueuedListenedRow);
         dlFavQueuedListenedTitle = findViewById(R.id.dlFavQueuedListenedTitle);
+        if (dlFavQueuedListenedRow != null) Fx.press(dlFavQueuedListenedRow);
         if (dlFavQueuedListenedRow != null) dlFavQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18436,6 +18501,7 @@ public class DownloadedActivity extends Activity {
         // writes the queue). A missing id simply never wires.
         dlUnfavQueuedRow = findViewById(R.id.dlUnfavQueuedRow);
         dlUnfavQueuedTitle = findViewById(R.id.dlUnfavQueuedTitle);
+        if (dlUnfavQueuedRow != null) Fx.press(dlUnfavQueuedRow);
         if (dlUnfavQueuedRow != null) dlUnfavQueuedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18452,6 +18518,7 @@ public class DownloadedActivity extends Activity {
         // writes the queue). A missing id simply never wires.
         dlUnfavQueuedNewRow = findViewById(R.id.dlUnfavQueuedNewRow);
         dlUnfavQueuedNewTitle = findViewById(R.id.dlUnfavQueuedNewTitle);
+        if (dlUnfavQueuedNewRow != null) Fx.press(dlUnfavQueuedNewRow);
         if (dlUnfavQueuedNewRow != null) dlUnfavQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18468,6 +18535,7 @@ public class DownloadedActivity extends Activity {
         // writes the queue). A missing id simply never wires.
         dlUnfavQueuedListenedRow = findViewById(R.id.dlUnfavQueuedListenedRow);
         dlUnfavQueuedListenedTitle = findViewById(R.id.dlUnfavQueuedListenedTitle);
+        if (dlUnfavQueuedListenedRow != null) Fx.press(dlUnfavQueuedListenedRow);
         if (dlUnfavQueuedListenedRow != null) dlUnfavQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18485,6 +18553,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlUnmarkQueuedRow = findViewById(R.id.dlUnmarkQueuedRow);
         dlUnmarkQueuedTitle = findViewById(R.id.dlUnmarkQueuedTitle);
+        if (dlUnmarkQueuedRow != null) Fx.press(dlUnmarkQueuedRow);
         if (dlUnmarkQueuedRow != null) dlUnmarkQueuedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18502,6 +18571,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlUnmarkQueuedStarRow = findViewById(R.id.dlUnmarkQueuedStarRow);
         dlUnmarkQueuedStarTitle = findViewById(R.id.dlUnmarkQueuedStarTitle);
+        if (dlUnmarkQueuedStarRow != null) Fx.press(dlUnmarkQueuedStarRow);
         if (dlUnmarkQueuedStarRow != null) dlUnmarkQueuedStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18519,6 +18589,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlUnqueueQueuedNewRow = findViewById(R.id.dlUnqueueQueuedNewRow);
         dlUnqueueQueuedNewTitle = findViewById(R.id.dlUnqueueQueuedNewTitle);
+        if (dlUnqueueQueuedNewRow != null) Fx.press(dlUnqueueQueuedNewRow);
         if (dlUnqueueQueuedNewRow != null) dlUnqueueQueuedNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18536,6 +18607,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlUnqueueQueuedListenedRow = findViewById(R.id.dlUnqueueQueuedListenedRow);
         dlUnqueueQueuedListenedTitle = findViewById(R.id.dlUnqueueQueuedListenedTitle);
+        if (dlUnqueueQueuedListenedRow != null) Fx.press(dlUnqueueQueuedListenedRow);
         if (dlUnqueueQueuedListenedRow != null) dlUnqueueQueuedListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18553,6 +18625,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlUnqueueQueuedStarRow = findViewById(R.id.dlUnqueueQueuedStarRow);
         dlUnqueueQueuedStarTitle = findViewById(R.id.dlUnqueueQueuedStarTitle);
+        if (dlUnqueueQueuedStarRow != null) Fx.press(dlUnqueueQueuedStarRow);
         if (dlUnqueueQueuedStarRow != null) dlUnqueueQueuedStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18572,6 +18645,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlClearQueueRow = findViewById(R.id.dlClearQueueRow);
         dlClearQueueTitle = findViewById(R.id.dlClearQueueTitle);
+        if (dlClearQueueRow != null) Fx.press(dlClearQueueRow);
         if (dlClearQueueRow != null) dlClearQueueRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18587,6 +18661,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlPlayListenedRow = findViewById(R.id.dlPlayListenedRow);
         dlPlayListenedTitle = findViewById(R.id.dlPlayListenedTitle);
+        if (dlPlayListenedRow != null) Fx.press(dlPlayListenedRow);
         if (dlPlayListenedRow != null) dlPlayListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18603,6 +18678,7 @@ public class DownloadedActivity extends Activity {
         // never wires.
         dlQueueListenedRow = findViewById(R.id.dlQueueListenedRow);
         dlQueueListenedTitle = findViewById(R.id.dlQueueListenedTitle);
+        if (dlQueueListenedRow != null) Fx.press(dlQueueListenedRow);
         if (dlQueueListenedRow != null) dlQueueListenedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18618,6 +18694,7 @@ public class DownloadedActivity extends Activity {
         // simply never wires.
         dlPlayStarredRow = findViewById(R.id.dlPlayStarredRow);
         dlPlayStarredTitle = findViewById(R.id.dlPlayStarredTitle);
+        if (dlPlayStarredRow != null) Fx.press(dlPlayStarredRow);
         if (dlPlayStarredRow != null) dlPlayStarredRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);
@@ -18634,6 +18711,7 @@ public class DownloadedActivity extends Activity {
         // simply never wires.
         dlQueueStarredRow = findViewById(R.id.dlQueueStarredRow);
         dlQueueStarredTitle = findViewById(R.id.dlQueueStarredTitle);
+        if (dlQueueStarredRow != null) Fx.press(dlQueueStarredRow);
         if (dlQueueStarredRow != null) dlQueueStarredRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hideKeyboard(v);

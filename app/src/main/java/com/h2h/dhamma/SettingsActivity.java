@@ -1203,8 +1203,15 @@ public class SettingsActivity extends Activity {
                 }
             });
         }
+        // v16.62 (slice 2931, D2): the strip toggle morphs on
+        // click but never squashed under the finger, while
+        // prev/next beside it already press -- the most-tapped
+        // strip control read dead on DOWN. Fx.press wires the
+        // shared DOWN squash / UP spring-back; click and the
+        // long-press stop are untouched (it returns false).
         android.view.View settingsStripToggle = findViewById(R.id.nowStripToggle);
         if (settingsStripToggle != null) {
+            Fx.press(settingsStripToggle);
             settingsStripToggle.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     // v4.64: in resume mode there is no live track
@@ -1358,12 +1365,20 @@ android.view.View settingsStripPrev = findViewById(R.id.nowStripPrev);
         // screen was the one surface v2.08's press pass never
         // reached. Visual only; clicks still work (Fx.press
         // returns false), and refresh() restyles colours only.
+        // v16.62 (slice 2930, D1): three rows wired after the
+        // v2.11 list never joined it -- the auto-download
+        // scope row, Check for updates and Share this app
+        // rippled and morphed like their neighbours yet never
+        // squashed under the finger. They join the same list;
+        // the DOWN squash / UP spring-back is the beat every
+        // other Settings row already answers with.
         for (int id : new int[]{
                 R.id.rowFont, R.id.rowLanguage, R.id.rowAltar,
                 R.id.btnNoti, R.id.btnAutoplay, R.id.rowRepeat, R.id.btnShuffle, R.id.btnBackground,
                 R.id.btnKeepScreen, R.id.btnThemeAuto, R.id.rowSleep,
                 R.id.btnFx, R.id.btnDataSaver, R.id.btnAutoDl, R.id.autoDlCheckNow,
-                R.id.rowDownloaded, R.id.rowClearData, R.id.rowBackup, R.id.rowRestore, R.id.btnResetAll, R.id.rowTeam, R.id.rowPolicy, R.id.rowWidget}) {
+                R.id.rowDownloaded, R.id.rowClearData, R.id.rowBackup, R.id.rowRestore, R.id.btnResetAll, R.id.rowTeam, R.id.rowPolicy, R.id.rowWidget,
+                R.id.rowAdChoose, R.id.rowCheckUpdate, R.id.rowShareApp}) {
             View b = findViewById(id);
             if (b != null) Fx.press(b);
         }
