@@ -24,7 +24,7 @@
         android:layout_marginTop="16dp"
         android:gravity="center"
         android:text="App အသစ်ထွက်နေပြီ။ Update လုပ်ပြီးမှ ဆက်သုံးလို့ရမယ်။"
-        android:textColor="#FFFFFF"
+        android:textColor="#FFF6E0"
         android:textSize="16sp" />
     <TextView
         android:id="@+id/updVersion"
@@ -58,7 +58,7 @@
         android:layout_marginTop="12dp"
         android:gravity="center"
         android:text=""
-        android:textColor="#FFFFFF"
+        android:textColor="#FFF6E0"
         android:textSize="14sp" />
     <Button
         android:id="@+id/updBtn"

@@ -13728,9 +13728,23 @@ public class TalksActivity extends Activity {
         final android.widget.EditText et01 = new android.widget.EditText(this);
         et01.setHint(Lang.t(this, "pl_name_hint"));
         et01.setSingleLine(true);
+        // v16.60 (slice 2912, D3): the name field takes
+        // the title's own 24dp dialog inset (the platform
+        // custom panel pads nothing, so the bare field
+        // touched the dialog edges) and the search
+        // fields' font step (14/16/20).
+        int f01 = Prefs.fontSize(this);
+        et01.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                f01 == 0 ? 14 : (f01 == 1 ? 16 : 20));
+        float d01 = getResources().getDisplayMetrics().density;
+        android.widget.FrameLayout wrap01 =
+                new android.widget.FrameLayout(this);
+        wrap01.setPadding((int) (24 * d01), (int) (8 * d01),
+                (int) (24 * d01), (int) (4 * d01));
+        wrap01.addView(et01);
         new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
-                .setView(et01)
+                .setView(wrap01)
                 .setPositiveButton(Lang.t(this, "pl_create"),
                         new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
@@ -24992,7 +25006,13 @@ public class TalksActivity extends Activity {
         // invisible in day mode on all four strips (night is
         // unchanged: navText IS white on the dark glass).
         if (tg != null) tg.setTextColor(navText);
-        if (sb != null) sb.setTextColor(navText);
+        // v16.60 (slice 2911, D2): the sub-line takes the
+        // muted pair (night cream / day muted brown) so the
+        // strip reads title-over-sub like every other
+        // now-playing surface, not two lines of full ink.
+        if (sb != null) sb.setTextColor(night
+                ? android.graphics.Color.parseColor("#C9BBA3")
+                : android.graphics.Color.parseColor("#7A6A58"));
         if (nx != null) nx.setTextColor(navText);
         android.widget.TextView pv = findViewById(R.id.nowStripPrev);
         if (pv != null) pv.setTextColor(navText);

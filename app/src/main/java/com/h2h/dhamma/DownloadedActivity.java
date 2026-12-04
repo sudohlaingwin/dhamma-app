@@ -14007,7 +14007,13 @@ public class DownloadedActivity extends Activity {
         // invisible in day mode on all four strips (night is
         // unchanged: navText IS white on the dark glass).
         if (tg != null) tg.setTextColor(navText);
-        if (sb != null) sb.setTextColor(navText);
+        // v16.60 (slice 2911, D2): the sub-line takes the
+        // muted pair (night cream / day muted brown) so the
+        // strip reads title-over-sub like every other
+        // now-playing surface, not two lines of full ink.
+        if (sb != null) sb.setTextColor(night
+                ? android.graphics.Color.parseColor("#C9BBA3")
+                : android.graphics.Color.parseColor("#7A6A58"));
         if (nx != null) nx.setTextColor(navText);
         android.widget.TextView pv = findViewById(R.id.nowStripPrev);
         if (pv != null) pv.setTextColor(navText);
@@ -19222,10 +19228,18 @@ public class DownloadedActivity extends Activity {
         // colour/size, never alpha/translation, so the entrance ends
         // cleanly at full opacity. The two button rows are existing
         // layouts given ids only — no view added.
+        // v16.60 (slice 2914, D5): the entrance used to stop
+        // at the search row -- the filter chips and the
+        // total line below it snapped in flat while every
+        // row above poured. Both now join as the final
+        // entrance steps; the search-count and storage
+        // lines stay out (gone by default, they melt in
+        // on their own paths when they appear).
         if (savedInstanceState == null)
             Fx.entrance(findViewById(R.id.dlHeader), findViewById(R.id.dlSubtitle),
                     findViewById(R.id.dlBtnRow), findViewById(R.id.btnDlPlayAll),
-                    findViewById(R.id.btnDlDeleteAll), findViewById(R.id.dlSearchRow));
+                    findViewById(R.id.btnDlDeleteAll), findViewById(R.id.dlSearchRow),
+                    findViewById(R.id.dlFilterRow), findViewById(R.id.totalText));
         if (dlSearch != null) dlSearch.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
@@ -21724,6 +21738,9 @@ public class DownloadedActivity extends Activity {
                 if (!totalFadingOut) {
                     totalFadingOut = true;
                     tv.animate().cancel();
+                    // v16.60 (slice 2914, D5): clear any
+                    // entrance rise the cancel stranded.
+                    tv.setTranslationY(0f);
                     tv.animate().alpha(0f).setDuration(200)
                             .setInterpolator(new android.view.animation.DecelerateInterpolator())
                             .withEndAction(new Runnable() {
@@ -21790,6 +21807,9 @@ public class DownloadedActivity extends Activity {
                 } else {
                     tv.animate().cancel();
                     tv.setAlpha(1f);
+                    // v16.60 (slice 2914, D5): clear any
+                    // entrance rise the cancel stranded.
+                    tv.setTranslationY(0f);
                 }
                 // v14.59 (slice 1716): melt the footer on a
                 // track-change structural change — the Up Next
@@ -27845,9 +27865,23 @@ public class DownloadedActivity extends Activity {
         final android.widget.EditText et97 = new android.widget.EditText(this);
         et97.setHint(Lang.t(this, "pl_name_hint"));
         et97.setSingleLine(true);
+        // v16.60 (slice 2912, D3): the name field takes
+        // the title's own 24dp dialog inset (the platform
+        // custom panel pads nothing, so the bare field
+        // touched the dialog edges) and the search
+        // fields' font step (14/16/20).
+        int f97 = Prefs.fontSize(this);
+        et97.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                f97 == 0 ? 14 : (f97 == 1 ? 16 : 20));
+        float d97 = getResources().getDisplayMetrics().density;
+        android.widget.FrameLayout wrap97 =
+                new android.widget.FrameLayout(this);
+        wrap97.setPadding((int) (24 * d97), (int) (8 * d97),
+                (int) (24 * d97), (int) (4 * d97));
+        wrap97.addView(et97);
         new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
-                .setView(et97)
+                .setView(wrap97)
                 .setPositiveButton(Lang.t(this, "pl_create"),
                         new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {

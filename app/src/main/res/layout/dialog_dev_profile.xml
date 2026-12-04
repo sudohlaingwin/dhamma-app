@@ -34,7 +34,7 @@
         android:shadowDy="2"
         android:shadowRadius="4"
         android:text="×"
-        android:textColor="#FFFFFF"
+        android:textColor="#FFF6E0"
         android:textSize="24sp"
         android:textStyle="bold" />
 
@@ -54,7 +54,7 @@
             android:shadowDy="2"
             android:shadowRadius="4"
             android:text="Htay Hlaing Win"
-            android:textColor="#FFFFFF"
+            android:textColor="#FFF6E0"
             android:textSize="22sp"
             android:textStyle="bold" />
 
@@ -67,7 +67,7 @@
             android:shadowDy="2"
             android:shadowRadius="4"
             android:text="Developer"
-            android:textColor="#E8E8E8"
+            android:textColor="#C9BBA3"
             android:textSize="15sp" />
 
         <ImageView

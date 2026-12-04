@@ -2861,7 +2861,13 @@ new android.app.AlertDialog.Builder(SettingsActivity.this)
         // invisible in day mode on all four strips (night is
         // unchanged: navText IS white on the dark glass).
         if (tg != null) tg.setTextColor(navText);
-        if (sb != null) sb.setTextColor(navText);
+        // v16.60 (slice 2911, D2): the sub-line takes the
+        // muted pair (night cream / day muted brown) so the
+        // strip reads title-over-sub like every other
+        // now-playing surface, not two lines of full ink.
+        if (sb != null) sb.setTextColor(night
+                ? android.graphics.Color.parseColor("#C9BBA3")
+                : android.graphics.Color.parseColor("#7A6A58"));
         if (nx != null) nx.setTextColor(navText);
         android.widget.TextView pv = findViewById(R.id.nowStripPrev);
         if (pv != null) pv.setTextColor(navText);

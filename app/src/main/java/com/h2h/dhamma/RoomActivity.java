@@ -866,9 +866,12 @@ public class RoomActivity extends Activity {
         int f = Prefs.fontSize(RoomActivity.this);
         float sz = f == 0 ? 12 : (f == 1 ? 14 : 16);
         int gold = android.graphics.Color.parseColor("#C9A227");
-        int muted = Prefs.isNight(RoomActivity.this)
-                ? android.graphics.Color.parseColor("#C9BBA3")
-                : android.graphics.Color.parseColor("#7A6A58");
+        // v16.60 (slice 2910, D1): the drawer panel is always
+        // dark (drawer_panel_3d), so the unselected chips
+        // answer fixed warm cream in both themes -- day muted
+        // brown read dim on the dark panel beside the gold
+        // selected pill. Same cream as the Room secondaries.
+        int muted = android.graphics.Color.parseColor("#C9BBA3");
         int chipDrawerAllN = talks.size();
         int chipDrawerStarN = 0;
         int chipDrawerNewN = 0;
@@ -2924,9 +2927,23 @@ public class RoomActivity extends Activity {
         final android.widget.EditText et50 = new android.widget.EditText(this);
         et50.setHint(Lang.t(this, "pl_name_hint"));
         et50.setSingleLine(true);
+        // v16.60 (slice 2912, D3): the name field takes
+        // the title's own 24dp dialog inset (the platform
+        // custom panel pads nothing, so the bare field
+        // touched the dialog edges) and the search
+        // fields' font step (14/16/20).
+        int f50 = Prefs.fontSize(this);
+        et50.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                f50 == 0 ? 14 : (f50 == 1 ? 16 : 20));
+        float d50 = getResources().getDisplayMetrics().density;
+        android.widget.FrameLayout wrap50 =
+                new android.widget.FrameLayout(this);
+        wrap50.setPadding((int) (24 * d50), (int) (8 * d50),
+                (int) (24 * d50), (int) (4 * d50));
+        wrap50.addView(et50);
         new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
-                .setView(et50)
+                .setView(wrap50)
                 .setPositiveButton(Lang.t(this, "pl_create"),
                         new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
@@ -3084,9 +3101,23 @@ public class RoomActivity extends Activity {
         final android.widget.EditText et = new android.widget.EditText(this);
         et.setHint(Lang.t(this, "pl_name_hint"));
         et.setSingleLine(true);
+        // v16.60 (slice 2912, D3): the name field takes
+        // the title's own 24dp dialog inset (the platform
+        // custom panel pads nothing, so the bare field
+        // touched the dialog edges) and the search
+        // fields' font step (14/16/20).
+        int f51 = Prefs.fontSize(this);
+        et.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                f51 == 0 ? 14 : (f51 == 1 ? 16 : 20));
+        float d51 = getResources().getDisplayMetrics().density;
+        android.widget.FrameLayout wrap51 =
+                new android.widget.FrameLayout(this);
+        wrap51.setPadding((int) (24 * d51), (int) (8 * d51),
+                (int) (24 * d51), (int) (4 * d51));
+        wrap51.addView(et);
         new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
-                .setView(et)
+                .setView(wrap51)
                 .setPositiveButton(Lang.t(this, "pl_create"),
                         new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
