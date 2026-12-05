@@ -98,6 +98,7 @@ public class BookmarksActivity extends Activity {
     // the Talks shape), so those flips must rebind the rows.
     private boolean bmRowError95 = false;
     private boolean bmRowBuffering95 = false;
+    private boolean bmRowPlaying72 = false;
     // v15.85 (slice 2170): the listened-tick snapshot for the rows — bmPlayedSet is the playedTalks set copied once per refresh (never read per row per bind, the v1.59 rule); refreshed on refresh() and on the strip tick's change detector, so a tick flipped from the notification card or the mark verb rebinds the rows here.
     private java.util.Set<String> bmPlayedSet = new java.util.HashSet<String>();
     // v15.89 (slice 2194): the downloaded-badge snapshot for the rows — the identity forms of the unfiltered pick's stream addresses that are already on the phone, built once per refresh from the unfiltered pick, refreshed on refresh and on the one-second tick's change detector, so a download landing while the list sits open rebinds the rows here.
@@ -874,15 +875,47 @@ public class BookmarksActivity extends Activity {
         float d = getResources().getDisplayMetrics().density;
         int pad = (int) (12 * d);
         String[] cat = catalogFor(e.sayadaw);
+        // v16.99 (slice 3172, D1): the sounding row's EQ
+        // badge -- Talks rows (v15.29), Room drawer rows
+        // and the Main grid card (v15.33) dance three gold
+        // bars while a talk sounds; this screen showed
+        // sounding only as still marks (prefix, gold
+        // title, gold tile). The Main badge verbatim in
+        // code: dark eq_badge_bg pill, 3dp padding,
+        // EqBarsView 20x18dp on the photo's bottom-right
+        // corner, overlaid in a 44dp wrap that takes the
+        // photo's exact size + margin, so no row geometry
+        // shifts. Wired below on the same bmRowPlaying
+        // boolean as mark/title/tile; fresh rows seed
+        // instantly, bars dance only while livePlaying
+        // and rest on pause (detector clause below).
         CircleImageView photo = new CircleImageView(this);
         int px = (int) (44 * d);
+        photo.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        ImageLoader.load(this, cat == null ? "" : cat[2], e.sayadaw, photo);
+        android.widget.FrameLayout photoWrap72 = new android.widget.FrameLayout(this);
         LinearLayout.LayoutParams pp =
                 new LinearLayout.LayoutParams(px, px);
         pp.setMargins(0, 0, (int) (8 * d), 0);
-        photo.setLayoutParams(pp);
-        photo.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-        ImageLoader.load(this, cat == null ? "" : cat[2], e.sayadaw, photo);
-        row.addView(photo);
+        photoWrap72.setLayoutParams(pp);
+        photoWrap72.addView(photo, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        android.widget.FrameLayout eqBadge72 = new android.widget.FrameLayout(this);
+        eqBadge72.setBackgroundResource(R.drawable.eq_badge_bg);
+        int eqPad72 = (int) (3 * d);
+        eqBadge72.setPadding(eqPad72, eqPad72, eqPad72, eqPad72);
+        EqBarsView eqBars72 = new EqBarsView(this);
+        eqBadge72.addView(eqBars72, new android.widget.FrameLayout.LayoutParams(
+                (int) (20 * d), (int) (18 * d)));
+        android.widget.FrameLayout.LayoutParams eqBadgeLp72 =
+                new android.widget.FrameLayout.LayoutParams(
+                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                        android.view.Gravity.BOTTOM | android.view.Gravity.END);
+        eqBadgeLp72.setMargins(0, 0, (int) (2 * d), (int) (2 * d));
+        photoWrap72.addView(eqBadge72, eqBadgeLp72);
+        row.addView(photoWrap72);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_VERTICAL);
@@ -965,6 +998,8 @@ public class BookmarksActivity extends Activity {
         // rides inside it and survives the settle; the
         // hairline below stays outside the tile.
         row.setBackgroundResource(bmRowPlaying ? R.drawable.talks_row_playing : 0);
+        eqBars72.setPlaying(bmRowPlaying && AudioService.livePlaying);
+        Fx.crossfadeEqBadge(eqBadge72, bmRowPlaying);
         tv.setTextSize(12);
         tv.setMaxLines(1);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -3124,6 +3159,7 @@ public class BookmarksActivity extends Activity {
                 // under the open list rebinds the sounding row's mark.
                 || AudioService.liveTrackError != bmRowError95
                 || AudioService.liveBuffering != bmRowBuffering95
+                || AudioService.livePlaying != bmRowPlaying72
                 || !bmFavNow68.equals(bmFavSet)
                 || !bmPlayedNow70.equals(bmPlayedSet)
                 || !bmDlNow94.equals(bmDlSet94)
@@ -3135,6 +3171,7 @@ public class BookmarksActivity extends Activity {
             bmRowEnded = AudioService.liveEnded;
             bmRowError95 = AudioService.liveTrackError;
             bmRowBuffering95 = AudioService.liveBuffering;
+            bmRowPlaying72 = AudioService.livePlaying;
             bmFavSet = bmFavNow68;
             bmPlayedSet = bmPlayedNow70;
             bmDlSet94 = bmDlNow94;
