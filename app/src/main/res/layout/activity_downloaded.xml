@@ -54,14 +54,17 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="🗑 အားလုံး ဖျက်မယ်" />
+        <!-- v16.82 (slice 3087, D3) activity_downloaded.xml: search pill elevation 4dp (row-card parity), row clipChildren=false; visual only. -->
     <LinearLayout
         android:id="@+id/dlSearchRow"
+        android:clipChildren="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:orientation="horizontal">
         <EditText
             android:id="@+id/searchDl"
+            android:elevation="4dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"

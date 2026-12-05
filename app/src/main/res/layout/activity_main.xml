@@ -44,14 +44,17 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
+        android:clipChildren="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
+        <!-- v16.82 (slice 3087, D1) activity_main.xml: search pill gets elevation 4dp (real shadow, row-card parity; last flat glass surface); row clipChildren=false so shadow shows; visual only. -->
         <EditText
             android:id="@+id/search"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/search_bg"
+            android:elevation="4dp"
             android:drawableStart="@drawable/ic_search"
             android:drawablePadding="8dp"
             android:hint="Search..."

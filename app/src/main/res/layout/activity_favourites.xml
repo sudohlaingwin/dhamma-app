@@ -57,8 +57,10 @@
          The hint is set in code (talks_search_hint, v9.88) so no
          Burmese sits in the layout; the ✕ clears through
          setText("") so the watcher re-runs the filter. -->
+        <!-- v16.82 (slice 3087, D4) activity_favourites.xml: search pill elevation 4dp (row-card parity), row clipChildren=false; visual only. -->
     <LinearLayout
         android:id="@+id/favSearchRow"
+        android:clipChildren="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -69,6 +71,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/search_bg"
+            android:elevation="4dp"
             android:drawableStart="@drawable/ic_search"
             android:drawablePadding="8dp"
             android:inputType="text"

@@ -7,8 +7,10 @@
     android:background="@color/bg"
     android:orientation="vertical"
     android:padding="16dp">
+        <!-- v16.82 (slice 3087, D5) activity_playlist.xml: header/action glass buttons elevation 4dp (row-card parity), header row clipChildren=false; visual only. -->
     <LinearLayout
         android:id="@+id/plHeaderRow"
+        android:clipChildren="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
@@ -26,6 +28,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/glass_btn_dark"
+            android:elevation="4dp"
             android:minWidth="0dp"
             android:textColor="#FFFFFF"
             android:textSize="14sp" />
@@ -36,6 +39,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:background="@drawable/glass_btn_dark"
+            android:elevation="4dp"
             android:textColor="#FFFFFF"
             android:textSize="14sp"
             android:visibility="gone" />
@@ -52,6 +56,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/glass_btn_dark"
+            android:elevation="4dp"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:visibility="gone" />
@@ -61,6 +66,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:background="@drawable/glass_btn_dark"
+            android:elevation="4dp"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:visibility="gone" />
@@ -77,6 +83,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/glass_btn_dark"
+            android:elevation="4dp"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:visibility="gone" />
@@ -87,6 +94,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:background="@drawable/glass_btn_dark"
+            android:elevation="4dp"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:visibility="gone" />
@@ -103,6 +111,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/glass_btn_dark"
+            android:elevation="4dp"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:visibility="gone" />
@@ -113,6 +122,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:background="@drawable/glass_btn_dark"
+            android:elevation="4dp"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:visibility="gone" />

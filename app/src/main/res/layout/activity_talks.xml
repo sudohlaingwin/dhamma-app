@@ -124,8 +124,10 @@
          title; Main already searches sayadaws, the chooser never
          searched its own talks. GONE until a list lands, so the
          loading/empty states stay exactly as before. -->
+        <!-- v16.82 (slice 3087, D2) activity_talks.xml: search pill elevation 4dp (row-card parity), row clipChildren=false; visual only. -->
     <LinearLayout
         android:id="@+id/talkSearchRow"
+        android:clipChildren="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -138,6 +140,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/search_bg"
+            android:elevation="4dp"
             android:drawableStart="@drawable/ic_search"
             android:drawablePadding="8dp"
             android:hint="တရားခေါင်းစဉ် ရှာပါ…"
