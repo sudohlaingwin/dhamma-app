@@ -59,6 +59,10 @@ public class RoomActivity extends Activity {
     // was gliding back to visible (Talks mirror of this fix).
     private boolean retryFadeHiding = false;
     private TextView nowPlaying, elapsedText, totalText, sleepText, roomUpNext, remainText;
+    // v16.69 (slice 3004, D5): the URL identity of the talk
+    // the main Up Next line currently names -- a change of
+    // identity melts the line, a tick change snaps it.
+    private String roomUpNextUrl3004 = null;
     // v4.12: clock display mode — false shows the talk length in the
     // total slot (as always), true shows the time left ("-mm:ss",
     // Spotify-style tap-to-toggle on the clock itself). No new view:
@@ -1570,12 +1574,15 @@ public class RoomActivity extends Activity {
     // away, invisible from the main screen, and every sibling Up
     // Next line (drawer header, chooser header, Downloaded footer,
     // Next toasts) already carries them.
-    // Change-only: a steady tick never rewrites the line, and the text
-    // snaps (the 2257 count rule — the title pour above it owns the
+    // Change-only: a steady tick never rewrites the line. The text
+    // snapped until v16.69 (slice 3004, D5): a structural change
+    // (a different next talk) now melts, tick changes still snap
+    // (the 2257 count rule — the title pour above it owns the
     // motion). Display-only: ⏭ is the skip, the line never taps.
     private void refreshRoomUpNext() {
         if (roomUpNext == null) return;
         String want = null;
+        String wantUrl3004 = null;
         if (talks != null && talks.size() > 1 && currentIndex >= 0 && currentIndex < talks.size()) {
             if (playedSet == null || favSet == null) refreshMarkSets();
             String playingUrl = soundingUrlForQueue();
@@ -1610,6 +1617,7 @@ public class RoomActivity extends Activity {
                 }
                 if (fxRp > 5000) fxMark += " ↺ " + formatTime(fxRp);
                 want = Lang.t(RoomActivity.this, "next_prefix") + (fxUp.title.length() > 0 ? fxUp.title : fxUp.url) + " · " + fxUp.sayadaw + fxMark + upNextDurSuf2386(fxUp.url);
+                wantUrl3004 = fxUp.url;
             } else {
                 int nx = peekNextIndex();
                 if (nx >= 0 && nx < talks.size()) {
@@ -1643,6 +1651,7 @@ public class RoomActivity extends Activity {
                     }
                     if (nxRp > 5000) nxMark += " ↺ " + formatTime(nxRp);
                     want = Lang.t(RoomActivity.this, "next_prefix") + nxTalk.title + nxMark + upNextDurSuf2386(nxTalk.url);
+                    wantUrl3004 = nxTalk.url;
                 }
             }
         }
@@ -1696,11 +1705,33 @@ public class RoomActivity extends Activity {
             String qTotRemSuf2330 = qTotalRemainSuf2330(qTotRemMs2330, qTotMs2298);
             if (qTotMs2298 > 0) want += " · " + qTotalFmtDur2295(qTotMs2298 / 1000) + qTotRemSuf2330;
         }
+        // v16.69 (slice 3004, D5): structural melt -- when the
+        // next talk itself changes while the line is visible
+        // with settled text, the new line melts in (dip 90ms,
+        // swap at the bottom, rise 180ms; the drawer-header /
+        // sort-label shape) instead of snapping in one frame.
+        // Tick changes (download %, queue totals, resume spot)
+        // keep the same identity and snap, per the meltText
+        // tick rule; hide and first show snap too. Cancel-first
+        // on every path: a tick snap inside the dip can never
+        // be overwritten by the melt's stale swap, and a melt
+        // after a cancelled melt starts from alpha 1.
         if (want == null) {
+            Fx.cancelMeltText(roomUpNext);
+            roomUpNextUrl3004 = null;
             if (roomUpNext.getVisibility() != android.view.View.GONE) roomUpNext.setVisibility(android.view.View.GONE);
         } else {
+            boolean structural3004 = roomUpNextUrl3004 != null
+                    && !roomUpNextUrl3004.equals(wantUrl3004)
+                    && roomUpNext.getVisibility() == android.view.View.VISIBLE
+                    && roomUpNext.getText().length() > 0;
+            roomUpNextUrl3004 = wantUrl3004;
             if (roomUpNext.getVisibility() != android.view.View.VISIBLE) roomUpNext.setVisibility(android.view.View.VISIBLE);
-            if (!want.equals(roomUpNext.getText().toString())) roomUpNext.setText(want);
+            if (!want.equals(roomUpNext.getText().toString())) {
+                Fx.cancelMeltText(roomUpNext);
+                if (structural3004) Fx.meltText(roomUpNext, want);
+                else roomUpNext.setText(want);
+            }
         }
     }
     // v14.57 (slice 1714): melt the new Up Next row in at its display
@@ -13330,6 +13361,13 @@ if (snd65h >= 0) currentIndex = snd65h;
         // drawer share (v1.74), so a slow share pick never reads
         // as leaving under background-playback-off.
         if (nowPlaying != null) {
+            // v16.69 (slice 3001, D2): the title answers the
+            // finger on DOWN like every other Room control
+            // -- it morphs on click but sat dead through
+            // the whole press and the share long-press.
+            // Fx.press returns false: tap-to-drawer and
+            // long-press share are untouched.
+            Fx.press(nowPlaying);
             nowPlaying.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (talks.isEmpty()) {

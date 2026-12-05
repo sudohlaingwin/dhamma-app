@@ -15404,6 +15404,13 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkUnmarkShownRow = findViewById(R.id.talkUnmarkShownRow);
         talkUnmarkShownTitle = findViewById(R.id.talkUnmarkShownTitle);
+        // v16.69 (slice 3003, D4): the four Unmark-shown
+        // rows answer the finger on DOWN like every
+        // sibling bulk row -- they morph on click but
+        // sat dead through the press (Fx.tap only since
+        // v16.27). Fx.press returns false: the tap verb
+        // and its 700ms guard are untouched.
+        if (talkUnmarkShownRow != null) Fx.press(talkUnmarkShownRow);
         if (talkUnmarkShownRow != null) talkUnmarkShownRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15419,6 +15426,7 @@ public class TalksActivity extends Activity {
         // A missing id simply never wires.
         talkUnmarkShownStarRow = findViewById(R.id.talkUnmarkShownStarRow);
         talkUnmarkShownStarTitle = findViewById(R.id.talkUnmarkShownStarTitle);
+        if (talkUnmarkShownStarRow != null) Fx.press(talkUnmarkShownStarRow);
         if (talkUnmarkShownStarRow != null) talkUnmarkShownStarRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15431,13 +15439,12 @@ public class TalksActivity extends Activity {
         // the pick is re-resolved fresh at tap time, the
         // empty case refuses with the nothing_to_unmark
         // toast and never consumes the 700ms guard, and
-        // nothing here opens the Room). The Unmark family
-        // wires Fx.tap only — no Fx.press, the
-        // unmarkListenedShown / unmarkShownStarShown shape
-        // (sim2575 L7 pins it).
+        // nothing here opens the Room). Press wired
+        // v16.69 (slice 3003, D4), Mark/Fav shape.
         // A missing id simply never wires.
         talkUnmarkShownNewRow = findViewById(R.id.talkUnmarkShownNewRow);
         talkUnmarkShownNewTitle = findViewById(R.id.talkUnmarkShownNewTitle);
+        if (talkUnmarkShownNewRow != null) Fx.press(talkUnmarkShownNewRow);
         if (talkUnmarkShownNewRow != null) talkUnmarkShownNewRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);
@@ -15450,13 +15457,12 @@ public class TalksActivity extends Activity {
         // the pick is re-resolved fresh at tap time, the
         // empty case refuses with the nothing_to_unmark
         // toast and never consumes the 700ms guard, and
-        // nothing here opens the Room). The Unmark family
-        // wires Fx.tap only — no Fx.press, the
-        // unmarkListenedShown / unmarkShownStarShown shape
-        // (sim2575 L7 pins it).
+        // nothing here opens the Room). Press wired
+        // v16.69 (slice 3003, D4), Mark/Fav shape.
         // A missing id simply never wires.
         talkUnmarkShownDownloadedRow = findViewById(R.id.talkUnmarkShownDownloadedRow);
         talkUnmarkShownDownloadedTitle = findViewById(R.id.talkUnmarkShownDownloadedTitle);
+        if (talkUnmarkShownDownloadedRow != null) Fx.press(talkUnmarkShownDownloadedRow);
         if (talkUnmarkShownDownloadedRow != null) talkUnmarkShownDownloadedRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(TalksActivity.this);

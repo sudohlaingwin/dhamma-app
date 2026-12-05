@@ -3330,10 +3330,25 @@ public class MainActivity extends Activity {
                 row2353.addView(sub2353);
                 holder2353 = new android.widget.TextView[]{title2353, sub2353};
                 row2353.setTag(holder2353);
+                // v16.69 (slice 3002, D3): the result row
+                // answers the finger on DOWN like the grid
+                // cards and Talks rows -- it morphs on
+                // click but sat dead through the press.
+                // Fx.press returns false: the item click
+                // and list scroll are untouched.
+                Fx.press(row2353);
                 v = row2353;
             } else {
                 holder2353 = (android.widget.TextView[]) ((android.widget.LinearLayout) v).getTag();
             }
+            // v16.69 (slice 3002, D3): recycle hygiene, the
+            // sibling-row idiom -- a row rebound mid-spring
+            // or mid-morph never carries a stale squash onto
+            // the next hit; press re-arms only on touch.
+            v.animate().cancel();
+            Fx.cancelPress(v);
+            v.setScaleX(1f);
+            v.setScaleY(1f);
             TalkIndex.Entry hit2353 = talkHits2353.get(pos);
             // v16.47 (slice 2789, D4): the row names what the listener already knows about this talk -- \u2605 for a favourite, \u2713 for listened-to-the-end (the settled mark order, read from the per-refresh snapshots by canonical identity URL), and the banked length after the sayadaw when one is known. Highlight spans cover only the title/sayadaw regions: the mark prefix offsets the title span, the duration suffix sits after the sayadaw span, so neither can swallow a mark or a clock.
             String hitId2789 = hit2353.url == null ? "" : SiteHttp.identityUrl(hit2353.url);

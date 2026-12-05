@@ -19334,6 +19334,14 @@ public class DownloadedActivity extends Activity {
         // A long offline list is the same reach-the-top problem
         // the other two screens already solved this way.
         View dlHeaderView = findViewById(R.id.dlHeader);
+        // v16.69 (slice 3000, D1): the library header answers
+        // the finger on DOWN like the Main and Talks titles
+        // (v16.68) -- it was the third tap-to-top header and
+        // the only one still dead until the click blip. It
+        // is not in the header-button press loop above.
+        // Fx.press returns false: tap-to-top and the
+        // long-press glide are untouched.
+        if (dlHeaderView != null) Fx.press(dlHeaderView);
         if (dlHeaderView != null) dlHeaderView.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 // v4.21: the header tap-to-top was the one header tap
