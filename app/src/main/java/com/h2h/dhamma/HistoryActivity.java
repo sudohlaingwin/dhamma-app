@@ -1023,6 +1023,27 @@ public class HistoryActivity extends Activity {
         String hsTitle3162 = String.valueOf(e.title.length() > 0 ? e.title : e.url);
         tv.setText(Fx.highlightQueryIn(hsPrefix77 + hsTitle3162, hsPrefix77.length(), hsPrefix77.length() + hsTitle3162.length(), hsQuery));
         tv.setTextColor((hsRowPlaying || histRowFav(e)) ? goldColor() : titleColor());
+        // v16.98 (slice 3167, D3): the sounding row's gold
+        // tile -- Talks (v13.83), Downloaded (v13.84), the
+        // Room drawer (v12.92) and the Main grid (v13.86)
+        // turn the whole sounding row/card gold; this
+        // screen showed sounding only as the mark + gold
+        // title, which vanished in a long list. The inner
+        // row takes the existing talks_row_playing tile
+        // (same gold gradient + 2dp rim, theme-
+        // independent), driven by the same hsRowPlaying
+        // boolean as the mark and title colour, so tile,
+        // mark and colour can never disagree; an ended
+        // talk never tiles (the liveEnded gate). Plain set
+        // on bind: rows are built fresh per getView, so no
+        // crossfade melt ever plays here and a tile can
+        // never leak onto the next talk; non-sounding
+        // rows keep exactly today's plain background. The
+        // swipe card keeps its own card_bg during a drag
+        // and clears only itself on settle, so the tile
+        // rides inside it and survives the settle; the
+        // hairline below stays outside the tile.
+        row.setBackgroundResource(hsRowPlaying ? R.drawable.talks_row_playing : 0);
         tv.setTextSize(16);
         tv.setTypeface(null, android.graphics.Typeface.BOLD);
         col.addView(tv, new LinearLayout.LayoutParams(

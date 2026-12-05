@@ -944,6 +944,27 @@ public class BookmarksActivity extends Activity {
         String bmTitle3162 = String.valueOf(e.title);
         tv.setText(Fx.highlightQueryIn(bmPrefix3162 + bmTitle3162, bmPrefix3162.length(), bmPrefix3162.length() + bmTitle3162.length(), bmQuery));
         tv.setTextColor((bmRowPlaying || bmRowFav68) ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));
+        // v16.98 (slice 3167, D1): the sounding row's gold
+        // tile -- Talks (v13.83), Downloaded (v13.84), the
+        // Room drawer (v12.92) and the Main grid (v13.86)
+        // turn the whole sounding row/card gold; this
+        // screen showed sounding only as the mark + gold
+        // title, which vanished in a long list. The inner
+        // row takes the existing talks_row_playing tile
+        // (same gold gradient + 2dp rim, theme-
+        // independent), driven by the same bmRowPlaying
+        // boolean as the mark and title colour, so tile,
+        // mark and colour can never disagree; an ended
+        // talk never tiles (the liveEnded gate). Plain set
+        // on bind: rows are built fresh per getView, so no
+        // crossfade melt ever plays here and a tile can
+        // never leak onto the next talk; non-sounding
+        // rows keep exactly today's plain background. The
+        // swipe card keeps its own card_bg during a drag
+        // and clears only itself on settle, so the tile
+        // rides inside it and survives the settle; the
+        // hairline below stays outside the tile.
+        row.setBackgroundResource(bmRowPlaying ? R.drawable.talks_row_playing : 0);
         tv.setTextSize(12);
         tv.setMaxLines(1);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);

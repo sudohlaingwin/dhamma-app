@@ -495,6 +495,25 @@ public class PlaylistActivity extends Activity {
         boolean plRowDl97 = plRowDl(qe);
         LinearLayout col = textRows(Fx.soundingRowMark(plRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(PlaylistActivity.this, "notif_state_buffering") : "", "\u25B6") + (plRowFav66 ? "★ " : "") + (plRowPlayed74 ? "✓ " : "") + (plRowDl97 ? "⬇ " : "") + plResume08 + title, qe.sayadaw, plRowPlaying || plRowFav66);
         col.setPadding(0, (int) (10 * d), (int) (12 * d), (int) (10 * d));
+        // v16.98 (slice 3167, D5): the sounding row's gold
+        // tile -- Talks (v13.83), Downloaded (v13.84), the
+        // Room drawer (v12.92) and the Main grid (v13.86)
+        // turn the whole sounding row/card gold; this
+        // screen showed sounding only as the mark + gold
+        // title, which vanished in a long list. The inner
+        // row takes the existing talks_row_playing tile
+        // (same gold gradient + 2dp rim, theme-
+        // independent), driven by the same plRowPlaying
+        // boolean as the mark and title colour, so tile,
+        // mark and colour can never disagree; an ended
+        // talk never tiles (the liveEnded gate). Plain set
+        // on bind: rows are built fresh per getView, so no
+        // crossfade melt ever plays here and a tile can
+        // never leak onto the next talk; non-sounding
+        // rows keep exactly today's plain background. No
+        // row swipe on this screen; the hairline below
+        // stays outside the tile.
+        row.setBackgroundResource(plRowPlaying ? R.drawable.talks_row_playing : 0);
         row.addView(col, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         // v15.86 (slice 2175): a list talk's total length clocks on the row's right edge — the chooser's 1094 clock, now on the last full-list screen without one (History rows clock heard time, not length; Bookmarks rows clock the mark minute; Favourites rows clock the resume spot — no Playlist detail row ever said how long its talk runs). The clock reads plRowDurMs (the duration snapshot, refreshed on detail open and on the strip tick's change detector), formatted by Fx.fmtTime ("42:15", "1:05:22" past the hour, the chooser's clock shape); the playing row clocks too (its length is a property of the talk, the 1094 rule — its live position is on the strip). Hidden when no duration was ever banked — GONE, never guessed, never "0:00". No Lang key, no Prefs write, no layout change — the row is built in code.
