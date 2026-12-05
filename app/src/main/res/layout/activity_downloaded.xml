@@ -2831,12 +2831,14 @@
          surface without one, so a listener browsing downloads had
          only the notification card for pause/next. Pinned below
          the list (weight 1 above shrinks it); GONE takes no space. -->
+    <!-- v16.81 (slice 3082, D3) activity_downloaded.xml: mini-player strip gets elevation 8dp (real shadow, nav-bar parity, same nav_glass); visual only. -->
     <LinearLayout
         android:id="@+id/nowStrip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:background="@drawable/nav_glass"
+        android:elevation="8dp"
         android:orientation="vertical"
         android:padding="10dp"
         android:visibility="gone">

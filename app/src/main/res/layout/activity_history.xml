@@ -267,12 +267,14 @@
          here: tap opens its Room, ▶/⏸ works from here, live
          state always correct; a dead session with a saved spot
          shows the ↺ resume strip instead. -->
+    <!-- v16.81 (slice 3082, D5) activity_history.xml: mini-player strip gets elevation 8dp (real shadow, nav-bar parity, same nav_glass); visual only. -->
     <LinearLayout
         android:id="@+id/nowStrip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:background="@drawable/nav_glass"
+        android:elevation="8dp"
         android:orientation="vertical"
         android:padding="10dp"
         android:visibility="gone">

@@ -110,12 +110,14 @@
             android:textSize="16sp"
             android:visibility="gone" />
     </FrameLayout>
+    <!-- v16.81 (slice 3082, D1) activity_main.xml: mini-player strip gets elevation 8dp (real shadow, nav-bar parity, same nav_glass); visual only. -->
     <LinearLayout
         android:id="@+id/nowStrip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:background="@drawable/nav_glass"
+        android:elevation="8dp"
         android:orientation="vertical"
         android:padding="10dp"
         android:visibility="gone">

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- v16.81 (slice 3082, D1) row_sayadaw_h.xml: sayadaw grid card gets elevation 4dp (real shadow, Talks/Downloaded/Room row-card parity); visual only. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/card_bg"
+    android:elevation="4dp"
     android:gravity="center_horizontal"
     android:orientation="vertical"
     android:padding="4dp">

@@ -4092,12 +4092,14 @@
     <!-- v4.31: real mini-player, same strip as Main's (v4.15/v4.30) —
          GONE while nothing plays, so the list-only chooser stays
          list-only; rows themselves stay number + title only. -->
+    <!-- v16.81 (slice 3082, D2) activity_talks.xml: mini-player strip gets elevation 8dp (real shadow, nav-bar parity, same nav_glass); visual only. -->
     <LinearLayout
         android:id="@+id/nowStrip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:background="@drawable/nav_glass"
+        android:elevation="8dp"
         android:orientation="vertical"
         android:padding="10dp"
         android:visibility="gone">
