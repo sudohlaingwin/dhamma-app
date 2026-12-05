@@ -3068,6 +3068,12 @@ public class NewTalksActivity extends Activity {
             // showing (mirror of Main's v13.12 M7 guard).
             android.widget.TextView stripSub = findViewById(R.id.nowStripSub);
             if (stripSub != null) {
+                // v16.75 (slice 3054, D4): NewTalks strip
+                // sub + toggle get the same DOWN squash
+                // as D1 -- press returns false, so the
+                // clock flip, toggle and long-press stop
+                // are untouched.
+                Fx.press(stripSub);
                 stripSub.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         // v13.82 (Talks F1, sim1412): the flip is a live-mode
@@ -3198,6 +3204,7 @@ public class NewTalksActivity extends Activity {
             });
         }
         android.view.View nowToggle = findViewById(R.id.nowStripToggle);
+        if (nowToggle != null) Fx.press(nowToggle);
         if (nowToggle != null) nowToggle.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 // v4.61: resume mode has no live track to toggle

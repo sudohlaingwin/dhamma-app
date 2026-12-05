@@ -2780,6 +2780,7 @@ public class RoomActivity extends Activity {
                 del.setMinWidth(0);
                 del.setFocusable(false);
                 del.setFocusableInTouchMode(false);
+                Fx.press(del);
                 del.setOnClickListener(new android.view.View.OnClickListener() {
                     @Override public void onClick(android.view.View v) {
                         // v15.33 (slice 1834): the deleted row melts out instead of popping — the last un-melted snap in the bookmark family (pin arrival fades v15.32/1827, pin fade-out v15.32/1832, dialog motion v15.30/1811 — but the row itself vanished in one frame and the rows below jumped one rowHeight). Alpha 1->0 + height ->0 over 220ms DecelerateInterpolator (the batch's melt rhythm); the siblings glide up as the shrinking height re-lays-out the ListView, so the gap closes gradually. The removal lands at the animation end via removeBookmarkRowNow (value-based, so two rows deleting in flight can never shift each other's index).

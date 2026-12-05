@@ -19174,6 +19174,7 @@ public class DownloadedActivity extends Activity {
         // the permission is already held, so the truly-empty / no-match words are inert.
         android.view.View emptyTap73 = findViewById(R.id.emptyText);
         if (emptyTap73 != null) {
+            Fx.press(emptyTap73);
             emptyTap73.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (!hasReadPermission()) requestReadPermission();

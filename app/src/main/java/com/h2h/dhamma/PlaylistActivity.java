@@ -483,6 +483,7 @@ public class PlaylistActivity extends Activity {
         del.setMinWidth(0);
         del.setFocusable(false);
         del.setFocusableInTouchMode(false);
+        Fx.press(del);
         del.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 removePlItem(position);
@@ -2815,6 +2816,16 @@ public class PlaylistActivity extends Activity {
             // showing (mirror of Main's v13.12 M7 guard).
             android.widget.TextView stripSub = findViewById(R.id.nowStripSub);
             if (stripSub != null) {
+                // v16.75 (slice 3054, D5): Playlist strip
+                // sub + toggle, its row delete, the Room
+                // bookmark-row delete and the Downloaded
+                // empty-word permission tap were the last
+                // click sites in the app with no DOWN
+                // answer. Fx.press returns false, so
+                // every click verb is untouched; the
+                // swipe strips keep stripSwipe (it carries
+                // its own pressScale) and are not wired.
+                Fx.press(stripSub);
                 stripSub.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         // v13.82 (Talks F1, sim1412): the flip is a live-mode
@@ -2945,6 +2956,7 @@ public class PlaylistActivity extends Activity {
             });
         }
         android.view.View nowToggle = findViewById(R.id.nowStripToggle);
+        if (nowToggle != null) Fx.press(nowToggle);
         if (nowToggle != null) nowToggle.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 // v4.61: resume mode has no live track to toggle

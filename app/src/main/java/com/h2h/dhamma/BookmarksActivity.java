@@ -3444,6 +3444,18 @@ public class BookmarksActivity extends Activity {
             // showing (mirror of Main's v13.12 M7 guard).
             android.widget.TextView stripSub = findViewById(R.id.nowStripSub);
             if (stripSub != null) {
+                // v16.75 (slice 3054, D1): Bookmarks strip
+                // sub line + toggle were the last strip
+                // controls dead on DOWN -- Main/Talks/
+                // Downloaded/Settings strips press both,
+                // this screen pressed only the strip body.
+                // Fx.press wires the shared DOWN squash
+                // (0.96/110ms) / UP spring (180ms
+                // overshoot); it returns false, so the
+                // clock flip, toggle and long-press stop
+                // are untouched. Neither view carries a
+                // touch listener, so nothing is clobbered.
+                Fx.press(stripSub);
                 stripSub.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         // v13.82 (Talks F1, sim1412): the flip is a live-mode
@@ -3574,6 +3586,7 @@ public class BookmarksActivity extends Activity {
             });
         }
         android.view.View nowToggle = findViewById(R.id.nowStripToggle);
+        if (nowToggle != null) Fx.press(nowToggle);
         if (nowToggle != null) nowToggle.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 // v4.61: resume mode has no live track to toggle
