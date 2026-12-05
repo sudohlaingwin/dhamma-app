@@ -726,7 +726,11 @@ public class PlaylistActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         // v15.91 (slice 2205): a partly-heard list talk's listened-progress hairline — the Talks-row line (v13.97, slice 1092) and the rail cards' line (v15.60, slices 2020, 2027) now under this row: 3dp tall, 4dp below the row, faint-gold track (#33C9A227) with a solid-gold fill (#C9A227, @color/gold) split by weight, weightSum 1. The fraction is the talk's RESUME spot from the pos snapshot — never a finished flag (a finished talk's tick is a different mark; a list talk stopped early stays in its list, the 2142 rule) — over the 2175 clock's total (the shared fraction helper — the Talks-row rule verbatim: 0 when never meaningfully heard, spot at or below 5s, or no duration ever stored; clamped to 1, never below a 3% sliver, so a barely-started talk still reads as a visible gold dash). Never the playing row (its live position is on the strip, the 1092 gate). GONE unless a fraction was set — Fx.crossfadeHairline owns the show/hide (on these freshly built rows it seeds instantly, no melt ever plays here, the 2020 rail shape). No Lang key, no Prefs write, no layout change — the row is built in code.
         int plRowPos05 = plRowPosMs(qe);
-        float plHairFrac05 = plRowPlaying ? 0f : RailHair.fraction(plRowPos05, plRowDur75);
+        // v17.07 (slice 3212, D5): the line fills with
+        // the download while queued (helper above);
+        // the percent text keeps plHairFrac3187.
+        float plHairFrac05 = plDlHair3212(qe, plRowDl97, plRowPlaying,
+                RailHair.fraction(plRowPos05, plRowDur75));
         LinearLayout plHairTrack05 = new LinearLayout(this);
         plHairTrack05.setOrientation(LinearLayout.HORIZONTAL);
         plHairTrack05.setBackgroundColor(android.graphics.Color.parseColor("#33C9A227"));
@@ -2019,6 +2023,31 @@ public class PlaylistActivity extends Activity {
         boolean queued3207 = plDlQueued3207 != null && plDlQueued3207.contains(id3207);
         return Fx.dlRowMark(false, queued3207,
                 plDlProgress3207 == null ? null : plDlProgress3207.get(id3207));
+    }
+
+    // v17.07 (slice 3212, D5): downloading hairline --
+    // Talks rows (v15.43 Fx.dlHairFrac) fill the gold
+    // hairline with the live download fraction beside
+    // the hourglass-percent mark; this row's line
+    // showed only listened progress while queued.
+    // Same identity resolve + 3207 snapshots as the
+    // mark, so bar and mark can never disagree:
+    // downloaded wins (listened line returns),
+    // unknown percent keeps the listened line, never
+    // a guessed fill, never the playing row (the
+    // strip owns its live state; listened3212 is
+    // already 0 there). Percent ticks rebind via
+    // the 3207 detector, so the bar fills live.
+    private float plDlHair3212(QueueEntry qe, boolean downloaded3212,
+            boolean playing3212, float listened3212) {
+        if (playing3212 || downloaded3212 || qe == null) return listened3212;
+        String stream3212 = plShareUrlFor(qe);
+        if (stream3212 == null || stream3212.length() == 0) return listened3212;
+        String id3212 = SiteHttp.identityUrl(stream3212);
+        boolean queued3212 = plDlQueued3207 != null && plDlQueued3207.contains(id3212);
+        return Fx.dlHairFrac(queued3212,
+                plDlProgress3207 == null ? null : plDlProgress3207.get(id3212),
+                listened3212);
     }
 
     private boolean plRowDl(QueueEntry qe) {

@@ -1080,6 +1080,10 @@ public class FavouritesActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         // v15.90 (slice 2201): a partly-heard favourite's listened-progress hairline — the Talks-row line (v13.97, slice 1092) and the rail cards' line (v15.60, slice 2020) now under this row: 3dp tall, 4dp below the row, faint-gold track (#33C9A227) with a solid-gold fill (#C9A227, @color/gold) split by weight, weightSum 1. The fraction is the card's own resume spot over the 2199 clock's total (the shared fraction helper — the Talks-row rule verbatim: 0 when never meaningfully heard, spot at or below 5s, or no duration ever stored; clamped to 1, never below a 3% sliver, so a barely-started talk still reads as a visible gold dash). Never the playing row (its live position is on the strip, the 1092 gate). GONE unless a fraction was set — Fx.crossfadeHairline owns the show/hide (on these freshly built rows it seeds instantly, no melt ever plays here, the 2020 rail shape). No Lang key, no Prefs write, no layout change — the row is built in code.
         // v16.11 (slice 2360, C6): the fraction was computed above the title (the "% listened" number reuses this same fraction) — the bar below paints the number's own value.
+        // v17.07 (slice 3212, D2): the track fills with
+        // the download while queued; the percent text
+        // above keeps the listened fraction.
+        float favHairShow3212 = favDlHair3212(e, favRowDl95, favRowPlaying, favHairFrac98);
         LinearLayout favHairTrack98 = new LinearLayout(this);
         favHairTrack98.setOrientation(LinearLayout.HORIZONTAL);
         favHairTrack98.setBackgroundColor(android.graphics.Color.parseColor("#33C9A227"));
@@ -1091,13 +1095,13 @@ public class FavouritesActivity extends Activity {
         android.view.View favHairFill98 = new android.view.View(this);
         favHairFill98.setBackgroundColor(android.graphics.Color.parseColor("#C9A227"));
         favHairFill98.setLayoutParams(new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.MATCH_PARENT, favHairFrac98));
+                LinearLayout.LayoutParams.MATCH_PARENT, favHairShow3212));
         android.view.View favHairSpace98 = new android.view.View(this);
         favHairSpace98.setLayoutParams(new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.MATCH_PARENT, 1f - favHairFrac98));
+                LinearLayout.LayoutParams.MATCH_PARENT, 1f - favHairShow3212));
         favHairTrack98.addView(favHairFill98);
         favHairTrack98.addView(favHairSpace98);
-        Fx.crossfadeHairline(favHairTrack98, favHairFrac98 > 0f);
+        Fx.crossfadeHairline(favHairTrack98, favHairShow3212 > 0f);
         // v15.97 (slice 2244): the swipe frame — the row's card gains a gold strip behind it, built in code like the rest of this row: a frame holds the strip first (behind) and the card second (in front), so the strip is invisible at rest and revealed as the card travels. The strip starts hidden and the card starts plain — at rest the row keeps exactly today's look — and the gesture lifts both together when a drag arms. The strip's labels are painted here, where the row's listened state is known: the queue word on the left (revealed by a right drag, always the add word — an already-queued row never starts a right drag) and the mark word on the right (revealed by a left drag, flipping with the row's own listened state, the same snapshot the tick reads). The card carries the row and its hairline together, so the progress line travels with the talk it belongs to.
         android.widget.FrameLayout swFrame = new android.widget.FrameLayout(this);
         LinearLayout swUnder = new LinearLayout(this);
@@ -2601,6 +2605,31 @@ public class FavouritesActivity extends Activity {
         boolean queued3207 = favDlQueued3207 != null && favDlQueued3207.contains(id3207);
         return Fx.dlRowMark(false, queued3207,
                 favDlProgress3207 == null ? null : favDlProgress3207.get(id3207));
+    }
+
+    // v17.07 (slice 3212, D2): downloading hairline --
+    // Talks rows (v15.43 Fx.dlHairFrac) fill the gold
+    // hairline with the live download fraction beside
+    // the hourglass-percent mark; this row's line
+    // showed only listened progress while queued.
+    // Same identity resolve + 3207 snapshots as the
+    // mark, so bar and mark can never disagree:
+    // downloaded wins (listened line returns),
+    // unknown percent keeps the listened line, never
+    // a guessed fill, never the playing row (the
+    // strip owns its live state; listened3212 is
+    // already 0 there). Percent ticks rebind via
+    // the 3207 detector, so the bar fills live.
+    private float favDlHair3212(Prefs.HistEntry e, boolean downloaded3212,
+            boolean playing3212, float listened3212) {
+        if (playing3212 || downloaded3212 || e == null) return listened3212;
+        String stream3212 = favStreamUrlFor(e);
+        if (stream3212 == null || stream3212.length() == 0) return listened3212;
+        String id3212 = SiteHttp.identityUrl(stream3212);
+        boolean queued3212 = favDlQueued3207 != null && favDlQueued3207.contains(id3212);
+        return Fx.dlHairFrac(queued3212,
+                favDlProgress3207 == null ? null : favDlProgress3207.get(id3212),
+                listened3212);
     }
 
     private boolean favRowDl(Prefs.HistEntry e) {

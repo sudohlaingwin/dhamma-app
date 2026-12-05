@@ -953,6 +953,34 @@ public class NewTalksActivity extends Activity {
         row.addView(go, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
+        // v17.07 (slice 3212, D4): downloading hairline --
+        // this screen has no listened line (unplayed-
+        // only, slice-3202 ruling stands); the track
+        // exists only while a queued download fills
+        // it beside the hourglass mark, 3dp tall, 4dp
+        // below the row, faint-gold track + solid
+        // fill split by weight like its sisters, gone
+        // unless a known percent fills it, inside the
+        // swipe card so it travels with the row.
+        float newHairFrac3212 = newDlHair3212(e, newRowDl96, newRowPlaying, 0f);
+        LinearLayout newHairTrack3212 = new LinearLayout(this);
+        newHairTrack3212.setOrientation(LinearLayout.HORIZONTAL);
+        newHairTrack3212.setBackgroundColor(android.graphics.Color.parseColor("#33C9A227"));
+        newHairTrack3212.setWeightSum(1f);
+        LinearLayout.LayoutParams newHairParams3212 = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, (int) (3 * d));
+        newHairParams3212.topMargin = (int) (4 * d);
+        newHairTrack3212.setLayoutParams(newHairParams3212);
+        android.view.View newHairFill3212 = new android.view.View(this);
+        newHairFill3212.setBackgroundColor(android.graphics.Color.parseColor("#C9A227"));
+        newHairFill3212.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.MATCH_PARENT, newHairFrac3212));
+        android.view.View newHairSpace3212 = new android.view.View(this);
+        newHairSpace3212.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.MATCH_PARENT, 1f - newHairFrac3212));
+        newHairTrack3212.addView(newHairFill3212);
+        newHairTrack3212.addView(newHairSpace3212);
+        Fx.crossfadeHairline(newHairTrack3212, newHairFrac3212 > 0f);
         // v15.97 (slice 2245): the swipe frame — the row's card gains a gold strip behind it, built in code like the rest of this row: a frame holds the strip first (behind) and the card second (in front), so the strip is invisible at rest and revealed as the card travels. The strip starts hidden and the card starts plain — at rest the row keeps exactly today's look — and the gesture lifts both together when a drag arms. The strip's labels are painted here, where the row is built: the queue word on the left (revealed by a right drag, always the add word — an already-queued row never starts a right drag) and the mark word on the right (revealed by a left drag, always the mark word — this screen lists unplayed talks only). The card carries the bare row, so the photo, the text and the clock travel together.
         android.widget.FrameLayout swFrame = new android.widget.FrameLayout(this);
         LinearLayout swUnder = new LinearLayout(this);
@@ -985,6 +1013,7 @@ public class NewTalksActivity extends Activity {
         swCard.setOrientation(LinearLayout.VERTICAL);
         swCard.addView(row, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        swCard.addView(newHairTrack3212);
         swFrame.addView(swUnder, new android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
@@ -2266,6 +2295,31 @@ public class NewTalksActivity extends Activity {
         boolean queued3207 = newDlQueued3207 != null && newDlQueued3207.contains(id3207);
         return Fx.dlRowMark(false, queued3207,
                 newDlProgress3207 == null ? null : newDlProgress3207.get(id3207));
+    }
+
+    // v17.07 (slice 3212, D4): downloading hairline --
+    // Talks rows (v15.43 Fx.dlHairFrac) fill the gold
+    // hairline with the live download fraction beside
+    // the hourglass-percent mark; this row's line
+    // showed only listened progress while queued.
+    // Same identity resolve + 3207 snapshots as the
+    // mark, so bar and mark can never disagree:
+    // downloaded wins (listened line returns),
+    // unknown percent keeps the listened line, never
+    // a guessed fill, never the playing row (the
+    // strip owns its live state; listened3212 is
+    // already 0 there). Percent ticks rebind via
+    // the 3207 detector, so the bar fills live.
+    private float newDlHair3212(Prefs.HistEntry e, boolean downloaded3212,
+            boolean playing3212, float listened3212) {
+        if (playing3212 || downloaded3212 || e == null) return listened3212;
+        String stream3212 = newStreamUrlFor(e);
+        if (stream3212 == null || stream3212.length() == 0) return listened3212;
+        String id3212 = SiteHttp.identityUrl(stream3212);
+        boolean queued3212 = newDlQueued3207 != null && newDlQueued3207.contains(id3212);
+        return Fx.dlHairFrac(queued3212,
+                newDlProgress3207 == null ? null : newDlProgress3207.get(id3212),
+                listened3212);
     }
 
     private boolean newRowDl(Prefs.HistEntry e) {
