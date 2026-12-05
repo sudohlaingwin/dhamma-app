@@ -1310,7 +1310,12 @@ public class HistoryActivity extends Activity {
     }
 
     private void confirmClear() {
-        new AlertDialog.Builder(this)
+        // v16.85 (slice 3102, D3): dialog-answer --
+        // the clear-history confirm buttons squash + tap-blip through
+        // Fx.answered/Fx.dialogAnswer like every other
+        // dialog in the app (v16.63); they were dead
+        // under the finger. Verbs/dismiss untouched.
+        Fx.answered(new AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "hs_clear_title"))
                 .setMessage(Lang.t(this, "hs_clear_msg"))
                 .setPositiveButton(Lang.t(this, "btn_clear"),
@@ -1323,8 +1328,7 @@ public class HistoryActivity extends Activity {
                                 Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
     }
 
     // Sayadaw -> {group, page_url, photo_url} from the bundled
@@ -2855,7 +2859,12 @@ public class HistoryActivity extends Activity {
         final android.widget.EditText et95 = new android.widget.EditText(this);
         et95.setHint(Lang.t(this, "pl_name_hint"));
         et95.setSingleLine(true);
-        new android.app.AlertDialog.Builder(this)
+        // v16.85 (slice 3102, D3): dialog-answer --
+        // the new-playlist create buttons squash + tap-blip through
+        // Fx.answered/Fx.dialogAnswer like every other
+        // dialog in the app (v16.63); they were dead
+        // under the finger. Verbs/dismiss untouched.
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
                 .setView(et95)
                 .setPositiveButton(Lang.t(this, "pl_create"),
@@ -2885,8 +2894,7 @@ public class HistoryActivity extends Activity {
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
     }
 
     private void refreshHistoryPlayingMarks() {

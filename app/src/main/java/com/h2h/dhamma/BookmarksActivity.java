@@ -1962,7 +1962,12 @@ public class BookmarksActivity extends Activity {
         final android.widget.EditText et93 = new android.widget.EditText(this);
         et93.setHint(Lang.t(this, "pl_name_hint"));
         et93.setSingleLine(true);
-        new android.app.AlertDialog.Builder(this)
+        // v16.85 (slice 3102, D1): dialog-answer --
+        // the new-playlist create buttons squash + tap-blip through
+        // Fx.answered/Fx.dialogAnswer like every other
+        // dialog in the app (v16.63); they were dead
+        // under the finger. Verbs/dismiss untouched.
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
                 .setView(et93)
                 .setPositiveButton(Lang.t(this, "pl_create"),
@@ -1992,8 +1997,7 @@ public class BookmarksActivity extends Activity {
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
     }
 
     private void playFromHereBm(final BmAll.Row r) {
@@ -2743,7 +2747,12 @@ public class BookmarksActivity extends Activity {
 
     private void removeBmFromMenu(final BmAll.Row r) {
         if (r == null || r.e == null || r.e.url == null || r.e.url.length() == 0) return;
-        new android.app.AlertDialog.Builder(this)
+        // v16.85 (slice 3102, D1): dialog-answer --
+        // the bookmark delete confirm buttons squash + tap-blip through
+        // Fx.answered/Fx.dialogAnswer like every other
+        // dialog in the app (v16.63); they were dead
+        // under the finger. Verbs/dismiss untouched.
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "del_one_title"))
                 .setMessage(BmRemove.confirmMessage(r.posMs, r.e.title, r.e.url))
                 .setPositiveButton(Lang.t(this, "del_one_btn"), new android.content.DialogInterface.OnClickListener() {
@@ -2753,8 +2762,7 @@ public class BookmarksActivity extends Activity {
                         android.widget.Toast.makeText(BookmarksActivity.this, Lang.t(BookmarksActivity.this, "bm_deleted"), android.widget.Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(Lang.t(this, "del_btn_no"), null)
-                .show();
+                .setNegativeButton(Lang.t(this, "del_btn_no"), null));
     }
 
     private void playBookmark(final BmAll.Row r, android.view.View v) {

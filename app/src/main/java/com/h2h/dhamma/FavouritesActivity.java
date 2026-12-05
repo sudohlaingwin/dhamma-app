@@ -2686,7 +2686,12 @@ public class FavouritesActivity extends Activity {
         final android.widget.EditText et91 = new android.widget.EditText(this);
         et91.setHint(Lang.t(this, "pl_name_hint"));
         et91.setSingleLine(true);
-        new android.app.AlertDialog.Builder(this)
+        // v16.85 (slice 3102, D2): dialog-answer --
+        // the new-playlist create buttons squash + tap-blip through
+        // Fx.answered/Fx.dialogAnswer like every other
+        // dialog in the app (v16.63); they were dead
+        // under the finger. Verbs/dismiss untouched.
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
                 .setView(et91)
                 .setPositiveButton(Lang.t(this, "pl_create"),
@@ -2716,8 +2721,7 @@ public class FavouritesActivity extends Activity {
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
     }
 
     private void playFav(final FavTalkRail.Card c, android.view.View v) {

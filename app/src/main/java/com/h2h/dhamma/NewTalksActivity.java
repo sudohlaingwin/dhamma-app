@@ -2361,7 +2361,12 @@ public class NewTalksActivity extends Activity {
         final android.widget.EditText et92 = new android.widget.EditText(this);
         et92.setHint(Lang.t(this, "pl_name_hint"));
         et92.setSingleLine(true);
-        new android.app.AlertDialog.Builder(this)
+        // v16.85 (slice 3102, D4): dialog-answer --
+        // the new-playlist create buttons squash + tap-blip through
+        // Fx.answered/Fx.dialogAnswer like every other
+        // dialog in the app (v16.63); they were dead
+        // under the finger. Verbs/dismiss untouched.
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
                 .setView(et92)
                 .setPositiveButton(Lang.t(this, "pl_create"),
@@ -2391,8 +2396,7 @@ public class NewTalksActivity extends Activity {
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
     }
 
     private void playNew(final NewTalkRail.Card c, android.view.View v) {

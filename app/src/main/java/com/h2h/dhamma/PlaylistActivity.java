@@ -806,6 +806,12 @@ public class PlaylistActivity extends Activity {
         });
         renameListName = oldName;
         renameDialog = dlg;
+        // v16.85 (slice 3102, D5): dialog-answer --
+        // the rename-list buttons squash + tap-blip through
+        // Fx.answered/Fx.dialogAnswer like every other
+        // dialog in the app (v16.63); they were dead
+        // under the finger. Verbs/dismiss untouched.
+        Fx.dialogAnswer(dlg);
         dlg.show();
     }
 
@@ -875,6 +881,12 @@ public class PlaylistActivity extends Activity {
         });
         copyListName = oldName;
         copyDialog = dlg;
+        // v16.85 (slice 3102, D5): dialog-answer --
+        // the copy-list buttons squash + tap-blip through
+        // Fx.answered/Fx.dialogAnswer like every other
+        // dialog in the app (v16.63); they were dead
+        // under the finger. Verbs/dismiss untouched.
+        Fx.dialogAnswer(dlg);
         dlg.show();
     }
 
@@ -908,6 +920,12 @@ public class PlaylistActivity extends Activity {
             }
         });
         deleteDialog = dlg;
+        // v16.85 (slice 3102, D5): dialog-answer --
+        // the delete-list confirm buttons squash + tap-blip through
+        // Fx.answered/Fx.dialogAnswer like every other
+        // dialog in the app (v16.63); they were dead
+        // under the finger. Verbs/dismiss untouched.
+        Fx.dialogAnswer(dlg);
         dlg.show();
     }
 
@@ -979,6 +997,12 @@ public class PlaylistActivity extends Activity {
             }
         });
         newListDialog = dlg;
+        // v16.85 (slice 3102, D5): dialog-answer --
+        // the new-list buttons squash + tap-blip through
+        // Fx.answered/Fx.dialogAnswer like every other
+        // dialog in the app (v16.63); they were dead
+        // under the finger. Verbs/dismiss untouched.
+        Fx.dialogAnswer(dlg);
         dlg.show();
     }
 
@@ -2101,7 +2125,12 @@ public class PlaylistActivity extends Activity {
         final android.widget.EditText et05 = new android.widget.EditText(this);
         et05.setHint(Lang.t(this, "pl_name_hint"));
         et05.setSingleLine(true);
-        new android.app.AlertDialog.Builder(this)
+        // v16.85 (slice 3102, D5): dialog-answer --
+        // the new-playlist create buttons squash + tap-blip through
+        // Fx.answered/Fx.dialogAnswer like every other
+        // dialog in the app (v16.63); they were dead
+        // under the finger. Verbs/dismiss untouched.
+        Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
                 .setView(et05)
                 .setPositiveButton(Lang.t(this, "pl_create"),
@@ -2131,8 +2160,7 @@ public class PlaylistActivity extends Activity {
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null)
-                .show();
+                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
     }
 
     // v15.74 (slice 2105): the row removal the per-row remove button and the row menu share — extracted from the button (behaviour byte-identical: the store result gates the row drop, sim1295 B; Play All + Shuffle follow the list, sim1295 A; the empty state refreshes; the pl_removed toast confirms). A bounds guard: the menu's position is the long-press row, the button's is the bound row — both are valid at tap time, but a stale position never drops the wrong row. The store remove is the only write this verb makes.
