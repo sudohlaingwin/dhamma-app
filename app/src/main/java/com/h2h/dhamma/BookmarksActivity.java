@@ -386,7 +386,10 @@ public class BookmarksActivity extends Activity {
         refreshBmClear(bmSearchKeystroke);
         if (emptyText == null) return;
         boolean empty = items.isEmpty();
-        emptyText.setVisibility(empty ? View.VISIBLE : View.GONE);
+        // v16.72 (slice 3034, D5): the empty state fades
+        // (Fx.crossfadeEmptyText3034) instead of snapping;
+        // same gate, text write below unchanged.
+        Fx.crossfadeEmptyText3034(emptyText, empty);
         if (empty) emptyText.setText(Lang.t(this,
                 bmQuery.length() > 0 ? "no_search_match" : "bm_all_empty"));
     }

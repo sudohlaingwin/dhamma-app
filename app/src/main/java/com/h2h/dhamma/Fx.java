@@ -1148,6 +1148,39 @@ public class Fx {
         btn.setAlpha(1f);
     }
 
+    // v16.72 (slice 3034, D5): the centered empty-state
+    // text (History / Playlist / Bookmarks / Favourites /
+    // NewTalks) fades instead of snapping VISIBLE/GONE
+    // on search/clear/remove edges. Its own recorded
+    // state (the crossfadeStripBtn shape, separate
+    // surface so separate record): first paint seeds
+    // instantly, a steady-state call never touches
+    // alpha, appearing fades in 250ms, leaving fades
+    // out 200ms (the 3032 D3 durations), generation-
+    // guarded via fadeIn/fadeOut so a mid-fade re-target
+    // starts from the alpha the view actually has. The
+    // text write stays instant at the call site.
+    private static java.util.WeakHashMap<View, Boolean> emptyTextShown3034 =
+            new java.util.WeakHashMap<View, Boolean>();
+    public static void crossfadeEmptyText3034(final View tv, boolean show) {
+        if (tv == null) return;
+        Boolean cur = emptyTextShown3034.get(tv);
+        if (cur == null) {
+            emptyTextShown3034.put(tv, Boolean.valueOf(show));
+            tv.setVisibility(show ? View.VISIBLE : View.GONE);
+            tv.setAlpha(1f);
+            return;
+        }
+        if (cur.booleanValue() == show) return;
+        emptyTextShown3034.put(tv, Boolean.valueOf(show));
+        if (show) {
+            tv.setVisibility(View.VISIBLE);
+            fadeIn(tv, 250);
+        } else {
+            fadeOut(tv, 200);
+        }
+    }
+
     // v15.26 (slice 1793): the drawer move-grip melts in/out instead
     // of popping on the queue-only <-> full-list flip — the v14.32
     // card crossfade / v15.25 hairline / v15.26 piece-2 clock melt,

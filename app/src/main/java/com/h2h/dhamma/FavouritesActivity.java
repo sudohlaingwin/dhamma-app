@@ -390,7 +390,10 @@ public class FavouritesActivity extends Activity {
         refreshFavClear(favSearchKeystroke);
         if (emptyText == null) return;
         boolean empty = items.isEmpty();
-        emptyText.setVisibility(empty ? View.VISIBLE : View.GONE);
+        // v16.72 (slice 3034, D5): the empty state fades
+        // (Fx.crossfadeEmptyText3034) instead of snapping;
+        // same gate, text write below unchanged.
+        Fx.crossfadeEmptyText3034(emptyText, empty);
         if (empty) emptyText.setText(Lang.t(this,
                 favQuery.length() > 0 ? "no_search_match" : "no_fav_talk"));
         syncFavPlayAllBtn(true); // v15.65 (slice 2048): Play-all follows the FILTERED list — the shown run is the run. First paint here (refresh() calls applyFavSearch), and every keystroke re-syncs it with the shown run; instant, never faded, the clear-X silent-pass rule.

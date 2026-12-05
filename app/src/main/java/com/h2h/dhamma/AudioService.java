@@ -7816,12 +7816,23 @@ public class AudioService extends Service {
         // (every 15s while playing, at once on tap/seek/Forward),
         // so the digits step in 15s jumps, like the progress bar.
         // Plain card only — no MediaStyle, no custom layout.
+        // v16.72 (slice 3031, D2): the running countdown also
+        // names its end clock ("· 😴 14:32 · 23:45") -- the
+        // Settings armed row has since v16.47 (2786) and the
+        // widget since v16.71 (3024), but the shade card named
+        // the countdown only, so a locked phone never said
+        // when playback stops without mental arithmetic.
+        // Fx.sleepEndClockSuffix2786(sleepRem), running branch
+        // only: a pause-suspended remainder has no honest
+        // wall time (the 2786 rule), the fading branch is
+        // firing now, and the one-shot's finish clock already
+        // rides the clock part above (2836). No new Lang key.
         try {
             long sleepRem = getSleepRemainingMs();
             long sleepSusp = getSleepSuspendedMs();
             if (isSleepFading()) sub += " · 😴 " + Lang.t(this, "notif_sleep_fading");
             else if (isSleepEndOfTalk()) sub += " · 😴 " + Lang.t(this, "sleep_end");
-            else if (sleepRem > 0) sub += " · 😴 " + sleepClock(sleepRem);
+            else if (sleepRem > 0) sub += " · 😴 " + sleepClock(sleepRem) + Fx.sleepEndClockSuffix2786(sleepRem);
             else if (sleepSusp > 0 && Prefs.sleepMinutes(this) > 0)
                 sub += " · 😴 ⏸ " + sleepClock(sleepSusp);
         } catch (Exception ignored) {}

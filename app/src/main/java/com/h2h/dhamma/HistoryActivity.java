@@ -725,7 +725,10 @@ public class HistoryActivity extends Activity {
         refreshHsClear(hsSearchKeystroke);
         if (emptyText == null) return;
         boolean empty = items.isEmpty();
-        emptyText.setVisibility(empty ? View.VISIBLE : View.GONE);
+        // v16.72 (slice 3034, D5): the empty state fades
+        // (Fx.crossfadeEmptyText3034) instead of snapping;
+        // same gate, text write below unchanged.
+        Fx.crossfadeEmptyText3034(emptyText, empty);
         if (empty) emptyText.setText(Lang.t(this,
                 hsQuery.length() > 0 ? "no_search_match" : "hs_empty"));
         // v15.67 (slice 2063): a search / refresh re-shows the list — the jump button's cached target moves with it (new list, new filter), so refresh the target and repaint from the new position.

@@ -2056,6 +2056,7 @@ public class TalksActivity extends Activity {
     private android.widget.TextView chipTalkUnplayed = null;
     private android.widget.TextView chipTalkDl = null;
     private android.widget.TextView chipTalkListened = null;
+    private boolean chipTalkPainted3030 = false; // v16.72 (slice 3030, D1): first chip paint snaps, later count changes melt
 
     // v13.76 (slice 1068): chooser Play All button — null until
     // onCreate wires it (applyTheme and the first load both run
@@ -4125,11 +4126,12 @@ public class TalksActivity extends Activity {
             java.util.Set<String> chipPl2 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("playedTalks", null);
             if (talks != null) for (Talk t : talks) if (chipPl2 != null && chipPl2.contains(SiteHttp.identityUrl(t.url))) chipListenedN++;
         } catch (Exception ignored) {}
-        chipTalkAll.setText(Lang.t(TalksActivity.this, "repeat_all") + (chipAllN > 0 ? " (" + chipAllN + ")" : ""));
-        chipTalkStar.setText(Lang.t(TalksActivity.this, "filter_btn_star") + (chipStarN > 0 ? " (" + chipStarN + ")" : ""));
-        chipTalkUnplayed.setText(Lang.t(TalksActivity.this, "filter_btn_unplayed") + (chipUnplayedN > 0 ? " (" + chipUnplayedN + ")" : ""));
-        chipTalkDl.setText(Lang.t(TalksActivity.this, "filter_btn_dl") + (chipDlN > 0 ? " (" + chipDlN + ")" : ""));
-        chipTalkListened.setText(Lang.t(TalksActivity.this, "filter_btn_listened") + (chipListenedN > 0 ? " (" + chipListenedN + ")" : ""));
+        setTalkChipText3030(chipTalkAll, Lang.t(TalksActivity.this, "repeat_all"), chipAllN); // v16.72 (slice 3030, D1)
+        setTalkChipText3030(chipTalkStar, Lang.t(TalksActivity.this, "filter_btn_star"), chipStarN);
+        setTalkChipText3030(chipTalkUnplayed, Lang.t(TalksActivity.this, "filter_btn_unplayed"), chipUnplayedN);
+        setTalkChipText3030(chipTalkDl, Lang.t(TalksActivity.this, "filter_btn_dl"), chipDlN);
+        setTalkChipText3030(chipTalkListened, Lang.t(TalksActivity.this, "filter_btn_listened"), chipListenedN);
+        chipTalkPainted3030 = true; // v16.72 (slice 3030, D1)
         chipTalkAll.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipTalkStar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipTalkUnplayed.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
@@ -4154,6 +4156,26 @@ public class TalksActivity extends Activity {
         paintChipPill(chipTalkUnplayed, filterMode == 2, animate);
         paintChipPill(chipTalkDl, filterMode == 3, animate);
         paintChipPill(chipTalkListened, filterMode == 4, animate);
+    }
+
+    // v16.72 (slice 3030, D1): one writer for a chooser
+    // chip's counted label -- change-only, so a tap or a
+    // search keystroke (counts unchanged) never touches
+    // alpha and the tap's colour/weight/pill melts ride
+    // untouched; a real count change melts like the Room
+    // drawer chips (3011) and the Downloaded chips (3013),
+    // the first paint snaps, cancel-first on the painted
+    // path (the 3004 stale-swap rule), a non-settled chip
+    // adopts instantly.
+    private void setTalkChipText3030(android.widget.TextView chip, String label, int n) {
+        String want3030 = label + (n > 0 ? " (" + n + ")" : "");
+        if (want3030.equals(chip.getText().toString())) return;
+        if (chipTalkPainted3030) {
+            boolean settled3030 = chip.getAlpha() >= 0.999f && chip.getText().length() > 0;
+            Fx.cancelMeltText(chip);
+            if (settled3030) Fx.meltText(chip, want3030);
+            else chip.setText(want3030);
+        } else chip.setText(want3030);
     }
 
     // v14.39 (slice 1694): one writer for a chip's colour, in both

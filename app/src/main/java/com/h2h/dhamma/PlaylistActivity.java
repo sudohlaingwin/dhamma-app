@@ -509,7 +509,10 @@ public class PlaylistActivity extends Activity {
     private void refreshEmpty() {
         if (emptyText == null) return;
         boolean empty = curList == null ? names.isEmpty() : items.isEmpty();
-        emptyText.setVisibility(empty ? View.VISIBLE : View.GONE);
+        // v16.72 (slice 3034, D5): the empty state fades
+        // (Fx.crossfadeEmptyText3034) instead of snapping;
+        // same gate, text write below unchanged.
+        Fx.crossfadeEmptyText3034(emptyText, empty);
         if (empty) emptyText.setText(Lang.t(this, "pl_empty"));
     }
 
@@ -2076,14 +2079,22 @@ public class PlaylistActivity extends Activity {
         adapter.notifyDataSetChanged();
         // v12.81: Play All follows the list (sim1295 A) —
         // an emptied list kept a dead Play All button.
-        if (playAllBtn != null) playAllBtn.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
-        if (plShuffleBtn != null) plShuffleBtn.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
+        // v16.72 (slice 3033, D4): the header verbs fade
+        // like every navigation (showLists/showDetail
+        // crossfadeStripBtn, 1907/2098) instead of
+        // snapping GONE when the list empties; the raw
+        // snap also desynced the helper's recorded shown
+        // state. Same gates, helper is null-safe, a
+        // removal that changes no gate is the
+        // recorded-state no-op.
+        Fx.crossfadeStripBtn(playAllBtn, !items.isEmpty());
+        Fx.crossfadeStripBtn(plShuffleBtn, !items.isEmpty());
         // v15.77 (slice 2121): Share follows the list too (the
         // v12.81 rule — a removed last shareable talk never
         // leaves a dead Share button; the gate re-reads the
         // dlMap fresh, so a download landing mid-list never
         // strands the offer).
-        if (plShareBtn != null) plShareBtn.setVisibility(PlShare.canShare(curList, items, plDlMap()) ? View.VISIBLE : View.GONE);
+        Fx.crossfadeStripBtn(plShareBtn, PlShare.canShare(curList, items, plDlMap())); // v16.72 (slice 3033, D4): fades with Play All + Shuffle above
         refreshEmpty();
         Toast.makeText(this,
                 Lang.t(this, "pl_removed"),

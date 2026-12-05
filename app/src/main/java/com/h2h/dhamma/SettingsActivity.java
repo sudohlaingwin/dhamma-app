@@ -59,6 +59,12 @@ public class SettingsActivity extends Activity {
     // swap a stale photo in.
     private int altarThumbShown3022 = -2;
     private int altarThumbGen3022 = 0;
+    // v16.72 (slice 3032, D3): the widget check's shown
+    // state (-2 = never painted, 0 = gone, 1 = shown)
+    // -- refresh() repaints on every choice tap, so the
+    // writer below is change-only and a steady screen
+    // never touches the check's alpha.
+    private int widgetCheckShown3032 = -2;
     // v15.51 (slice 1970): the "add widget to Home screen" row — its
     // label names the widget (the v12.67 home-screen player); the row
     // hides while pinning is impossible (see the wiring below).
@@ -4624,6 +4630,37 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 }).start();
     }
 
+    // v16.72 (slice 3032, D3): one writer for the widget
+    // row's gold check -- change-only, so the many
+    // refresh() passes that change nothing never touch
+    // alpha and their themeDip rides untouched; a real
+    // change (returning from the pin dialog with the
+    // widget placed, or removing it while Settings sat
+    // in the back stack) fades like the values beside
+    // it (3021/3023): appearing fades in 250ms, leaving
+    // fades out 200ms to GONE with the check up through
+    // the fade. The first paint snaps. Fx.fadeIn and
+    // Fx.fadeOut are generation-guarded (v3.62), so a
+    // superseded fade can never strand the check
+    // half-transparent or hide a live one. refresh()
+    // runs only on create/return/choice taps, never the
+    // 1s tick, so every change here is structural.
+    private void setWidgetCheck3032(boolean placed3032) {
+        int want3032 = placed3032 ? 1 : 0;
+        if (want3032 == widgetCheckShown3032) return;
+        boolean painted3032 = widgetCheckShown3032 != -2;
+        widgetCheckShown3032 = want3032;
+        if (!painted3032) {
+            widgetValue.setVisibility(placed3032
+                    ? android.view.View.VISIBLE : android.view.View.GONE);
+            return;
+        }
+        if (placed3032) {
+            widgetValue.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(widgetValue, 250);
+        } else Fx.fadeOut(widgetValue, 200);
+    }
+
     // v7.54: the data-saver button's live network note, extracted
     // verbatim from refresh()'s v4.13 line (base Lang label + on/off
     // + dataSaverNetworkNote()) so the 1s strip tick can refresh it
@@ -5129,7 +5166,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
             widgetValue.setText("\u2713");
             widgetValue.setTextColor(android.graphics.Color.parseColor("#C9A227"));
             widgetValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn);
-            widgetValue.setVisibility(placed2814 ? android.view.View.VISIBLE : android.view.View.GONE);
+            setWidgetCheck3032(placed2814); // v16.72 (slice 3032, D3): fades like the melted values beside it
         }
         TextView vv2 = findViewById(R.id.versionValue);
         if (vv2 != null) {
