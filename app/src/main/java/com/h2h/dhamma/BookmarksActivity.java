@@ -506,6 +506,15 @@ public class BookmarksActivity extends Activity {
                 return false;
             }
         });
+        // v16.73 (slice 3043, D4): the search clear ✕
+        // morphs on click but never squashed under the
+        // finger -- it read dead on DOWN beside the
+        // Downloaded clear ✕ that already squashes.
+        // Fx.press wires the shared DOWN squash / UP
+        // spring-back; the click morph, the clear and
+        // the fade melt are untouched (it returns
+        // false) and the melt owns alpha only.
+        if (bmClearBtn != null) Fx.press(bmClearBtn);
         if (bmClearBtn != null) bmClearBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.morph(v);
@@ -581,6 +590,13 @@ public class BookmarksActivity extends Activity {
         bmSortBtn = findViewById(R.id.btnBmSort);
         bmSortMode = Prefs.bmSortMode(this);
         if (bmSortBtn != null) bmSortBtn.setText(bmSortLabel());
+        // v16.73 (slice 3040, D1): the sort button answers
+        // the finger on DOWN like the Downloaded and Talks
+        // sort buttons -- it morphed on click but sat dead
+        // under the finger until then. Fx.press returns
+        // false: the morph, keyboard hide, mode advance
+        // and header dip are untouched.
+        if (bmSortBtn != null) Fx.press(bmSortBtn);
         if (bmSortBtn != null) bmSortBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.morph(v);
@@ -607,7 +623,16 @@ public class BookmarksActivity extends Activity {
     // guard failure toasts no_talk_playing (the v4.15 word), never
     // scrolls nowhere. A missing button simply never wires.
     private void wireBmJumpBtn() {
+        // v16.73 (slice 3041, D2): the floating jump
+        // button morphs on click but never squashed
+        // under the finger -- the gold circle read dead
+        // on DOWN beside the Downloaded and Talks twins
+        // that already squash (v16.65 D2). Fx.press wires
+        // the shared DOWN squash / UP spring-back; the
+        // click morph is untouched (it returns false)
+        // and the fade owns alpha only.
         bmPlayingBtn = findViewById(R.id.bmPlayingBtn);
+        if (bmPlayingBtn != null) Fx.press(bmPlayingBtn);
         if (bmPlayingBtn != null) bmPlayingBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 // v10.43: bound-trackless stop — liveSession stays true but the mirror is false, so toast instead of gliding to a stopped talk; the v11.15 gate: an ended talk is not playing either (its mark lifts, so there is no row to jump to).
@@ -697,7 +722,16 @@ public class BookmarksActivity extends Activity {
 
     // v15.75 (slice 2110): wire the back-to-top button — one tap glides the open list to the top (the Talks 1940 / Downloaded 2003 shape: the tap needs no gate — the button only shows past row 8, so a tap always has somewhere to go; this screen HAS a search field, so the keyboard hides with the glide, the 2003 shape in this file's own inline form — the wireBmSort tap's two lines, not a new helper). A missing button simply never wires; a missing list never scrolls.
     private void wireBmTopBtn() {
+        // v16.73 (slice 3042, D3): the floating back-to-top
+        // button morphs on click but never squashed
+        // under the finger -- the gold ↑ circle read dead
+        // on DOWN beside the Downloaded and Talks twins
+        // that already squash. Fx.press wires the shared
+        // DOWN squash / UP spring-back; the click morph
+        // and scroll glide are untouched (it returns
+        // false) and the fade owns alpha only.
         bmTopBtn = findViewById(R.id.bmTopBtn);
+        if (bmTopBtn != null) Fx.press(bmTopBtn);
         if (bmTopBtn != null) bmTopBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(BookmarksActivity.this);

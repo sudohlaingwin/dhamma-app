@@ -191,6 +191,13 @@ public class PlaylistActivity extends Activity {
             headerTitle.setTextColor(night ? 0xFFC9A227 : 0xFF7A2E1F);
         if (playAllBtn != null) {
             playAllBtn.setText(Lang.t(this, "pl_play_all"));
+            // v16.73 (slice 3044, D5): the Play All button never
+            // squashed under the finger -- it read dead on
+            // DOWN beside the neighbours that already
+            // squash. Fx.press wires the shared DOWN
+            // squash / UP spring-back; the click verb and
+            // the fades are untouched (it returns false).
+            Fx.press(playAllBtn);
             playAllBtn.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { playFrom(0); }
             });
@@ -210,6 +217,13 @@ public class PlaylistActivity extends Activity {
         wirePlRename(); // v15.77 (slice 2123): rename playlist on the detail screen, before the first refresh
         wirePlDelete(); // v15.77 (slice 2124): delete playlist on the detail screen, before the first refresh
         if (headerBtn != null) {
+            // v16.73 (slice 3044, D5): the header button never
+            // squashed under the finger -- it read dead on
+            // DOWN beside the neighbours that already
+            // squash. Fx.press wires the shared DOWN
+            // squash / UP spring-back; the click verb and
+            // the fades are untouched (it returns false).
+            Fx.press(headerBtn);
             headerBtn.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (curList != null) { plNav40 = true; showLists(); }
@@ -1160,6 +1174,13 @@ public class PlaylistActivity extends Activity {
         plSortBtn = findViewById(R.id.btnPlSort);
         plSortMode = Prefs.plSortMode(this);
         if (plSortBtn != null) plSortBtn.setText(plSortLabel());
+        // v16.73 (slice 3040, D1): the sort button answers
+        // the finger on DOWN like the Downloaded and Talks
+        // sort buttons -- it morphed on click but sat dead
+        // under the finger until then. Fx.press returns
+        // false: the morph, keyboard hide, mode advance
+        // and header dip are untouched.
+        if (plSortBtn != null) Fx.press(plSortBtn);
         if (plSortBtn != null) plSortBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.morph(v);
@@ -1232,7 +1253,16 @@ public class PlaylistActivity extends Activity {
     }
 
     private void wirePlJumpBtn() {
+        // v16.73 (slice 3041, D2): the floating jump
+        // button morphs on click but never squashed
+        // under the finger -- the gold circle read dead
+        // on DOWN beside the Downloaded and Talks twins
+        // that already squash (v16.65 D2). Fx.press wires
+        // the shared DOWN squash / UP spring-back; the
+        // click morph is untouched (it returns false)
+        // and the fade owns alpha only.
         plJumpBtn = findViewById(R.id.plJumpBtn);
+        if (plJumpBtn != null) Fx.press(plJumpBtn);
         if (plJumpBtn != null) plJumpBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 // v10.43: bound-trackless stop — liveSession stays true but the mirror is false, so toast instead of gliding to a stopped talk; the v11.15 gate: an ended talk is not playing either (its mark lifts, so there is no row to jump to).
@@ -1297,7 +1327,16 @@ public class PlaylistActivity extends Activity {
 
     // v15.74 (slice 2104): wire the back-to-top button — one tap glides the open list to the top (the Talks 1940 / Downloaded 2003 shape: the tap needs no gate — the button only shows past row 8, so a tap always has somewhere to go; this screen has no search field, so no keyboard hides with the glide, the 1940 Talks tap shape). A missing button simply never wires; a missing list never scrolls.
     private void wirePlTopBtn() {
+        // v16.73 (slice 3042, D3): the floating back-to-top
+        // button morphs on click but never squashed
+        // under the finger -- the gold ↑ circle read dead
+        // on DOWN beside the Downloaded and Talks twins
+        // that already squash. Fx.press wires the shared
+        // DOWN squash / UP spring-back; the click morph
+        // and scroll glide are untouched (it returns
+        // false) and the fade owns alpha only.
         plTopBtn = findViewById(R.id.plTopBtn);
+        if (plTopBtn != null) Fx.press(plTopBtn);
         if (plTopBtn != null) plTopBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(PlaylistActivity.this);
