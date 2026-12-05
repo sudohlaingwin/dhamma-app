@@ -381,6 +381,30 @@ public class FavouritesActivity extends Activity {
         return "";
     }
 
+    // v17.04 (slice 3197, D2): the Play-all
+    // button names its shown run -- Talks
+    // (v16.04) and Downloaded (v16.04) read
+    // "Play all (12) - 2h 15m" over the
+    // population the tap plays; this screen's
+    // button stayed bare while its header
+    // names only the unfiltered pick, so
+    // under a search nothing said how many /
+    // how long the shown run is. Total sums
+    // the shown items through the row
+    // resolver + this screen's qTotal
+    // formatter, hidden-when-0, never
+    // guessed; label repaints in the search
+    // pass below, per keystroke.
+    private String qTotalPlayAllSuf3197() {
+        if (items == null || items.isEmpty()) return "";
+        long qTotMs3197 = 0;
+        for (FavTalkRail.Card qTotR3197 : items)
+            qTotMs3197 += qTotR3197 == null ? 0 : favRowDurMs(qTotR3197.e);
+        if (qTotMs3197 > 0) return " \u00B7 " + qTotalFmtDur2306(qTotMs3197 / 1000);
+        return "";
+    }
+
+
     private void refresh() {
         java.util.Set<String> names = catalogNames();
         // v15.65 (slice 2048): the search keeps its own copy of the
@@ -435,7 +459,15 @@ public class FavouritesActivity extends Activity {
         Fx.crossfadeEmptyText3034(emptyText, empty);
         if (empty) emptyText.setText(Lang.t(this,
                 favQuery.length() > 0 ? "no_search_match" : "no_fav_talk"));
-        syncFavPlayAllBtn(true); // v15.65 (slice 2048): Play-all follows the FILTERED list — the shown run is the run. First paint here (refresh() calls applyFavSearch), and every keystroke re-syncs it with the shown run; instant, never faded, the clear-X silent-pass rule.
+        syncFavPlayAllBtn(true);
+        // v17.04 (slice 3197, D2): Play-all label
+        // repaint -- shown count + total, the
+        // Talks/Downloaded v16.04 shape; rides
+        // this pass so a keystroke never leaves
+        // a stale number on the button.
+        if (btnFavPlayAll != null) btnFavPlayAll.setText(Lang.t(this, "pl_play_all")
+                + " (" + (items == null ? 0 : items.size()) + ")"
+                + qTotalPlayAllSuf3197()); // v15.65 (slice 2048): Play-all follows the FILTERED list — the shown run is the run. First paint here (refresh() calls applyFavSearch), and every keystroke re-syncs it with the shown run; instant, never faded, the clear-X silent-pass rule.
         // v15.67 (slice 2060): a search / sort / refresh re-shows the list — the jump button's cached target moves with it (new list, new filter), so refresh the target and repaint from the new position.
         refreshFavJumpTarget();
         paintFavJumpBtnFromList();

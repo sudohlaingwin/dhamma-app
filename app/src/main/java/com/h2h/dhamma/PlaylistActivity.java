@@ -845,6 +845,20 @@ public class PlaylistActivity extends Activity {
         meltHeader40(headerTitle, items.isEmpty() ? name
                 : name + " (" + items.size() + ")" + qTotalHeaderSuf3187());
         meltHeader40(headerBtn, Lang.t(this, "back"));
+        // v17.04 (slice 3197, D5): the Play-all
+        // button names its run -- Talks and
+        // Downloaded (v16.04) read "Play all
+        // (12) - 2h 15m"; this button stayed
+        // bare beside the detail header that
+        // learned count+total in v17.02 D4.
+        // Same population as the header (the
+        // open list playFrom(0) plays), total
+        // through qTotalHeaderSuf3187 so button
+        // and header can never disagree;
+        // hidden-when-0. onResume repaints
+        // through showDetail, like the header.
+        if (playAllBtn != null) playAllBtn.setText(Lang.t(this, "pl_play_all")
+                + " (" + items.size() + ")" + qTotalHeaderSuf3187());
         Fx.crossfadeStripBtn(playAllBtn, !items.isEmpty());
         Fx.crossfadeStripBtn(plShuffleBtn, !items.isEmpty());
         // v15.77 (slice 2120): detail rows are talks, not lists

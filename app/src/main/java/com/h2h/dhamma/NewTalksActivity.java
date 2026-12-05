@@ -375,6 +375,30 @@ public class NewTalksActivity extends Activity {
         return "";
     }
 
+    // v17.04 (slice 3197, D4): the Play-all
+    // button names its shown run -- Talks
+    // (v16.04) and Downloaded (v16.04) read
+    // "Play all (12) - 2h 15m" over the
+    // population the tap plays; this screen's
+    // button stayed bare while its header
+    // names only the unfiltered pick, so
+    // under a search nothing said how many /
+    // how long the shown run is. Total sums
+    // the shown items through the row
+    // resolver + this screen's qTotal
+    // formatter, hidden-when-0, never
+    // guessed; label repaints in the search
+    // pass below, per keystroke.
+    private String qTotalPlayAllSuf3197() {
+        if (items == null || items.isEmpty()) return "";
+        long qTotMs3197 = 0;
+        for (NewTalkRail.Card qTotR3197 : items)
+            qTotMs3197 += qTotR3197 == null ? 0 : newRowDurMs(qTotR3197.e);
+        if (qTotMs3197 > 0) return " \u00B7 " + qTotalFmtDur2307(qTotMs3197 / 1000);
+        return "";
+    }
+
+
     private void refresh() {
         java.util.Set<String> played = readPlayedTalks();
         java.util.Set<String> resumeKeys = new java.util.HashSet<String>();
@@ -428,7 +452,15 @@ public class NewTalksActivity extends Activity {
         Fx.crossfadeEmptyText3034(emptyText, empty);
         if (empty) emptyText.setText(Lang.t(this,
                 newQuery.length() > 0 ? "no_search_match" : "no_new_talk"));
-        syncNewPlayAllBtn(true); // v15.65 (slice 2047): Play-all follows the FILTERED list — the shown run is the run. First paint here (refresh() calls applyNewSearch), and every keystroke re-syncs it with the shown run; instant, never faded, the clear-X silent-pass rule.
+        syncNewPlayAllBtn(true);
+        // v17.04 (slice 3197, D4): Play-all label
+        // repaint -- shown count + total, the
+        // Talks/Downloaded v16.04 shape; rides
+        // this pass so a keystroke never leaves
+        // a stale number on the button.
+        if (btnNewPlayAll != null) btnNewPlayAll.setText(Lang.t(this, "pl_play_all")
+                + " (" + (items == null ? 0 : items.size()) + ")"
+                + qTotalPlayAllSuf3197()); // v15.65 (slice 2047): Play-all follows the FILTERED list — the shown run is the run. First paint here (refresh() calls applyNewSearch), and every keystroke re-syncs it with the shown run; instant, never faded, the clear-X silent-pass rule.
         // v15.67 (slice 2061): a search / sort / refresh re-shows the list — the jump button's cached target moves with it (new list, new filter), so refresh the target and repaint from the new position.
         refreshNewJumpTarget();
         paintNewJumpBtnFromList();

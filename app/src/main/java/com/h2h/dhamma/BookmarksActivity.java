@@ -415,6 +415,30 @@ public class BookmarksActivity extends Activity {
         return "";
     }
 
+    // v17.04 (slice 3197, D1): the Play-all
+    // button names its shown run -- Talks
+    // (v16.04) and Downloaded (v16.04) read
+    // "Play all (12) - 2h 15m" over the
+    // population the tap plays; this screen's
+    // button stayed bare while its header
+    // names only the unfiltered pick, so
+    // under a search nothing said how many /
+    // how long the shown run is. Total sums
+    // the shown items through the row
+    // resolver + this screen's qTotal
+    // formatter, hidden-when-0, never
+    // guessed; label repaints in the search
+    // pass below, per keystroke.
+    private String qTotalPlayAllSuf3197() {
+        if (items == null || items.isEmpty()) return "";
+        long qTotMs3197 = 0;
+        for (BmAll.Row qTotR3197 : items)
+            qTotMs3197 += qTotR3197 == null ? 0 : bmRowDurMs(qTotR3197.e);
+        if (qTotMs3197 > 0) return " \u00B7 " + qTotalFmtDur2305(qTotMs3197 / 1000);
+        return "";
+    }
+
+
     private void refresh() {
         java.util.Set<String> names = catalogNames();
         // v15.65 (slice 2049): the search keeps its own copy of the
@@ -458,7 +482,15 @@ public class BookmarksActivity extends Activity {
         items = BmSort.sort(BmSearch.filter(bmAllItems, bmQuery), bmSortMode);
         bmBuildDisplay14(); // v16.14 (slice 2414, R2): headers over the shown list, after the sort.
         bmItems = buildBmItems(items);
-        syncBmPlayAllBtn(true); // v15.66 (slice 2055): Play-all follows the FILTERED list — the shown run is the run. First paint here (refresh() calls applyBmSearch), and every keystroke re-syncs it with the shown run; instant, never faded, the clear-X silent-pass rule.
+        syncBmPlayAllBtn(true);
+        // v17.04 (slice 3197, D1): Play-all label
+        // repaint -- shown count + total, the
+        // Talks/Downloaded v16.04 shape; rides
+        // this pass so a keystroke never leaves
+        // a stale number on the button.
+        if (btnBmPlayAll != null) btnBmPlayAll.setText(Lang.t(this, "pl_play_all")
+                + " (" + (items == null ? 0 : items.size()) + ")"
+                + qTotalPlayAllSuf3197()); // v15.66 (slice 2055): Play-all follows the FILTERED list — the shown run is the run. First paint here (refresh() calls applyBmSearch), and every keystroke re-syncs it with the shown run; instant, never faded, the clear-X silent-pass rule.
         // v15.67 (slice 2062): a search / sort / refresh re-shows the list — the jump button's cached target moves with it (new list, new filter), so refresh the target and repaint from the new position.
         refreshBmJumpTarget();
         paintBmJumpBtnFromList();

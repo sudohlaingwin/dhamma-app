@@ -734,6 +734,30 @@ public class HistoryActivity extends Activity {
         return "";
     }
 
+    // v17.04 (slice 3197, D3): the Play-all
+    // button names its shown run -- Talks
+    // (v16.04) and Downloaded (v16.04) read
+    // "Play all (12) - 2h 15m" over the
+    // population the tap plays; this screen's
+    // button stayed bare while its header
+    // names only the unfiltered pick, so
+    // under a search nothing said how many /
+    // how long the shown run is. Total sums
+    // the shown items through the row
+    // resolver + this screen's qTotal
+    // formatter, hidden-when-0, never
+    // guessed; label repaints in the search
+    // pass below, per keystroke.
+    private String qTotalPlayAllSuf3197() {
+        if (items == null || items.isEmpty()) return "";
+        long qTotMs3197 = 0;
+        for (Prefs.HistEntry qTotR3197 : items)
+            qTotMs3197 += qTotR3197 == null ? 0 : histRowDurMs(qTotR3197);
+        if (qTotMs3197 > 0) return " \u00B7 " + fmtDur(qTotMs3197 / 1000);
+        return "";
+    }
+
+
     private void refresh() {
         long total = Prefs.statsTotal(this);
         int streak = Prefs.statsStreak(this);
@@ -820,6 +844,14 @@ public class HistoryActivity extends Activity {
         refreshHsShuffleBtn();
         // v15.74 (slice 2102): the Play All button follows the shown run — the same 2065 rule as Shuffle, beside it.
         refreshHsPlayAllBtn();
+        // v17.04 (slice 3197, D3): Play-all label
+        // repaint -- shown count + total, the
+        // Talks/Downloaded v16.04 shape; rides
+        // this pass so a keystroke never leaves
+        // a stale number on the button.
+        if (btnHsPlayAll != null) btnHsPlayAll.setText(Lang.t(this, "pl_play_all")
+                + " (" + (items == null ? 0 : items.size()) + ")"
+                + qTotalPlayAllSuf3197());
     }
 
     // v16.13 (slice 2397, D1): day-group headers over the shown
