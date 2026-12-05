@@ -17538,6 +17538,14 @@ public class DownloadedActivity extends Activity {
         // button-text refresh sites only set size/colour, never
         // text, so the mark survives a refresh.
         android.view.View randomBtn = findViewById(R.id.btnDlRandom);
+        // v16.74 (slice 3049, D5): Downloaded header buttons
+        // (random / play-all / delete-all) morph on click
+        // but were dead on DOWN while their header neighbours
+        // press. Fx.press wires the shared DOWN squash
+        // (0.96/110ms) / UP spring (180ms overshoot); it
+        // returns false, so morph, long-click and every
+        // header verb are untouched.
+        if (randomBtn != null) Fx.press(randomBtn);
         if (randomBtn != null) randomBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Entry rand0 = randomDisplayEntry();
@@ -17608,6 +17616,7 @@ public class DownloadedActivity extends Activity {
         // v1.42: play the whole shown list in order from the first file
         // (offline continuous play, v1.40, advances to the next one).
         android.view.View playAllBtn = findViewById(R.id.btnDlPlayAll);
+        if (playAllBtn != null) Fx.press(playAllBtn);
         if (playAllBtn != null) playAllBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Entry first0 = firstDisplayEntry();
@@ -18807,6 +18816,7 @@ public class DownloadedActivity extends Activity {
         // v1.30: delete the whole offline library at once (confirm
         // first; pauses playback if the playing file is being deleted)
         android.view.View deleteAllBtn = findViewById(R.id.btnDlDeleteAll);
+        if (deleteAllBtn != null) Fx.press(deleteAllBtn);
         if (deleteAllBtn != null) deleteAllBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (entries.isEmpty()) {

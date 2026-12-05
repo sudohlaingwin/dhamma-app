@@ -249,6 +249,15 @@ public class SettingsActivity extends Activity {
         // (label + current value + ›) — tap opens the 3-choice dialog below
         // (same single-choice shape as the sleep picker), instead of 3 inline
         // buttons. Long-press still resets to Normal (v4.19 gesture, moved).
+        // v16.74 (slice 3049, D1): Settings appearance/value
+        // rows answered only on click (Fx.morph dip) -- the
+        // finger landed dead on DOWN, unlike every strip and
+        // list-screen button. Fx.press wires the shared DOWN
+        // squash (0.96/110ms) / UP spring (180ms overshoot);
+        // it returns false, so morph and the dialog verbs
+        // are untouched. No row here carries a touch
+        // listener, so nothing is clobbered.
+        if (rowFont != null) Fx.press(rowFont);
         if (rowFont != null) rowFont.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Fx.morph(v); showFontDialog(); }
         });
@@ -268,6 +277,7 @@ public class SettingsActivity extends Activity {
         // single-choice dialog with the 12 native names (Lang.NAMES),
         // current checked — the Facebook pattern. Long-press still resets
         // to Burmese (v4.21 gesture, moved from the buttons).
+        if (rowLanguage != null) Fx.press(rowLanguage);
         if (rowLanguage != null) rowLanguage.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Fx.morph(v); showLangDialog(); }
         });
@@ -276,6 +286,7 @@ public class SettingsActivity extends Activity {
         // v9.11/v4.19 gesture family: font resets to Normal,
         // language to Burmese, altar to random). The reset
         // leaves the auto-change toggle as the user set it.
+        if (rowAltar != null) Fx.press(rowAltar);
         if (rowAltar != null) rowAltar.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Fx.morph(v); showAltarDialog(); }
         });
@@ -292,6 +303,7 @@ public class SettingsActivity extends Activity {
         // v15.51 (slice 1970): the "add widget to Home screen" row — one tap asks the launcher to pin the Dhamma widget (Play/Pause/Next + current talk, v12.67) to the home screen, so the listener never has to hunt the widget picker. The row is the Settings twin of the 1945 shortcut pin in shape only — different object (a live AppWidget, not a ShortcutManager shortcut), different API (AppWidgetManager.requestPinAppWidget, not requestPinShortcut), different surface (Settings Appearance, not the Talks info sheet). The row hides while pinning is impossible (API < 26, or a launcher that does not support pinned widgets — the 1945 gate idiom); the tap re-checks the gate fresh and the system pin dialog is the feedback, so no toast — a failed pin toasts open_failed, the shipped generic failure word.
         boolean widgetPin70 = WidgetPin.canPin(android.os.Build.VERSION.SDK_INT, android.os.Build.VERSION.SDK_INT >= 26 && android.appwidget.AppWidgetManager.getInstance(SettingsActivity.this) != null && android.appwidget.AppWidgetManager.getInstance(SettingsActivity.this).isRequestPinAppWidgetSupported());
         if (rowWidget != null) rowWidget.setVisibility(widgetPin70 ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (rowWidget != null) Fx.press(rowWidget);
         if (rowWidget != null) rowWidget.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.morph(v);
@@ -314,6 +326,7 @@ public class SettingsActivity extends Activity {
         // family: font resets to Normal, language to Burmese,
         // altar to random, scope to all). The reset leaves the
         // toggle as the user set it.
+        if (rowAdChoose != null) Fx.press(rowAdChoose);
         if (rowAdChoose != null) rowAdChoose.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Fx.morph(v); showAutoDlScopeDialog47(); }
         });
@@ -347,6 +360,11 @@ public class SettingsActivity extends Activity {
         // precedent), and refresh() below dereferences the same
         // fields, so the guards live at both sites. A missing
         // toggle is simply inert; the rest of the screen still opens.
+        // v16.74 (slice 3049, D2): playback/notification
+        // toggles get the same DOWN squash as D1 -- press
+        // returns false, so the toggle, morph and themeDip
+        // verbs are untouched.
+        if (btnNoti != null) Fx.press(btnNoti);
         if (btnNoti != null) btnNoti.setOnClickListener(new View.OnClickListener() {
             // v2.88: premium notification-toggle transition —
             // mirroring the v2.85 font-size / v2.86 default-speed /
@@ -409,6 +427,7 @@ public class SettingsActivity extends Activity {
                 return true;
             }
         });
+        if (btnAutoplay != null) Fx.press(btnAutoplay);
         if (btnAutoplay != null) btnAutoplay.setOnClickListener(new View.OnClickListener() {
             // v2.89: same themeDip as the FX/data-saver toggles —
             // the autoplay label used to flip in one frame while
@@ -453,12 +472,15 @@ public class SettingsActivity extends Activity {
         // service; syncSettingsFromPrefs leaves an unchanged sleep
         // pref alone, so nothing else moves).
         android.view.View rowRepeat = findViewById(R.id.rowRepeat);
+        if (rowRepeat != null) Fx.press(rowRepeat);
         if (rowRepeat != null) rowRepeat.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Prefs.setRepeatMode(SettingsActivity.this, (Prefs.repeatMode(SettingsActivity.this) + 1) % 3); Fx.morph(v); Fx.themeDip(root, new Runnable() { @Override public void run() { refresh(); } }); syncLiveService(); }
         });
+        if (btnShuffle != null) Fx.press(btnShuffle);
         if (btnShuffle != null) btnShuffle.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Prefs.setShuffleOn(SettingsActivity.this, !Prefs.shuffleOn(SettingsActivity.this)); Fx.morph(v); Fx.themeDip(root, new Runnable() { @Override public void run() { refresh(); } }); syncLiveService(); }
         });
+        if (btnBackground != null) Fx.press(btnBackground);
         if (btnBackground != null) btnBackground.setOnClickListener(new View.OnClickListener() {
             // v2.89: same dip — the background-playback label used
             // to flip in one frame while only the button morphed.
@@ -488,6 +510,11 @@ public class SettingsActivity extends Activity {
         });
         // v1.30: keep the screen on while listening (talks + Room screens
         // read this flag when they open)
+        // v16.74 (slice 3049, D3): display/data toggles get
+        // the same DOWN squash as D1 -- press returns false,
+        // so the toggle, morph and themeDip verbs are
+        // untouched.
+        if (btnKeepScreen != null) Fx.press(btnKeepScreen);
         if (btnKeepScreen != null) btnKeepScreen.setOnClickListener(new View.OnClickListener() {
             // v2.89: same dip — the keep-screen-on label used to
             // flip in one frame while only the button morphed.
@@ -516,6 +543,7 @@ public class SettingsActivity extends Activity {
         });
         // v1.40: freeze the Room's opening shrine photo instead of
         // switching it on every talk change (v1.39 behaviour is on).
+        if (btnThemeAuto != null) Fx.press(btnThemeAuto);
         if (btnThemeAuto != null) btnThemeAuto.setOnClickListener(new View.OnClickListener() {
             // v2.89: same dip — the shrine-photo-auto-change label
             // used to flip in one frame while only the button
@@ -559,6 +587,7 @@ public class SettingsActivity extends Activity {
         // data saver flip in place, data saver re-reading its live
         // network note on the next refresh.
         android.view.View rowSleep = findViewById(R.id.rowSleep);
+        if (rowSleep != null) Fx.press(rowSleep);
         if (rowSleep != null) rowSleep.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.morph(v);
@@ -581,6 +610,7 @@ public class SettingsActivity extends Activity {
                 return true;
             }
         });
+        if (btnFx != null) Fx.press(btnFx);
         if (btnFx != null) btnFx.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Prefs.setFxEnabled(SettingsActivity.this, !Prefs.fxEnabled(SettingsActivity.this)); Fx.morph(v); Fx.themeDip(root, new Runnable() { @Override public void run() { refresh(); } }); }
         });
@@ -596,6 +626,7 @@ public class SettingsActivity extends Activity {
                 return true;
             }
         });
+        if (btnDataSaver != null) Fx.press(btnDataSaver);
         if (btnDataSaver != null) btnDataSaver.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Prefs.setDataSaver(SettingsActivity.this, !Prefs.dataSaver(SettingsActivity.this)); Fx.morph(v); Fx.themeDip(root, new Runnable() { @Override public void run() { refresh(); } }); }
         });
@@ -607,6 +638,7 @@ public class SettingsActivity extends Activity {
         // off. The status line under the button (refresh below)
         // says when the last check ran and how many new talks it
         // downloaded.
+        if (btnAutoDl != null) Fx.press(btnAutoDl);
         if (btnAutoDl != null) btnAutoDl.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 boolean on = !Prefs.autoDlEnabled(SettingsActivity.this);
@@ -631,6 +663,10 @@ public class SettingsActivity extends Activity {
         // defensive — the view is hidden while off — and the job
         // itself re-checks the toggle before fetching.
         android.widget.TextView adCheckNow = findViewById(R.id.autoDlCheckNow);
+        // v16.74 (slice 3049, D4): data/about rows get the
+        // same DOWN squash as D1 -- press returns false, so
+        // morph and every row verb are untouched.
+        if (adCheckNow != null) Fx.press(adCheckNow);
         if (adCheckNow != null) adCheckNow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (!Prefs.autoDlEnabled(SettingsActivity.this)) return;
@@ -666,6 +702,7 @@ public class SettingsActivity extends Activity {
         });
         // v12.94: one row for all three clears (see showClearDataDialog).
         android.view.View rowClearData = findViewById(R.id.rowClearData);
+        if (rowClearData != null) Fx.press(rowClearData);
         if (rowClearData != null) rowClearData.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Fx.morph(v); showClearDataDialog(); }
         });
@@ -683,6 +720,7 @@ public class SettingsActivity extends Activity {
         // existing open_failed word, like the share-app row (1948).
         // No new screen, no new dialog — import is the open follow-on.
         android.view.View rowBackup = findViewById(R.id.rowBackup);
+        if (rowBackup != null) Fx.press(rowBackup);
         if (rowBackup != null) rowBackup.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.morph(v);
@@ -720,6 +758,7 @@ public class SettingsActivity extends Activity {
         // refuses with the restore_bad word; a good backup toasts
         // restore_done. No new screen, no new dialog.
         android.view.View rowRestore = findViewById(R.id.rowRestore);
+        if (rowRestore != null) Fx.press(rowRestore);
         if (rowRestore != null) rowRestore.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.morph(v);
@@ -773,6 +812,7 @@ public class SettingsActivity extends Activity {
         // v1.36: the downloaded library lost its main-screen button in the
         // v1.25 minimal-main redesign, so it opens from Settings now
         android.view.View rowDownloaded = findViewById(R.id.rowDownloaded);
+        if (rowDownloaded != null) Fx.press(rowDownloaded);
         if (rowDownloaded != null) rowDownloaded.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 // v3.02: premium nav click beat — the Main nav items
@@ -808,6 +848,7 @@ public class SettingsActivity extends Activity {
         // v1.36: reset every setting to its default in one tap (history,
         // favourites, listened marks and downloads are untouched)
         android.view.View btnResetAll = findViewById(R.id.btnResetAll);
+        if (btnResetAll != null) Fx.press(btnResetAll);
         if (btnResetAll != null) btnResetAll.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 // v3.02: same dialog-open morph as the clear buttons
@@ -1023,6 +1064,7 @@ public class SettingsActivity extends Activity {
         // (now labelled Developer Profile) opens the photo pop-up instead of the
         // plain text dialog; Policy stays a plain info dialog (one Close button).
         android.view.View rowTeam = findViewById(R.id.rowTeam);
+        if (rowTeam != null) Fx.press(rowTeam);
         if (rowTeam != null) rowTeam.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.morph(v);
@@ -1030,6 +1072,7 @@ public class SettingsActivity extends Activity {
             }
         });
         android.view.View rowPolicy = findViewById(R.id.rowPolicy);
+        if (rowPolicy != null) Fx.press(rowPolicy);
         if (rowPolicy != null) rowPolicy.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.morph(v);
@@ -1046,6 +1089,7 @@ public class SettingsActivity extends Activity {
         // fail toast); the row itself never shows a state, so no
         // refresh() leg is needed for it beyond its label.
         android.view.View rowCheckUpdate = findViewById(R.id.rowCheckUpdate);
+        if (rowCheckUpdate != null) Fx.press(rowCheckUpdate);
         if (rowCheckUpdate != null) rowCheckUpdate.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.morph(v);
@@ -1061,6 +1105,7 @@ public class SettingsActivity extends Activity {
         // display name is the manifest label — never a hardcoded
         // string, so a renamed app still shares its own name.
         android.view.View rowShareApp = findViewById(R.id.rowShareApp);
+        if (rowShareApp != null) Fx.press(rowShareApp);
         if (rowShareApp != null) rowShareApp.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.morph(v);
