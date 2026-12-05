@@ -133,13 +133,26 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
     // endWord is Lang "sleep_end". Applied in buildViews only onto a
     // real title (never the choose_talk placeholder), after the ⬇
     // suffix — the strips' order.
+    // v16.71 (slice 3024, D5): the running countdown also
+    // names its end clock ("😴 14:32 · 23:45") -- the
+    // Settings armed row has since v16.47 (2786) and the
+    // pickers name theirs, but the home screen named the
+    // countdown only, so "14:32 left" never said 23:45
+    // without mental arithmetic. endClock is the caller's
+    // Fx.sleepEndClockSuffix2786(remainingMs) (" · HH:MM"
+    // or ""); appended in the running branch only -- a
+    // pause-suspended remainder has no honest wall time
+    // (the Settings 2786 rule), and the one-shot's finish
+    // clock already rides the sayadaw line (2804).
     static String widgetSleepSuffixPure(boolean active, boolean endOfTalk, boolean playing,
-                                        long remainingMs, String clockText, String endWord) {
+                                        long remainingMs, String clockText, String endWord,
+                                        String endClock) {
         if (!active) return "";
         String clock = clockText == null ? "" : clockText;
         String word = endWord == null ? "" : endWord;
+        String end = endClock == null ? "" : endClock;
         if (endOfTalk) return playing ? " 😴 " + word : " 😴 ⏸ " + word;
-        if (remainingMs > 0) return playing ? " 😴 " + clock : " 😴 ⏸ " + clock;
+        if (remainingMs > 0) return playing ? " 😴 " + clock + end : " 😴 ⏸ " + clock;
         return " 😴";
     }
 
@@ -503,13 +516,15 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         // see widgetSleepSuffixPure. Only onto a real title (never the
         // choose_talk placeholder); the live mirrors are false with a
         // dead service, so the suffix dies with the session.
+        // v16.71 (slice 3024, D5): + the end clock, running only.
         String widgetSleep = "";
         if (markedTitle.length() > 0 && AudioService.liveSleepActive) {
             long widgetSleepRem = AudioService.liveSleepRemainingMs;
             widgetSleep = widgetSleepSuffixPure(true, AudioService.liveSleepEndOfTalk,
                     AudioService.livePlaying, widgetSleepRem,
                     widgetSleepRem > 0 ? AudioService.sleepClock(widgetSleepRem) : "",
-                    Lang.t(context, "sleep_end"));
+                    Lang.t(context, "sleep_end"),
+                    Fx.sleepEndClockSuffix2786(widgetSleepRem));
         }
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_dhamma);
         views.setTextViewText(R.id.wg_app, Lang.t(context, "wg_app"));

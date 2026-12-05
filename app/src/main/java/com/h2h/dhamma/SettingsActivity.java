@@ -35,11 +35,30 @@ public class SettingsActivity extends Activity {
     // star favourites the job may check.
     private android.view.View rowAdChoose;
     private android.widget.TextView adChooseValue;
+    // v16.71 (slice 3023, D4): the backup row's
+    // counted value -- how many list entries a
+    // tap would copy, shown before tapping.
+    private android.widget.TextView backupValue;
     // v16.70 (slice 3014, D5): first-paint gate for the
     // scope value melt -- false until refresh() has
     // drawn it once, so the layout's empty value snaps
     // to its counted form on create instead of dipping.
     private boolean adChoosePainted3014 = false;
+    // v16.71 (slice 3021, D2): first-paint bits for
+    // the font/lang/altar/backup value melts
+    // (1/2/4/8; backup bit 8 is slice 3023, D4) -- a
+    // bit stays clear until refresh() has drawn that
+    // value once, so the layout's empty value snaps
+    // to its word on create instead of dipping.
+    private int valuesPainted3021 = 0;
+    // v16.71 (slice 3022, D3): the altar thumb's shown
+    // photo (-2 = never painted, -1 = gone/random)
+    // and its melt generation -- refresh() repaints
+    // on every choice tap, so the writer below is
+    // change-only and a superseded dip can never
+    // swap a stale photo in.
+    private int altarThumbShown3022 = -2;
+    private int altarThumbGen3022 = 0;
     // v15.51 (slice 1970): the "add widget to Home screen" row — its
     // label names the widget (the v12.67 home-screen player); the row
     // hides while pinning is impossible (see the wiring below).
@@ -194,6 +213,7 @@ public class SettingsActivity extends Activity {
         }
         rowAdChoose = findViewById(R.id.rowAdChoose);
         adChooseValue = findViewById(R.id.adChooseValue);
+        backupValue = findViewById(R.id.backupValue); // v16.71 (slice 3023, D4)
         rowWidget = findViewById(R.id.rowWidget);
         widgetValue = findViewById(R.id.widgetValue);
         btnNoti = findViewById(R.id.btnNoti);
@@ -741,6 +761,7 @@ public class SettingsActivity extends Activity {
                 Prefs.setRecentSearches(SettingsActivity.this, merged59);
                 android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "restore_done"), android.widget.Toast.LENGTH_SHORT).show();
                 refreshStatsSection2292(); // v16.15 (slice 2428, D3): the restore can grow playedTalks — the Heard row repaints at once instead of waiting for a return
+                refreshBackupCount3023(); // v16.71 (slice 3023, D4): the restore can grow every list — the backup count melts up in place instead of waiting for a return refresh
             }
         });
         // v1.36: the downloaded library lost its main-screen button in the
@@ -4495,6 +4516,114 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         } else adChooseValue.setText(want3014);
     }
 
+    // v16.71 (slice 3021, D2): one writer for the font/
+    // lang/altar values -- change-only, so the many
+    // refresh() passes that change nothing (theme,
+    // toggles) never touch alpha and their themeDip
+    // rides untouched; a real change (picker tap,
+    // long-press reset, reset-all, a language change
+    // carrying the font/altar words with it, a return
+    // refresh) melts like the scope value above, the
+    // first paint snaps, cancel-first on the painted
+    // path (the 3004 stale-swap rule). refresh() runs
+    // only on create/return/choice taps, never the 1s
+    // tick, so every change here is structural; on a
+    // choice tap it runs at the themeDip bottom and
+    // the melt rides the root's rise back.
+    private void setValueText3021(android.widget.TextView v3021, String want3021, int bit3021) {
+        if (want3021.equals(v3021.getText().toString())) { valuesPainted3021 |= bit3021; return; }
+        boolean painted3021 = (valuesPainted3021 & bit3021) != 0;
+        valuesPainted3021 |= bit3021;
+        if (painted3021) {
+            boolean settled3021 = v3021.getAlpha() >= 0.999f && v3021.getText().length() > 0;
+            Fx.cancelMeltText(v3021);
+            if (settled3021) Fx.meltText(v3021, want3021);
+            else v3021.setText(want3021);
+        } else v3021.setText(want3021);
+    }
+
+    // v16.71 (slice 3023, D4): one writer for the
+    // backup row's count -- reads the same four
+    // lists the backup tap reads and counts them
+    // with ListBackup.count, so the number on the
+    // row is exactly what a tap would copy (0 =
+    // nothing yet, visible before the toast).
+    // Written through the 3021 change-only writer
+    // (first-paint bit 8), digits via statsNum2292
+    // like the clear-data counts in the same Data
+    // section; refresh() runs only on
+    // create/return/choice taps, never the 1s
+    // tick, so every change is structural, and
+    // the restore merge calls it directly so the
+    // count melts up in place.
+    private void refreshBackupCount3023() {
+        if (backupValue == null) return;
+        android.content.SharedPreferences pp3023 = getSharedPreferences("dhamma", MODE_PRIVATE);
+        int n3023 = ListBackup.count(pp3023.getStringSet("favs", null),
+                pp3023.getStringSet("favTalks", null),
+                pp3023.getStringSet("playedTalks", null),
+                Prefs.recentSearches(this));
+        setValueText3021(backupValue, statsNum2292(n3023), 8);
+    }
+
+    // v16.71 (slice 3022, D3): one writer for the altar
+    // row thumbnail -- change-only, so the many
+    // refresh() passes that change nothing never
+    // touch alpha and their themeDip rides untouched;
+    // a real change (picker tap, long-press reset,
+    // reset-all) melts like the name beside it
+    // (3021): random -> fixed fades in, fixed ->
+    // random fades out to GONE with the photo up
+    // through the fade, fixed -> fixed dips, swaps
+    // at the bottom and rises. The first paint
+    // snaps. Cancel-first with a generation guard
+    // (the 3004 stale-swap rule); a pick landing
+    // mid-fade adopts instantly at full alpha (the
+    // meltText non-settled rule). refresh() runs
+    // only on create/return/choice taps, never the
+    // 1s tick, so every change here is structural;
+    // on a choice tap it runs at the themeDip
+    // bottom and the melt rides the root's rise
+    // back.
+    private void setAltarThumb3022(int fixed3022, final android.graphics.Bitmap bmp3022) {
+        int want3022 = bmp3022 != null ? fixed3022 : -1;
+        if (want3022 == altarThumbShown3022) return;
+        boolean painted3022 = altarThumbShown3022 != -2;
+        boolean wasShown3022 = altarThumbShown3022 >= 0;
+        altarThumbShown3022 = want3022;
+        final int gen3022 = ++altarThumbGen3022;
+        if (!painted3022) {
+            altarRowThumb.setImageBitmap(bmp3022);
+            altarRowThumb.setVisibility(bmp3022 != null
+                    ? android.view.View.VISIBLE : android.view.View.GONE);
+            return;
+        }
+        if (bmp3022 == null) { Fx.fadeOut(altarRowThumb, 180); return; }
+        if (!wasShown3022 || altarRowThumb.getVisibility() != android.view.View.VISIBLE) {
+            altarRowThumb.setImageBitmap(bmp3022);
+            altarRowThumb.setVisibility(android.view.View.VISIBLE);
+            Fx.fadeIn(altarRowThumb, 180);
+            return;
+        }
+        Fx.cancelFade(altarRowThumb);
+        if (altarRowThumb.getAlpha() < 0.999f) {
+            altarRowThumb.setImageBitmap(bmp3022);
+            altarRowThumb.setAlpha(1f);
+            return;
+        }
+        altarRowThumb.animate().alpha(0f).setDuration(90)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .withEndAction(new Runnable() {
+                    @Override public void run() {
+                        if (gen3022 != altarThumbGen3022) return;
+                        altarRowThumb.setImageBitmap(bmp3022);
+                        altarRowThumb.animate().alpha(1f).setDuration(180)
+                                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                                .start();
+                    }
+                }).start();
+    }
+
     // v7.54: the data-saver button's live network note, extracted
     // verbatim from refresh()'s v4.13 line (base Lang label + on/off
     // + dataSaverNetworkNote()) so the 1s strip tick can refresh it
@@ -4928,12 +5057,12 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         setLabelText(R.id.lblBackup, "data_backup_lists"); // v15.48 (slice 1957)
         setLabelText(R.id.lblRestore, "data_restore_lists"); // v15.49 (slice 1959)
         setLabelText(R.id.lblVersion, "version");
-        if (fontValue != null) { fontValue.setText(fs == 0 ? Lang.t(this, "font_small") : fs == 1 ? Lang.t(this, "font_normal") : Lang.t(this, "font_large")); fontValue.setTextColor(muted); fontValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); }
-        if (langValue != null) { langValue.setText(Lang.NAMES[Lang.index(this)]); langValue.setTextColor(muted); langValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); }
+        if (fontValue != null) { setValueText3021(fontValue, fs == 0 ? Lang.t(this, "font_small") : fs == 1 ? Lang.t(this, "font_normal") : Lang.t(this, "font_large"), 1); fontValue.setTextColor(muted); fontValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); } // v16.71 (slice 3021, D2)
+        if (langValue != null) { setValueText3021(langValue, Lang.NAMES[Lang.index(this)], 2); langValue.setTextColor(muted); langValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); } // v16.71 (slice 3021, D2)
         // v15.44 (slice 1935): the altar row's value — the
         // chosen photo's theme name, or the random word while
         // no photo is fixed.
-        if (altarValue != null) { String n35 = altarPhotoName35(); altarValue.setText(n35 == null ? Lang.t(this, "altar_random") : n35); altarValue.setTextColor(muted); altarValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); }
+        if (altarValue != null) { String n35 = altarPhotoName35(); setValueText3021(altarValue, n35 == null ? Lang.t(this, "altar_random") : n35, 4); altarValue.setTextColor(muted); altarValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); } // v16.71 (slice 3021, D2)
         // v16.50 (slice 2815, D3): the altar row shows the fixed
         // shrine photo itself, not just its name -- the picker's
         // own cached thumbnail (slice 2798), so no second decode.
@@ -4941,19 +5070,20 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // no single photo is chosen, so none is shown. Written
         // here beside the value, so a pick or long-press reset
         // repaints it inside the same dip. No new Lang key.
+        // v16.71 (slice 3022, D3): the writer melts the
+        // change instead of snapping bitmap + visibility.
         if (altarRowThumb != null) {
             int fixed2815 = Prefs.altarPhoto(this);
             android.graphics.Bitmap bmp2815 = AltarPick.isFixed(fixed2815)
                     ? altarThumb2798(fixed2815) : null;
-            altarRowThumb.setImageBitmap(bmp2815);
-            altarRowThumb.setVisibility(bmp2815 != null
-                    ? android.view.View.VISIBLE : android.view.View.GONE);
+            setAltarThumb3022(fixed2815, bmp2815); // v16.71 (slice 3022, D3)
         }
         // v15.46 (slice 1947): the auto-download scope row's value —
         // how many star favourites the job may check (the effective
         // scope, all of them while nothing is chosen). Latin digits,
         // like the app's other counts.
         if (adChooseValue != null) { int n47 = AutoDlScope.scope(Prefs.favNames(this), Prefs.autoDlChosen(this)).size(); setAdChooseText3014(n47 + " " + Lang.t(this, "ad_sayadaws")); adChooseValue.setTextColor(muted); adChooseValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); } // v16.70 (slice 3014, D5)
+        if (backupValue != null) { refreshBackupCount3023(); backupValue.setTextColor(muted); backupValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); } // v16.71 (slice 3023, D4)
         // v11.93: the two "›" chevrons had no id, so refresh() never
         // recoloured them — they kept day muted-brown at night and
         // nearly vanished on the dark card. Same night-grey as the

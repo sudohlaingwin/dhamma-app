@@ -870,13 +870,29 @@ public class RoomActivity extends Activity {
         boolean chipsWereShown3011 = row68 != null
                 && row68.getVisibility() == android.view.View.VISIBLE;
         if (row68 != null && (row68.getVisibility() == android.view.View.VISIBLE) != show68) {
+            // v16.71 (slice 3020, D1): the row itself fades
+            // on its show/hide edge instead of snapping
+            // VISIBLE/GONE in one frame while every chip
+            // inside it melts; the shared gen-guarded Fx
+            // fades (180ms, the melt rise) restore alpha
+            // and land GONE, so no tick strands the row
+            // half-transparent.
             if (!show68) { // v16.70 (slice 3011, D2): hide cancels in-flight count melts
                 Fx.cancelMeltText(chipDrawerAll);
                 Fx.cancelMeltText(chipDrawerStar);
                 Fx.cancelMeltText(chipDrawerNew);
                 Fx.cancelMeltText(chipDrawerDl);
+                Fx.fadeOut(row68, 180); // v16.71 (slice 3020, D1)
+            } else {
+                row68.setVisibility(android.view.View.VISIBLE);
+                Fx.fadeIn(row68, 180); // v16.71 (slice 3020, D1)
             }
-            row68.setVisibility(show68 ? android.view.View.VISIBLE : android.view.View.GONE);
+        } else if (row68 != null && show68 && row68.getAlpha() < 0.999f) {
+            // v16.71 (slice 3020, D1): a show returning
+            // mid-fade-out (row still VISIBLE) restarts as
+            // a fade-in; the Fx generation guard stops the
+            // superseded fade-out hiding the live row.
+            Fx.fadeIn(row68, 180);
         }
         if (!show68) return;
         int f = Prefs.fontSize(RoomActivity.this);
