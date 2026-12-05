@@ -2630,9 +2630,15 @@ public class Fx {
     // behave exactly as before, and only a real fling is
     // consumed (pressed cleared, no flip). The progress bar
     // keeps miniSeekBar (v4.73) — a fling starting on the bar
-    // still seeks. History/Playlist strips are dormant (no
-    // entry point) and keep plain Fx.press. No new view, no
-    // layout change, no speed-row touch.
+    // still seeks. No new view, no layout change, no
+    // speed-row touch. v16.91 (slice 3132, D1-D5): the
+    // five list-screen strips (Bookmarks/Favourites/
+    // History/NewTalks/Playlist) join the four live
+    // strips, and the sub-line listener below carries
+    // the Fx.press squash itself -- Fx.press(stripSub)
+    // after stripSwipe clobbered this listener, so a
+    // swipe starting on the clock line was dead on
+    // every strip; screens no longer wire it.
     public static void stripSwipe(final View strip) {
         if (strip == null) return;
         strip.setOnTouchListener(new View.OnTouchListener() {
@@ -2746,6 +2752,14 @@ public class Fx {
                             flung = false; flingDir = 0;
                             tracking = false;
                             stripSwipeCancelX(strip);
+                            // v16.91 (slice 3132): the sub
+                            // line answers the finger
+                            // itself (the Fx.press beat),
+                            // in this listener -- a
+                            // separate Fx.press(stripSub)
+                            // would clobber the fling.
+                            pressScale(view, 0.96f, 110,
+                                    new DecelerateInterpolator());
                             return false;
                         case MotionEvent.ACTION_MOVE:
                             float mdx = e.getX() - downX, mdy = e.getY() - downY;
@@ -2762,6 +2776,8 @@ public class Fx {
                             if (tracking) stripSwipeTrack(strip, mdx);
                             return tracking;
                         case MotionEvent.ACTION_UP:
+                            pressScale(view, 1f, 180,
+                                    new OvershootInterpolator(1.4f));
                             if (tracking) {
                                 boolean wasFlung = flung; int dir = flingDir;
                                 tracking = false; flung = false;
@@ -2775,6 +2791,8 @@ public class Fx {
                             }
                             return false;
                         case MotionEvent.ACTION_CANCEL:
+                            pressScale(view, 1f, 180,
+                                    new OvershootInterpolator(1.4f));
                             if (tracking) {
                                 tracking = false; flung = false;
                                 stripSwipeSettle(strip, false, 0);
@@ -2819,8 +2837,8 @@ public class Fx {
     // strip.animate()), so a show/hide mid-toss cannot cancel it
     // and every path ends at exactly 0 — a fresh DOWN snaps any
     // in-flight X back to identity first. No new view, no layout
-    // change, no speed-row touch; the four live strips share this
-    // helper, History/Playlist keep plain Fx.press.
+    // change, no speed-row touch; all nine strips share
+    // this helper (v16.91 slice 3132 completion).
     private static java.util.WeakHashMap<android.view.View, android.animation.Animator> stripSwipeXAnims =
             new java.util.WeakHashMap<android.view.View, android.animation.Animator>();
 

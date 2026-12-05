@@ -3410,7 +3410,13 @@ public class FavouritesActivity extends Activity {
     private void wireFavouritesStrip() {
         android.view.View nowStrip = findViewById(R.id.nowStrip);
         if (nowStrip != null) {
-            Fx.press(nowStrip);
+            // v16.91 (slice 3132): strip swipe-to-skip
+            // (left=next, right=previous, finger-follow
+            // toss/settle) -- the four live strips took
+            // Fx.stripSwipe in v15.29, this strip kept
+            // plain Fx.press, so a swipe did nothing.
+            // Tap/long-press re-dispatch unchanged.
+            Fx.stripSwipe(nowStrip);
             // v4.73: the strip's progress bar seeks (see Fx.miniSeekBar).
             Fx.miniSeekBar(FavouritesActivity.this, nowStrip);
             // v5.33: tap the strip's sub line (sayadaw + clock) flips
@@ -3427,12 +3433,10 @@ public class FavouritesActivity extends Activity {
             // showing (mirror of Main's v13.12 M7 guard).
             android.widget.TextView stripSub = findViewById(R.id.nowStripSub);
             if (stripSub != null) {
-                // v16.75 (slice 3054, D2): Favourites strip
-                // sub + toggle get the same DOWN squash
-                // as D1 -- press returns false, so the
-                // clock flip, toggle and long-press stop
-                // are untouched.
-                Fx.press(stripSub);
+                // v16.91 (slice 3132): no Fx.press(stripSub)
+                // here -- stripSwipe's sub-line listener
+                // carries the press squash + fling; a
+                // separate press would clobber the fling.
                 stripSub.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         // v13.82 (Talks F1, sim1412): the flip is a live-mode

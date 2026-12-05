@@ -2444,15 +2444,11 @@ public class MainActivity extends Activity {
             // while a live session is showing.
             android.widget.TextView stripSub = findViewById(R.id.nowStripSub);
             if (stripSub != null) {
-                // v16.67 (slice 2980, D2): the sub line consumes
-                // its tap (clock flip), so the strip's DOWN
-                // squash never fired under it and the flip
-                // snapped. It answers the finger itself now --
-                // press squash on DOWN/UP (returns false, the
-                // click and long-press forward untouched) and
-                // a morph beat on the flip, after the
-                // live-mode guard.
-                Fx.press(stripSub);
+                // v16.91 (slice 3132): no Fx.press(stripSub)
+                // here -- it clobbered stripSwipe's sub-line
+                // fling listener (swipe from the clock line
+                // was dead); that listener now carries the
+                // press squash itself, flip untouched.
                 stripSub.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         // v13.12 (M7, sim1324): the flip is a live-mode
