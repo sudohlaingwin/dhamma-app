@@ -2574,6 +2574,20 @@ public class NewTalksActivity extends Activity {
                 Fx.crossfadeRing(ring, ringing ? R.drawable.shelf_ring_playing : 0);
             }
         }
+        // v16.93 (slice 3142): strip EQ badge parity --
+        // the four live strips dance their bars on the
+        // photo corner (Main v16.44, Talks/Downloaded/
+        // Settings v16.50); this strip now wears the same
+        // pill. The bind rides the photo sync, which runs
+        // on the 1s tick, so resume/ended/hidden can never
+        // strand it. Shown on the ring's sounding
+        // predicate, dancing only while livePlaying,
+        // resting paused; both calls idempotent.
+        android.view.View stripEqBadge3142 = findViewById(R.id.stripEqBadge);
+        com.h2h.dhamma.EqBarsView stripEqBars3142 = stripEqBadge3142 == null ? null
+                : (com.h2h.dhamma.EqBarsView) stripEqBadge3142.findViewById(R.id.stripEqBars);
+        if (stripEqBars3142 != null) stripEqBars3142.setPlaying(ringing && AudioService.livePlaying);
+        if (stripEqBadge3142 != null) Fx.crossfadeEqBadge(stripEqBadge3142, ringing);
         if (name == null || name.length() == 0) {
             newStripPhotoName = null;
             if (ring != null) ring.setVisibility(android.view.View.GONE);
