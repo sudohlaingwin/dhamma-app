@@ -115,6 +115,24 @@
             android:textColor="@color/muted"
             android:textSize="15sp"
             android:visibility="gone" />
+        <!-- v17.05 (slice 3202, D1): empty-state
+             Browse CTA, the Downloaded v15.45
+             shape: glass button under the empty
+             word, gone unless truly empty (the
+             activity owns visibility), label is
+             the shipped back key set from Lang
+             at the empty paint site. -->
+        <Button
+            android:id="@+id/btnBmBrowse"
+            android:elevation="4dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginLeft="24dp"
+            android:layout_marginRight="24dp"
+            android:layout_marginTop="72dp"
+            android:text="◀ ပြန်သွားမယ်"
+            android:visibility="gone" />
         <!-- v15.67 (slice 2062): jump-to-playing button — the
              floating gold ▶ stacked above the ↑ back-to-top
              (slice 2110, the Talks/Downloaded stacking: same 56dp

@@ -31,6 +31,9 @@ public class BookmarksActivity extends Activity {
     private TextView headerTitle;
     private ListView listView;
     private TextView emptyText;
+    // v17.05 (slice 3202, D1): empty-state Browse
+    // CTA button (Downloaded v15.45 shape).
+    private android.widget.Button browseBtn3202;
     private java.util.List<BmAll.Row> items =
             new java.util.ArrayList<BmAll.Row>();
     // v16.14 (slice 2414, R2): the display list the adapter
@@ -216,6 +219,16 @@ public class BookmarksActivity extends Activity {
         // and every verb are untouched.
         Fx.goldEdge2851(listView);
         emptyText = findViewById(R.id.bmEmpty);
+        // v17.05 (slice 3202, D1): wire the empty-
+        // state Browse CTA -- tap finishes back to
+        // the catalogue, the Downloaded v15.45
+        // verb; visibility + label ride the empty
+        // paint site below.
+        browseBtn3202 = findViewById(R.id.btnBmBrowse);
+        if (browseBtn3202 != null) browseBtn3202.setOnClickListener(
+                new android.view.View.OnClickListener() {
+                    @Override public void onClick(android.view.View v) { finish(); }
+                });
         if (headerTitle != null) {
             headerTitle.setText(Lang.t(this, "bm_title"));
             headerTitle.setTextColor(night ? 0xFFC9A227 : 0xFF7A2E1F);
@@ -363,7 +376,7 @@ public class BookmarksActivity extends Activity {
             bmSearchField.setTextColor(night ? 0xFFFFF6E0 : 0xFF3B2314);
             bmSearchField.setHintTextColor(night ? 0xFFC9BBA3 : 0xFF7A6A58);
         }
-        for (int id3072 : new int[]{R.id.btnBmPlayAll, R.id.btnBmShuffle, R.id.btnBmSort, R.id.btnClearBmSearch}) {
+        for (int id3072 : new int[]{R.id.btnBmPlayAll, R.id.btnBmShuffle, R.id.btnBmSort, R.id.btnClearBmSearch, R.id.btnBmBrowse}) {
             android.widget.Button b3072 = findViewById(id3072);
             if (b3072 != null) {
                 b3072.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
@@ -504,6 +517,16 @@ public class BookmarksActivity extends Activity {
         // (Fx.crossfadeEmptyText3034) instead of snapping;
         // same gate, text write below unchanged.
         Fx.crossfadeEmptyText3034(emptyText, empty);
+        // v17.05 (slice 3202, D1): the Browse CTA
+        // melts with the empty word, truly-empty
+        // only -- a no-match search keeps it
+        // hidden (the DlEmptyCta rule); label is
+        // the shipped back key, repainted here so
+        // language follows the empty word.
+        if (browseBtn3202 != null) {
+            browseBtn3202.setText(Lang.t(this, "back"));
+            Fx.crossfadeEmptyText3034(browseBtn3202, empty && bmQuery.length() == 0);
+        }
         if (empty) emptyText.setText(Lang.t(this,
                 bmQuery.length() > 0 ? "no_search_match" : "bm_all_empty"));
     }

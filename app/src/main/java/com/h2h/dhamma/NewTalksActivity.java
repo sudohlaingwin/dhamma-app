@@ -36,6 +36,9 @@ public class NewTalksActivity extends Activity {
     private TextView headerTitle;
     private ListView listView;
     private TextView emptyText;
+    // v17.05 (slice 3202, D4): empty-state Browse
+    // CTA button (Downloaded v15.45 shape).
+    private android.widget.Button browseBtn3202;
     private java.util.List<NewTalkRail.Card> items =
             new java.util.ArrayList<NewTalkRail.Card>();
     // v15.64 (slice 2045): the search keeps the unfiltered pick
@@ -214,6 +217,16 @@ public class NewTalksActivity extends Activity {
         // the layout, gold overscroll edge here.
         Fx.goldEdge2851(listView);
         emptyText = findViewById(R.id.newEmpty);
+        // v17.05 (slice 3202, D4): wire the empty-
+        // state Browse CTA -- tap finishes back to
+        // the catalogue, the Downloaded v15.45
+        // verb; visibility + label ride the empty
+        // paint site below.
+        browseBtn3202 = findViewById(R.id.btnNewBrowse);
+        if (browseBtn3202 != null) browseBtn3202.setOnClickListener(
+                new android.view.View.OnClickListener() {
+                    @Override public void onClick(android.view.View v) { finish(); }
+                });
         if (headerTitle != null) {
             headerTitle.setText(Lang.t(this, "hs_new_talks"));
             headerTitle.setTextColor(night ? 0xFFC9A227 : 0xFF7A2E1F);
@@ -320,7 +333,7 @@ public class NewTalksActivity extends Activity {
             newSearchField.setTextColor(night ? 0xFFFFF6E0 : 0xFF3B2314);
             newSearchField.setHintTextColor(night ? 0xFFC9BBA3 : 0xFF7A6A58);
         }
-        for (int id3072 : new int[]{R.id.btnNewPlayAll, R.id.btnNewShuffle, R.id.btnNewSort, R.id.btnClearNewSearch}) {
+        for (int id3072 : new int[]{R.id.btnNewPlayAll, R.id.btnNewShuffle, R.id.btnNewSort, R.id.btnClearNewSearch, R.id.btnNewBrowse}) {
             android.widget.Button b3072 = findViewById(id3072);
             if (b3072 != null) {
                 b3072.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
@@ -450,6 +463,16 @@ public class NewTalksActivity extends Activity {
         // (Fx.crossfadeEmptyText3034) instead of snapping;
         // same gate, text write below unchanged.
         Fx.crossfadeEmptyText3034(emptyText, empty);
+        // v17.05 (slice 3202, D4): the Browse CTA
+        // melts with the empty word, truly-empty
+        // only -- a no-match search keeps it
+        // hidden (the DlEmptyCta rule); label is
+        // the shipped back key, repainted here so
+        // language follows the empty word.
+        if (browseBtn3202 != null) {
+            browseBtn3202.setText(Lang.t(this, "back"));
+            Fx.crossfadeEmptyText3034(browseBtn3202, empty && newQuery.length() == 0);
+        }
         if (empty) emptyText.setText(Lang.t(this,
                 newQuery.length() > 0 ? "no_search_match" : "no_new_talk"));
         syncNewPlayAllBtn(true);

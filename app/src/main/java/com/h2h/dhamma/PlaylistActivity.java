@@ -51,6 +51,9 @@ public class PlaylistActivity extends Activity {
     private boolean plTopShown = false;
     private ListView listView;
     private TextView emptyText;
+    // v17.05 (slice 3202, D5): empty-state Browse
+    // CTA button (Downloaded v15.45 shape).
+    private android.widget.Button browseBtn3202;
     private String curList = null; // null = lists mode
     private java.util.List<String> names = new java.util.ArrayList<String>();
     private java.util.List<QueueEntry> items = new java.util.ArrayList<QueueEntry>();
@@ -198,6 +201,16 @@ public class PlaylistActivity extends Activity {
         // the layout, gold overscroll edge here.
         Fx.goldEdge2851(listView);
         emptyText = findViewById(R.id.plEmpty);
+        // v17.05 (slice 3202, D5): wire the empty-
+        // state Browse CTA -- tap finishes back to
+        // the catalogue, the Downloaded v15.45
+        // verb; visibility + label ride the empty
+        // paint site below.
+        browseBtn3202 = findViewById(R.id.btnPlBrowse);
+        if (browseBtn3202 != null) browseBtn3202.setOnClickListener(
+                new android.view.View.OnClickListener() {
+                    @Override public void onClick(android.view.View v) { finish(); }
+                });
         if (headerTitle != null)
             headerTitle.setTextColor(night ? 0xFFC9A227 : 0xFF7A2E1F);
         if (playAllBtn != null) {
@@ -325,7 +338,7 @@ public class PlaylistActivity extends Activity {
         // glass_btn_dark with white text, near-
         // invisible over the cream day gradient;
         // no search on this screen. Visual only.
-        for (int id3072 : new int[]{R.id.plHeaderBtn, R.id.btnPlSort, R.id.plPlayAll, R.id.plShuffle, R.id.btnPlShare, R.id.btnPlCopy, R.id.btnPlRename, R.id.btnPlDelete}) {
+        for (int id3072 : new int[]{R.id.plHeaderBtn, R.id.btnPlSort, R.id.plPlayAll, R.id.plShuffle, R.id.btnPlShare, R.id.btnPlCopy, R.id.btnPlRename, R.id.btnPlDelete, R.id.btnPlBrowse}) {
             android.widget.Button b3072 = findViewById(id3072);
             if (b3072 != null) {
                 b3072.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
@@ -739,6 +752,16 @@ public class PlaylistActivity extends Activity {
         // (Fx.crossfadeEmptyText3034) instead of snapping;
         // same gate, text write below unchanged.
         Fx.crossfadeEmptyText3034(emptyText, empty);
+        // v17.05 (slice 3202, D5): the Browse CTA
+        // melts with the empty word, truly-empty
+        // only -- a no-match search keeps it
+        // hidden (the DlEmptyCta rule); label is
+        // the shipped back key, repainted here so
+        // language follows the empty word.
+        if (browseBtn3202 != null) {
+            browseBtn3202.setText(Lang.t(this, "back"));
+            Fx.crossfadeEmptyText3034(browseBtn3202, empty);
+        }
         if (empty) emptyText.setText(Lang.t(this, "pl_empty"));
     }
 
