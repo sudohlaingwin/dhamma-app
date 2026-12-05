@@ -2766,6 +2766,7 @@
              had no visible way to the next fresh file. GONE until
              a first unheard file exists AND its row has scrolled
              off-screen. -->
+            <!-- v16.80 (slice 3077, D2) activity_downloaded.xml: floating gold discs get domed top_btn_bg + elevation 8dp (real shadow); visual only. -->
         <TextView
             android:id="@+id/dlUnheardBtn"
             android:layout_width="56dp"
@@ -2774,6 +2775,7 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="160dp"
             android:background="@drawable/top_btn_bg"
+            android:elevation="8dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="↓"
@@ -2789,6 +2791,7 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="88dp"
             android:background="@drawable/top_btn_bg"
+            android:elevation="8dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="▶"
@@ -2804,6 +2807,7 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="16dp"
             android:background="@drawable/top_btn_bg"
+            android:elevation="8dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="↑"

@@ -143,6 +143,7 @@
             android:textSize="15sp"
             android:visibility="gone" />
         <!-- v15.74 (slice 2103): jump-to-playing button — the floating gold ▶ stacked above the ↑ back-to-top (slice 2104, the Talks/Downloaded stacking: same 56dp oval, same maroon glyph, 88dp off the corner): the list tap already plays a talk, but a listener who scrolled away from the sounding row had no visible way back — the header is off-screen exactly when the jump is needed. GONE until a live session plays a talk in the open list AND that talk's row has scrolled off-screen. Jump to the playing talk landed in slice 2103. -->
+            <!-- v16.80 (slice 3077, D4) activity_playlist.xml: floating gold discs get domed top_btn_bg + elevation 8dp (real shadow); visual only. -->
         <TextView
             android:id="@+id/plJumpBtn"
             android:layout_width="56dp"
@@ -151,6 +152,7 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="88dp"
             android:background="@drawable/top_btn_bg"
+            android:elevation="8dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="▶"
@@ -166,6 +168,7 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="16dp"
             android:background="@drawable/top_btn_bg"
+            android:elevation="8dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="↑"
@@ -290,7 +293,6 @@
             android:layout_marginTop="6dp"
             android:max="1000"
             android:progress="0"
-            android:progressBackgroundTint="#40C9A227"
-            android:progressTint="#C9A227" />
+            android:progressDrawable="@drawable/progress_pill" />
     </LinearLayout>
 </LinearLayout>

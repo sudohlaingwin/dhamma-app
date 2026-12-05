@@ -1,10 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- v15.45 (slice 1940): solid gold disc behind the Talks
-     back-to-top ↑ — the same #C9A227 as the sounding rings
-     and the gold states, so the button reads as the app's
-     accent on parchment and on dark alike; the maroon glyph
-     sits on it. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
-    <solid android:color="#C9A227" />
-</shape>
+     back-to-top arrow: the same #C9A227 as the sounding
+     rings and the gold states, so the button reads as the
+     app's accent on parchment and on dark alike; the maroon
+     glyph sits on it.
+     v16.80 (slice 3077, D1-D4): the disc was the last flat
+     floating surface: solid fill, no rim, no sheen, no
+     shadow, beside domed glass_icon_3d Room/strip buttons
+     and the elevated nav bar. Same gold identity, now a
+     domed gradient (light from above, like glass_icon_3d)
+     with a dark-gold rim and a top bevel sheen; layouts add
+     elevation 8dp so every disc casts a real shadow over
+     the list. Maroon glyph unchanged. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Domed gold body: bright top, deep bottom. -->
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:startColor="#E8C766"
+                android:centerColor="#C9A227"
+                android:centerY="0.45"
+                android:endColor="#9A7B1A"
+                android:type="linear" />
+            <stroke android:width="1dp" android:color="#8A6D14" />
+        </shape>
+    </item>
+    <!-- Top bevel light: sheen fading by mid-disc. -->
+    <item android:top="2dp" android:left="6dp" android:right="6dp" android:bottom="26dp">
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:startColor="#66FFFFFF"
+                android:endColor="#00FFFFFF"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>

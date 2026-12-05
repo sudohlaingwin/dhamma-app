@@ -228,6 +228,7 @@
              listener who scrolled away from the marked row had no
              visible way back. GONE until a live session sounds AND
              that talk's first shown listen has scrolled off-screen. -->
+            <!-- v16.80 (slice 3077, D4) activity_history.xml: floating gold discs get domed top_btn_bg + elevation 8dp (real shadow); visual only. -->
         <TextView
             android:id="@+id/hsPlayingBtn"
             android:layout_width="56dp"
@@ -236,6 +237,7 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="88dp"
             android:background="@drawable/top_btn_bg"
+            android:elevation="8dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="▶"
@@ -251,6 +253,7 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="16dp"
             android:background="@drawable/top_btn_bg"
+            android:elevation="8dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="↑"
@@ -375,7 +378,6 @@
             android:layout_marginTop="6dp"
             android:max="1000"
             android:progress="0"
-            android:progressBackgroundTint="#40C9A227"
-            android:progressTint="#C9A227" />
+            android:progressDrawable="@drawable/progress_pill" />
     </LinearLayout>
 </LinearLayout>

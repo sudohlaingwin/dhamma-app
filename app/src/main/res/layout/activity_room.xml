@@ -449,6 +449,7 @@
                 android:fastScrollEnabled="true"
                 android:fastScrollThumbDrawable="@drawable/fastscroll_thumb_gold"
                 android:scrollbarThumbVertical="@drawable/scrollbar_thumb_gold" />
+            <!-- v16.80 (slice 3077, D3) activity_room.xml: floating gold discs get domed top_btn_bg + elevation 8dp (real shadow); visual only. -->
             <TextView
                 android:id="@+id/roomTopBtn"
                 android:layout_width="56dp"
@@ -457,6 +458,7 @@
                 android:layout_marginEnd="16dp"
                 android:layout_marginBottom="16dp"
                 android:background="@drawable/top_btn_bg"
+            android:elevation="8dp"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:text="↑"
