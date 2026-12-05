@@ -4313,8 +4313,27 @@ public class TalksActivity extends Activity {
         if (btnTalkSort == null) return;
         boolean oldest = Prefs.talksSortOldest(TalksActivity.this);
         String label = Lang.t(TalksActivity.this, oldest ? "tk_sort_oldest" : "tk_sort_recent");
-        CharSequence cur = btnTalkSort.getText();
-        if (!label.equals(cur == null ? "" : cur.toString())) btnTalkSort.setText(label);
+        // v16.67 (slice 2982, D4): the word melts with the
+        // colour now -- it used to snap in one frame while
+        // the colour melted beside it. Animate (the toggle):
+        // cancel any in-flight melt first, then meltText
+        // (dip 90ms, swap at the bottom, rise 180ms; same
+        // word no-ops inside). The cancel-first closes the
+        // fast double-tap hole: toggling back inside the
+        // 90ms dip makes meltText see want == current text
+        // and no-op, which would leave the first melt to
+        // swap in the stale word. Stamp (create / return /
+        // theme / restore): cancelMeltText + plain setText,
+        // so a melt still in flight can never swap a stale
+        // word over the instant stamp.
+        if (animate) {
+            Fx.cancelMeltText(btnTalkSort);
+            Fx.meltText(btnTalkSort, label);
+        } else {
+            Fx.cancelMeltText(btnTalkSort);
+            CharSequence cur = btnTalkSort.getText();
+            if (!label.equals(cur == null ? "" : cur.toString())) btnTalkSort.setText(label);
+        }
         int color = oldest
                 ? android.graphics.Color.parseColor("#C9A227")
                 : (cachedNight ? android.graphics.Color.parseColor("#C9BBA3") : android.graphics.Color.parseColor("#7A6A58"));
@@ -5073,13 +5092,22 @@ public class TalksActivity extends Activity {
             talkContinueHairFrac2844 = 0f;
         }
         if (talkContinueHair == null || talkContinueHairFill == null || talkContinueHairSpace == null) return;
+        // v16.67 (slice 2983, D5): the hairline melts in/out
+        // instead of snapping VISIBLE/GONE while the row
+        // melts and the fill glides -- Fx.crossfadeHairline
+        // (250ms, recorded shown state, instant seed on the
+        // first paint; the layout ships the track gone and
+        // the row fade covers the entrance) owns the track
+        // from here, the chooser/Library row idiom (v15.25).
+        // This paint fn is the sole visibility writer on
+        // the track, so nothing fights the recorded state.
         if (frac2844 <= 0f) {
             if (talkContinueHairAnim2844 != null) talkContinueHairAnim2844.cancel();
             talkContinueHairFrac2844 = 0f;
-            talkContinueHair.setVisibility(android.view.View.GONE);
+            Fx.crossfadeHairline(talkContinueHair, false);
             return;
         }
-        talkContinueHair.setVisibility(android.view.View.VISIBLE);
+        Fx.crossfadeHairline(talkContinueHair, true);
         final float from2844 = talkContinueHairFrac2844;
         talkContinueHairFrac2844 = frac2844;
         final android.widget.LinearLayout.LayoutParams fillLp2844 =
@@ -25647,6 +25675,15 @@ public class TalksActivity extends Activity {
             // showing (mirror of Main's v13.12 M7 guard).
             android.widget.TextView stripSub = findViewById(R.id.nowStripSub);
             if (stripSub != null) {
+                // v16.67 (slice 2980, D2): the sub line consumes
+                // its tap (clock flip), so the strip's DOWN
+                // squash never fired under it and the flip
+                // snapped. It answers the finger itself now --
+                // press squash on DOWN/UP (returns false, the
+                // click and long-press forward untouched) and
+                // a morph beat on the flip, after the
+                // live-mode guard.
+                Fx.press(stripSub);
                 stripSub.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         // v13.82 (Talks F1, sim1412): the flip is a live-mode
@@ -25660,6 +25697,7 @@ public class TalksActivity extends Activity {
                         if (talksResumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) return;
                         Prefs.setStripClockRemaining(TalksActivity.this, !Prefs.stripClockRemaining(TalksActivity.this));
                         Fx.tap(TalksActivity.this);
+                        Fx.morph(v);
                         syncTalksStrip();
                     }
                 });

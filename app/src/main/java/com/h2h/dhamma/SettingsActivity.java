@@ -1087,6 +1087,15 @@ public class SettingsActivity extends Activity {
             // showing (mirror of Main's v13.12 M7 guard).
             android.widget.TextView stripSub = findViewById(R.id.nowStripSub);
             if (stripSub != null) {
+                // v16.67 (slice 2980, D2): the sub line consumes
+                // its tap (clock flip), so the strip's DOWN
+                // squash never fired under it and the flip
+                // snapped. It answers the finger itself now --
+                // press squash on DOWN/UP (returns false, the
+                // click and long-press forward untouched) and
+                // a morph beat on the flip, after the
+                // live-mode guard.
+                Fx.press(stripSub);
                 stripSub.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         // v13.83 (Settings F1, sim1413): the flip is a live-mode
@@ -1100,6 +1109,7 @@ public class SettingsActivity extends Activity {
                         if (settingsResumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) return;
                         Prefs.setStripClockRemaining(SettingsActivity.this, !Prefs.stripClockRemaining(SettingsActivity.this));
                         Fx.tap(SettingsActivity.this);
+                        Fx.morph(v);
                         syncSettingsStrip();
                     }
                 });
@@ -4778,7 +4788,16 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         float note = fs == 0 ? 12 : (fs == 1 ? 13 : 16);
         float btn = fs == 0 ? 14 : (fs == 1 ? 16 : 18);
         if (titleText != null) titleText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, fs == 0 ? 22 : (fs == 1 ? 26 : 32));
-        int[] labelIds = {R.id.labelLanguage, R.id.labelFont, R.id.labelAltar, R.id.lblRepeat, R.id.lblSleep, R.id.lblStatsTotal, R.id.lblStatsStreak, R.id.lblStatsTop, R.id.lblClearData, R.id.lblVersion, R.id.btnDownloaded, R.id.btnTeam, R.id.btnPolicy};
+        // v16.67 (slice 2979, D1): six row labels added after
+        // this loop froze (widget, ad-choose, backup, restore,
+        // check-update, share-app) never got ink or font size
+        // -- layout @color/ink #3B2314 at fixed 16sp, near-
+        // invisible on the night gradient and stuck small at
+        // large font, while their byte-identical layout
+        // siblings go warm-white and 20sp. They join the loop;
+        // day + normal font render exactly as before (the
+        // layout values are the day values).
+        int[] labelIds = {R.id.labelLanguage, R.id.labelFont, R.id.labelAltar, R.id.lblRepeat, R.id.lblSleep, R.id.lblStatsTotal, R.id.lblStatsStreak, R.id.lblStatsTop, R.id.lblClearData, R.id.lblVersion, R.id.btnDownloaded, R.id.btnTeam, R.id.btnPolicy, R.id.btnWidget, R.id.labelAdChoose, R.id.lblBackup, R.id.lblRestore, R.id.btnCheckUpdate, R.id.btnShareApp};
         for (int id : labelIds) { TextView lv = findViewById(id); if (lv != null) { lv.setTextColor(ink); lv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, lbl); } }
         // v12.94: section headers — small muted caps, not card titles.
         for (int id : new int[]{R.id.secAppearance, R.id.secPlayback, R.id.secStats, R.id.secNoti, R.id.secData, R.id.secAbout}) { TextView hv = findViewById(id); if (hv != null) { hv.setTextColor(muted); hv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note); } }
@@ -4911,7 +4930,10 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // recoloured them — they kept day muted-brown at night and
         // nearly vanished on the dark card. Same night-grey as the
         // values beside them.
-        for (int id : new int[]{R.id.fontChevron, R.id.langChevron, R.id.altarChevron, R.id.adChooseChevron, R.id.repeatChevron, R.id.sleepChevron, R.id.downloadedChevron, R.id.clearChevron, R.id.teamChevron, R.id.policyChevron, R.id.checkUpdateChevron, R.id.shareAppChevron}) { TextView cv = findViewById(id); if (cv != null) cv.setTextColor(muted); }
+        // v16.67 (slice 2979, D1): the widget/backup/restore
+        // chevrons join the recolour loop -- they kept day
+        // muted-brown at night beside their now-warm labels.
+        for (int id : new int[]{R.id.fontChevron, R.id.langChevron, R.id.altarChevron, R.id.adChooseChevron, R.id.repeatChevron, R.id.sleepChevron, R.id.downloadedChevron, R.id.clearChevron, R.id.teamChevron, R.id.policyChevron, R.id.checkUpdateChevron, R.id.shareAppChevron, R.id.widgetChevron, R.id.backupChevron, R.id.restoreChevron}) { TextView cv = findViewById(id); if (cv != null) cv.setTextColor(muted); }
         // v12.94: the long Android-rules paragraph is gone — the note
         // under the notification row appears ONLY while a block is live
         // (v10.86/v12.27), naming the fix; healthy phones see no note

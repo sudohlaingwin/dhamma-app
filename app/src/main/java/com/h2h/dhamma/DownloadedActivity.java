@@ -2051,13 +2051,22 @@ public class DownloadedActivity extends Activity {
             dlContinueHairFrac2844 = 0f;
         }
         if (dlContinueHair == null || dlContinueHairFill == null || dlContinueHairSpace == null) return;
+        // v16.67 (slice 2983, D5): the hairline melts in/out
+        // instead of snapping VISIBLE/GONE while the row
+        // melts and the fill glides -- Fx.crossfadeHairline
+        // (250ms, recorded shown state, instant seed on the
+        // first paint; the layout ships the track gone and
+        // the row fade covers the entrance) owns the track
+        // from here, the chooser/Library row idiom (v15.25).
+        // This paint fn is the sole visibility writer on
+        // the track, so nothing fights the recorded state.
         if (frac2844 <= 0f) {
             if (dlContinueHairAnim2844 != null) dlContinueHairAnim2844.cancel();
             dlContinueHairFrac2844 = 0f;
-            dlContinueHair.setVisibility(android.view.View.GONE);
+            Fx.crossfadeHairline(dlContinueHair, false);
             return;
         }
-        dlContinueHair.setVisibility(android.view.View.VISIBLE);
+        Fx.crossfadeHairline(dlContinueHair, true);
         final float from2844 = dlContinueHairFrac2844;
         dlContinueHairFrac2844 = frac2844;
         final android.widget.LinearLayout.LayoutParams fillLp2844 =
@@ -15558,6 +15567,15 @@ public class DownloadedActivity extends Activity {
             // showing (mirror of Main's v13.12 M7 guard).
             android.widget.TextView stripSub = findViewById(R.id.nowStripSub);
             if (stripSub != null) {
+                // v16.67 (slice 2980, D2): the sub line consumes
+                // its tap (clock flip), so the strip's DOWN
+                // squash never fired under it and the flip
+                // snapped. It answers the finger itself now --
+                // press squash on DOWN/UP (returns false, the
+                // click and long-press forward untouched) and
+                // a morph beat on the flip, after the
+                // live-mode guard.
+                Fx.press(stripSub);
                 stripSub.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         // v13.83 (Downloaded F1, sim1413): the flip is a live-mode
@@ -15571,6 +15589,7 @@ public class DownloadedActivity extends Activity {
                         if (dlResumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) return;
                         Prefs.setStripClockRemaining(DownloadedActivity.this, !Prefs.stripClockRemaining(DownloadedActivity.this));
                         Fx.tap(DownloadedActivity.this);
+                        Fx.morph(v);
                         syncDlStrip();
                     }
                 });

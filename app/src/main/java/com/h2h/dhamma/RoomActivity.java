@@ -10509,9 +10509,19 @@ if (snd68 >= 0) currentIndex = snd68;
                 try {
                     if (service != null && service.hasTrack()) {
                         int d = service.getDuration();
-                        if (d > 0) totalText.setText(showRemaining
-                                ? "−" + formatTime(Math.max(0, d - service.getPosition()))
-                                : formatTime(d));
+                        if (d > 0) {
+                            totalText.setText(showRemaining
+                                    ? "−" + formatTime(Math.max(0, d - service.getPosition()))
+                                    : formatTime(d));
+                            // v16.67 (slice 2981, D3): the flip
+                            // lands with a morph beat -- the
+                            // poll fade never fired after the
+                            // toggle (text already written),
+                            // while remainText melts. Morph,
+                            // not fadeIn: remaining mode ticks
+                            // per second.
+                            Fx.morph(totalText);
+                        }
                     }
                 } catch (Exception ignored) {}
             }
@@ -10531,7 +10541,10 @@ if (snd68 >= 0) currentIndex = snd68;
                 try {
                     if (service != null && service.hasTrack()) {
                         int d = service.getDuration();
-                        if (d > 0) totalText.setText(formatTime(d));
+                        if (d > 0) {
+                            totalText.setText(formatTime(d));
+                            Fx.morph(totalText); // v16.67 (slice 2981, D3)
+                        }
                     }
                 } catch (Exception ignored) {}
                 return true;
@@ -10539,6 +10552,13 @@ if (snd68 >= 0) currentIndex = snd68;
         };
         if (elapsedText != null) elapsedText.setOnLongClickListener(clockReset);
         if (totalText != null) totalText.setOnLongClickListener(clockReset);
+        // v16.67 (slice 2981, D3): both clock texts consume
+        // their tap (toggle / long-press reset), so they
+        // answer the finger themselves -- press squash on
+        // DOWN/UP (returns false, click and long-press
+        // untouched).
+        if (elapsedText != null) Fx.press(elapsedText);
+        if (totalText != null) Fx.press(totalText);
         // v4.14: tap the sayadaw header to return to that sayadaw's
         // talk list (the chooser) — the Room previously had no way
         // back except system Back, which drops the whole Room. No
