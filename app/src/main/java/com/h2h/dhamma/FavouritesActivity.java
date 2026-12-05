@@ -277,6 +277,11 @@ public class FavouritesActivity extends Activity {
         // v16.77 (slice 3064, D2): the Favourites list gets
         // the same entrance cascade as D1 -- fresh
         // open only, visual only.
+        // v16.78 (slice 3068, D2): the Favourites header gets
+        // the same entrance as D1 -- fresh open
+        // only, visual only.
+        if (savedInstanceState == null)
+            Fx.entrance(findViewById(R.id.favHeaderRow), findViewById(R.id.favSearchRow));
         if (savedInstanceState == null && listView != null)
             Fx.staggerChildren(listView);
         // v15.64 (slice 2044): wire the Play-all button the same way

@@ -306,6 +306,11 @@ public class PlaylistActivity extends Activity {
         // v16.77 (slice 3064, D5): the Playlist list gets
         // the same entrance cascade as D1 -- fresh
         // open only, visual only.
+        // v16.78 (slice 3068, D5): the Playlist header gets
+        // the same entrance as D1 -- fresh open
+        // only, visual only.
+        if (savedInstanceState == null)
+            Fx.entrance(findViewById(R.id.plHeaderRow), findViewById(R.id.plPlayAll), findViewById(R.id.plShuffle), findViewById(R.id.btnPlShare), findViewById(R.id.btnPlCopy), findViewById(R.id.btnPlRename), findViewById(R.id.btnPlDelete));
         if (savedInstanceState == null && listView != null)
             Fx.staggerChildren(listView);
         wirePlaylistStrip(); // v13.53: real mini-player below the list

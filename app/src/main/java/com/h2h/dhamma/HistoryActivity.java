@@ -292,6 +292,11 @@ public class HistoryActivity extends Activity {
         // v16.77 (slice 3064, D3): the History list gets
         // the same entrance cascade as D1 -- fresh
         // open only, visual only.
+        // v16.78 (slice 3068, D3): the History header gets
+        // the same entrance as D1 -- fresh open
+        // only, visual only.
+        if (savedInstanceState == null)
+            Fx.entrance(findViewById(R.id.hsHeaderRow), findViewById(R.id.hsRecentLabel), findViewById(R.id.hsSearchRow));
         if (savedInstanceState == null && listView != null)
             Fx.staggerChildren(listView);
         wireHistoryStrip(); // v13.54: real mini-player below the list

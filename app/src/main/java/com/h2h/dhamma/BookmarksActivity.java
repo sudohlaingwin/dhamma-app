@@ -314,6 +314,20 @@ public class BookmarksActivity extends Activity {
         // onResume refreshes never replay it, rows
         // scrolled into view later stay untouched.
         // Visual only.
+        // v16.78 (slice 3068, D1): header entrance --
+        // Main/Talks/Downloaded pour their header
+        // and search rows in with Fx.entrance
+        // (80ms-step fade + 24dp rise, v2.16/v6.04/
+        // v2.17) ahead of the row cascade; this
+        // screen (and Favourites/History/NewTalks/
+        // Playlist, D2-D5) got the cascade in
+        // v16.77 but its header still snapped in
+        // fully formed, top-dead above pouring
+        // rows. Fresh open only: rotations and
+        // onResume refreshes never replay it.
+        // Visual only.
+        if (savedInstanceState == null)
+            Fx.entrance(findViewById(R.id.bmHeaderRow), findViewById(R.id.bmSearchRow));
         if (savedInstanceState == null && listView != null)
             Fx.staggerChildren(listView);
         wireBookmarksStrip(); // v15.63 (slice 2037): real mini-player below the list

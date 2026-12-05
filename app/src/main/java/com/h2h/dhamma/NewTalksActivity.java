@@ -268,6 +268,11 @@ public class NewTalksActivity extends Activity {
         // v16.77 (slice 3064, D4): the NewTalks list gets
         // the same entrance cascade as D1 -- fresh
         // open only, visual only.
+        // v16.78 (slice 3068, D4): the NewTalks header gets
+        // the same entrance as D1 -- fresh open
+        // only, visual only.
+        if (savedInstanceState == null)
+            Fx.entrance(findViewById(R.id.newHeaderRow), findViewById(R.id.newSearchRow));
         if (savedInstanceState == null && listView != null)
             Fx.staggerChildren(listView);
         // v15.65 (slice 2047): wire the Play-all button the same way
