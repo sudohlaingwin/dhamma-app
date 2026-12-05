@@ -528,6 +528,18 @@ public class PlaylistActivity extends Activity {
         boolean plRowDl97 = plRowDl(qe);
         LinearLayout col = textRows(Fx.soundingRowMark(plRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(PlaylistActivity.this, "notif_state_buffering") : "", "\u25B6") + (plRowFav66 ? "★ " : "") + (plRowPlayed74 ? "✓ " : "") + (plRowDl97 ? "⬇ " : "") + plResume08 + title, qe.sayadaw, plRowPlaying || plRowFav66);
         col.setPadding(0, (int) (10 * d), (int) (12 * d), (int) (10 * d));
+        // v17.00 (slice 3177, D4): the finished row's
+        // title recedes -- Talks (v13.83), Downloaded
+        // (v13.84) and the Room drawer (v4.12) dim a
+        // listened title to 0.6 alpha so the next
+        // unheard talk stands out; this screen ticked
+        // the row but left it at full strength. Same
+        // played boolean as the tick (already
+        // !playing-gated, so the sounding row never
+        // dims under its gold tile), through
+        // Fx.crossfadeTitleDim -- fresh rows seed
+        // instantly, no melt claim.
+        Fx.crossfadeTitleDim((TextView) col.getChildAt(0), plRowPlayed74);
         // v16.98 (slice 3167, D5): the sounding row's gold
         // tile -- Talks (v13.83), Downloaded (v13.84), the
         // Room drawer (v12.92) and the Main grid (v13.86)

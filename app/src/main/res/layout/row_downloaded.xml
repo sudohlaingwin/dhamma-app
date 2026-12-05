@@ -57,13 +57,40 @@
              chooser header (v6.04) and all four strips. 44dp, the
              strip portrait size; GONE when no sayadaw is recorded
              for the file, so unrecorded files keep today's layout. -->
-        <com.h2h.dhamma.CircleImageView
-            android:id="@+id/dlPhoto"
+        <!-- v17.00 (slice 3177, D5): the sounding row's EQ
+             badge: the Main card (v15.33) / list-row
+             (v16.99) dark pill on the photo's bottom-right
+             corner. The 44dp wrap takes the photo's exact
+             size + 12dp end margin, so no row geometry
+             shifts; DownloadedActivity wires visibility +
+             dance on rowPlaying, GONE unless sounding. -->
+        <FrameLayout
+            android:id="@+id/dlPhotoWrap"
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:layout_gravity="center_vertical"
-            android:layout_marginEnd="12dp"
-            android:scaleType="centerCrop" />
+            android:layout_marginEnd="12dp">
+            <com.h2h.dhamma.CircleImageView
+                android:id="@+id/dlPhoto"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop" />
+            <FrameLayout
+                android:id="@+id/dlEqBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="2dp"
+                android:layout_marginBottom="2dp"
+                android:background="@drawable/eq_badge_bg"
+                android:padding="3dp"
+                android:visibility="gone">
+                <com.h2h.dhamma.EqBarsView
+                    android:id="@+id/dlEqBars"
+                    android:layout_width="20dp"
+                    android:layout_height="18dp" />
+            </FrameLayout>
+        </FrameLayout>
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"

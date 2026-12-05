@@ -952,6 +952,18 @@ public class FavouritesActivity extends Activity {
         String favTitle3162 = String.valueOf(e.title);
         tv.setText(Fx.highlightQueryIn(favPrefix3162 + favTitle3162, favPrefix3162.length(), favPrefix3162.length() + favTitle3162.length(), favQuery));
         tv.setTextColor(favRowPlaying ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));
+        // v17.00 (slice 3177, D2): the finished row's
+        // title recedes -- Talks (v13.83), Downloaded
+        // (v13.84) and the Room drawer (v4.12) dim a
+        // listened title to 0.6 alpha so the next
+        // unheard talk stands out; this screen ticked
+        // the row but left it at full strength. Same
+        // played boolean as the tick (already
+        // !playing-gated, so the sounding row never
+        // dims under its gold tile), through
+        // Fx.crossfadeTitleDim -- fresh rows seed
+        // instantly, no melt claim.
+        Fx.crossfadeTitleDim(tv, favRowPlayed71);
         // v16.98 (slice 3167, D2): the sounding row's gold
         // tile -- Talks (v13.83), Downloaded (v13.84), the
         // Room drawer (v12.92) and the Main grid (v13.86)

@@ -28292,6 +28292,15 @@ public class DownloadedActivity extends Activity {
                 if (st73 != null) st73.setText("");
                 android.view.View ph73 = v.findViewById(R.id.dlPhoto);
                 if (ph73 != null) ph73.setVisibility(android.view.View.GONE);
+                // v17.00 (slice 3177, D5): the photo wrap +
+                // EQ badge are row STATE too -- a recycled
+                // sounding view rebound to a stale slot
+                // must not keep dancing bars on an empty
+                // row; the badge clears through the helper
+                // so its recorded state follows the paint.
+                android.view.View pw73 = v.findViewById(R.id.dlPhotoWrap);
+                if (pw73 != null) pw73.setVisibility(android.view.View.GONE);
+                Fx.crossfadeEqBadge(v.findViewById(R.id.dlEqBadge), false);
                 android.view.View q73 = v.findViewById(R.id.queueMenu);
                 if (q73 != null) { q73.setOnClickListener(null); q73.setEnabled(false); }
                 android.view.View d73 = v.findViewById(R.id.btnDlDelete);
@@ -28578,6 +28587,26 @@ public class DownloadedActivity extends Activity {
                             rowSd, (CircleImageView) dlPhoto);
                 }
             }
+            // v17.00 (slice 3177, D5): the sounding shelf
+            // row's EQ badge -- the Main card (v15.33) and
+            // the five list rows (v16.99) dance three gold
+            // bars in a dark pill on the photo's
+            // bottom-right corner; this shelf showed
+            // sounding only as still marks + the pulsing
+            // state glyph. Same rowPlaying boolean as
+            // mark/title/card (liveEnded-gated); no
+            // recorded sayadaw keeps today's layout (wrap
+            // GONE, badge unwired-off). Bars dance only
+            // while livePlaying and rest on pause -- the
+            // tick's curPlaying/curActive detector
+            // rebinds on the flip (v1.47/v1.87).
+            android.view.View dlPhotoWrap = v.findViewById(R.id.dlPhotoWrap);
+            if (dlPhotoWrap != null) dlPhotoWrap.setVisibility(rowSd == null
+                    ? android.view.View.GONE : android.view.View.VISIBLE);
+            android.view.View dlEqBadge = v.findViewById(R.id.dlEqBadge);
+            Fx.crossfadeEqBadge(dlEqBadge, rowPlaying && rowSd != null);
+            com.h2h.dhamma.EqBarsView dlEqBars = v.findViewById(R.id.dlEqBars);
+            if (dlEqBars != null) dlEqBars.setPlaying(rowPlaying && AudioService.livePlaying);
             // v12.46: the date is the scan-captured e.mod, completing
             // v11.89 — getView used to re-stat() the file on every
             // bind, so a file whose mtime moved with the same length
