@@ -106,6 +106,14 @@ public class MainActivity extends Activity {
     private java.util.Map<String, Integer> talkPosCache3182 = new java.util.HashMap<String, Integer>();
     private String talkPlayingUrl3182 = "";
     private String talkPlayingLibUrl3182 = "";
+    // v17.03 (slice 3192, D1): the search row's cover
+    // snapshot -- sayadaw name to catalog photo, copied
+    // on the same per-refresh read as the snapshots
+    // above (never a catalog scan per row bind); a name
+    // the catalog no longer holds stays absent and the
+    // row paints the initials fallback, the sister
+    // screens' rule.
+    private java.util.Map<String, String> talkPhotoMap3192 = new java.util.HashMap<String, String>();
     private Set<String> favs = new HashSet<String>();
     // v15.98 (slice 2254): the jump button is gone on his order.
     // v15.98 (slice 2253): the recent searches are gone on his order.
@@ -3333,21 +3341,92 @@ public class MainActivity extends Activity {
 
     // v15.33 (slice 1835): the empty-search view — a search matching no sayadaw used to leave a blank grid with only a transient toast (slice 1830); every streaming app names the empty state in place. The view fades in 250ms (the app's settled Fx.fadeIn) when a gesture-driven filter pass empties the grid, and fades out 200ms (the v14.33 sleep-line rhythm) when results return; silent passes (rotation / restore) land instantly, the v1.53 rule. Shown only for a real typed query over a loaded catalogue (the key arrives from applyFilter; null hides) — a still-loading or failed catalogue never reads "not found". The text is re-set only when the key changes, so a steady no-match query never rebinds the line; a mid-fadeOut re-show flows back on from its current alpha (Fx.fadeIn is restart-safe, v3.52, and its gen bump stands the fade-out's end action down, so it can never strand the view GONE), and a silent pass on a mid-fadeOut view parks it at full alpha instead.
     // v16.11 (slice 2353): the talk-results rows — title over sayadaw name, built in code (no new row layout); sizes follow the font-size setting, colours follow the night theme (the grid bind's own #C9BBA3 / #7A6A58 muted pair for the sub-line, WHITE / #3B2314 for the title). Rows are recycled through a two-TextView holder on the row's tag; sizes are re-applied on every bind, so a font-size change on return repaints recycled rows too.
+    // v17.03 (slice 3192, D4/D5): the search row's
+    // remaining + percent suffixes -- the Favourites
+    // shapes verbatim (qTotalRemainSuf2314 /
+    // favPctSuf2360, Playlist plRemainSuf3187 /
+    // plPctSuf3187): "30:00 left - " and "47% - ",
+    // each hidden-when-0, trailing separator only so
+    // the row reads "resume - left - % - title" with
+    // no doubled separator.
+    private String hitRemainSuf3192(long remMs3192) {
+        if (remMs3192 > 0) return FavTalkRail.fmtTime((int) remMs3192) + " left \u00B7 ";
+        return "";
+    }
+    private String hitPctSuf3192(float frac3192) {
+        if (frac3192 > 0f) return Math.round(frac3192 * 100) + "% \u00B7 ";
+        return "";
+    }
+
     private class TalkResultsAdapter2353 extends android.widget.BaseAdapter {
         @Override public int getCount() { return talkHits2353.size(); }
         @Override public Object getItem(int p) { return talkHits2353.get(p); }
         @Override public long getItemId(int p) { return p; }
         @Override public android.view.View getView(int pos, android.view.View v, android.view.ViewGroup parent) {
-            android.widget.TextView[] holder2353;
+            Object[] holder2353;
             if (v == null) {
                 android.widget.LinearLayout row2353 = new android.widget.LinearLayout(MainActivity.this);
                 row2353.setOrientation(android.widget.LinearLayout.VERTICAL);
                 int pad2353 = (int) (12 * getResources().getDisplayMetrics().density + 0.5f);
                 row2353.setPadding(pad2353, pad2353 / 2, pad2353, pad2353 / 2);
+                // v17.03 (slice 3192, D1): the hit's cover
+                // -- every sister row is photo-led (44dp
+                // circle, v15.84) and Spotify search leads
+                // with cover art; this row was bare text
+                // beside them. The cover is the hit's
+                // sayadaw (the per-refresh talkPhotoMap3192
+                // snapshot, bound below); an uncatalogued
+                // sayadaw loads "" and ImageLoader paints
+                // the initials fallback. The wrap takes
+                // the sister rows' exact size + 8dp margin.
+                // v17.03 (slice 3192, D2): the sounding
+                // hit's EQ badge on the cover -- the
+                // sister rows' badge verbatim (v16.99:
+                // eq_badge_bg pill, 3dp padding,
+                // EqBarsView 20x18dp bottom|end, 2dp
+                // margin), driven below by the same
+                // hitPlaying boolean as mark/title/tile;
+                // dances only while livePlaying, rests
+                // paused. Recycled rows rebind both.
+                float d3192 = getResources().getDisplayMetrics().density;
+                android.widget.LinearLayout topRow3192 = new android.widget.LinearLayout(MainActivity.this);
+                topRow3192.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                topRow3192.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                CircleImageView cover3192 = new CircleImageView(MainActivity.this);
+                int coverPx3192 = (int) (44 * d3192);
+                cover3192.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                android.widget.FrameLayout coverWrap3192 = new android.widget.FrameLayout(MainActivity.this);
+                android.widget.LinearLayout.LayoutParams coverLp3192 =
+                        new android.widget.LinearLayout.LayoutParams(coverPx3192, coverPx3192);
+                coverLp3192.setMargins(0, 0, (int) (8 * d3192), 0);
+                coverWrap3192.setLayoutParams(coverLp3192);
+                coverWrap3192.addView(cover3192, new android.widget.FrameLayout.LayoutParams(
+                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+                android.widget.FrameLayout eqBadge3192 = new android.widget.FrameLayout(MainActivity.this);
+                eqBadge3192.setBackgroundResource(R.drawable.eq_badge_bg);
+                int eqPad3192 = (int) (3 * d3192);
+                eqBadge3192.setPadding(eqPad3192, eqPad3192, eqPad3192, eqPad3192);
+                EqBarsView eqBars3192 = new EqBarsView(MainActivity.this);
+                eqBadge3192.addView(eqBars3192, new android.widget.FrameLayout.LayoutParams(
+                        (int) (20 * d3192), (int) (18 * d3192)));
+                android.widget.FrameLayout.LayoutParams eqBadgeLp3192 =
+                        new android.widget.FrameLayout.LayoutParams(
+                                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                                android.view.Gravity.BOTTOM | android.view.Gravity.END);
+                eqBadgeLp3192.setMargins(0, 0, (int) (2 * d3192), (int) (2 * d3192));
+                coverWrap3192.addView(eqBadge3192, eqBadgeLp3192);
+                topRow3192.addView(coverWrap3192);
+                android.widget.LinearLayout col3192 = new android.widget.LinearLayout(MainActivity.this);
+                col3192.setOrientation(android.widget.LinearLayout.VERTICAL);
                 android.widget.TextView title2353 = new android.widget.TextView(MainActivity.this);
-                row2353.addView(title2353);
+                col3192.addView(title2353);
                 android.widget.TextView sub2353 = new android.widget.TextView(MainActivity.this);
-                row2353.addView(sub2353);
+                col3192.addView(sub2353);
+                topRow3192.addView(col3192, new android.widget.LinearLayout.LayoutParams(
+                        0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                row2353.addView(topRow3192);
                 // v17.01 (slice 3182, D5): the partly-heard
                 // hit's listened-progress hairline -- the
                 // Talks-row line (v13.97) under this row
@@ -3380,7 +3459,7 @@ public class MainActivity extends Activity {
                 hairTrack3182.addView(hairSpace3182);
                 hairTrack3182.setVisibility(android.view.View.GONE);
                 row2353.addView(hairTrack3182);
-                holder2353 = new android.widget.TextView[]{title2353, sub2353};
+                holder2353 = new Object[]{title2353, sub2353, cover3192, eqBadge3192, eqBars3192};
                 row2353.setTag(holder2353);
                 // v16.69 (slice 3002, D3): the result row
                 // answers the finger on DOWN like the grid
@@ -3391,7 +3470,7 @@ public class MainActivity extends Activity {
                 Fx.press(row2353);
                 v = row2353;
             } else {
-                holder2353 = (android.widget.TextView[]) ((android.widget.LinearLayout) v).getTag();
+                holder2353 = (Object[]) ((android.widget.LinearLayout) v).getTag();
             }
             // v16.69 (slice 3002, D3): recycle hygiene, the
             // sibling-row idiom -- a row rebound mid-spring
@@ -3438,8 +3517,51 @@ public class MainActivity extends Activity {
                     + (talkDlSet3182.contains(hitId2789) ? "\u2B07 " : "")
                     + (hitPlayed3182 ? "\u2713 " : "");
             String title2789 = hit2353.title == null ? "" : hit2353.title;
-            holder2353[0].setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkTitleSp2353);
-            holder2353[0].setText(Fx.highlightQueryIn(mark2789 + title2789, mark2789.length(), mark2789.length() + title2789.length(), query)); // v16.13 (slice 2399, D3): the matched query substring turns gold in the result title (the same helper as the Talks rows; the sayadaw sub-line below matches the same way).
+            // v17.03 (slice 3192, D1/D2): bind the cover
+            // + EQ badge on every bind (recycled rows
+            // can never leak another sayadaw's photo or
+            // a stale dance); the badge rides the same
+            // hitPlaying boolean as mark/title/tile,
+            // dances only while livePlaying.
+            String coverSd3192 = hit2353.sayadaw == null ? "" : hit2353.sayadaw;
+            String coverPhoto3192 = talkPhotoMap3192.get(coverSd3192);
+            ImageLoader.load(MainActivity.this,
+                    coverPhoto3192 == null ? "" : coverPhoto3192, coverSd3192,
+                    (CircleImageView) holder2353[2]);
+            ((EqBarsView) holder2353[4]).setPlaying(hitPlaying3182 && AudioService.livePlaying);
+            Fx.crossfadeEqBadge((android.view.View) holder2353[3], hitPlaying3182);
+            // v17.03 (slice 3192, D3/D4/D5): the
+            // partly-heard hit names where it resumes,
+            // how much is left and the percent heard --
+            // Favourites/History/Playlist rows read
+            // "resume - 30:00 left - 47% - title"; this
+            // row showed only the hairline, so the spot
+            // needed opening the talk. Same >5s gate
+            // as the sisters' resume segment; the
+            // percent rides the hairline's own fraction
+            // (RailHair, never the sounding row), so
+            // text and bar can never disagree; unknown
+            // duration keeps exactly today's text. One
+            // pos/dur read feeds segment, sub-line
+            // clock and hairline below.
+            Integer dur2789 = talkDurCache2789.get(hitId2789);
+            if ((dur2789 == null || dur2789.intValue() <= 0) && hit2353.url != null)
+                dur2789 = talkDurCache2789.get(hit2353.url);
+            Integer pos3182 = talkPosCache3182.get(hitId2789);
+            if ((pos3182 == null || pos3182.intValue() <= 5000) && hit2353.url != null) {
+                Integer q3182 = talkPosCache3182.get(hit2353.url);
+                if (q3182 != null) pos3182 = q3182;
+            }
+            int hitPos3192 = pos3182 == null ? 0 : pos3182.intValue();
+            int hitDur3192 = dur2789 == null ? 0 : dur2789.intValue();
+            float hairFrac3182 = hitPlaying3182 ? 0f
+                    : RailHair.fraction(hitPos3192, hitDur3192);
+            String hitResume3192 = hitPos3192 > 5000
+                    ? "\u21BA " + FavTalkRail.fmtTime(hitPos3192) + " \u00B7 "
+                    + hitRemainSuf3192(hitDur3192 > hitPos3192 ? hitDur3192 - hitPos3192 : 0)
+                    + hitPctSuf3192(hairFrac3182) : "";
+            ((android.widget.TextView) holder2353[0]).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkTitleSp2353);
+            ((android.widget.TextView) holder2353[0]).setText(Fx.highlightQueryIn(mark2789 + hitResume3192 + title2789, mark2789.length() + hitResume3192.length(), mark2789.length() + hitResume3192.length() + title2789.length(), query)); // v16.13 (slice 2399, D3): the matched query substring turns gold in the result title (the same helper as the Talks rows; the sayadaw sub-line below matches the same way).
             // v17.01 (slice 3182, D1): the title colour
             // melts gold/plain through
             // Fx.crossfadeTextColor (the grid card
@@ -3447,7 +3569,7 @@ public class MainActivity extends Activity {
             // only, alpha stays 1, so the row cannot
             // flash; recycled rows make the melt real
             // on a sounding flip under the tick rebind).
-            Fx.crossfadeTextColor(holder2353[0], (hitPlaying3182 || hitFav3182)
+            Fx.crossfadeTextColor((android.widget.TextView) holder2353[0], (hitPlaying3182 || hitFav3182)
                     ? android.graphics.Color.parseColor("#C9A227")
                     : (cachedNight ? android.graphics.Color.parseColor("#FFF6E0")
                             : android.graphics.Color.parseColor("#3B2314")));
@@ -3460,16 +3582,14 @@ public class MainActivity extends Activity {
             // played boolean as the tick (already
             // !playing-gated, so the sounding row never
             // dims under its gold tile).
-            Fx.crossfadeTitleDim(holder2353[0], hitPlayed3182);
-            Integer dur2789 = talkDurCache2789.get(hitId2789);
-            if ((dur2789 == null || dur2789.intValue() <= 0) && hit2353.url != null)
-                dur2789 = talkDurCache2789.get(hit2353.url);
+            Fx.crossfadeTitleDim((android.widget.TextView) holder2353[0], hitPlayed3182);
+            // v17.03 (slice 3192, D3): dur2789 read once above.
             String sayadaw2789 = hit2353.sayadaw == null ? "" : hit2353.sayadaw;
             String sub2789 = sayadaw2789 + (dur2789 != null && dur2789.intValue() > 0
                     ? (sayadaw2789.length() > 0 ? " \u00B7 " : "") + Fx.fmtTime(dur2789.intValue()) : "");
-            holder2353[1].setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkSubSp2353);
-            holder2353[1].setText(Fx.highlightQueryIn(sub2789, 0, sayadaw2789.length(), query)); // v16.13 (slice 2399, D3): the match inside the sayadaw name highlights too — TalkIndex.search matches title AND sayadaw, so a query naming the sayadaw must read as a match on the sub-line as well.
-            holder2353[1].setTextColor(cachedNight ? android.graphics.Color.parseColor("#C9BBA3") : android.graphics.Color.parseColor("#7A6A58"));
+            ((android.widget.TextView) holder2353[1]).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkSubSp2353);
+            ((android.widget.TextView) holder2353[1]).setText(Fx.highlightQueryIn(sub2789, 0, sayadaw2789.length(), query)); // v16.13 (slice 2399, D3): the match inside the sayadaw name highlights too — TalkIndex.search matches title AND sayadaw, so a query naming the sayadaw must read as a match on the sub-line as well.
+            ((android.widget.TextView) holder2353[1]).setTextColor(cachedNight ? android.graphics.Color.parseColor("#C9BBA3") : android.graphics.Color.parseColor("#7A6A58"));
             // v17.01 (slice 3182, D4): the sounding hit's
             // gold tile -- Talks (v13.83), Downloaded
             // (v13.84), the drawer (v12.92), the grid
@@ -3493,16 +3613,11 @@ public class MainActivity extends Activity {
             // at or below 5s (the bmRowPosMs rule).
             // Never the sounding row (its live position
             // is on the strip, the 1092 gate).
-            Integer pos3182 = talkPosCache3182.get(hitId2789);
-            if ((pos3182 == null || pos3182.intValue() <= 5000) && hit2353.url != null) {
-                Integer q3182 = talkPosCache3182.get(hit2353.url);
-                if (q3182 != null) pos3182 = q3182;
-            }
-            float hairFrac3182 = hitPlaying3182 ? 0f
-                    : RailHair.fraction(pos3182 == null ? 0 : pos3182.intValue(),
-                            dur2789 == null ? 0 : dur2789.intValue());
+            // v17.03 (slice 3192, D3): pos/fraction read
+            // once above; the hairline is now child 1
+            // (top row + hairline).
             android.widget.LinearLayout hairTrackB3182 =
-                    (android.widget.LinearLayout) ((android.widget.LinearLayout) v).getChildAt(2);
+                    (android.widget.LinearLayout) ((android.widget.LinearLayout) v).getChildAt(1);
             hairTrackB3182.getChildAt(0).setLayoutParams(new android.widget.LinearLayout.LayoutParams(0,
                     android.widget.LinearLayout.LayoutParams.MATCH_PARENT, hairFrac3182));
             hairTrackB3182.getChildAt(1).setLayoutParams(new android.widget.LinearLayout.LayoutParams(0,
@@ -3531,6 +3646,15 @@ public class MainActivity extends Activity {
                 talkPlayedSet2789 = played2789 == null ? new java.util.HashSet<String>()
                         : new java.util.HashSet<String>(played2789);
                 talkDurCache2789 = Prefs.talkDurMap(this);
+                // v17.03 (slice 3192, D1): cover snapshot
+                // rides the same refresh -- name to photo
+                // from the catalog already in memory.
+                talkPhotoMap3192 = new java.util.HashMap<String, String>();
+                for (Sayadaw s3192 : all) {
+                    if (s3192 != null && s3192.name != null
+                            && s3192.photo != null && s3192.photo.length() > 0)
+                        talkPhotoMap3192.put(s3192.name, s3192.photo);
+                }
                 // v17.01 (slice 3182): the remaining
                 // snapshots ride the same refresh --
                 // downloaded hits (dlMap parsed once,
@@ -3623,6 +3747,7 @@ public class MainActivity extends Activity {
                 talkPosCache3182 = new java.util.HashMap<String, Integer>();
                 talkPlayingUrl3182 = "";
                 talkPlayingLibUrl3182 = "";
+                talkPhotoMap3192 = new java.util.HashMap<String, String>();
             }
         }
         if (talkNote2353 != null) {
