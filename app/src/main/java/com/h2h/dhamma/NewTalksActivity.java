@@ -3272,7 +3272,19 @@ public class NewTalksActivity extends Activity {
                     i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                     Fx.tap(NewTalksActivity.this);
                     Fx.morph(v);
-                    Fx.go(NewTalksActivity.this, i);
+                    // v16.96 (slice 3157): shared-element open -- the strip
+                    // photo grows into the Room header portrait (the Main
+                    // v15.29/v15.31 shape), like the same tap on the live
+                    // screens: this control used to slide plain. Only when
+                    // no Room is alive in the stack (RoomActivity.roomInStack):
+                    // with CLEAR_TOP the tap re-delivers into the existing
+                    // Room via onNewIntent and no transition runs, so that
+                    // path keeps the plain nav fade; a fresh Room takes the
+                    // shared open. Fx.goShared falls back to Fx.go itself
+                    // when the photo is hidden or not laid out. Intent,
+                    // flags, action and extras untouched.
+                    if (RoomActivity.roomInStack()) Fx.go(NewTalksActivity.this, i);
+                    else Fx.goShared(NewTalksActivity.this, i, findViewById(R.id.nowStripPhoto));
                 }
             });
             nowStrip.setOnLongClickListener(new View.OnLongClickListener() {
@@ -3419,7 +3431,19 @@ public class NewTalksActivity extends Activity {
                     i.putExtra("url", page);
                     i.putExtra("photo", sp.getString("lastPhoto", ""));
                     i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                    Fx.go(NewTalksActivity.this, i);
+                    // v16.96 (slice 3157): shared-element open -- the strip
+                    // photo grows into the Room header portrait (the Main
+                    // v15.29/v15.31 shape), like the same tap on the live
+                    // screens: this control used to slide plain. Only when
+                    // no Room is alive in the stack (RoomActivity.roomInStack):
+                    // with CLEAR_TOP the tap re-delivers into the existing
+                    // Room via onNewIntent and no transition runs, so that
+                    // path keeps the plain nav fade; a fresh Room takes the
+                    // shared open. Fx.goShared falls back to Fx.go itself
+                    // when the photo is hidden or not laid out. Intent,
+                    // flags, action and extras untouched.
+                    if (RoomActivity.roomInStack()) Fx.go(NewTalksActivity.this, i);
+                    else Fx.goShared(NewTalksActivity.this, i, findViewById(R.id.nowStripPhoto));
                 }
             });
         }
@@ -3466,7 +3490,19 @@ public class NewTalksActivity extends Activity {
                     i.putExtra("url", page);
                     i.putExtra("photo", sp.getString("lastPhoto", ""));
                     i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                    Fx.go(NewTalksActivity.this, i);
+                    // v16.96 (slice 3157): shared-element open -- the strip
+                    // photo grows into the Room header portrait (the Main
+                    // v15.29/v15.31 shape), like the same tap on the live
+                    // screens: this control used to slide plain. Only when
+                    // no Room is alive in the stack (RoomActivity.roomInStack):
+                    // with CLEAR_TOP the tap re-delivers into the existing
+                    // Room via onNewIntent and no transition runs, so that
+                    // path keeps the plain nav fade; a fresh Room takes the
+                    // shared open. Fx.goShared falls back to Fx.go itself
+                    // when the photo is hidden or not laid out. Intent,
+                    // flags, action and extras untouched.
+                    if (RoomActivity.roomInStack()) Fx.go(NewTalksActivity.this, i);
+                    else Fx.goShared(NewTalksActivity.this, i, findViewById(R.id.nowStripPhoto));
                 }
             });
         }
