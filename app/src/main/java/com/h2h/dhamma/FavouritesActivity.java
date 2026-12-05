@@ -98,6 +98,11 @@ public class FavouritesActivity extends Activity {
     private String favRowPlayingLibUrl = null;
     private String favRowPlayingLibPath = null;
     private boolean favRowEnded = false;
+    // v16.95 (slice 3152): last-bound sounding-state snapshots --
+    // the row mark now names failed/loading (Fx.soundingRowMark,
+    // the Talks shape), so those flips must rebind the rows.
+    private boolean favRowError95 = false;
+    private boolean favRowBuffering95 = false;
     // v15.85 (slice 2171): the listened-tick snapshot for the rows — favPlayedSet is the playedTalks set copied once per refresh (never read per row per bind, the v1.59 rule); refreshed on refresh() and on the strip tick's change detector, so a tick flipped from the notification card or the mark verb rebinds the rows here.
     private java.util.Set<String> favPlayedSet = new java.util.HashSet<String>();
     // v15.89 (slice 2195): the downloaded-badge snapshot for the rows — the identity forms of the unfiltered pick's stream addresses that are already on the phone, built once per refresh from the unfiltered pick, refreshed on refresh and on the one-second tick's change detector, so a download landing while the list sits open rebinds the rows here.
@@ -898,7 +903,7 @@ public class FavouritesActivity extends Activity {
         // v16.11 (slice 2360, C6): the "% listened" number rides the hairline's own fraction — computed once here, above the title, from the clock's duration read (hoisted from below so the fraction exists before the title paints; the clock below reuses the same read, so the row gains no extra duration lookup), and reused by the hairline below, so the number and the bar can never disagree.
         int favRowDur98 = favRowDurMs(e);
         float favHairFrac98 = favRowPlaying ? 0f : RailHair.fraction(c.posMs, favRowDur98);
-        tv.setText((favRowPlaying ? "\u25b6 " : "") + (favRowDl95 ? "\u2B07 " : "") + (favRowPlayed71 ? "\u2713 " : "") + (c.posMs > 0 ? "\u21BA " + FavTalkRail.fmtTime(c.posMs) + " \u00b7 " + qTotalRemainSuf2314(favRemMs14) + favPctSuf2360(favHairFrac98) + e.title : e.title));
+        tv.setText(Fx.soundingRowMark(favRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(FavouritesActivity.this, "notif_state_buffering") : "", "\u25B6") + (favRowDl95 ? "\u2B07 " : "") + (favRowPlayed71 ? "\u2713 " : "") + (c.posMs > 0 ? "\u21BA " + FavTalkRail.fmtTime(c.posMs) + " \u00b7 " + qTotalRemainSuf2314(favRemMs14) + favPctSuf2360(favHairFrac98) + e.title : e.title));
         tv.setTextColor(favRowPlaying ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));
         tv.setTextSize(12);
         tv.setMaxLines(1);
@@ -2967,6 +2972,10 @@ public class FavouritesActivity extends Activity {
                 || !favPlayingLibUrl.equals(favRowPlayingLibUrl == null ? "" : favRowPlayingLibUrl)
                 || !favPlayingLibPath.equals(favRowPlayingLibPath == null ? "" : favRowPlayingLibPath)
                 || AudioService.liveEnded != favRowEnded
+                // v16.95 (slice 3152): a load finishing or failing
+                // under the open list rebinds the sounding row's mark.
+                || AudioService.liveTrackError != favRowError95
+                || AudioService.liveBuffering != favRowBuffering95
                 || !favPlayedNow71.equals(favPlayedSet)
                 || !favDlNow95.equals(favDlSet95)
                 || !favDurNow98.equals(favDurCache))) {
@@ -2974,6 +2983,8 @@ public class FavouritesActivity extends Activity {
             favRowPlayingLibUrl = favPlayingLibUrl;
             favRowPlayingLibPath = favPlayingLibPath;
             favRowEnded = AudioService.liveEnded;
+            favRowError95 = AudioService.liveTrackError;
+            favRowBuffering95 = AudioService.liveBuffering;
             favPlayedSet = favPlayedNow71;
             favDlSet95 = favDlNow95;
             favDurCache = favDurNow98;

@@ -101,6 +101,11 @@ public class HistoryActivity extends Activity {
     private String histRowPlayingLibUrl = null;
     private String histRowPlayingLibPath = null;
     private boolean histRowEnded = false;
+    // v16.95 (slice 3152): last-bound sounding-state snapshots --
+    // the row mark now names failed/loading (Fx.soundingRowMark,
+    // the Talks shape), so those flips must rebind the rows.
+    private boolean histRowError95 = false;
+    private boolean histRowBuffering95 = false;
 
     // v13.77 (slice 1069): favourite snapshot for the row star mark —
     // the identity-form URLs in favTalks, refreshed with the list
@@ -998,7 +1003,7 @@ public class HistoryActivity extends Activity {
         // leading separator.
         float hsPctFrac17 = hsRowPlaying ? 0f : RailHair.fraction(hsRowPos07, hsRowDur13);
         String hsResume07 = hsRowPos07 > 5000 ? "↺ " + FavTalkRail.fmtTime(hsRowPos07) + " · " + qTotalRemainSuf2313(hsRemMs13) : "";
-        String hsPrefix77 = (hsRowPlaying ? "▶ " : "")
+        String hsPrefix77 = Fx.soundingRowMark(hsRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(HistoryActivity.this, "notif_state_buffering") : "", "\u25B6")
                 + (histRowFav(e) ? "★ " : "")
                 + (hsRowDl93 ? "⬇ " : "")
                 + (hsRowPlayed72 ? "✓ " : "")
@@ -3082,6 +3087,10 @@ public class HistoryActivity extends Activity {
                 || !histPlayingLibUrl.equals(histRowPlayingLibUrl == null ? "" : histRowPlayingLibUrl)
                 || !histPlayingLibPath.equals(histRowPlayingLibPath == null ? "" : histRowPlayingLibPath)
                 || AudioService.liveEnded != histRowEnded
+                // v16.95 (slice 3152): a load finishing or failing
+                // under the open list rebinds the sounding row's mark.
+                || AudioService.liveTrackError != histRowError95
+                || AudioService.liveBuffering != histRowBuffering95
                 || !hsFavNow77.equals(histFavSet)
                 || !hsPlayedNow72.equals(histPlayedSet)
                 || !hsDurNow78.equals(histDurCache)
@@ -3091,6 +3100,8 @@ public class HistoryActivity extends Activity {
             histRowPlayingLibUrl = histPlayingLibUrl;
             histRowPlayingLibPath = histPlayingLibPath;
             histRowEnded = AudioService.liveEnded;
+            histRowError95 = AudioService.liveTrackError;
+            histRowBuffering95 = AudioService.liveBuffering;
             histFavSet = hsFavNow77;
             histPlayedSet = hsPlayedNow72;
             histDurCache = hsDurNow78;

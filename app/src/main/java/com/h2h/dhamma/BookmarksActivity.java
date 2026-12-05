@@ -93,6 +93,11 @@ public class BookmarksActivity extends Activity {
     private String bmRowPlayingLibUrl = null;
     private String bmRowPlayingLibPath = null;
     private boolean bmRowEnded = false;
+    // v16.95 (slice 3152): last-bound sounding-state snapshots --
+    // the row mark now names failed/loading (Fx.soundingRowMark,
+    // the Talks shape), so those flips must rebind the rows.
+    private boolean bmRowError95 = false;
+    private boolean bmRowBuffering95 = false;
     // v15.85 (slice 2170): the listened-tick snapshot for the rows — bmPlayedSet is the playedTalks set copied once per refresh (never read per row per bind, the v1.59 rule); refreshed on refresh() and on the strip tick's change detector, so a tick flipped from the notification card or the mark verb rebinds the rows here.
     private java.util.Set<String> bmPlayedSet = new java.util.HashSet<String>();
     // v15.89 (slice 2194): the downloaded-badge snapshot for the rows — the identity forms of the unfiltered pick's stream addresses that are already on the phone, built once per refresh from the unfiltered pick, refreshed on refresh and on the one-second tick's change detector, so a download landing while the list sits open rebinds the rows here.
@@ -923,7 +928,7 @@ public class BookmarksActivity extends Activity {
             if (bmRowDur15 > 0) bmRemMs15 = (long) bmRowDur15 - bmRowPos11;
             if (bmRemMs15 < 0) bmRemMs15 = 0;
         }
-        tv.setText((bmRowPlaying ? "\u25b6 " : "") + (bmRowFav68 ? "\u2605 " : "") + (bmRowDl94 ? "\u2B07 " : "") + (bmRowPlayed70 ? "\u2713 " : "") + bmResume11 + qTotalRemainSuf2315(bmRemMs15) + BmRail.fmtTime(r.posMs) + " \u00b7 " + e.title);
+        tv.setText(Fx.soundingRowMark(bmRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(BookmarksActivity.this, "notif_state_buffering") : "", "\u25B6") + (bmRowFav68 ? "\u2605 " : "") + (bmRowDl94 ? "\u2B07 " : "") + (bmRowPlayed70 ? "\u2713 " : "") + bmResume11 + qTotalRemainSuf2315(bmRemMs15) + BmRail.fmtTime(r.posMs) + " \u00b7 " + e.title);
         tv.setTextColor((bmRowPlaying || bmRowFav68) ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));
         tv.setTextSize(12);
         tv.setMaxLines(1);
@@ -3080,6 +3085,10 @@ public class BookmarksActivity extends Activity {
                 || !bmPlayingLibUrl.equals(bmRowPlayingLibUrl == null ? "" : bmRowPlayingLibUrl)
                 || !bmPlayingLibPath.equals(bmRowPlayingLibPath == null ? "" : bmRowPlayingLibPath)
                 || AudioService.liveEnded != bmRowEnded
+                // v16.95 (slice 3152): a load finishing or failing
+                // under the open list rebinds the sounding row's mark.
+                || AudioService.liveTrackError != bmRowError95
+                || AudioService.liveBuffering != bmRowBuffering95
                 || !bmFavNow68.equals(bmFavSet)
                 || !bmPlayedNow70.equals(bmPlayedSet)
                 || !bmDlNow94.equals(bmDlSet94)
@@ -3089,6 +3098,8 @@ public class BookmarksActivity extends Activity {
             bmRowPlayingLibUrl = bmPlayingLibUrl;
             bmRowPlayingLibPath = bmPlayingLibPath;
             bmRowEnded = AudioService.liveEnded;
+            bmRowError95 = AudioService.liveTrackError;
+            bmRowBuffering95 = AudioService.liveBuffering;
             bmFavSet = bmFavNow68;
             bmPlayedSet = bmPlayedNow70;
             bmDlSet94 = bmDlNow94;

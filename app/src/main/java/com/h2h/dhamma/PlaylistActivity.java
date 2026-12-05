@@ -82,6 +82,11 @@ public class PlaylistActivity extends Activity {
     private String plRowPlayingUrl = null;
     private String plRowPlayingLibUrl = null;
     private boolean plRowEnded = false;
+    // v16.95 (slice 3152): last-bound sounding-state snapshots --
+    // the row mark now names failed/loading (Fx.soundingRowMark,
+    // the Talks shape), so those flips must rebind the rows.
+    private boolean plRowError95 = false;
+    private boolean plRowBuffering95 = false;
     // v15.84 (slice 2166): the favourite-star snapshot for the detail rows (History v13.77) — plFavSet is the favTalks set copied once per refresh (never read per row per bind, the v1.59 rule); refreshed on detail open and on the strip tick's change detector, so a star flipped from the notification card rebinds the rows here.
     private java.util.Set<String> plFavSet = new java.util.HashSet<String>();
     // v15.86 (slice 2174): the listened-tick snapshot for the detail rows — plPlayedSet is the playedTalks set copied once per refresh (never read per row per bind, the v1.59 rule); refreshed on detail open and on the strip tick's change detector, so a tick flipped from the notification card or the mark verb rebinds the rows here.
@@ -488,7 +493,7 @@ public class PlaylistActivity extends Activity {
         int plRowPos08 = plRowPosMs(qe);
         String plResume08 = plRowPos08 > 5000 ? "↺ " + FavTalkRail.fmtTime(plRowPos08) + " · " : "";
         boolean plRowDl97 = plRowDl(qe);
-        LinearLayout col = textRows((plRowPlaying ? "▶ " : "") + (plRowFav66 ? "★ " : "") + (plRowPlayed74 ? "✓ " : "") + (plRowDl97 ? "⬇ " : "") + plResume08 + title, qe.sayadaw, plRowPlaying || plRowFav66);
+        LinearLayout col = textRows(Fx.soundingRowMark(plRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(PlaylistActivity.this, "notif_state_buffering") : "", "\u25B6") + (plRowFav66 ? "★ " : "") + (plRowPlayed74 ? "✓ " : "") + (plRowDl97 ? "⬇ " : "") + plResume08 + title, qe.sayadaw, plRowPlaying || plRowFav66);
         col.setPadding(0, (int) (10 * d), (int) (12 * d), (int) (10 * d));
         row.addView(col, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -2463,6 +2468,10 @@ public class PlaylistActivity extends Activity {
         if (adapter != null && (!plPlayingUrl.equals(plRowPlayingUrl == null ? "" : plRowPlayingUrl)
                 || !plPlayingLibUrl.equals(plRowPlayingLibUrl == null ? "" : plRowPlayingLibUrl)
                 || AudioService.liveEnded != plRowEnded
+                // v16.95 (slice 3152): a load finishing or failing
+                // under the open list rebinds the sounding row's mark.
+                || AudioService.liveTrackError != plRowError95
+                || AudioService.liveBuffering != plRowBuffering95
                 || !plFavNow66.equals(plFavSet)
                 || !plPlayedNow74.equals(plPlayedSet)
                 || !plDurNow75.equals(plDurCache)
@@ -2471,6 +2480,8 @@ public class PlaylistActivity extends Activity {
             plRowPlayingUrl = plPlayingUrl;
             plRowPlayingLibUrl = plPlayingLibUrl;
             plRowEnded = AudioService.liveEnded;
+            plRowError95 = AudioService.liveTrackError;
+            plRowBuffering95 = AudioService.liveBuffering;
             plFavSet = plFavNow66;
             plPlayedSet = plPlayedNow74;
             plDurCache = plDurNow75;

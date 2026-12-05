@@ -88,6 +88,11 @@ public class NewTalksActivity extends Activity {
     private String newRowPlayingLibUrl = null;
     private String newRowPlayingLibPath = null;
     private boolean newRowEnded = false;
+    // v16.95 (slice 3152): last-bound sounding-state snapshots --
+    // the row mark now names failed/loading (Fx.soundingRowMark,
+    // the Talks shape), so those flips must rebind the rows.
+    private boolean newRowError95 = false;
+    private boolean newRowBuffering95 = false;
     // v15.85 (slice 2169): the favourite-star snapshot for the rows (History v13.77) — newFavSet is the favTalks set copied once per refresh (never read per row per bind, the v1.59 rule); refreshed on refresh() and on the strip tick's change detector, so a star flipped from the notification card rebinds the rows here.
     private java.util.Set<String> newFavSet = new java.util.HashSet<String>();
     // v15.89 (slice 2196): the downloaded-badge snapshot for the rows — the identity forms of the unfiltered pick's stream addresses that are already on the phone, built once per refresh from the unfiltered pick, refreshed on refresh and on the one-second tick's change detector, so a download landing while the list sits open rebinds the rows here.
@@ -785,7 +790,7 @@ public class NewTalksActivity extends Activity {
         boolean newRowFav69 = newRowFav(e);
         // v15.89 (slice 2196): the downloaded row says so — the badge after the star when both apply (this screen's order: play first, star second, badge third), so a new talk already on the phone reads as offline at a glance. The row reads the snapshot the refresh filled; a row whose stream address sits in the set is downloaded. The badge alone does not gold the row — only a sounding or favourited row turns gold. The sounding row badges too — downloaded is a property of the talk, not a state.
         boolean newRowDl96 = newRowDl(e);
-        tv.setText((newRowPlaying ? "\u25b6 " : "") + (newRowFav69 ? "\u2605 " : "") + (newRowDl96 ? "\u2B07 " : "") + e.title);
+        tv.setText(Fx.soundingRowMark(newRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(NewTalksActivity.this, "notif_state_buffering") : "", "\u25B6") + (newRowFav69 ? "\u2605 " : "") + (newRowDl96 ? "\u2B07 " : "") + e.title);
         tv.setTextColor((newRowPlaying || newRowFav69) ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));
         tv.setTextSize(12);
         tv.setMaxLines(1);
@@ -2660,6 +2665,10 @@ public class NewTalksActivity extends Activity {
                 || !newPlayingLibUrl.equals(newRowPlayingLibUrl == null ? "" : newRowPlayingLibUrl)
                 || !newPlayingLibPath.equals(newRowPlayingLibPath == null ? "" : newRowPlayingLibPath)
                 || AudioService.liveEnded != newRowEnded
+                // v16.95 (slice 3152): a load finishing or failing
+                // under the open list rebinds the sounding row's mark.
+                || AudioService.liveTrackError != newRowError95
+                || AudioService.liveBuffering != newRowBuffering95
                 || !newFavNow69.equals(newFavSet)
                 || !newDlNow96.equals(newDlSet96)
                 || !newDurNow76.equals(newDurCache))) {
@@ -2667,6 +2676,8 @@ public class NewTalksActivity extends Activity {
             newRowPlayingLibUrl = newPlayingLibUrl;
             newRowPlayingLibPath = newPlayingLibPath;
             newRowEnded = AudioService.liveEnded;
+            newRowError95 = AudioService.liveTrackError;
+            newRowBuffering95 = AudioService.liveBuffering;
             newFavSet = newFavNow69;
             newDlSet96 = newDlNow96;
             newDurCache = newDurNow76;
