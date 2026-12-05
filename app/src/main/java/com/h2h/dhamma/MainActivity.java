@@ -93,6 +93,19 @@ public class MainActivity extends Activity {
     private java.util.Set<String> talkFavSet2789 = new java.util.HashSet<String>();
     private java.util.Set<String> talkPlayedSet2789 = new java.util.HashSet<String>();
     private java.util.Map<String, Integer> talkDurCache2789 = new java.util.HashMap<String, Integer>();
+    // v17.01 (slice 3182): the search row's remaining
+    // state snapshots -- downloaded hits, resume spots
+    // and the sounding identities, copied on the same
+    // per-refresh read as the three above (never per
+    // row bind). Shapes are the Bookmarks ones verbatim
+    // (bmDlSetNow gate, bmPosCacheNow parse,
+    // refreshBookmarksPlayingMarks identities), so the
+    // search row can never disagree with a list row
+    // about the same talk.
+    private java.util.Set<String> talkDlSet3182 = new java.util.HashSet<String>();
+    private java.util.Map<String, Integer> talkPosCache3182 = new java.util.HashMap<String, Integer>();
+    private String talkPlayingUrl3182 = "";
+    private String talkPlayingLibUrl3182 = "";
     private Set<String> favs = new HashSet<String>();
     // v15.98 (slice 2254): the jump button is gone on his order.
     // v15.98 (slice 2253): the recent searches are gone on his order.
@@ -2031,6 +2044,17 @@ public class MainActivity extends Activity {
                         // card loses its dot on the rebind below.
                         refreshGridNewDots(); // v15.41 (slice 1921): a finished new talk clears its card dot
                         if (adapter != null) adapter.notifyDataSetChanged();
+                        // v17.01 (slice 3182): the search rows
+                        // rebind on the same flip -- the
+                        // sounding mark/tile/colour move with
+                        // the grid card, never stale under an
+                        // auto-advance while results sit open;
+                        // the refresh re-reads the snapshots
+                        // first (the lists' detector shape),
+                        // silent pass, visibility untouched.
+                        if (talkResultsList2353 != null && !talkHits2353.isEmpty()
+                                && talkResultsList2353.getVisibility() == android.view.View.VISIBLE)
+                            refreshTalkResults2353(false);
                         // v15.98 (slice 2254): the jump button is gone on his order.
                     }
                 } finally {
@@ -3324,6 +3348,38 @@ public class MainActivity extends Activity {
                 row2353.addView(title2353);
                 android.widget.TextView sub2353 = new android.widget.TextView(MainActivity.this);
                 row2353.addView(sub2353);
+                // v17.01 (slice 3182, D5): the partly-heard
+                // hit's listened-progress hairline -- the
+                // Talks-row line (v13.97) under this row
+                // too: 3dp, 4dp below the sub-line,
+                // faint-gold track with solid-gold fill
+                // split by weight (the Bookmarks v15.90
+                // shape). Built once with the row;
+                // recycled rows rebind fraction +
+                // visibility on every bind below
+                // (Fx.crossfadeHairline owns show/hide),
+                // GONE until a fraction is set.
+                android.widget.LinearLayout hairTrack3182 = new android.widget.LinearLayout(MainActivity.this);
+                hairTrack3182.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                hairTrack3182.setBackgroundColor(android.graphics.Color.parseColor("#33C9A227"));
+                hairTrack3182.setWeightSum(1f);
+                android.widget.LinearLayout.LayoutParams hairParams3182 =
+                        new android.widget.LinearLayout.LayoutParams(
+                                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                                (int) (3 * getResources().getDisplayMetrics().density + 0.5f));
+                hairParams3182.topMargin = (int) (4 * getResources().getDisplayMetrics().density + 0.5f);
+                hairTrack3182.setLayoutParams(hairParams3182);
+                android.view.View hairFill3182 = new android.view.View(MainActivity.this);
+                hairFill3182.setBackgroundColor(android.graphics.Color.parseColor("#C9A227"));
+                hairFill3182.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0,
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 0f));
+                android.view.View hairSpace3182 = new android.view.View(MainActivity.this);
+                hairSpace3182.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0,
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+                hairTrack3182.addView(hairFill3182);
+                hairTrack3182.addView(hairSpace3182);
+                hairTrack3182.setVisibility(android.view.View.GONE);
+                row2353.addView(hairTrack3182);
                 holder2353 = new android.widget.TextView[]{title2353, sub2353};
                 row2353.setTag(holder2353);
                 // v16.69 (slice 3002, D3): the result row
@@ -3349,12 +3405,62 @@ public class MainActivity extends Activity {
             // v16.47 (slice 2789, D4): the row names what the listener already knows about this talk -- \u2605 for a favourite, \u2713 for listened-to-the-end (the settled mark order, read from the per-refresh snapshots by canonical identity URL), and the banked length after the sayadaw when one is known. Highlight spans cover only the title/sayadaw regions: the mark prefix offsets the title span, the duration suffix sits after the sayadaw span, so neither can swallow a mark or a clock.
             String hitId2789 = hit2353.url == null ? "" : SiteHttp.identityUrl(hit2353.url);
             if (hitId2789 == null) hitId2789 = hit2353.url;
-            String mark2789 = (talkFavSet2789.contains(hitId2789) ? "\u2605 " : "")
-                    + (talkPlayedSet2789.contains(hitId2789) ? "\u2713 " : "");
+            // v17.01 (slice 3182, D1): the sounding hit
+            // says so -- every sibling row prefixes the
+            // sounding talk and golds its title (Talks
+            // v4.89, lists v15.64, drawer, grid card);
+            // this row showed a sounding talk exactly
+            // like a silent one. Same identities as the
+            // lists (room lastUrl, library
+            // exactly-one-claimant resolve, snapshots in
+            // refreshTalkResults2353), liveEnded-gated;
+            // the mark names failed/buffering through
+            // Fx.soundingRowMark and the title colour
+            // melts below. A favourite golds too (the
+            // Bookmarks rule); the tick lifts while
+            // sounding (v11.08 -- its live position is
+            // on the strip, not a finished mark).
+            boolean hitPlaying3182 = !AudioService.liveEnded
+                    && ((talkPlayingUrl3182.length() > 0 && SiteHttp.sameTalk(hit2353.url, talkPlayingUrl3182))
+                            || (talkPlayingLibUrl3182.length() > 0 && SiteHttp.sameTalk(hit2353.url, talkPlayingLibUrl3182)));
+            boolean hitFav3182 = talkFavSet2789.contains(hitId2789);
+            boolean hitPlayed3182 = !hitPlaying3182 && talkPlayedSet2789.contains(hitId2789);
+            // v17.01 (slice 3182, D2): the downloaded hit
+            // badges -- the chooser/library/list order
+            // (play, star, badge, tick), so a hit already
+            // on the phone reads offline at a glance.
+            // The set is the refresh snapshot (dlMap +
+            // the v13.66 length gate, parsed once per
+            // refresh, never per row); the badge alone
+            // never golds the row.
+            String mark2789 = Fx.soundingRowMark(hitPlaying3182, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(MainActivity.this, "notif_state_buffering") : "", "\u25B6")
+                    + (hitFav3182 ? "\u2605 " : "")
+                    + (talkDlSet3182.contains(hitId2789) ? "\u2B07 " : "")
+                    + (hitPlayed3182 ? "\u2713 " : "");
             String title2789 = hit2353.title == null ? "" : hit2353.title;
             holder2353[0].setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkTitleSp2353);
             holder2353[0].setText(Fx.highlightQueryIn(mark2789 + title2789, mark2789.length(), mark2789.length() + title2789.length(), query)); // v16.13 (slice 2399, D3): the matched query substring turns gold in the result title (the same helper as the Talks rows; the sayadaw sub-line below matches the same way).
-            holder2353[0].setTextColor(cachedNight ? android.graphics.Color.parseColor("#FFF6E0") : android.graphics.Color.parseColor("#3B2314"));
+            // v17.01 (slice 3182, D1): the title colour
+            // melts gold/plain through
+            // Fx.crossfadeTextColor (the grid card
+            // v15.31 / drawer v15.30 shape -- colour
+            // only, alpha stays 1, so the row cannot
+            // flash; recycled rows make the melt real
+            // on a sounding flip under the tick rebind).
+            Fx.crossfadeTextColor(holder2353[0], (hitPlaying3182 || hitFav3182)
+                    ? android.graphics.Color.parseColor("#C9A227")
+                    : (cachedNight ? android.graphics.Color.parseColor("#FFF6E0")
+                            : android.graphics.Color.parseColor("#3B2314")));
+            // v17.01 (slice 3182, D3): the finished hit's
+            // title recedes -- Talks (v13.83), Downloaded
+            // (v13.84), the drawer (v4.12) and the lists
+            // (v17.00) dim a listened title to 0.6 alpha
+            // so the next unheard talk stands out; this
+            // row ticked the hit at full strength. Same
+            // played boolean as the tick (already
+            // !playing-gated, so the sounding row never
+            // dims under its gold tile).
+            Fx.crossfadeTitleDim(holder2353[0], hitPlayed3182);
             Integer dur2789 = talkDurCache2789.get(hitId2789);
             if ((dur2789 == null || dur2789.intValue() <= 0) && hit2353.url != null)
                 dur2789 = talkDurCache2789.get(hit2353.url);
@@ -3364,6 +3470,44 @@ public class MainActivity extends Activity {
             holder2353[1].setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkSubSp2353);
             holder2353[1].setText(Fx.highlightQueryIn(sub2789, 0, sayadaw2789.length(), query)); // v16.13 (slice 2399, D3): the match inside the sayadaw name highlights too — TalkIndex.search matches title AND sayadaw, so a query naming the sayadaw must read as a match on the sub-line as well.
             holder2353[1].setTextColor(cachedNight ? android.graphics.Color.parseColor("#C9BBA3") : android.graphics.Color.parseColor("#7A6A58"));
+            // v17.01 (slice 3182, D4): the sounding hit's
+            // gold tile -- Talks (v13.83), Downloaded
+            // (v13.84), the drawer (v12.92), the grid
+            // card (v13.86) and the five lists (v16.98)
+            // turn the whole sounding row/card gold;
+            // this row stayed plain under its mark.
+            // Same hitPlaying boolean as mark/colour,
+            // plain set on every bind (the v16.98 shape
+            // -- a recycled row rebinds its background,
+            // so the tile can never leak onto the next
+            // hit; non-sounding rows keep exactly
+            // today's plain background).
+            v.setBackgroundResource(hitPlaying3182 ? R.drawable.talks_row_playing : 0);
+            // v17.01 (slice 3182, D5): the hairline
+            // fraction -- resume spot over banked length
+            // (RailHair, the Talks-row rule verbatim: 0
+            // when never meaningfully heard, spot at or
+            // below 5s, or no duration banked; clamped
+            // to 1, never below a 3% sliver). The spot
+            // falls through to the hit's own URL form
+            // at or below 5s (the bmRowPosMs rule).
+            // Never the sounding row (its live position
+            // is on the strip, the 1092 gate).
+            Integer pos3182 = talkPosCache3182.get(hitId2789);
+            if ((pos3182 == null || pos3182.intValue() <= 5000) && hit2353.url != null) {
+                Integer q3182 = talkPosCache3182.get(hit2353.url);
+                if (q3182 != null) pos3182 = q3182;
+            }
+            float hairFrac3182 = hitPlaying3182 ? 0f
+                    : RailHair.fraction(pos3182 == null ? 0 : pos3182.intValue(),
+                            dur2789 == null ? 0 : dur2789.intValue());
+            android.widget.LinearLayout hairTrackB3182 =
+                    (android.widget.LinearLayout) ((android.widget.LinearLayout) v).getChildAt(2);
+            hairTrackB3182.getChildAt(0).setLayoutParams(new android.widget.LinearLayout.LayoutParams(0,
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT, hairFrac3182));
+            hairTrackB3182.getChildAt(1).setLayoutParams(new android.widget.LinearLayout.LayoutParams(0,
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - hairFrac3182));
+            Fx.crossfadeHairline(hairTrackB3182, hairFrac3182 > 0f);
             return v;
         }
     }
@@ -3387,10 +3531,98 @@ public class MainActivity extends Activity {
                 talkPlayedSet2789 = played2789 == null ? new java.util.HashSet<String>()
                         : new java.util.HashSet<String>(played2789);
                 talkDurCache2789 = Prefs.talkDurMap(this);
+                // v17.01 (slice 3182): the remaining
+                // snapshots ride the same refresh --
+                // downloaded hits (dlMap parsed once,
+                // the v13.66 length gate per hit, the
+                // bmDlSetNow shape), resume spots (the
+                // talkPosMap one-parse, identity-keyed,
+                // first line wins, bmPosCacheNow
+                // verbatim) and the sounding identities
+                // (refreshBookmarksPlayingMarks
+                // verbatim). Each leg fails closed to
+                // empty on its own; the catch below
+                // clears all six, never a stale mix.
+                talkDlSet3182 = new java.util.HashSet<String>();
+                try {
+                    org.json.JSONObject map3182 = new org.json.JSONObject(sp2789.getString("dlMap", "{}"));
+                    java.io.File dir3182 = new java.io.File(android.os.Environment
+                            .getExternalStoragePublicDirectory(
+                                    android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
+                    for (TalkIndex.Entry hit3182 : talkHits2353) {
+                        if (hit3182 == null || hit3182.url == null) continue;
+                        String id3182 = SiteHttp.identityUrl(hit3182.url);
+                        if (id3182 == null) continue;
+                        String mapped3182 = map3182.optString(id3182, "");
+                        boolean dl3182 = false;
+                        if (mapped3182.length() > 0) {
+                            java.io.File f3182 = new java.io.File(dir3182, mapped3182);
+                            dl3182 = f3182.isFile() && f3182.length() > 0;
+                        }
+                        if (!dl3182) {
+                            String base3182 = hit3182.url.substring(hit3182.url.lastIndexOf('/') + 1);
+                            int q3182 = base3182.indexOf('?');
+                            if (q3182 >= 0) base3182 = base3182.substring(0, q3182);
+                            int h3182 = base3182.indexOf('#');
+                            if (h3182 >= 0) base3182 = base3182.substring(0, h3182);
+                            if (base3182.length() > 0) {
+                                java.io.File f3182 = new java.io.File(dir3182, base3182);
+                                dl3182 = f3182.isFile() && f3182.length() > 0;
+                            }
+                        }
+                        if (dl3182) talkDlSet3182.add(id3182);
+                    }
+                } catch (Exception ignored3182) { talkDlSet3182 = new java.util.HashSet<String>(); }
+                talkPosCache3182 = new java.util.HashMap<String, Integer>();
+                try {
+                    String raw3182 = sp2789.getString("talkPosMap", "");
+                    if (raw3182 != null && raw3182.length() > 0) {
+                        for (String line3182 : raw3182.split("\n")) {
+                            int t3182 = line3182.indexOf('\t');
+                            if (t3182 <= 0) continue;
+                            String id3182 = SiteHttp.identityUrl(line3182.substring(0, t3182));
+                            if (id3182 == null || talkPosCache3182.containsKey(id3182)) continue;
+                            try {
+                                int pos3182 = Integer.parseInt(line3182.substring(t3182 + 1));
+                                if (pos3182 > 0) talkPosCache3182.put(id3182, Integer.valueOf(pos3182));
+                            } catch (Exception ignored3182) {}
+                        }
+                    }
+                } catch (Exception ignored3182) { talkPosCache3182 = new java.util.HashMap<String, Integer>(); }
+                talkPlayingUrl3182 = "";
+                talkPlayingLibUrl3182 = "";
+                try {
+                    if (AudioService.liveSession && AudioService.liveHasTrack
+                            && "room".equals(sp2789.getString("lastKind", "")))
+                        talkPlayingUrl3182 = sp2789.getString("lastUrl", "");
+                    if (AudioService.liveSession && AudioService.liveHasTrack
+                            && "lib".equals(sp2789.getString("lastKind", ""))) {
+                        String libPath3182 = sp2789.getString("lastLibPath", "");
+                        if (libPath3182.length() > 0) {
+                            String base3182 = libPath3182.substring(libPath3182.lastIndexOf('/') + 1);
+                            org.json.JSONObject map3182 = new org.json.JSONObject(sp2789.getString("dlMap", "{}"));
+                            java.util.Iterator<String> keys3182 = map3182.keys();
+                            String hit3182 = null;
+                            int matches3182 = 0;
+                            while (keys3182.hasNext()) {
+                                String k3182 = keys3182.next();
+                                if (base3182.equals(map3182.optString(k3182, ""))) { hit3182 = k3182; matches3182++; }
+                            }
+                            if (matches3182 == 1) talkPlayingLibUrl3182 = hit3182;
+                        }
+                    }
+                } catch (Exception ignored3182) {
+                    talkPlayingUrl3182 = "";
+                    talkPlayingLibUrl3182 = "";
+                }
             } catch (Exception ignored2789) {
                 talkFavSet2789 = new java.util.HashSet<String>();
                 talkPlayedSet2789 = new java.util.HashSet<String>();
                 talkDurCache2789 = new java.util.HashMap<String, Integer>();
+                talkDlSet3182 = new java.util.HashSet<String>();
+                talkPosCache3182 = new java.util.HashMap<String, Integer>();
+                talkPlayingUrl3182 = "";
+                talkPlayingLibUrl3182 = "";
             }
         }
         if (talkNote2353 != null) {
