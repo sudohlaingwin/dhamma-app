@@ -19076,6 +19076,11 @@ public class DownloadedActivity extends Activity {
         // answers focus like Main -- gold ring eases
         // in while typing (Fx.searchFocusRing, D1).
         if (dlSearch != null) Fx.searchFocusRing(dlSearch);
+        // v16.68 (slice 2990, D2): the field answers the
+        // finger too, not only focus -- DOWN squash like
+        // every other tap target. Press returns false, so
+        // focus, cursor and keyboard are untouched.
+        if (dlSearch != null) Fx.press(dlSearch);
         if (dlSearch != null) dlSearch.setHint(Lang.t(DownloadedActivity.this, "dl_search_hint"));
         // v4.20: keyboard Search key dismisses the keyboard — same
         // missing editor action as the Main search: the Search key
@@ -19153,6 +19158,11 @@ public class DownloadedActivity extends Activity {
         // visibility is owned by refreshDlEmptyCta, so this bind
         // is tap-only and never shows it.
         dlBrowseBtn = findViewById(R.id.btnDlBrowse);
+        // v16.68 (slice 2991, D3): Browse answers the finger
+        // on DOWN too, not only morphing on click -- the
+        // shared squash every other button carries. Press
+        // returns false, so the tap below is untouched.
+        if (dlBrowseBtn != null) Fx.press(dlBrowseBtn);
         if (dlBrowseBtn != null) dlBrowseBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(DownloadedActivity.this);
@@ -19163,6 +19173,11 @@ public class DownloadedActivity extends Activity {
         // v1.38: one-tap clear for the library search
         android.view.View clearBtn = findViewById(R.id.btnClearDlSearch);
         dlClearBtn = clearBtn; // v15.33 (slice 1837): the ✕ melts with the query
+        // v16.68 (slice 2991, D3): the clear x answers the
+        // finger on DOWN too, not only morphing on click.
+        // Press returns false, so the tap and the long-press
+        // reset below are untouched.
+        if (clearBtn != null) Fx.press(clearBtn);
         if (clearBtn != null) clearBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 // v2.41: header click beat — morphs only when there

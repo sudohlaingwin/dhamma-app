@@ -14015,6 +14015,13 @@ public class TalksActivity extends Activity {
         // No new view, no mark, rows stay number + title only; an
         // empty or not-yet-loaded list is a no-op, and the tap blip
         // is the shared Fx.tap every other tap already uses.
+        // v16.68 (slice 2993, D5): the title answers the
+        // finger on DOWN too, not only blipping on click --
+        // the shared squash the star/info/share trio beside
+        // it carries. Fx.press returns false, so the tap,
+        // the v4.15 long-press glide and the header-row
+        // entrance rise are untouched.
+        if (titleTv != null) Fx.press(titleTv);
         if (titleTv != null) titleTv.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
                 Fx.tap(TalksActivity.this);
@@ -26002,6 +26009,11 @@ public class TalksActivity extends Activity {
         // focus like Main -- gold ring eases in while
         // typing (Fx.searchFocusRing, see D1 Fx).
         Fx.searchFocusRing(searchBox);
+        // v16.68 (slice 2990, D2): the field answers the
+        // finger too, not only focus -- DOWN squash like
+        // every other tap target. Press returns false, so
+        // focus, cursor and keyboard are untouched.
+        Fx.press(searchBox);
         searchBox.setHint(Lang.t(TalksActivity.this, "talks_search_hint"));
         searchBox.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
@@ -26029,6 +26041,11 @@ public class TalksActivity extends Activity {
         });
         android.view.View clear = findViewById(R.id.talkSearchClear);
         // v15.28 (slice 1800): the clear x had no press state at all — its listener was a bare clearSearch() with no morph, no tap and no press, while its Library twin (btnClearDlSearch) morphs (v2.41) and the chooser's own chips / Play All / Shuffle / rows all carry Fx.press. Fx.morph (dip 0.86 over 70ms, spring back over 220ms) renders fully here — this tap leaves the chooser open while the list re-pours, unlike the dev-profile x (v15.27 piece 2/5, Fx.press, because that tap dismisses the dialog). No non-empty guard: the x is GONE with an empty query (v14.44), so a tap can only land on a real query. The morph animates scale only; clearSearch's fade-out of the x (v14.44, alpha only) runs on a separate channel, so the x squashes away as it fades. clearSearch() itself is untouched.
+        // v16.68 (slice 2991, D3): the clear x answers the
+        // finger on DOWN too, not only morphing on click --
+        // the Library twin's shape. Press returns false, so
+        // the tap below is untouched.
+        if (clear != null) Fx.press(clear);
         if (clear != null) clear.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) { Fx.morph(v); clearSearch(); }
         });

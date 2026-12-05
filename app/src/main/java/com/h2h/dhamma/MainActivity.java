@@ -2150,6 +2150,13 @@ public class MainActivity extends Activity {
         // grid (streaming-app tap-to-top, on the existing title —
         // no new view, no new button). A tap with an empty grid is
         // a no-op; the grid itself, search and theme are untouched.
+        // v16.68 (slice 2993, D5): the title answers the
+        // finger on DOWN too, not only blipping on click --
+        // the shared squash themeToggle beside it carries.
+        // Fx.press returns false, so the tap, the v4.18
+        // long-press glide and the entrance rise (alpha +
+        // translationY, no scale) are untouched.
+        if (titleText != null) Fx.press(titleText);
         if (titleText != null) titleText.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(MainActivity.this);
@@ -2874,6 +2881,12 @@ public class MainActivity extends Activity {
         // (Fx.searchFocusRing, see D1 Fx).
         if (searchField != null)
             Fx.searchFocusRing(searchField);
+        // v16.68 (slice 2990, D2): the field answers the
+        // finger too, not only focus -- DOWN squash like
+        // every other tap target. Press returns false, so
+        // focus, cursor, keyboard and the long-press
+        // clear below are untouched.
+        if (searchField != null) Fx.press(searchField);
         // v1.48: restore the pre-rotation query (see onSaveInstanceState).
         if (savedInstanceState != null) query = savedInstanceState.getString("q", "");
         // v13.16: restore the no-match toast guard with the query (see

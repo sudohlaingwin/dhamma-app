@@ -10496,6 +10496,14 @@ if (snd68 >= 0) currentIndex = snd68;
                     return true;
                 }
             });
+            // v16.68 (slice 2989, D1): the sleep countdown
+            // consumes its tap (Settings) and long-press
+            // (cancel) with only a blip -- it answers the
+            // finger now, like sleepBtn (v2.08) and the
+            // clock texts beside it (v16.67 D3). Press
+            // returns false; click/long-press untouched,
+            // and the fade-out cancel owns alpha, not scale.
+            Fx.press(sleepText);
         }
         // v4.12: tap either clock text to toggle total <-> remaining.
         // A tap blip + an at-once rewrite (the next 500ms poll would
@@ -10615,6 +10623,14 @@ if (snd68 >= 0) currentIndex = snd68;
         if (sdPhoto != null && sdHeader != null) sdPhoto.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { sdHeader.performClick(); }
         });
+        // v16.68 (slice 2989, D1): the header name and
+        // portrait consume their tap (chooser, long-press
+        // share) with only a blip -- both answer the
+        // finger now. Press returns false, so the click,
+        // the long-press and the shared-element flight
+        // (snapshot at click) are untouched.
+        if (sdHeader != null) Fx.press(sdHeader);
+        if (sdPhoto != null) Fx.press(sdPhoto);
         // v13.88 (slice 1080): the ring frame around that photo — its
         // background is set by the poll's change-only branch below.
         headerPhotoRing = findViewById(R.id.roomSayadawPhotoRing);
@@ -17625,6 +17641,10 @@ if (snd67q >= 0) currentIndex = snd67q;
             // v15.26 (slice 1793): the grip melts in/out instead of popping — the v13.73 one-frame swap, now through Fx.crossfadeMoveGrip: the queue-only <-> full-list flip, a move arm and a track handover all rebind every row, and the grip used to vanish/appear in one frame while the card beside it crossfades (v14.32) and the hairline (piece 1/5) and clock (piece 2/5) melt. The listener still clears here on a hide (a fading-out grip must never take a stale tap) and re-sets on a show below.
             Fx.crossfadeMoveGrip(grip, false);
             grip.setOnClickListener(null);
+            // v16.68 (slice 2992, D4): the press clears with
+            // the click -- a fading-out grip must never
+            // squash under a stale finger.
+            grip.setOnTouchListener(null);
             return;
         }
         Fx.crossfadeMoveGrip(grip, true);
@@ -17632,9 +17652,17 @@ if (snd67q >= 0) currentIndex = snd67q;
         int tf = Prefs.fontSize(RoomActivity.this);
         grip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
                 tf == 0 ? 18 : (tf == 1 ? 20 : 22));
+        // v16.68 (slice 2992, D4): the grip answers the
+        // finger on DOWN too, not only blipping on click --
+        // the shared squash every other tap target carries.
+        // Recycled row: press replaces its own touch
+        // listener each bind and returns false, so the tap
+        // below and the row tap are untouched.
+        Fx.press(grip);
         grip.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(RoomActivity.this);
+                Fx.morph(v); // v16.68 (slice 2992, D4)
                 // Held-row grip cancels the arm, like tapping the held row itself.
                 if (url.equals(moveHeldUrl)) {
                     moveHeldUrl = null;
