@@ -2205,6 +2205,7 @@ public class Fx {
         dlg.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
             @Override public void onShow(android.content.DialogInterface d) {
                 dialogText3112(dlg);
+                dialogNight3117(dlg);
                 answerButton2939(dlg.getButton(
                         android.content.DialogInterface.BUTTON_POSITIVE));
                 answerButton2939(dlg.getButton(
@@ -2285,6 +2286,75 @@ public class Fx {
             android.widget.Button b = dlg.getButton(w);
             if (b != null) b.setTextSize(
                     android.util.TypedValue.COMPLEX_UNIT_SP, btn);
+        }
+    }
+
+    // v16.88 (slice 3117, D1-D5): night dialog surface --
+    // night mode recolours every screen by hand (warm
+    // white ink, cream muted, dark-brown gradient), but
+    // the AlertDialog theme is Light-parented with no
+    // night variant, so at night every dialog on Main /
+    // Talks / Downloaded / Room / Settings (list screens
+    // inherit) still opened as a bright white card over
+    // the dark app. Night only; day dialogs are
+    // byte-unchanged. The window takes the night card
+    // surface (solid #241610, 1dp translucent-gold rim,
+    // 24dp corners -- card_bg_night's own rim/radius),
+    // title/list/custom text warm white #FFF6E0, message
+    // and field hints cream #C9BBA3, buttons keep the
+    // gold accent they already had. List rows recolour
+    // on scroll as well: recycled rows re-inflate with
+    // theme ink, which would go dark-on-dark mid-scroll.
+    private static void dialogNight3117(
+            final android.app.AlertDialog dlg) {
+        if (!Prefs.isNight(dlg.getContext())) return;
+        android.view.Window w = dlg.getWindow();
+        if (w == null) return;
+        float density = dlg.getContext().getResources()
+                .getDisplayMetrics().density;
+        android.graphics.drawable.GradientDrawable bg =
+                new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable
+                .GradientDrawable.RECTANGLE);
+        bg.setColor(0xFF241610);
+        bg.setStroke(Math.max(1, Math.round(density)),
+                0x66C9A227);
+        bg.setCornerRadius(24f * density);
+        w.setBackgroundDrawable(bg);
+        nightText3117(w.getDecorView());
+        final android.widget.ListView lv = dlg.getListView();
+        if (lv != null) {
+            lv.setDivider(new android.graphics.drawable
+                    .ColorDrawable(0x33C9A227));
+            lv.setOnScrollListener(new android.widget
+                    .AbsListView.OnScrollListener() {
+                @Override public void onScrollStateChanged(
+                        android.widget.AbsListView v, int st) { }
+                @Override public void onScroll(
+                        android.widget.AbsListView v, int first,
+                        int visible, int total) {
+                    nightText3117(v);
+                }
+            });
+        }
+    }
+    private static void nightText3117(android.view.View v) {
+        if (v instanceof android.widget.EditText) {
+            android.widget.EditText et =
+                    (android.widget.EditText) v;
+            et.setTextColor(0xFFFFF6E0);
+            et.setHintTextColor(0xFFC9BBA3);
+        } else if (v instanceof android.widget.TextView
+                && !(v instanceof android.widget.Button)) {
+            ((android.widget.TextView) v).setTextColor(
+                    v.getId() == android.R.id.message
+                            ? 0xFFC9BBA3 : 0xFFFFF6E0);
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g =
+                    (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++)
+                nightText3117(g.getChildAt(i));
         }
     }
 
