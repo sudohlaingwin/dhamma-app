@@ -289,6 +289,11 @@ public class HistoryActivity extends Activity {
         wireHsShuffle(); // v15.73 (slice 2099): shuffle on this screen, before the first refresh
         wireHsPlayAll(); // v15.74 (slice 2102): play all on this screen, before the first refresh
         refresh();
+        // v16.77 (slice 3064, D3): the History list gets
+        // the same entrance cascade as D1 -- fresh
+        // open only, visual only.
+        if (savedInstanceState == null && listView != null)
+            Fx.staggerChildren(listView);
         wireHistoryStrip(); // v13.54: real mini-player below the list
     }
 

@@ -274,6 +274,11 @@ public class FavouritesActivity extends Activity {
         wireFavJumpBtn(); // v15.67 (slice 2060): jump-to-playing button on this list
         wireFavTopBtn(); // v15.75 (slice 2108): back to top on this screen, before the first refresh
         refresh();
+        // v16.77 (slice 3064, D2): the Favourites list gets
+        // the same entrance cascade as D1 -- fresh
+        // open only, visual only.
+        if (savedInstanceState == null && listView != null)
+            Fx.staggerChildren(listView);
         // v15.64 (slice 2044): wire the Play-all button the same way
         // as the chooser's Play All (v13.76) — one tap plays the whole
         // starred list in order; the label is the chooser's own

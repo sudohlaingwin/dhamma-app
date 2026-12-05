@@ -265,6 +265,11 @@ public class NewTalksActivity extends Activity {
         wireNewJumpBtn(); // v15.67 (slice 2061): jump-to-playing button on this list
         wireNewTopBtn(); // v15.75 (slice 2109): back to top on this screen, before the first refresh
         refresh();
+        // v16.77 (slice 3064, D4): the NewTalks list gets
+        // the same entrance cascade as D1 -- fresh
+        // open only, visual only.
+        if (savedInstanceState == null && listView != null)
+            Fx.staggerChildren(listView);
         // v15.65 (slice 2047): wire the Play-all button the same way
         // as the chooser's Play All (v13.76) — one tap plays the whole
         // shown new-talk run in order; the label is the chooser's own

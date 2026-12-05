@@ -303,6 +303,11 @@ public class PlaylistActivity extends Activity {
         if (restoredCopy != null
                 && Prefs.playlistNames(this).contains(restoredCopy))
             showCopyListDialogWithText(restoredCopy, restoredCopyText);
+        // v16.77 (slice 3064, D5): the Playlist list gets
+        // the same entrance cascade as D1 -- fresh
+        // open only, visual only.
+        if (savedInstanceState == null && listView != null)
+            Fx.staggerChildren(listView);
         wirePlaylistStrip(); // v13.53: real mini-player below the list
     }
 

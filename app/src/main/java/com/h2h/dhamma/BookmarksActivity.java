@@ -304,6 +304,18 @@ public class BookmarksActivity extends Activity {
         });
         if (btnBmShuffle != null) Fx.press(btnBmShuffle);
         refresh();
+        // v16.77 (slice 3064, D1): entrance cascade --
+        // Main/Talks/Downloaded/Room/Settings pour
+        // their rows in with the Fx.staggerChildren
+        // 45ms-step fade + rise (v2.07-v2.14); this
+        // list (and Favourites/History/NewTalks/
+        // Playlist, D2-D5) snapped its rows in fully
+        // formed. Fresh open only: rotations and
+        // onResume refreshes never replay it, rows
+        // scrolled into view later stay untouched.
+        // Visual only.
+        if (savedInstanceState == null && listView != null)
+            Fx.staggerChildren(listView);
         wireBookmarksStrip(); // v15.63 (slice 2037): real mini-player below the list
     }
 
