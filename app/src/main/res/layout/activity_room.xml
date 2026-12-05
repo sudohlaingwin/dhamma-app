@@ -395,8 +395,10 @@
              (label + " (N)", the chooser's keys) and the
              visibility (GONE on an empty list, in queue-only
              view, or while searching). -->
+        <!-- v16.84 (slice 3097, D3) activity_room.xml: drawer filter-chip row clipChildren=false so the selected pill lift shadow shows; visual only. -->
         <LinearLayout
             android:id="@+id/roomDrawerFilterRow"
+            android:clipChildren="false"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"

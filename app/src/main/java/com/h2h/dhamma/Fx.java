@@ -1622,6 +1622,75 @@ public class Fx {
     // squash (scale) live on other channels.
     private static java.util.WeakHashMap<View, Boolean> chipPillTarget =
             new java.util.WeakHashMap<View, Boolean>();
+    // v16.84 (slice 3097, D3): the selected filter chip now
+    // lifts as its pill melts in -- elevation 0 -> 4dp over
+    // the same 250ms as crossfadeChipPill, settling back to
+    // flat as the pill melts out, so selection reads as a
+    // raised pill (Spotify / YouTube Music chip depth), not
+    // only a gold wash. The shadow follows the PILL, not
+    // the 48dp chip cell: a custom outline provider traces
+    // the chip_selected_pill insets (4dp sides, 6dp
+    // top/bottom, 18dp corners) at 0.55 alpha, so no
+    // rectangular shadow ever frames an unselected chip
+    // (the reason chips were left flat in slice 3092).
+    // Instant paints (create / theme / hidden) stamp the
+    // elevation at once through setChipPillNow; a repeat
+    // paint still no-ops in crossfadeChipPill above. The
+    // press squash (scale) and pill crossfade (background)
+    // ride other channels. Visual only.
+    private static java.util.WeakHashMap<View, Boolean> chipOutlineReady3097 =
+            new java.util.WeakHashMap<View, Boolean>();
+    private static java.util.WeakHashMap<View, android.animation.ObjectAnimator> chipLiftAnim3097 =
+            new java.util.WeakHashMap<View, android.animation.ObjectAnimator>();
+    private static void animateChipLift3097(final View v,
+                                            final boolean selected,
+                                            final boolean animate) {
+        if (v == null) return;
+        if (!chipOutlineReady3097.containsKey(v)) {
+            chipOutlineReady3097.put(v, Boolean.TRUE);
+            v.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View view,
+                        android.graphics.Outline outline) {
+                    float d = view.getResources()
+                            .getDisplayMetrics().density;
+                    int left = Math.round(4f * d);
+                    int top = Math.round(6f * d);
+                    int right = view.getWidth() - left;
+                    int bottom = view.getHeight() - top;
+                    if (right <= left || bottom <= top) {
+                        outline.setEmpty();
+                        return;
+                    }
+                    outline.setRoundRect(left, top, right, bottom,
+                            18f * d);
+                    outline.setAlpha(0.55f);
+                }
+            });
+            v.setClipToOutline(false);
+        }
+        float density = v.getResources().getDisplayMetrics().density;
+        float target = selected ? 4f * density : 0f;
+        android.animation.ObjectAnimator old = chipLiftAnim3097.remove(v);
+        if (old != null) old.cancel();
+        if (!animate || v.getVisibility() != View.VISIBLE) {
+            v.setElevation(target);
+            return;
+        }
+        final android.animation.ObjectAnimator anim =
+                android.animation.ObjectAnimator.ofFloat(
+                        v, "elevation", v.getElevation(), target);
+        anim.setDuration(250);
+        anim.setInterpolator(new DecelerateInterpolator());
+        chipLiftAnim3097.put(v, anim);
+        anim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(
+                    android.animation.Animator a) {
+                if (chipLiftAnim3097.get(v) == anim)
+                    chipLiftAnim3097.remove(v);
+            }
+        });
+        anim.start();
+    }
     public static void crossfadeChipPill(final android.widget.TextView v,
                                          final boolean selected) {
         if (v == null) return;
@@ -1632,6 +1701,7 @@ public class Fx {
             return;
         }
         chipPillTarget.put(v, Boolean.valueOf(selected));
+        animateChipLift3097(v, selected, true);
         android.graphics.drawable.Drawable from = v.getBackground();
         if (from == null) {
             from = new android.graphics.drawable.ColorDrawable(
@@ -1663,6 +1733,7 @@ public class Fx {
                                       final boolean selected) {
         if (v == null) return;
         chipPillTarget.put(v, Boolean.valueOf(selected));
+        animateChipLift3097(v, selected, false);
         if (selected) v.setBackgroundResource(R.drawable.chip_selected_pill);
         else v.setBackground(null);
     }

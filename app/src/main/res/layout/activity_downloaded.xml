@@ -61,6 +61,7 @@
         android:layout_marginTop="8dp"
         android:text="🗑 အားလုံး ဖျက်မယ်" />
         <!-- v16.82 (slice 3087, D3) activity_downloaded.xml: search pill elevation 4dp (row-card parity), row clipChildren=false; visual only. -->
+    <!-- v16.84 (slice 3097, D4) activity_downloaded.xml: search-clear glass button elevation 4dp beside the elevated search pill; visual only. -->
     <LinearLayout
         android:id="@+id/dlSearchRow"
         android:clipChildren="false"
@@ -83,6 +84,7 @@
             android:textColorHint="@color/muted" />
         <Button
             android:id="@+id/btnClearDlSearch"
+            android:elevation="4dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginLeft="8dp"
@@ -101,8 +103,10 @@
          chip is the Listened filter, its count the
          libListenedFiles scan beside chipDlNewN, so the two
          counts are exact complements. -->
+    <!-- v16.84 (slice 3097, D3) activity_downloaded.xml: filter-chip row clipChildren=false so the selected pill lift shadow shows; visual only. -->
     <LinearLayout
         android:id="@+id/dlFilterRow"
+        android:clipChildren="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -203,8 +207,10 @@
          library is truly empty (refreshDlEmptyCta owns it); the
          text is the shipped "back" key's Burmese, set from Lang
          in applyTheme like the other buttons. -->
+    <!-- v16.84 (slice 3097, D5) activity_downloaded.xml: empty-library Browse glass CTA button elevation 4dp; visual only. -->
     <Button
         android:id="@+id/btnDlBrowse"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
@@ -221,8 +227,10 @@
          (refreshDlPlayNewRow owns it); the label is the
          chooser's own shipped Burmese, set in XML like the
          chooser's, so no new Lang key. -->
+    <!-- v16.84 (slice 3097, D2) activity_downloaded.xml: conditional nav_glass action/continue/downloading rows x58 elevation 4dp (row-card parity); visual only. -->
     <LinearLayout
         android:id="@+id/dlPlayNewRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -264,6 +272,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlQueueUnplayedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -304,6 +313,7 @@
          nothing plays. nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlMarkShownRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -344,6 +354,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlQueueAllRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -387,6 +398,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlUnqueueShownRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -430,6 +442,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlFavShownRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -473,6 +486,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlUnfavShownRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -516,6 +530,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlUnqueueShownNewRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -559,6 +574,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlFavShownNewRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -602,6 +618,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlUnqueueShownListenedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -645,6 +662,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlUnqueueShownStarRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -688,6 +706,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlUnfavShownNewRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -731,6 +750,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlFavShownListenedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -774,6 +794,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlUnfavShownListenedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -817,6 +838,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlMarkShownStarRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -860,6 +882,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlUnmarkShownStarRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -903,6 +926,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlUnmarkShownRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -946,6 +970,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlPlayShownRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -991,6 +1016,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlShuffleShownRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1037,6 +1063,7 @@
          reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlShuffleShownStarRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1084,6 +1111,7 @@
          is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlShuffleShownNewRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1132,6 +1160,7 @@
          is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlShuffleShownListenedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1176,6 +1205,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlReverseShownRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1222,6 +1252,7 @@
          reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlReverseShownStarRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1270,6 +1301,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlReverseShownNewRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1321,6 +1353,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlReverseShownListenedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1365,6 +1398,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlPlayQueuedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1412,6 +1446,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlPlayQueuedNewRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1459,6 +1494,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlPlayQueuedListenedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1506,6 +1542,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlPlayQueuedStarredRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1551,6 +1588,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlShuffleQueuedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1599,6 +1637,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlShuffleQueuedNewRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1647,6 +1686,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlShuffleQueuedStarredRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1695,6 +1735,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlShuffleQueuedListenedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1740,6 +1781,7 @@
          drawable. -->
     <LinearLayout
         android:id="@+id/dlReverseQueuedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1788,6 +1830,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlReverseQueuedStarredRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1836,6 +1879,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlReverseQueuedNewRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1884,6 +1928,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlReverseQueuedListenedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1924,6 +1969,7 @@
          nothing plays. nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlMarkQueuedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -1966,6 +2012,7 @@
          is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlMarkQueuedStarRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2007,6 +2054,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlFavQueuedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2048,6 +2096,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlFavQueuedNewRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2090,6 +2139,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlFavQueuedListenedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2130,6 +2180,7 @@
          nothing plays. nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlUnfavQueuedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2170,6 +2221,7 @@
          nothing plays. nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlUnfavQueuedNewRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2210,6 +2262,7 @@
          nothing plays. nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlUnfavQueuedListenedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2250,6 +2303,7 @@
          nothing plays. nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlUnmarkQueuedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2291,6 +2345,7 @@
          is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlUnmarkQueuedStarRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2332,6 +2387,7 @@
          is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlUnqueueQueuedNewRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2373,6 +2429,7 @@
          is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlUnqueueQueuedListenedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2414,6 +2471,7 @@
          is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlUnqueueQueuedStarRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2456,6 +2514,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlClearQueueRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2496,6 +2555,7 @@
          Lang key. -->
     <LinearLayout
         android:id="@+id/dlPlayListenedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2538,6 +2598,7 @@
          no new drawable. -->
     <LinearLayout
         android:id="@+id/dlQueueListenedRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2578,6 +2639,7 @@
          the Play-listened row's, so no new Lang key. -->
     <LinearLayout
         android:id="@+id/dlPlayStarredRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2619,6 +2681,7 @@
          nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/dlQueueStarredRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2659,6 +2722,7 @@
          chooser's, so no new Lang key. -->
     <LinearLayout
         android:id="@+id/dlContinueRow"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -2720,6 +2784,7 @@
     <!-- v16.13 (slice 2398, D2): the "Downloading" section — one row per live download (title + live % + thin gold bar), built in code by refreshDlDownloadingSection98 on the 1s tick. It sits above the list, under the Continue row (the Play-new / Continue slot — the same glass card, the same 8dp step), so it never touches the ListView: display positions stay pure row positions, and the rows are not playable / deletable / swipeable like library rows. GONE unless a download is in progress. -->
     <LinearLayout
         android:id="@+id/dlDownloadingSection"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"

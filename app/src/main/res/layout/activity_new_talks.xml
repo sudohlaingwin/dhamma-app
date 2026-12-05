@@ -64,6 +64,7 @@
          layout; the ✕ clears through setText("") so the watcher
          re-runs the filter. -->
         <!-- v16.82 (slice 3087, D4) activity_new_talks.xml: search pill elevation 4dp (row-card parity), row clipChildren=false; visual only. -->
+    <!-- v16.84 (slice 3097, D4) activity_new_talks.xml: search-clear glass button elevation 4dp beside the elevated search pill; visual only. -->
     <LinearLayout
         android:id="@+id/newSearchRow"
         android:clipChildren="false"
@@ -87,6 +88,7 @@
             android:textSize="16sp" />
         <Button
             android:id="@+id/btnClearNewSearch"
+            android:elevation="4dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginLeft="8dp"
