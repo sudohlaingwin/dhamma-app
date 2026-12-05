@@ -3237,7 +3237,7 @@ public class BookmarksActivity extends Activity {
                 // v15.40 (slice 1907): the stored duration (v13.96) fills the bar — Main's v14.03 rule; unknown duration still reads empty (stripResumeProgress).
                 int lDur = Fx.stripResumeDuration(BookmarksActivity.this, rsp, rSavedUrl, lPath);
                 // v8.52: Main's v7.94 resume mark, mirrored — the proven file is offline, like Main's lib branch.
-                meltResumeStripTitleBm(tx, "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(BookmarksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : ""));
+                meltResumeStripTitleBm(tx, "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(BookmarksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(BookmarksActivity.this, rsp, true) + Fx.modeSuffix2822(BookmarksActivity.this));
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
                 // Room strip's "name · mm:ss မှ ဆက်နားထောင်ရန်"
@@ -3286,7 +3286,7 @@ public class BookmarksActivity extends Activity {
             String rTime = Fx.stripResumeTime(rSec);
             int rDur = Fx.stripResumeDuration(BookmarksActivity.this, rsp, rUrl, null);
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            meltResumeStripTitleBm(tx, "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(BookmarksActivity.this, rsp, rUrl) + (rListened ? " ✓" : ""));
+            meltResumeStripTitleBm(tx, "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(BookmarksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(BookmarksActivity.this, rsp, false) + Fx.modeSuffix2822(BookmarksActivity.this));
             if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(rsp, rKind) + " · " + rTime + Lang.t(BookmarksActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
             if (nx != null) Fx.crossfadeStripBtn(nx, false);
@@ -3360,10 +3360,31 @@ public class BookmarksActivity extends Activity {
             }
         } catch (Exception ignored) {}
         if (stripFav) text += " ★";
+        // v16.92 (slice 3137): the live strip names a
+        // downloaded talk -- the four live strips took
+        // this offline mark in v14.02, this strip never
+        // did, so a sounding downloaded talk read exactly
+        // like a stream here. Room kind reuses the resume
+        // branch helper (in-progress-first, only its
+        // down-arrow return kept -- the hourglass would
+        // duplicate the progress suffix below); library
+        // kind is downloaded by definition, file-exists
+        // guard against a stale path. After the star,
+        // the live strips' own suffix order.
+        if ("room".equals(kind)) {
+            String dlMarkLive = Fx.stripResumeDownloadMark(BookmarksActivity.this, sp, sp.getString("lastUrl", ""));
+            if (" ⬇".equals(dlMarkLive)) text += dlMarkLive;
+        } else if ("lib".equals(kind)) {
+            String lpLive = sp.getString("lastLibPath", "");
+            if (lpLive.length() > 0) {
+                java.io.File lfLive = new java.io.File(lpLive);
+                if (lfLive.isFile() && lfLive.length() > 0) text += " ⬇";
+            }
+        }
         // v16.02 (slice 2280): strip listened tick — the Room line
         // (v15.99) and the rows carry the tick, the strips never
-        // did; it lands after the star (no offline-mark block on
-        // this strip), the strip's own suffix order.
+        // did; it lands after the star and the offline mark
+        // (v16.92 slice 3137), the strip's own suffix order.
         text += Fx.stripListenedTick(BookmarksActivity.this, sp);
         // v4.72: the strip's sleep mark gains the live countdown —
         // the Room line and the Settings sleep row already showed
@@ -3471,6 +3492,15 @@ public class BookmarksActivity extends Activity {
             if (qN > 0) text += " · ◈ " + qN;
         } catch (Exception ignored) {}
         if (AudioService.liveEnded) text += " · " + Lang.t(BookmarksActivity.this, "notif_state_ended");
+        // v16.92 (slice 3137): the strip title gains the
+        // speed + repeat/shuffle suffix the four live
+        // strips took in v16.51 -- empty at defaults, so
+        // a default strip reads exactly as before; state
+        // text on the existing title, no strip button
+        // returns. The resume branches above gain the
+        // same suffix plus the waiting count (v16.55/
+        // v16.56 on the live strips), hidden at zero.
+        text += Fx.modeSuffix2822(BookmarksActivity.this);
         // v14.21 (slice 1675): the strip title/sub fade on a talk
         // change, keyed on the talk itself (Room URL / library
         // path) — the composed strings tick every second (sleep
