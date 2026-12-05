@@ -35,6 +35,11 @@ public class SettingsActivity extends Activity {
     // star favourites the job may check.
     private android.view.View rowAdChoose;
     private android.widget.TextView adChooseValue;
+    // v16.70 (slice 3014, D5): first-paint gate for the
+    // scope value melt -- false until refresh() has
+    // drawn it once, so the layout's empty value snaps
+    // to its counted form on create instead of dipping.
+    private boolean adChoosePainted3014 = false;
     // v15.51 (slice 1970): the "add widget to Home screen" row — its
     // label names the widget (the v12.67 home-screen player); the row
     // hides while pinning is impossible (see the wiring below).
@@ -4467,6 +4472,29 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         } catch (Exception ignored) {}
     }
 
+    // v16.70 (slice 3014, D5): one writer for the scope row's
+    // counted value -- change-only, so the many refresh()
+    // passes that change nothing (theme, font, toggles)
+    // never touch alpha and their themeDip rides untouched;
+    // a real count change (picker dismiss, long-press
+    // reset, favourites changed elsewhere) melts like the
+    // auto-download note above, the first paint snaps,
+    // cancel-first on the painted path (the 3004
+    // stale-swap rule). refresh() runs only on create/
+    // return/choice taps, never the 1s tick, so every
+    // change here is structural.
+    private void setAdChooseText3014(String want3014) {
+        if (want3014.equals(adChooseValue.getText().toString())) { adChoosePainted3014 = true; return; }
+        boolean painted3014 = adChoosePainted3014;
+        adChoosePainted3014 = true;
+        if (painted3014) {
+            boolean settled3014 = adChooseValue.getAlpha() >= 0.999f && adChooseValue.getText().length() > 0;
+            Fx.cancelMeltText(adChooseValue);
+            if (settled3014) Fx.meltText(adChooseValue, want3014);
+            else adChooseValue.setText(want3014);
+        } else adChooseValue.setText(want3014);
+    }
+
     // v7.54: the data-saver button's live network note, extracted
     // verbatim from refresh()'s v4.13 line (base Lang label + on/off
     // + dataSaverNetworkNote()) so the 1s strip tick can refresh it
@@ -4925,7 +4953,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // how many star favourites the job may check (the effective
         // scope, all of them while nothing is chosen). Latin digits,
         // like the app's other counts.
-        if (adChooseValue != null) { int n47 = AutoDlScope.scope(Prefs.favNames(this), Prefs.autoDlChosen(this)).size(); adChooseValue.setText(n47 + " " + Lang.t(this, "ad_sayadaws")); adChooseValue.setTextColor(muted); adChooseValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); }
+        if (adChooseValue != null) { int n47 = AutoDlScope.scope(Prefs.favNames(this), Prefs.autoDlChosen(this)).size(); setAdChooseText3014(n47 + " " + Lang.t(this, "ad_sayadaws")); adChooseValue.setTextColor(muted); adChooseValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); } // v16.70 (slice 3014, D5)
         // v11.93: the two "›" chevrons had no id, so refresh() never
         // recoloured them — they kept day muted-brown at night and
         // nearly vanished on the dark card. Same night-grey as the

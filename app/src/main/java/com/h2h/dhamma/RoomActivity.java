@@ -864,8 +864,20 @@ public class RoomActivity extends Activity {
         if (playedSet == null || favSet == null) refreshMarkSets();
         android.view.View row68 = findViewById(R.id.roomDrawerFilterRow);
         boolean show68 = !talks.isEmpty() && !drawerQueueOnly && !drawerSearching();
-        if (row68 != null && (row68.getVisibility() == android.view.View.VISIBLE) != show68)
+        // v16.70 (slice 3011, D2): was-shown gate for the
+        // chip count melts below -- read on the ROW, since
+        // a chip stays VISIBLE under a GONE row.
+        boolean chipsWereShown3011 = row68 != null
+                && row68.getVisibility() == android.view.View.VISIBLE;
+        if (row68 != null && (row68.getVisibility() == android.view.View.VISIBLE) != show68) {
+            if (!show68) { // v16.70 (slice 3011, D2): hide cancels in-flight count melts
+                Fx.cancelMeltText(chipDrawerAll);
+                Fx.cancelMeltText(chipDrawerStar);
+                Fx.cancelMeltText(chipDrawerNew);
+                Fx.cancelMeltText(chipDrawerDl);
+            }
             row68.setVisibility(show68 ? android.view.View.VISIBLE : android.view.View.GONE);
+        }
         if (!show68) return;
         int f = Prefs.fontSize(RoomActivity.this);
         float sz = f == 0 ? 12 : (f == 1 ? 14 : 16);
@@ -888,10 +900,10 @@ public class RoomActivity extends Activity {
             if (playedSet == null || !playedSet.contains(id68)) chipDrawerNewN++;
             try { if (isDownloadedFile(t68.url)) chipDrawerDlN++; } catch (Exception ignored) {}
         }
-        setDrawerChipText68(chipDrawerAll, Lang.t(RoomActivity.this, "repeat_all"), chipDrawerAllN);
-        setDrawerChipText68(chipDrawerStar, Lang.t(RoomActivity.this, "filter_btn_star"), chipDrawerStarN);
-        setDrawerChipText68(chipDrawerNew, Lang.t(RoomActivity.this, "filter_btn_new"), chipDrawerNewN);
-        setDrawerChipText68(chipDrawerDl, Lang.t(RoomActivity.this, "filter_btn_dl"), chipDrawerDlN);
+        setDrawerChipText68(chipDrawerAll, Lang.t(RoomActivity.this, "repeat_all"), chipDrawerAllN, chipsWereShown3011); // v16.70 (slice 3011, D2)
+        setDrawerChipText68(chipDrawerStar, Lang.t(RoomActivity.this, "filter_btn_star"), chipDrawerStarN, chipsWereShown3011);
+        setDrawerChipText68(chipDrawerNew, Lang.t(RoomActivity.this, "filter_btn_new"), chipDrawerNewN, chipsWereShown3011);
+        setDrawerChipText68(chipDrawerDl, Lang.t(RoomActivity.this, "filter_btn_dl"), chipDrawerDlN, chipsWereShown3011);
         chipDrawerAll.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipDrawerStar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipDrawerNew.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
@@ -919,9 +931,20 @@ public class RoomActivity extends Activity {
     // only — the painter runs on the 500ms poll tick, so an
     // unconditional setText would re-layout the row twice a
     // second and cut any colour/weight melt in flight.
-    private void setDrawerChipText68(android.widget.TextView chip, String label, int n) {
+    private void setDrawerChipText68(android.widget.TextView chip, String label, int n, boolean wasShown3011) {
         String want68 = label + (n > 0 ? " (" + n + ")" : "");
-        if (!want68.equals(chip.getText().toString())) chip.setText(want68);
+        if (want68.equals(chip.getText().toString())) return;
+        // v16.70 (slice 3011, D2): the count melts like the
+        // chip's colour/weight/pill beside it instead of
+        // snapping its digit on the poll tick; the row's
+        // show edge and first paint snap, cancel-first on
+        // the was-shown path (the 3004 stale-swap rule).
+        if (wasShown3011) {
+            boolean settled3011 = chip.getAlpha() >= 0.999f && chip.getText().length() > 0;
+            Fx.cancelMeltText(chip);
+            if (settled3011) Fx.meltText(chip, want68);
+            else chip.setText(want68);
+        } else chip.setText(want68);
     }
 
     // v16.00 (slice 2268): one writer for a chip's colour, in both
@@ -14908,6 +14931,9 @@ if (snd67q >= 0) currentIndex = snd67q;
                     Fx.fadeStripText(tg, wantTg, wantTg);
                 }
             }
+            // v16.70 (slice 3010, D1): was-visible + settled
+            // gates for the Clear/Clean count melts below.
+            boolean clearWasVis3010 = cl.getVisibility() == android.view.View.VISIBLE;
             int wantVis = (drawerQueueOnly && n > 0) ? android.view.View.VISIBLE : android.view.View.GONE;
             if (wantVis == android.view.View.VISIBLE) {
                 if (cl.getVisibility() != android.view.View.VISIBLE) {
@@ -14921,6 +14947,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                     } else if (cl.getAlpha() < 1f) cl.setAlpha(1f);
                 }
             } else if (cl.getVisibility() == android.view.View.VISIBLE) {
+                Fx.cancelMeltText(cl); // v16.70 (slice 3010, D1)
                 if (flip30) {
                     queueBarGen30++;
                     final int gen30 = queueBarGen30;
@@ -14939,9 +14966,23 @@ if (snd67q >= 0) currentIndex = snd67q;
                             }).start();
                 } else if (!queueBarClearFading30) cl.setVisibility(android.view.View.GONE);
             }
-            if (cl.getVisibility() == android.view.View.VISIBLE
-                    && !(Lang.t(RoomActivity.this, "queue_clear_yes") + (n > 0 ? " \u00B7 " + n : "")).equals(cl.getText().toString()))
-                cl.setText(Lang.t(RoomActivity.this, "queue_clear_yes") + (n > 0 ? " \u00B7 " + n : "")); // v16.48 (slice 2799, D4): + waiting count
+            // v16.70 (slice 3010, D1): the Clear count melts
+            // like the toggle label's count beside it
+            // (v14.43) instead of snapping its digit while
+            // the drawer sits open; flip edges and first
+            // paint snap, cancel-first on the was-visible
+            // path (the 3004 stale-swap rule).
+            if (cl.getVisibility() == android.view.View.VISIBLE) {
+                String wantClear3010 = Lang.t(RoomActivity.this, "queue_clear_yes") + (n > 0 ? " \u00B7 " + n : "");
+                if (!wantClear3010.equals(cl.getText().toString())) {
+                    if (clearWasVis3010) {
+                        boolean settled3010 = cl.getAlpha() >= 0.999f && cl.getText().length() > 0;
+                        Fx.cancelMeltText(cl);
+                        if (settled3010) Fx.meltText(cl, wantClear3010);
+                        else cl.setText(wantClear3010);
+                    } else cl.setText(wantClear3010);
+                }
+            }
             // v15.46 (slice 1946): the Clean button — the same
             // visibility family as Clear (queue-only view only),
             // shown only while a finished talk waits in the queue;
@@ -14950,6 +14991,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             // queue_clean_listened key.
             android.widget.Button cln46 = (android.widget.Button) findViewById(R.id.roomQueueClean);
             if (cln46 != null) {
+                boolean cleanWasVis3010 = cln46.getVisibility() == android.view.View.VISIBLE; // v16.70 (slice 3010, D1)
                 int wantVisClean46 = (drawerQueueOnly && listenedWaiting46 > 0) ? android.view.View.VISIBLE : android.view.View.GONE;
                 if (wantVisClean46 == android.view.View.VISIBLE) {
                     if (cln46.getVisibility() != android.view.View.VISIBLE) {
@@ -14963,6 +15005,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                         } else if (cln46.getAlpha() < 1f) cln46.setAlpha(1f);
                     }
                 } else if (cln46.getVisibility() == android.view.View.VISIBLE) {
+                    Fx.cancelMeltText(cln46); // v16.70 (slice 3010, D1)
                     if (flip30) {
                         queueBarCleanGen46++;
                         final int genClean46 = queueBarCleanGen46;
@@ -14981,9 +15024,19 @@ if (snd67q >= 0) currentIndex = snd67q;
                                 }).start();
                     } else if (!queueBarCleanFading46) cln46.setVisibility(android.view.View.GONE);
                 }
-                if (cln46.getVisibility() == android.view.View.VISIBLE
-                        && !(Lang.t(RoomActivity.this, "queue_clean_listened") + (listenedWaiting46 > 0 ? " \u00B7 " + listenedWaiting46 : "")).equals(cln46.getText().toString()))
-                    cln46.setText(Lang.t(RoomActivity.this, "queue_clean_listened") + (listenedWaiting46 > 0 ? " \u00B7 " + listenedWaiting46 : "")); // v16.48 (slice 2799, D4): + finished count
+                // v16.70 (slice 3010, D1): the Clean count
+                // melts on the same gate as Clear above.
+                if (cln46.getVisibility() == android.view.View.VISIBLE) {
+                    String wantClean3010 = Lang.t(RoomActivity.this, "queue_clean_listened") + (listenedWaiting46 > 0 ? " \u00B7 " + listenedWaiting46 : "");
+                    if (!wantClean3010.equals(cln46.getText().toString())) {
+                        if (cleanWasVis3010) {
+                            boolean settledClean3010 = cln46.getAlpha() >= 0.999f && cln46.getText().length() > 0;
+                            Fx.cancelMeltText(cln46);
+                            if (settledClean3010) Fx.meltText(cln46, wantClean3010);
+                            else cln46.setText(wantClean3010);
+                        } else cln46.setText(wantClean3010);
+                    }
+                }
             }
         } catch (Exception ignored) {}
     }

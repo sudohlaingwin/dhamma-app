@@ -173,6 +173,11 @@ public class DownloadedActivity extends Activity {
     private android.widget.TextView chipDlStar = null;
     private android.widget.TextView chipDlNew = null;
     private android.widget.TextView chipDlListened = null;
+    // v16.70 (slice 3013, D4): first-paint gate for the
+    // chip count melts -- false until paintDlFilterChips
+    // has run once, so the layout's bare labels snap to
+    // their counted form on create instead of dipping.
+    private boolean chipDlPainted3013 = false;
 
     // v15.45 (slice 1938): empty-library Browse button — null
     // until onCreate wires it; refreshDlEmptyCta re-finds it
@@ -17043,6 +17048,9 @@ public class DownloadedActivity extends Activity {
         if (!empty && usedBytes > 0) cap13 = dlStorageCapacity13();
         if (empty || usedBytes <= 0 || cap13 <= 0) {
             dlStoragePainted13 = null;
+            // v16.70 (slice 3012, D3): hide cancels an
+            // in-flight label melt (the 3004 rule).
+            Fx.cancelMeltText(label);
             if (bar.getVisibility() == android.view.View.VISIBLE) {
                 if (!dlStorageFading13) {
                     dlStorageFading13 = true;
@@ -17126,10 +17134,22 @@ public class DownloadedActivity extends Activity {
         }
         // v16.46 (slice 2777, D2): the storage label gains the volume's free space as a numeric parenthetical -- used/capacity alone forced mental subtraction, and Spotify's storage screen names free space outright. The figure is the volume's available bytes read on the same dirs as the capacity (never capacity minus used: capacity is the TOTAL volume, so that subtraction would overstate free space on a shared volume); a failed read hides the suffix and the label keeps its shipped form. Read inside the sig gate, so it repaints exactly when the label does (every library change). No new Lang key -- no free/remaining word exists in Lang, so the suffix stays numeric.
         long free13 = dlStorageFree13();
-        label.setText(Lang.t(this, "dl_total_prefix")
+        String wantLabel3012 = Lang.t(this, "dl_total_prefix")
                 + String.format("%.1f MB", usedBytes / 1048576.0)
                 + " / " + String.format("%.1f GB", cap13 / 1073741824.0)
-                + (free13 >= 0 ? " (" + String.format("%.1f GB", free13 / 1073741824.0) + ")" : ""));
+                + (free13 >= 0 ? " (" + String.format("%.1f GB", free13 / 1073741824.0) + ")" : "");
+        // v16.70 (slice 3012, D3): the label melts like
+        // the fill's glide beside it and the footer's
+        // melt above it instead of snapping its figures
+        // on a structural repaint; the appear edge and
+        // first paint snap, cancel-first on every write
+        // path (the 3004 stale-swap rule).
+        boolean labelSettled3012 = label.getAlpha() >= 0.999f
+                && label.getText().length() > 0;
+        Fx.cancelMeltText(label);
+        if (!appear2973 && !appear2864 && labelSettled3012)
+            Fx.meltText(label, wantLabel3012);
+        else label.setText(wantLabel3012);
     }
 
     // v16.14 (slice 2413, R1): the download dir's total storage capacity via StatFs — the Dhamma dir first (the dlDirSignature path), the public Downloads dir as fallback; -1 when neither can be statted (fail open — the bar hides, the footer is untouched).
@@ -20690,10 +20710,11 @@ public class DownloadedActivity extends Activity {
         // the null-entries case, where both stay 0.
         int chipDlListenedN = 0;
         if (entries != null) for (Entry e : entries) if (libListenedFiles.contains(e.file.getName())) chipDlListenedN++;
-        chipDlAll.setText(Lang.t(DownloadedActivity.this, "repeat_all") + (chipDlAllN > 0 ? " (" + chipDlAllN + ")" : ""));
-        chipDlStar.setText(Lang.t(DownloadedActivity.this, "filter_btn_star") + (chipDlStarN > 0 ? " (" + chipDlStarN + ")" : ""));
-        chipDlNew.setText(Lang.t(DownloadedActivity.this, "filter_btn_new") + (chipDlNewN > 0 ? " (" + chipDlNewN + ")" : ""));
-        chipDlListened.setText(Lang.t(DownloadedActivity.this, "filter_btn_listened") + (chipDlListenedN > 0 ? " (" + chipDlListenedN + ")" : ""));
+        setDlChipText3013(chipDlAll, Lang.t(DownloadedActivity.this, "repeat_all"), chipDlAllN); // v16.70 (slice 3013, D4)
+        setDlChipText3013(chipDlStar, Lang.t(DownloadedActivity.this, "filter_btn_star"), chipDlStarN);
+        setDlChipText3013(chipDlNew, Lang.t(DownloadedActivity.this, "filter_btn_new"), chipDlNewN);
+        setDlChipText3013(chipDlListened, Lang.t(DownloadedActivity.this, "filter_btn_listened"), chipDlListenedN);
+        chipDlPainted3013 = true; // v16.70 (slice 3013, D4)
         chipDlAll.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipDlStar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipDlNew.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
@@ -20743,6 +20764,24 @@ public class DownloadedActivity extends Activity {
     private void paintDlChipPill(android.widget.TextView chip, boolean selected, boolean animate) {
         if (animate) Fx.crossfadeChipPill(chip, selected);
         else Fx.setChipPillNow(chip, selected);
+    }
+
+    // v16.70 (slice 3013, D4): one writer for a library
+    // chip's counted label -- change-only, so a tap or a
+    // search keystroke (counts unchanged) never touches
+    // alpha and the tap's weight melt rides untouched; a
+    // real count change melts like the colour/weight/pill
+    // beside it, the first paint snaps, cancel-first on
+    // the painted path (the 3004 stale-swap rule).
+    private void setDlChipText3013(android.widget.TextView chip, String label, int n) {
+        String want3013 = label + (n > 0 ? " (" + n + ")" : "");
+        if (want3013.equals(chip.getText().toString())) return;
+        if (chipDlPainted3013) {
+            boolean settled3013 = chip.getAlpha() >= 0.999f && chip.getText().length() > 0;
+            Fx.cancelMeltText(chip);
+            if (settled3013) Fx.meltText(chip, want3013);
+            else chip.setText(want3013);
+        } else chip.setText(want3013);
     }
 
     // v13.75 (slice 1066): one direct-set path for the filter mode —
