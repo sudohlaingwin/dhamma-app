@@ -2207,6 +2207,7 @@ public class Fx {
                 dialogText3112(dlg);
                 dialogNight3117(dlg);
                 dialogRows3122(dlg);
+                dialogControls3127(dlg);
                 answerButton2939(dlg.getButton(
                         android.content.DialogInterface.BUTTON_POSITIVE));
                 answerButton2939(dlg.getButton(
@@ -2421,8 +2422,10 @@ public class Fx {
                                             size3122);
                     }
                 }
-                if (Prefs.isNight(dlg.getContext()))
+                if (Prefs.isNight(dlg.getContext())) {
                     nightText3117(lv);
+                    nightControls3127(lv);
+                }
             }
         };
         lv.getViewTreeObserver().addOnGlobalLayoutListener(
@@ -2444,6 +2447,85 @@ public class Fx {
                 rows3122.run();
             }
         });
+    }
+
+    // v16.90 (slice 3127, D1-D5): dialog inner controls
+    // -- dialogs took gold buttons (v16.56), the warm
+    // theme (v16.58), the answer squash (v16.63), the
+    // text font step (v16.87), the night surface
+    // (v16.88) and the row font step (v16.89), but the
+    // controls inside were never finished on any screen
+    // (Talks choosers, Downloaded menus, Room queue/talk
+    // menus, Settings pickers, the list screens' menus
+    // + strip sleep picker): the dialog list and the
+    // message scroller still scroll with the platform
+    // grey thumb and grey/blue overscroll glow -- every
+    // screen list took the gold thumb and gold edge in
+    // v16.54/v16.76, dialogs were missed -- and at night
+    // the unchecked radio/check mark and the name-field
+    // underline still render muted #7A6A58 on the
+    // #241610 night card, a near-invisible off-state,
+    // while checked/focused already answer gold. The
+    // scroll surface goes gold day and night (thumb
+    // API29+ like goldEdge2851, older phones keep the
+    // platform thumb); night off-states take the cream
+    // #C9BBA3 the message text already uses, checked
+    // and focused stay gold. Recycled rows re-tint
+    // beside the night-ink re-apply in dialogRows3122.
+    private static void dialogControls3127(
+            final android.app.AlertDialog dlg) {
+        android.widget.ListView lv = dlg.getListView();
+        if (lv != null) goldScroll3127(lv);
+        int sid3127 = dlg.getContext().getResources()
+                .getIdentifier("scrollView", "id",
+                        "android");
+        android.view.View sv = sid3127 == 0 ? null
+                : dlg.findViewById(sid3127);
+        if (sv != null) goldScroll3127(sv);
+        if (!Prefs.isNight(dlg.getContext())) return;
+        android.view.Window w = dlg.getWindow();
+        if (w != null) nightControls3127(w.getDecorView());
+    }
+    private static void goldScroll3127(android.view.View v) {
+        goldEdge2851(v);
+        if (Build.VERSION.SDK_INT >= 29)
+            v.setVerticalScrollbarThumbDrawable(
+                    v.getContext().getDrawable(
+                            R.drawable.scrollbar_thumb_gold));
+    }
+    private static android.content.res.ColorStateList
+            checkTint3127() {
+        return new android.content.res.ColorStateList(
+                new int[][]{
+                        {android.R.attr.state_checked},
+                        {}},
+                new int[]{0xFFC9A227, 0xFFC9BBA3});
+    }
+    private static void nightControls3127(
+            android.view.View v) {
+        if (v instanceof android.widget.CheckedTextView)
+            ((android.widget.CheckedTextView) v)
+                    .setCheckMarkTintList(checkTint3127());
+        else if (v instanceof android.widget.CompoundButton)
+            ((android.widget.CompoundButton) v)
+                    .setButtonTintList(checkTint3127());
+        else if (v instanceof android.widget.EditText)
+            ((android.widget.EditText) v)
+                    .setBackgroundTintList(
+                            new android.content.res
+                                    .ColorStateList(
+                                    new int[][]{
+                                            {android.R.attr
+                                                    .state_focused},
+                                            {}},
+                                    new int[]{0xFFC9A227,
+                                            0xFFC9BBA3}));
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g =
+                    (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++)
+                nightControls3127(g.getChildAt(i));
+        }
     }
 
     // v16.64 (slice 2949, D1): search focus ring -- no
