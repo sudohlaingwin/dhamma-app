@@ -124,6 +124,14 @@ public class HistoryActivity extends Activity {
     private java.util.Map<String, Integer> histPosCache = new java.util.HashMap<String, Integer>();
     // v15.89 (slice 2193): the downloaded-badge snapshot for the rows — the identity forms of the recent list's stream addresses that are already on the phone, built once per refresh from the unfiltered pick, refreshed on refresh and on the one-second tick's change detector, so a download landing while the list sits open rebinds the rows here.
     private java.util.Set<String> histDlSet93 = new java.util.HashSet<String>();
+    // v17.06 (slice 3207, D3): downloading row mark --
+    // queued identity URLs + live percents beside the
+    // landed-badge snapshot, so a queued row reads
+    // "⏳ 42%" (Talks v14.08) instead of nothing until
+    // the file lands. Refreshed with the badge snapshot
+    // and joined to the strip tick's change detector.
+    private java.util.Set<String> hsDlQueued3207 = new java.util.HashSet<String>();
+    private java.util.Map<String, Integer> hsDlProgress3207 = new java.util.HashMap<String, Integer>();
     // v15.62 (slice 2030): "Play from here" debounce — its own
     // clock (the chooser's 700ms rule, v12.28: an invalid tap
     // never consumes the window).
@@ -1093,7 +1101,7 @@ public class HistoryActivity extends Activity {
         String hsResume07 = hsRowPos07 > 5000 ? "↺ " + FavTalkRail.fmtTime(hsRowPos07) + " · " + qTotalRemainSuf2313(hsRemMs13) : "";
         String hsPrefix77 = Fx.soundingRowMark(hsRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(HistoryActivity.this, "notif_state_buffering") : "", "\u25B6")
                 + (histRowFav(e) ? "★ " : "")
-                + (hsRowDl93 ? "⬇ " : "")
+                + hsDlMark3207(e, hsRowDl93)
                 + (hsRowPlayed72 ? "✓ " : "")
                 + hsResume07
                 + qTotalPctSuf2417(hsPctFrac17);
@@ -2299,7 +2307,51 @@ public class HistoryActivity extends Activity {
         return out93;
     }
 
-    private void refreshHistDlSet() { histDlSet93 = histDlSetNow(); }
+    // v17.06 (slice 3207, D3): the badge refresh also
+    // adopts the queued set + live percents, so the
+    // first paint already names a downloading row.
+    private void refreshHistDlSet() {
+        histDlSet93 = histDlSetNow();
+        hsDlQueued3207 = hsDlQueuedNow3207();
+        hsDlProgress3207 = hsDlProgressNow3207(hsDlQueued3207);
+    }
+
+    // v17.06 (slice 3207, D3): queued identity URLs from
+    // dlQueued (the Talks v14.08 shape); percents via
+    // Fx.dlProgressByUrl, which pays no DownloadManager
+    // query on an empty queue and never guesses a number
+    // (unknown total keeps the bare ⏳ in Fx.dlRowMark).
+    private java.util.Set<String> hsDlQueuedNow3207() {
+        java.util.Set<String> out3207 = new java.util.HashSet<String>();
+        try {
+            org.json.JSONArray arr3207 = new org.json.JSONArray(
+                    getSharedPreferences("dhamma", MODE_PRIVATE).getString("dlQueued", "[]"));
+            for (int i3207 = 0; i3207 < arr3207.length(); i3207++) {
+                String id3207 = SiteHttp.identityUrl(arr3207.optString(i3207));
+                if (id3207 != null && id3207.length() > 0) out3207.add(id3207);
+            }
+        } catch (Exception ignored) {}
+        return out3207;
+    }
+
+    private java.util.Map<String, Integer> hsDlProgressNow3207(java.util.Set<String> queued3207) {
+        if (queued3207 == null || queued3207.isEmpty())
+            return new java.util.HashMap<String, Integer>();
+        java.util.Map<String, Integer> m3207 = Fx.dlProgressByUrl(HistoryActivity.this,
+                getSharedPreferences("dhamma", MODE_PRIVATE), queued3207);
+        return m3207 == null ? new java.util.HashMap<String, Integer>() : m3207;
+    }
+
+    private String hsDlMark3207(Prefs.HistEntry e, boolean downloaded3207) {
+        if (downloaded3207) return "\u2B07 ";
+        if (e == null) return "";
+        String stream3207 = histStreamUrlFor(e);
+        if (stream3207 == null || stream3207.length() == 0) return "";
+        String id3207 = SiteHttp.identityUrl(stream3207);
+        boolean queued3207 = hsDlQueued3207 != null && hsDlQueued3207.contains(id3207);
+        return Fx.dlRowMark(false, queued3207,
+                hsDlProgress3207 == null ? null : hsDlProgress3207.get(id3207));
+    }
 
     private boolean histRowDl(Prefs.HistEntry e) {
         if (e == null) return false;
@@ -3216,6 +3268,12 @@ public class HistoryActivity extends Activity {
         java.util.Map<String, Integer> hsDurNow78 = histDurCacheNow();
         // v15.89 (slice 2193): the badge snapshot joins the change detector — a download landing while the list sits open rebinds the rows here.
         java.util.Set<String> hsDlNow93 = histDlSetNow();
+        // v17.06 (slice 3207, D3): queued + percent snapshots
+        // join the change detector -- a percent tick, a
+        // queueing or a landing rebinds the rows here.
+        java.util.Set<String> hsDlQueuedNow3207 = hsDlQueuedNow3207();
+        java.util.Map<String, Integer> hsDlProgressNow3207 =
+                hsDlProgressNow3207(hsDlQueuedNow3207);
         // v15.91 (slice 2204): the pos snapshot joins the change detector — a spot landing while the list sits open (a talk just heard banks its spot) rebinds the rows here.
         java.util.Map<String, Integer> hsPosNow04 = histPosCacheNow();
         if (adapter != null && (!histPlayingUrl.equals(histRowPlayingUrl == null ? "" : histRowPlayingUrl)
@@ -3231,6 +3289,8 @@ public class HistoryActivity extends Activity {
                 || !hsPlayedNow72.equals(histPlayedSet)
                 || !hsDurNow78.equals(histDurCache)
                 || !hsDlNow93.equals(histDlSet93)
+                || !hsDlQueuedNow3207.equals(hsDlQueued3207)
+                || !hsDlProgressNow3207.equals(hsDlProgress3207)
                 || !hsPosNow04.equals(histPosCache))) {
             histRowPlayingUrl = histPlayingUrl;
             histRowPlayingLibUrl = histPlayingLibUrl;
@@ -3243,6 +3303,8 @@ public class HistoryActivity extends Activity {
             histPlayedSet = hsPlayedNow72;
             histDurCache = hsDurNow78;
             histDlSet93 = hsDlNow93;
+            hsDlQueued3207 = hsDlQueuedNow3207;
+            hsDlProgress3207 = hsDlProgressNow3207;
             histPosCache = hsPosNow04;
             adapter.notifyDataSetChanged();
             // v15.67 (slice 2063): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.

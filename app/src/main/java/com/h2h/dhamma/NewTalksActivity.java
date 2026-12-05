@@ -101,6 +101,14 @@ public class NewTalksActivity extends Activity {
     private java.util.Set<String> newFavSet = new java.util.HashSet<String>();
     // v15.89 (slice 2196): the downloaded-badge snapshot for the rows — the identity forms of the unfiltered pick's stream addresses that are already on the phone, built once per refresh from the unfiltered pick, refreshed on refresh and on the one-second tick's change detector, so a download landing while the list sits open rebinds the rows here.
     private java.util.Set<String> newDlSet96 = new java.util.HashSet<String>();
+    // v17.06 (slice 3207, D4): downloading row mark --
+    // queued identity URLs + live percents beside the
+    // landed-badge snapshot, so a queued row reads
+    // "⏳ 42%" (Talks v14.08) instead of nothing until
+    // the file lands. Refreshed with the badge snapshot
+    // and joined to the strip tick's change detector.
+    private java.util.Set<String> newDlQueued3207 = new java.util.HashSet<String>();
+    private java.util.Map<String, Integer> newDlProgress3207 = new java.util.HashMap<String, Integer>();
     // v15.86 (slice 2176): the total-duration snapshot for the rows — newDurCache is the per-talk total durations (Prefs.talkDurMap, one parse per refresh, never talkDurGet per row per bind, the v13.97 rule); refreshed on refresh() and on the strip tick's change detector, so a length landing while the list sits open rebinds the rows here.
     private java.util.Map<String, Integer> newDurCache = new java.util.HashMap<String, Integer>();
     // v15.64 (slice 2045): search on this screen — the field, the
@@ -890,7 +898,7 @@ public class NewTalksActivity extends Activity {
         boolean newRowFav69 = newRowFav(e);
         // v15.89 (slice 2196): the downloaded row says so — the badge after the star when both apply (this screen's order: play first, star second, badge third), so a new talk already on the phone reads as offline at a glance. The row reads the snapshot the refresh filled; a row whose stream address sits in the set is downloaded. The badge alone does not gold the row — only a sounding or favourited row turns gold. The sounding row badges too — downloaded is a property of the talk, not a state.
         boolean newRowDl96 = newRowDl(e);
-        String newPrefix3162 = Fx.soundingRowMark(newRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(NewTalksActivity.this, "notif_state_buffering") : "", "\u25B6") + (newRowFav69 ? "\u2605 " : "") + (newRowDl96 ? "\u2B07 " : "");
+        String newPrefix3162 = Fx.soundingRowMark(newRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(NewTalksActivity.this, "notif_state_buffering") : "", "\u25B6") + (newRowFav69 ? "\u2605 " : "") + newDlMark3207(e, newRowDl96);
         String newTitle3162 = String.valueOf(e.title);
         tv.setText(Fx.highlightQueryIn(newPrefix3162 + newTitle3162, newPrefix3162.length(), newPrefix3162.length() + newTitle3162.length(), newQuery));
         tv.setTextColor((newRowPlaying || newRowFav69) ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));
@@ -2214,7 +2222,51 @@ public class NewTalksActivity extends Activity {
         return out96;
     }
 
-    private void refreshNewDlSet() { newDlSet96 = newDlSetNow(); }
+    // v17.06 (slice 3207, D4): the badge refresh also
+    // adopts the queued set + live percents, so the
+    // first paint already names a downloading row.
+    private void refreshNewDlSet() {
+        newDlSet96 = newDlSetNow();
+        newDlQueued3207 = newDlQueuedNow3207();
+        newDlProgress3207 = newDlProgressNow3207(newDlQueued3207);
+    }
+
+    // v17.06 (slice 3207, D4): queued identity URLs from
+    // dlQueued (the Talks v14.08 shape); percents via
+    // Fx.dlProgressByUrl, which pays no DownloadManager
+    // query on an empty queue and never guesses a number
+    // (unknown total keeps the bare ⏳ in Fx.dlRowMark).
+    private java.util.Set<String> newDlQueuedNow3207() {
+        java.util.Set<String> out3207 = new java.util.HashSet<String>();
+        try {
+            org.json.JSONArray arr3207 = new org.json.JSONArray(
+                    getSharedPreferences("dhamma", MODE_PRIVATE).getString("dlQueued", "[]"));
+            for (int i3207 = 0; i3207 < arr3207.length(); i3207++) {
+                String id3207 = SiteHttp.identityUrl(arr3207.optString(i3207));
+                if (id3207 != null && id3207.length() > 0) out3207.add(id3207);
+            }
+        } catch (Exception ignored) {}
+        return out3207;
+    }
+
+    private java.util.Map<String, Integer> newDlProgressNow3207(java.util.Set<String> queued3207) {
+        if (queued3207 == null || queued3207.isEmpty())
+            return new java.util.HashMap<String, Integer>();
+        java.util.Map<String, Integer> m3207 = Fx.dlProgressByUrl(NewTalksActivity.this,
+                getSharedPreferences("dhamma", MODE_PRIVATE), queued3207);
+        return m3207 == null ? new java.util.HashMap<String, Integer>() : m3207;
+    }
+
+    private String newDlMark3207(Prefs.HistEntry e, boolean downloaded3207) {
+        if (downloaded3207) return "\u2B07 ";
+        if (e == null) return "";
+        String stream3207 = newStreamUrlFor(e);
+        if (stream3207 == null || stream3207.length() == 0) return "";
+        String id3207 = SiteHttp.identityUrl(stream3207);
+        boolean queued3207 = newDlQueued3207 != null && newDlQueued3207.contains(id3207);
+        return Fx.dlRowMark(false, queued3207,
+                newDlProgress3207 == null ? null : newDlProgress3207.get(id3207));
+    }
 
     private boolean newRowDl(Prefs.HistEntry e) {
         if (e == null) return false;
@@ -2782,6 +2834,12 @@ public class NewTalksActivity extends Activity {
         java.util.Set<String> newFavNow69 = newFavSetNow();
         // v15.89 (slice 2196): the badge snapshot joins the change detector — a download landing while the list sits open rebinds the rows here.
         java.util.Set<String> newDlNow96 = newDlSetNow();
+        // v17.06 (slice 3207, D4): queued + percent snapshots
+        // join the change detector -- a percent tick, a
+        // queueing or a landing rebinds the rows here.
+        java.util.Set<String> newDlQueuedNow3207 = newDlQueuedNow3207();
+        java.util.Map<String, Integer> newDlProgressNow3207 =
+                newDlProgressNow3207(newDlQueuedNow3207);
         // v15.86 (slice 2176): the duration snapshot joins the change detector — a length
         // landing while the list sits open (a talk just prepared banks its duration) rebinds the rows here.
         java.util.Map<String, Integer> newDurNow76 = newDurCacheNow();
@@ -2796,6 +2854,8 @@ public class NewTalksActivity extends Activity {
                 || AudioService.livePlaying != newRowPlaying72
                 || !newFavNow69.equals(newFavSet)
                 || !newDlNow96.equals(newDlSet96)
+                || !newDlQueuedNow3207.equals(newDlQueued3207)
+                || !newDlProgressNow3207.equals(newDlProgress3207)
                 || !newDurNow76.equals(newDurCache))) {
             newRowPlayingUrl = newPlayingUrl;
             newRowPlayingLibUrl = newPlayingLibUrl;
@@ -2806,6 +2866,8 @@ public class NewTalksActivity extends Activity {
             newRowPlaying72 = AudioService.livePlaying;
             newFavSet = newFavNow69;
             newDlSet96 = newDlNow96;
+            newDlQueued3207 = newDlQueuedNow3207;
+            newDlProgress3207 = newDlProgressNow3207;
             newDurCache = newDurNow76;
             adapter.notifyDataSetChanged();
             // v15.67 (slice 2061): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.

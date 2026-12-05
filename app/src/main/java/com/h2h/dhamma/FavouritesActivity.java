@@ -111,6 +111,14 @@ public class FavouritesActivity extends Activity {
     private java.util.Set<String> favPlayedSet = new java.util.HashSet<String>();
     // v15.89 (slice 2195): the downloaded-badge snapshot for the rows — the identity forms of the unfiltered pick's stream addresses that are already on the phone, built once per refresh from the unfiltered pick, refreshed on refresh and on the one-second tick's change detector, so a download landing while the list sits open rebinds the rows here.
     private java.util.Set<String> favDlSet95 = new java.util.HashSet<String>();
+    // v17.06 (slice 3207, D2): downloading row mark --
+    // queued identity URLs + live percents beside the
+    // landed-badge snapshot, so a queued row reads
+    // "⏳ 42%" (Talks v14.08) instead of nothing until
+    // the file lands. Refreshed with the badge snapshot
+    // and joined to the strip tick's change detector.
+    private java.util.Set<String> favDlQueued3207 = new java.util.HashSet<String>();
+    private java.util.Map<String, Integer> favDlProgress3207 = new java.util.HashMap<String, Integer>();
     // v15.90 (slice 2199): the total-duration snapshot for the rows — favDurCache is the per-talk total durations (Prefs.talkDurMap, one parse per refresh, never talkDurGet per row per bind, the v13.97 rule); refreshed on refresh() and on the strip tick's change detector, so a length landing while the list sits open rebinds the rows here.
     private java.util.Map<String, Integer> favDurCache = new java.util.HashMap<String, Integer>();
     // v15.64 (slice 2044): "Play all" on this screen (the chooser's
@@ -1003,7 +1011,7 @@ public class FavouritesActivity extends Activity {
         // v16.11 (slice 2360, C6): the "% listened" number rides the hairline's own fraction — computed once here, above the title, from the clock's duration read (hoisted from below so the fraction exists before the title paints; the clock below reuses the same read, so the row gains no extra duration lookup), and reused by the hairline below, so the number and the bar can never disagree.
         int favRowDur98 = favRowDurMs(e);
         float favHairFrac98 = favRowPlaying ? 0f : RailHair.fraction(c.posMs, favRowDur98);
-        String favPrefix3162 = Fx.soundingRowMark(favRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(FavouritesActivity.this, "notif_state_buffering") : "", "\u25B6") + (favRowDl95 ? "\u2B07 " : "") + (favRowPlayed71 ? "\u2713 " : "") + (c.posMs > 0 ? "\u21BA " + FavTalkRail.fmtTime(c.posMs) + " \u00b7 " + qTotalRemainSuf2314(favRemMs14) + favPctSuf2360(favHairFrac98) : "");
+        String favPrefix3162 = Fx.soundingRowMark(favRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(FavouritesActivity.this, "notif_state_buffering") : "", "\u25B6") + favDlMark3207(e, favRowDl95) + (favRowPlayed71 ? "\u2713 " : "") + (c.posMs > 0 ? "\u21BA " + FavTalkRail.fmtTime(c.posMs) + " \u00b7 " + qTotalRemainSuf2314(favRemMs14) + favPctSuf2360(favHairFrac98) : "");
         String favTitle3162 = String.valueOf(e.title);
         tv.setText(Fx.highlightQueryIn(favPrefix3162 + favTitle3162, favPrefix3162.length(), favPrefix3162.length() + favTitle3162.length(), favQuery));
         tv.setTextColor(favRowPlaying ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));
@@ -2549,7 +2557,51 @@ public class FavouritesActivity extends Activity {
         return out95;
     }
 
-    private void refreshFavDlSet() { favDlSet95 = favDlSetNow(); }
+    // v17.06 (slice 3207, D2): the badge refresh also
+    // adopts the queued set + live percents, so the
+    // first paint already names a downloading row.
+    private void refreshFavDlSet() {
+        favDlSet95 = favDlSetNow();
+        favDlQueued3207 = favDlQueuedNow3207();
+        favDlProgress3207 = favDlProgressNow3207(favDlQueued3207);
+    }
+
+    // v17.06 (slice 3207, D2): queued identity URLs from
+    // dlQueued (the Talks v14.08 shape); percents via
+    // Fx.dlProgressByUrl, which pays no DownloadManager
+    // query on an empty queue and never guesses a number
+    // (unknown total keeps the bare ⏳ in Fx.dlRowMark).
+    private java.util.Set<String> favDlQueuedNow3207() {
+        java.util.Set<String> out3207 = new java.util.HashSet<String>();
+        try {
+            org.json.JSONArray arr3207 = new org.json.JSONArray(
+                    getSharedPreferences("dhamma", MODE_PRIVATE).getString("dlQueued", "[]"));
+            for (int i3207 = 0; i3207 < arr3207.length(); i3207++) {
+                String id3207 = SiteHttp.identityUrl(arr3207.optString(i3207));
+                if (id3207 != null && id3207.length() > 0) out3207.add(id3207);
+            }
+        } catch (Exception ignored) {}
+        return out3207;
+    }
+
+    private java.util.Map<String, Integer> favDlProgressNow3207(java.util.Set<String> queued3207) {
+        if (queued3207 == null || queued3207.isEmpty())
+            return new java.util.HashMap<String, Integer>();
+        java.util.Map<String, Integer> m3207 = Fx.dlProgressByUrl(FavouritesActivity.this,
+                getSharedPreferences("dhamma", MODE_PRIVATE), queued3207);
+        return m3207 == null ? new java.util.HashMap<String, Integer>() : m3207;
+    }
+
+    private String favDlMark3207(Prefs.HistEntry e, boolean downloaded3207) {
+        if (downloaded3207) return "\u2B07 ";
+        if (e == null) return "";
+        String stream3207 = favStreamUrlFor(e);
+        if (stream3207 == null || stream3207.length() == 0) return "";
+        String id3207 = SiteHttp.identityUrl(stream3207);
+        boolean queued3207 = favDlQueued3207 != null && favDlQueued3207.contains(id3207);
+        return Fx.dlRowMark(false, queued3207,
+                favDlProgress3207 == null ? null : favDlProgress3207.get(id3207));
+    }
 
     private boolean favRowDl(Prefs.HistEntry e) {
         if (e == null) return false;
@@ -3103,6 +3155,12 @@ public class FavouritesActivity extends Activity {
         java.util.Set<String> favPlayedNow71 = favPlayedSetNow();
         // v15.89 (slice 2195): the badge snapshot joins the change detector — a download landing while the list sits open rebinds the rows here.
         java.util.Set<String> favDlNow95 = favDlSetNow();
+        // v17.06 (slice 3207, D2): queued + percent snapshots
+        // join the change detector -- a percent tick, a
+        // queueing or a landing rebinds the rows here.
+        java.util.Set<String> favDlQueuedNow3207 = favDlQueuedNow3207();
+        java.util.Map<String, Integer> favDlProgressNow3207 =
+                favDlProgressNow3207(favDlQueuedNow3207);
         // v15.90 (slice 2199): the duration snapshot joins the change detector — a length landing while the list sits open (a talk just prepared banks its duration) rebinds the rows here.
         java.util.Map<String, Integer> favDurNow98 = favDurCacheNow();
         if (adapter != null && (!favPlayingUrl.equals(favRowPlayingUrl == null ? "" : favRowPlayingUrl)
@@ -3116,6 +3174,8 @@ public class FavouritesActivity extends Activity {
                 || AudioService.livePlaying != favRowPlaying72
                 || !favPlayedNow71.equals(favPlayedSet)
                 || !favDlNow95.equals(favDlSet95)
+                || !favDlQueuedNow3207.equals(favDlQueued3207)
+                || !favDlProgressNow3207.equals(favDlProgress3207)
                 || !favDurNow98.equals(favDurCache))) {
             favRowPlayingUrl = favPlayingUrl;
             favRowPlayingLibUrl = favPlayingLibUrl;
@@ -3126,6 +3186,8 @@ public class FavouritesActivity extends Activity {
             favRowPlaying72 = AudioService.livePlaying;
             favPlayedSet = favPlayedNow71;
             favDlSet95 = favDlNow95;
+            favDlQueued3207 = favDlQueuedNow3207;
+            favDlProgress3207 = favDlProgressNow3207;
             favDurCache = favDurNow98;
             adapter.notifyDataSetChanged();
             // v15.67 (slice 2060): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.

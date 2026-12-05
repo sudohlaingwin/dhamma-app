@@ -101,6 +101,14 @@ public class PlaylistActivity extends Activity {
     private java.util.Map<String, Integer> plPosCache = new java.util.HashMap<String, Integer>();
     // v15.90 (slice 2198): the downloaded-badge snapshot for the detail rows — the identity forms of the open list's stream addresses that are already on the phone, built once per refresh from the open list, refreshed on detail open and on the one-second tick's change detector, so a download landing while the list sits open rebinds the rows here.
     private java.util.Set<String> plDlSet97 = new java.util.HashSet<String>();
+    // v17.06 (slice 3207, D5): downloading row mark --
+    // queued identity URLs + live percents beside the
+    // landed-badge snapshot, so a queued row reads
+    // "⏳ 42%" (Talks v14.08) instead of nothing until
+    // the file lands. Refreshed with the badge snapshot
+    // and joined to the strip tick's change detector.
+    private java.util.Set<String> plDlQueued3207 = new java.util.HashSet<String>();
+    private java.util.Map<String, Integer> plDlProgress3207 = new java.util.HashMap<String, Integer>();
     // v14.06 (F4, sixth pass slice 5): rotation-restore track for
     // the open new-list / delete-confirm dialogs - the dialog refs
     // (+ the live EditText) let onSaveInstanceState read what is
@@ -651,7 +659,7 @@ public class PlaylistActivity extends Activity {
                 + plRemainSuf3187(plRowDur3187 > plRowPos08 ? plRowDur3187 - plRowPos08 : 0)
                 + plPctSuf3187(plHairFrac3187) : "";
         boolean plRowDl97 = plRowDl(qe);
-        LinearLayout col = textRows(Fx.soundingRowMark(plRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(PlaylistActivity.this, "notif_state_buffering") : "", "\u25B6") + (plRowFav66 ? "★ " : "") + (plRowPlayed74 ? "✓ " : "") + (plRowDl97 ? "⬇ " : "") + plResume08 + title, qe.sayadaw, plRowPlaying || plRowFav66);
+        LinearLayout col = textRows(Fx.soundingRowMark(plRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(PlaylistActivity.this, "notif_state_buffering") : "", "\u25B6") + (plRowFav66 ? "★ " : "") + (plRowPlayed74 ? "✓ " : "") + plDlMark3207(qe, plRowDl97) + plResume08 + title, qe.sayadaw, plRowPlaying || plRowFav66);
         col.setPadding(0, (int) (10 * d), (int) (12 * d), (int) (10 * d));
         // v17.00 (slice 3177, D4): the finished row's
         // title recedes -- Talks (v13.83), Downloaded
@@ -1967,7 +1975,51 @@ public class PlaylistActivity extends Activity {
         return out97;
     }
 
-    private void refreshPlDlSet() { plDlSet97 = plDlSetNow(); }
+    // v17.06 (slice 3207, D5): the badge refresh also
+    // adopts the queued set + live percents, so the
+    // first paint already names a downloading row.
+    private void refreshPlDlSet() {
+        plDlSet97 = plDlSetNow();
+        plDlQueued3207 = plDlQueuedNow3207();
+        plDlProgress3207 = plDlProgressNow3207(plDlQueued3207);
+    }
+
+    // v17.06 (slice 3207, D5): queued identity URLs from
+    // dlQueued (the Talks v14.08 shape); percents via
+    // Fx.dlProgressByUrl, which pays no DownloadManager
+    // query on an empty queue and never guesses a number
+    // (unknown total keeps the bare ⏳ in Fx.dlRowMark).
+    private java.util.Set<String> plDlQueuedNow3207() {
+        java.util.Set<String> out3207 = new java.util.HashSet<String>();
+        try {
+            org.json.JSONArray arr3207 = new org.json.JSONArray(
+                    getSharedPreferences("dhamma", MODE_PRIVATE).getString("dlQueued", "[]"));
+            for (int i3207 = 0; i3207 < arr3207.length(); i3207++) {
+                String id3207 = SiteHttp.identityUrl(arr3207.optString(i3207));
+                if (id3207 != null && id3207.length() > 0) out3207.add(id3207);
+            }
+        } catch (Exception ignored) {}
+        return out3207;
+    }
+
+    private java.util.Map<String, Integer> plDlProgressNow3207(java.util.Set<String> queued3207) {
+        if (queued3207 == null || queued3207.isEmpty())
+            return new java.util.HashMap<String, Integer>();
+        java.util.Map<String, Integer> m3207 = Fx.dlProgressByUrl(PlaylistActivity.this,
+                getSharedPreferences("dhamma", MODE_PRIVATE), queued3207);
+        return m3207 == null ? new java.util.HashMap<String, Integer>() : m3207;
+    }
+
+    private String plDlMark3207(QueueEntry qe, boolean downloaded3207) {
+        if (downloaded3207) return "\u2B07 ";
+        if (qe == null) return "";
+        String stream3207 = plShareUrlFor(qe);
+        if (stream3207 == null || stream3207.length() == 0) return "";
+        String id3207 = SiteHttp.identityUrl(stream3207);
+        boolean queued3207 = plDlQueued3207 != null && plDlQueued3207.contains(id3207);
+        return Fx.dlRowMark(false, queued3207,
+                plDlProgress3207 == null ? null : plDlProgress3207.get(id3207));
+    }
 
     private boolean plRowDl(QueueEntry qe) {
         if (qe == null) return false;
@@ -2737,6 +2789,12 @@ public class PlaylistActivity extends Activity {
         java.util.Map<String, Integer> plDurNow75 = plDurCacheNow();
         // v15.90 (slice 2198): the badge snapshot joins the change detector — a download landing while the list sits open rebinds the rows here.
         java.util.Set<String> plDlNow97 = plDlSetNow();
+        // v17.06 (slice 3207, D5): queued + percent snapshots
+        // join the change detector -- a percent tick, a
+        // queueing or a landing rebinds the rows here.
+        java.util.Set<String> plDlQueuedNow3207 = plDlQueuedNow3207();
+        java.util.Map<String, Integer> plDlProgressNow3207 =
+                plDlProgressNow3207(plDlQueuedNow3207);
         // v15.91 (slice 2205): the pos snapshot joins the change detector — a spot landing while the list sits open (a list talk just heard banks its spot) rebinds the rows here.
         java.util.Map<String, Integer> plPosNow05 = plPosCacheNow();
         if (adapter != null && (!plPlayingUrl.equals(plRowPlayingUrl == null ? "" : plRowPlayingUrl)
@@ -2751,6 +2809,8 @@ public class PlaylistActivity extends Activity {
                 || !plPlayedNow74.equals(plPlayedSet)
                 || !plDurNow75.equals(plDurCache)
                 || !plDlNow97.equals(plDlSet97)
+                || !plDlQueuedNow3207.equals(plDlQueued3207)
+                || !plDlProgressNow3207.equals(plDlProgress3207)
                 || !plPosNow05.equals(plPosCache))) {
             plRowPlayingUrl = plPlayingUrl;
             plRowPlayingLibUrl = plPlayingLibUrl;
@@ -2762,6 +2822,8 @@ public class PlaylistActivity extends Activity {
             plPlayedSet = plPlayedNow74;
             plDurCache = plDurNow75;
             plDlSet97 = plDlNow97;
+            plDlQueued3207 = plDlQueuedNow3207;
+            plDlProgress3207 = plDlProgressNow3207;
             plPosCache = plPosNow05;
             adapter.notifyDataSetChanged();
             // v15.74 (slice 2103): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.

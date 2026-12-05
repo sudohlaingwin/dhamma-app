@@ -106,6 +106,14 @@ public class BookmarksActivity extends Activity {
     private java.util.Set<String> bmPlayedSet = new java.util.HashSet<String>();
     // v15.89 (slice 2194): the downloaded-badge snapshot for the rows — the identity forms of the unfiltered pick's stream addresses that are already on the phone, built once per refresh from the unfiltered pick, refreshed on refresh and on the one-second tick's change detector, so a download landing while the list sits open rebinds the rows here.
     private java.util.Set<String> bmDlSet94 = new java.util.HashSet<String>();
+    // v17.06 (slice 3207, D1): downloading row mark --
+    // queued identity URLs + live percents beside the
+    // landed-badge snapshot, so a queued row reads
+    // "⏳ 42%" (Talks v14.08) instead of nothing until
+    // the file lands. Refreshed with the badge snapshot
+    // and joined to the strip tick's change detector.
+    private java.util.Set<String> bmDlQueued3207 = new java.util.HashSet<String>();
+    private java.util.Map<String, Integer> bmDlProgress3207 = new java.util.HashMap<String, Integer>();
     // v15.90 (slice 2200): the total-duration snapshot for the rows — bmDurCache is the per-talk total durations (Prefs.talkDurMap, one parse per refresh, never talkDurGet per row per bind, the v13.97 rule); refreshed on refresh() and on the strip tick's change detector, so a length landing while the list sits open rebinds the rows here.
     private java.util.Map<String, Integer> bmDurCache = new java.util.HashMap<String, Integer>();
     // v15.90 (slice 2202): the resume-spot snapshot for the rows — bmPosCache is the per-talk resume spots (one parse per refresh, never a per-row store test, the v5.69 rule); refreshed on refresh() and on the strip tick's change detector, so a spot landing while the list sits open rebinds the rows here.
@@ -1028,7 +1036,7 @@ public class BookmarksActivity extends Activity {
             if (bmRowDur15 > 0) bmRemMs15 = (long) bmRowDur15 - bmRowPos11;
             if (bmRemMs15 < 0) bmRemMs15 = 0;
         }
-        String bmPrefix3162 = Fx.soundingRowMark(bmRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(BookmarksActivity.this, "notif_state_buffering") : "", "\u25B6") + (bmRowFav68 ? "\u2605 " : "") + (bmRowDl94 ? "\u2B07 " : "") + (bmRowPlayed70 ? "\u2713 " : "") + bmResume11 + qTotalRemainSuf2315(bmRemMs15) + BmRail.fmtTime(r.posMs) + " \u00b7 ";
+        String bmPrefix3162 = Fx.soundingRowMark(bmRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(BookmarksActivity.this, "notif_state_buffering") : "", "\u25B6") + (bmRowFav68 ? "\u2605 " : "") + bmDlMark3207(e, bmRowDl94) + (bmRowPlayed70 ? "\u2713 " : "") + bmResume11 + qTotalRemainSuf2315(bmRemMs15) + BmRail.fmtTime(r.posMs) + " \u00b7 ";
         String bmTitle3162 = String.valueOf(e.title);
         tv.setText(Fx.highlightQueryIn(bmPrefix3162 + bmTitle3162, bmPrefix3162.length(), bmPrefix3162.length() + bmTitle3162.length(), bmQuery));
         tv.setTextColor((bmRowPlaying || bmRowFav68) ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));
@@ -2751,7 +2759,51 @@ public class BookmarksActivity extends Activity {
         return out94;
     }
 
-    private void refreshBmDlSet() { bmDlSet94 = bmDlSetNow(); }
+    // v17.06 (slice 3207, D1): the badge refresh also
+    // adopts the queued set + live percents, so the
+    // first paint already names a downloading row.
+    private void refreshBmDlSet() {
+        bmDlSet94 = bmDlSetNow();
+        bmDlQueued3207 = bmDlQueuedNow3207();
+        bmDlProgress3207 = bmDlProgressNow3207(bmDlQueued3207);
+    }
+
+    // v17.06 (slice 3207, D1): queued identity URLs from
+    // dlQueued (the Talks v14.08 shape); percents via
+    // Fx.dlProgressByUrl, which pays no DownloadManager
+    // query on an empty queue and never guesses a number
+    // (unknown total keeps the bare ⏳ in Fx.dlRowMark).
+    private java.util.Set<String> bmDlQueuedNow3207() {
+        java.util.Set<String> out3207 = new java.util.HashSet<String>();
+        try {
+            org.json.JSONArray arr3207 = new org.json.JSONArray(
+                    getSharedPreferences("dhamma", MODE_PRIVATE).getString("dlQueued", "[]"));
+            for (int i3207 = 0; i3207 < arr3207.length(); i3207++) {
+                String id3207 = SiteHttp.identityUrl(arr3207.optString(i3207));
+                if (id3207 != null && id3207.length() > 0) out3207.add(id3207);
+            }
+        } catch (Exception ignored) {}
+        return out3207;
+    }
+
+    private java.util.Map<String, Integer> bmDlProgressNow3207(java.util.Set<String> queued3207) {
+        if (queued3207 == null || queued3207.isEmpty())
+            return new java.util.HashMap<String, Integer>();
+        java.util.Map<String, Integer> m3207 = Fx.dlProgressByUrl(BookmarksActivity.this,
+                getSharedPreferences("dhamma", MODE_PRIVATE), queued3207);
+        return m3207 == null ? new java.util.HashMap<String, Integer>() : m3207;
+    }
+
+    private String bmDlMark3207(Prefs.HistEntry e, boolean downloaded3207) {
+        if (downloaded3207) return "\u2B07 ";
+        if (e == null) return "";
+        String stream3207 = streamUrlFor(e);
+        if (stream3207 == null || stream3207.length() == 0) return "";
+        String id3207 = SiteHttp.identityUrl(stream3207);
+        boolean queued3207 = bmDlQueued3207 != null && bmDlQueued3207.contains(id3207);
+        return Fx.dlRowMark(false, queued3207,
+                bmDlProgress3207 == null ? null : bmDlProgress3207.get(id3207));
+    }
 
     private boolean bmRowDl(Prefs.HistEntry e) {
         if (e == null) return false;
@@ -3214,6 +3266,12 @@ public class BookmarksActivity extends Activity {
         java.util.Set<String> bmPlayedNow70 = bmPlayedSetNow();
         // v15.89 (slice 2194): the badge snapshot joins the change detector — a download landing while the list sits open rebinds the rows here.
         java.util.Set<String> bmDlNow94 = bmDlSetNow();
+        // v17.06 (slice 3207, D1): queued + percent snapshots
+        // join the change detector -- a percent tick, a
+        // queueing or a landing rebinds the rows here.
+        java.util.Set<String> bmDlQueuedNow3207 = bmDlQueuedNow3207();
+        java.util.Map<String, Integer> bmDlProgressNow3207 =
+                bmDlProgressNow3207(bmDlQueuedNow3207);
         // v15.90 (slice 2200): the duration snapshot joins the change detector — a length landing while the list sits open (a talk just prepared banks its duration) rebinds the rows here.
         java.util.Map<String, Integer> bmDurNow99 = bmDurCacheNow();
         // v15.90 (slice 2202): the pos snapshot joins the change detector — a spot landing while the list sits open (a talk just heard banks its spot) rebinds the rows here.
@@ -3230,6 +3288,8 @@ public class BookmarksActivity extends Activity {
                 || !bmFavNow68.equals(bmFavSet)
                 || !bmPlayedNow70.equals(bmPlayedSet)
                 || !bmDlNow94.equals(bmDlSet94)
+                || !bmDlQueuedNow3207.equals(bmDlQueued3207)
+                || !bmDlProgressNow3207.equals(bmDlProgress3207)
                 || !bmDurNow99.equals(bmDurCache)
                 || !bmPosNow99.equals(bmPosCache))) {
             bmRowPlayingUrl = bmPlayingUrl;
@@ -3242,6 +3302,8 @@ public class BookmarksActivity extends Activity {
             bmFavSet = bmFavNow68;
             bmPlayedSet = bmPlayedNow70;
             bmDlSet94 = bmDlNow94;
+            bmDlQueued3207 = bmDlQueuedNow3207;
+            bmDlProgress3207 = bmDlProgressNow3207;
             bmDurCache = bmDurNow99;
             bmPosCache = bmPosNow99;
             adapter.notifyDataSetChanged();
