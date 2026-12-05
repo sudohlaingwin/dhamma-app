@@ -2686,6 +2686,21 @@ public class FavouritesActivity extends Activity {
         final android.widget.EditText et91 = new android.widget.EditText(this);
         et91.setHint(Lang.t(this, "pl_name_hint"));
         et91.setSingleLine(true);
+        // v16.86 (slice 3107, D2): dialog name-field --
+        // the field takes the title's own 24dp dialog
+        // inset and the search fields' font step
+        // (14/16/20), like the Downloaded/Room/Talks
+        // name fields since v16.60; it was bare against
+        // the dialog edges at platform font size.
+        int f91 = Prefs.fontSize(this);
+        et91.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                f91 == 0 ? 14 : (f91 == 1 ? 16 : 20));
+        float d91 = getResources().getDisplayMetrics().density;
+        android.widget.FrameLayout wrap91 =
+                new android.widget.FrameLayout(this);
+        wrap91.setPadding((int) (24 * d91), (int) (8 * d91),
+                (int) (24 * d91), (int) (4 * d91));
+        wrap91.addView(et91);
         // v16.85 (slice 3102, D2): dialog-answer --
         // the new-playlist create buttons squash + tap-blip through
         // Fx.answered/Fx.dialogAnswer like every other
@@ -2693,7 +2708,7 @@ public class FavouritesActivity extends Activity {
         // under the finger. Verbs/dismiss untouched.
         Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
-                .setView(et91)
+                .setView(wrap91)
                 .setPositiveButton(Lang.t(this, "pl_create"),
                         new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {

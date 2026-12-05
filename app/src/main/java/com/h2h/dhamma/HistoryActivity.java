@@ -2859,6 +2859,21 @@ public class HistoryActivity extends Activity {
         final android.widget.EditText et95 = new android.widget.EditText(this);
         et95.setHint(Lang.t(this, "pl_name_hint"));
         et95.setSingleLine(true);
+        // v16.86 (slice 3107, D3): dialog name-field --
+        // the field takes the title's own 24dp dialog
+        // inset and the search fields' font step
+        // (14/16/20), like the Downloaded/Room/Talks
+        // name fields since v16.60; it was bare against
+        // the dialog edges at platform font size.
+        int f95 = Prefs.fontSize(this);
+        et95.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                f95 == 0 ? 14 : (f95 == 1 ? 16 : 20));
+        float d95 = getResources().getDisplayMetrics().density;
+        android.widget.FrameLayout wrap95 =
+                new android.widget.FrameLayout(this);
+        wrap95.setPadding((int) (24 * d95), (int) (8 * d95),
+                (int) (24 * d95), (int) (4 * d95));
+        wrap95.addView(et95);
         // v16.85 (slice 3102, D3): dialog-answer --
         // the new-playlist create buttons squash + tap-blip through
         // Fx.answered/Fx.dialogAnswer like every other
@@ -2866,7 +2881,7 @@ public class HistoryActivity extends Activity {
         // under the finger. Verbs/dismiss untouched.
         Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
-                .setView(et95)
+                .setView(wrap95)
                 .setPositiveButton(Lang.t(this, "pl_create"),
                         new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {

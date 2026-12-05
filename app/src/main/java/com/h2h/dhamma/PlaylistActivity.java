@@ -760,12 +760,27 @@ public class PlaylistActivity extends Activity {
         final EditText et = new EditText(this);
         et.setHint(Lang.t(this, "pl_name_hint"));
         et.setSingleLine(true);
+        // v16.86 (slice 3107, D5): dialog name-field --
+        // the field takes the title's own 24dp dialog
+        // inset and the search fields' font step
+        // (14/16/20), like the Downloaded/Room/Talks
+        // name fields since v16.60; it was bare against
+        // the dialog edges at platform font size.
+        int f3107r = Prefs.fontSize(this);
+        et.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                f3107r == 0 ? 14 : (f3107r == 1 ? 16 : 20));
+        float d3107r = getResources().getDisplayMetrics().density;
+        android.widget.FrameLayout wrap3107r =
+                new android.widget.FrameLayout(this);
+        wrap3107r.setPadding((int) (24 * d3107r), (int) (8 * d3107r),
+                (int) (24 * d3107r), (int) (4 * d3107r));
+        wrap3107r.addView(et);
         if (initial != null) et.setText(initial);
         if (initial != null) et.setSelection(initial.length());
         renameListEdit = et;
         AlertDialog dlg = new AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "menu_pl_rename"))
-                .setView(et)
+                .setView(wrap3107r)
                 .setPositiveButton(Lang.t(this, "menu_pl_rename"),
                         new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int which) {
@@ -825,12 +840,27 @@ public class PlaylistActivity extends Activity {
         final EditText et = new EditText(this);
         et.setHint(Lang.t(this, "pl_name_hint"));
         et.setSingleLine(true);
+        // v16.86 (slice 3107, D5): dialog name-field --
+        // the field takes the title's own 24dp dialog
+        // inset and the search fields' font step
+        // (14/16/20), like the Downloaded/Room/Talks
+        // name fields since v16.60; it was bare against
+        // the dialog edges at platform font size.
+        int f3107c = Prefs.fontSize(this);
+        et.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                f3107c == 0 ? 14 : (f3107c == 1 ? 16 : 20));
+        float d3107c = getResources().getDisplayMetrics().density;
+        android.widget.FrameLayout wrap3107c =
+                new android.widget.FrameLayout(this);
+        wrap3107c.setPadding((int) (24 * d3107c), (int) (8 * d3107c),
+                (int) (24 * d3107c), (int) (4 * d3107c));
+        wrap3107c.addView(et);
         if (initial != null) et.setText(initial);
         if (initial != null) et.setSelection(initial.length());
         copyListEdit = et;
         AlertDialog dlg = new AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "menu_pl_copy"))
-                .setView(et)
+                .setView(wrap3107c)
                 .setPositiveButton(Lang.t(this, "menu_pl_copy"),
                         new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int which) {
@@ -942,11 +972,26 @@ public class PlaylistActivity extends Activity {
         final EditText et = new EditText(this);
         et.setHint(Lang.t(this, "pl_name_hint"));
         et.setSingleLine(true);
+        // v16.86 (slice 3107, D5): dialog name-field --
+        // the field takes the title's own 24dp dialog
+        // inset and the search fields' font step
+        // (14/16/20), like the Downloaded/Room/Talks
+        // name fields since v16.60; it was bare against
+        // the dialog edges at platform font size.
+        int f3107n = Prefs.fontSize(this);
+        et.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                f3107n == 0 ? 14 : (f3107n == 1 ? 16 : 20));
+        float d3107n = getResources().getDisplayMetrics().density;
+        android.widget.FrameLayout wrap3107n =
+                new android.widget.FrameLayout(this);
+        wrap3107n.setPadding((int) (24 * d3107n), (int) (8 * d3107n),
+                (int) (24 * d3107n), (int) (4 * d3107n));
+        wrap3107n.addView(et);
         if (initial != null) et.setText(initial);
         newListEdit = et;
         AlertDialog dlg = new AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
-                .setView(et)
+                .setView(wrap3107n)
                 .setPositiveButton(Lang.t(this, "pl_create"),
                         new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int which) {
@@ -2125,6 +2170,21 @@ public class PlaylistActivity extends Activity {
         final android.widget.EditText et05 = new android.widget.EditText(this);
         et05.setHint(Lang.t(this, "pl_name_hint"));
         et05.setSingleLine(true);
+        // v16.86 (slice 3107, D5): dialog name-field --
+        // the field takes the title's own 24dp dialog
+        // inset and the search fields' font step
+        // (14/16/20), like the Downloaded/Room/Talks
+        // name fields since v16.60; it was bare against
+        // the dialog edges at platform font size.
+        int f05 = Prefs.fontSize(this);
+        et05.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                f05 == 0 ? 14 : (f05 == 1 ? 16 : 20));
+        float d05 = getResources().getDisplayMetrics().density;
+        android.widget.FrameLayout wrap05 =
+                new android.widget.FrameLayout(this);
+        wrap05.setPadding((int) (24 * d05), (int) (8 * d05),
+                (int) (24 * d05), (int) (4 * d05));
+        wrap05.addView(et05);
         // v16.85 (slice 3102, D5): dialog-answer --
         // the new-playlist create buttons squash + tap-blip through
         // Fx.answered/Fx.dialogAnswer like every other
@@ -2132,7 +2192,7 @@ public class PlaylistActivity extends Activity {
         // under the finger. Verbs/dismiss untouched.
         Fx.answered(new android.app.AlertDialog.Builder(this)
                 .setTitle(Lang.t(this, "pl_new"))
-                .setView(et05)
+                .setView(wrap05)
                 .setPositiveButton(Lang.t(this, "pl_create"),
                         new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
