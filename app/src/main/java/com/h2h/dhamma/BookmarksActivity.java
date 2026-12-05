@@ -330,6 +330,40 @@ public class BookmarksActivity extends Activity {
             Fx.entrance(findViewById(R.id.bmHeaderRow), findViewById(R.id.bmSearchRow));
         if (savedInstanceState == null && listView != null)
             Fx.staggerChildren(listView);
+        // v16.79 (slice 3072, D1): glass search +
+        // header buttons -- Main/Talks/Downloaded
+        // search sits in a liquid-glass pill
+        // (GlassBlur.attachSearch + ic_search,
+        // v13.03; gold focus ring v16.64; press
+        // squash v16.68; night ink/hint repaint)
+        // and their action buttons wear glass_btn
+        // / glass_btn_night (v2.00); this screen's
+        // search was a bare platform EditText (no
+        // background, no icon, ink text that all
+        // but vanishes on the night gradient) and
+        // its header buttons the plain platform
+        // face in both themes (Favourites/NewTalks
+        // D2/D4 the same; History/Playlist D3/D5
+        // wear glass_btn_dark with white text,
+        // near-invisible over the cream day
+        // gradient). Same glass, ring, press and
+        // night ink/hint here, theme-correct glass
+        // buttons below; filter, clear and every
+        // verb untouched. Visual only.
+        if (bmSearchField != null) {
+            GlassBlur.attachSearch(bmSearchField, night);
+            Fx.searchFocusRing(bmSearchField);
+            Fx.press(bmSearchField);
+            bmSearchField.setTextColor(night ? 0xFFFFF6E0 : 0xFF3B2314);
+            bmSearchField.setHintTextColor(night ? 0xFFC9BBA3 : 0xFF7A6A58);
+        }
+        for (int id3072 : new int[]{R.id.btnBmPlayAll, R.id.btnBmShuffle, R.id.btnBmSort, R.id.btnClearBmSearch}) {
+            android.widget.Button b3072 = findViewById(id3072);
+            if (b3072 != null) {
+                b3072.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
+                b3072.setTextColor(night ? 0xFFFFF6E0 : 0xFF3B2314);
+            }
+        }
         wireBookmarksStrip(); // v15.63 (slice 2037): real mini-player below the list
     }
 
@@ -350,6 +384,7 @@ public class BookmarksActivity extends Activity {
         // Talks v13.08) — the drawable pins the dead view + its destroyed
         // activity otherwise.
         GlassBlur.detach(findViewById(R.id.nowStrip));
+        GlassBlur.detach(findViewById(R.id.bmSearch));
     }
 
 // v16.06 (slice 2305): the header carries the list total time — the 2298/2300/2301/2304 total-time block, now on the Bookmarks screen: the header already names its count (2235), so the total rides beside it over the SAME unfiltered pick (bmAllItems), summed through the row resolver bmRowDurMs (the 2200 two-leg resolve — stream identity URL, then the row's own URL) and formatted by this screen's own qTotalFmtDur2305 (the 2295 idiom verbatim — "2h 15m" with hs_hour/hs_min/hs_sec, Myanmar digits in Burmese), so no new Lang key; hidden-when-0, an unknown total reads "" and a list with no banked lengths keeps exactly today's header; one length per listed mark, so a talk with three marks counts its length three times — the count's population, like 2304; one paint site (refresh(), beside the count) — the search never re-totals, the header stays the unfiltered pick's total like the count.

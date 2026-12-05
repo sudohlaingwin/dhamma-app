@@ -304,6 +304,23 @@ public class NewTalksActivity extends Activity {
             }
         });
         if (btnNewShuffle != null) Fx.press(btnNewShuffle);
+        // v16.79 (slice 3072, D4): the NewTalks search
+        // and header buttons get the same glass
+        // as D1 -- visual only.
+        if (newSearchField != null) {
+            GlassBlur.attachSearch(newSearchField, night);
+            Fx.searchFocusRing(newSearchField);
+            Fx.press(newSearchField);
+            newSearchField.setTextColor(night ? 0xFFFFF6E0 : 0xFF3B2314);
+            newSearchField.setHintTextColor(night ? 0xFFC9BBA3 : 0xFF7A6A58);
+        }
+        for (int id3072 : new int[]{R.id.btnNewPlayAll, R.id.btnNewShuffle, R.id.btnNewSort, R.id.btnClearNewSearch}) {
+            android.widget.Button b3072 = findViewById(id3072);
+            if (b3072 != null) {
+                b3072.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
+                b3072.setTextColor(night ? 0xFFFFF6E0 : 0xFF3B2314);
+            }
+        }
         wireNewTalksStrip(); // v15.63 (slice 2039): real mini-player below the list
     }
 
@@ -324,6 +341,7 @@ public class NewTalksActivity extends Activity {
         // Talks v13.08) — the drawable pins the dead view + its destroyed
         // activity otherwise.
         GlassBlur.detach(findViewById(R.id.nowStrip));
+        GlassBlur.detach(findViewById(R.id.newSearch));
         // v16.14 (slice 2411, D4): a posted pull finish must not
         // outlive the activity (the 350ms reload beat).
         if (listView != null && ntPullFinishRun2411 != null) listView.removeCallbacks(ntPullFinishRun2411);

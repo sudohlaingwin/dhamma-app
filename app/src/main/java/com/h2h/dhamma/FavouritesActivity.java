@@ -313,6 +313,23 @@ public class FavouritesActivity extends Activity {
             }
         });
         if (btnFavShuffle != null) Fx.press(btnFavShuffle);
+        // v16.79 (slice 3072, D2): the Favourites search
+        // and header buttons get the same glass
+        // as D1 -- visual only.
+        if (favSearchField != null) {
+            GlassBlur.attachSearch(favSearchField, night);
+            Fx.searchFocusRing(favSearchField);
+            Fx.press(favSearchField);
+            favSearchField.setTextColor(night ? 0xFFFFF6E0 : 0xFF3B2314);
+            favSearchField.setHintTextColor(night ? 0xFFC9BBA3 : 0xFF7A6A58);
+        }
+        for (int id3072 : new int[]{R.id.btnFavPlayAll, R.id.btnFavShuffle, R.id.btnFavSort, R.id.btnClearFavSearch}) {
+            android.widget.Button b3072 = findViewById(id3072);
+            if (b3072 != null) {
+                b3072.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
+                b3072.setTextColor(night ? 0xFFFFF6E0 : 0xFF3B2314);
+            }
+        }
         wireFavouritesStrip(); // v15.63 (slice 2038): real mini-player below the list
     }
 
@@ -333,6 +350,7 @@ public class FavouritesActivity extends Activity {
         // Talks v13.08) — the drawable pins the dead view + its destroyed
         // activity otherwise.
         GlassBlur.detach(findViewById(R.id.nowStrip));
+        GlassBlur.detach(findViewById(R.id.favSearch));
     }
 
 // v16.06 (slice 2306): the header carries the list total time — the 2298/2300/2301/2304/2305 total-time block, now on the Favourites screen: the header already names its count (2236), so the total rides beside it over the SAME unfiltered pick (favAllItems), summed through the row resolver favRowDurMs (the 2199 two-leg resolve — stream identity URL, then the row's own URL) and formatted by this screen's own qTotalFmtDur2306 (the 2295 idiom verbatim — "2h 15m" with hs_hour/hs_min/hs_sec, Myanmar digits in Burmese), so no new Lang key; hidden-when-0, an unknown total reads "" and a list with no banked lengths keeps exactly today's header; one length per listed card — the count's population, like 2304; one paint site (refresh(), beside the count) — the search never re-totals, the header stays the unfiltered pick's total like the count.

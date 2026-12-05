@@ -299,6 +299,23 @@ public class HistoryActivity extends Activity {
             Fx.entrance(findViewById(R.id.hsHeaderRow), findViewById(R.id.hsRecentLabel), findViewById(R.id.hsSearchRow));
         if (savedInstanceState == null && listView != null)
             Fx.staggerChildren(listView);
+        // v16.79 (slice 3072, D3): the History search
+        // and header buttons get the same glass
+        // as D1 -- visual only.
+        if (hsSearchField != null) {
+            GlassBlur.attachSearch(hsSearchField, night);
+            Fx.searchFocusRing(hsSearchField);
+            Fx.press(hsSearchField);
+            hsSearchField.setTextColor(night ? 0xFFFFF6E0 : 0xFF3B2314);
+            hsSearchField.setHintTextColor(night ? 0xFFC9BBA3 : 0xFF7A6A58);
+        }
+        for (int id3072 : new int[]{R.id.btnHsSort, R.id.btnHsPlayAll, R.id.btnHsShuffle, R.id.hsClearBtn, R.id.btnClearHsSearch}) {
+            android.widget.Button b3072 = findViewById(id3072);
+            if (b3072 != null) {
+                b3072.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
+                b3072.setTextColor(night ? 0xFFFFF6E0 : 0xFF3B2314);
+            }
+        }
         wireHistoryStrip(); // v13.54: real mini-player below the list
     }
 
@@ -321,6 +338,7 @@ public class HistoryActivity extends Activity {
         // the drawable pins the dead view + its destroyed
         // activity otherwise.
         GlassBlur.detach(findViewById(R.id.nowStrip));
+        GlassBlur.detach(findViewById(R.id.hsSearch));
         // v15.40 (slice 1908): cancel in-flight stats melts so a
         // destroy mid-melt never touches a detached card (the
         // update-gate dismissBlock hygiene, 1906).

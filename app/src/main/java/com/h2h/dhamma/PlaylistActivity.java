@@ -313,6 +313,19 @@ public class PlaylistActivity extends Activity {
             Fx.entrance(findViewById(R.id.plHeaderRow), findViewById(R.id.plPlayAll), findViewById(R.id.plShuffle), findViewById(R.id.btnPlShare), findViewById(R.id.btnPlCopy), findViewById(R.id.btnPlRename), findViewById(R.id.btnPlDelete));
         if (savedInstanceState == null && listView != null)
             Fx.staggerChildren(listView);
+        // v16.79 (slice 3072, D5): the Playlist
+        // header/detail buttons get the same
+        // theme-correct glass as D1 -- they wore
+        // glass_btn_dark with white text, near-
+        // invisible over the cream day gradient;
+        // no search on this screen. Visual only.
+        for (int id3072 : new int[]{R.id.plHeaderBtn, R.id.btnPlSort, R.id.plPlayAll, R.id.plShuffle, R.id.btnPlShare, R.id.btnPlCopy, R.id.btnPlRename, R.id.btnPlDelete}) {
+            android.widget.Button b3072 = findViewById(id3072);
+            if (b3072 != null) {
+                b3072.setBackgroundResource(night ? R.drawable.glass_btn_night : R.drawable.glass_btn);
+                b3072.setTextColor(night ? 0xFFFFF6E0 : 0xFF3B2314);
+            }
+        }
         wirePlaylistStrip(); // v13.53: real mini-player below the list
     }
 
