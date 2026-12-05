@@ -2206,6 +2206,7 @@ public class Fx {
             @Override public void onShow(android.content.DialogInterface d) {
                 dialogText3112(dlg);
                 dialogNight3117(dlg);
+                dialogRows3122(dlg);
                 answerButton2939(dlg.getButton(
                         android.content.DialogInterface.BUTTON_POSITIVE));
                 answerButton2939(dlg.getButton(
@@ -2356,6 +2357,93 @@ public class Fx {
             for (int i = 0; i < g.getChildCount(); i++)
                 nightText3117(g.getChildAt(i));
         }
+    }
+
+    // v16.89 (slice 3122, D1-D5): dialog list-row font
+    // step -- v16.87 gave the dialog title, message and
+    // buttons the user's font-size setting and v16.88
+    // the night surface, but the list rows inside the
+    // dialog stayed platform-sized (16sp) on every
+    // screen: Talks choosers, Downloaded menus, Room
+    // queue/talk menus, Settings pickers (clear-data,
+    // sleep, language, altar, auto-download scope) and
+    // the list screens' menus + strip sleep picker all
+    // ignored the setting their own title now honours.
+    // Rows take the message/name-field mapping 14/16/20;
+    // at the default step that equals today's platform
+    // size, so only small/large-text listeners change.
+    // Two guards: a picker whose rows deliberately
+    // preview different sizes (the font picker, rows at
+    // 14/16/20) is left alone -- decided once from the
+    // first laid-out rows, so scrolled-in platform rows
+    // cannot flip the verdict; and sizing runs after
+    // layout and on scroll, because rows inflate on
+    // layout/scroll (and one picker swaps its adapter
+    // in after show). The scroll handler also re-applies
+    // the night ink, superseding dialogNight3117's
+    // listener with the same recolour plus sizing.
+    private static void dialogRows3122(
+            final android.app.AlertDialog dlg) {
+        final android.widget.ListView lv = dlg.getListView();
+        if (lv == null) return;
+        int f = Prefs.fontSize(dlg.getContext());
+        final float size3122 = f == 0 ? 14 : (f == 1 ? 16 : 20);
+        final boolean[] decided3122 = {false};
+        final boolean[] apply3122 = {false};
+        final Runnable rows3122 = new Runnable() {
+            @Override public void run() {
+                if (!decided3122[0]) {
+                    if (lv.getChildCount() == 0) return;
+                    float first3122 = -1;
+                    boolean uniform3122 = true;
+                    for (int i = 0; i < lv.getChildCount(); i++) {
+                        android.view.View c = lv.getChildAt(i);
+                        if (c instanceof android.widget.TextView) {
+                            float s3122 =
+                                    ((android.widget.TextView) c)
+                                            .getTextSize();
+                            if (first3122 < 0) first3122 = s3122;
+                            else if (s3122 != first3122)
+                                uniform3122 = false;
+                        }
+                    }
+                    decided3122[0] = true;
+                    apply3122[0] = uniform3122;
+                }
+                if (apply3122[0]) {
+                    for (int i = 0; i < lv.getChildCount(); i++) {
+                        android.view.View c = lv.getChildAt(i);
+                        if (c instanceof android.widget.TextView)
+                            ((android.widget.TextView) c)
+                                    .setTextSize(
+                                            android.util.TypedValue
+                                                    .COMPLEX_UNIT_SP,
+                                            size3122);
+                    }
+                }
+                if (Prefs.isNight(dlg.getContext()))
+                    nightText3117(lv);
+            }
+        };
+        lv.getViewTreeObserver().addOnGlobalLayoutListener(
+                new android.view.ViewTreeObserver
+                        .OnGlobalLayoutListener() {
+                    @Override public void onGlobalLayout() {
+                        lv.getViewTreeObserver()
+                                .removeOnGlobalLayoutListener(this);
+                        rows3122.run();
+                    }
+                });
+        lv.setOnScrollListener(new android.widget
+                .AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(
+                    android.widget.AbsListView v, int st) { }
+            @Override public void onScroll(
+                    android.widget.AbsListView v, int first,
+                    int visible, int total) {
+                rows3122.run();
+            }
+        });
     }
 
     // v16.64 (slice 2949, D1): search focus ring -- no
