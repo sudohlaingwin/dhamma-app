@@ -197,6 +197,11 @@ public class HistoryActivity extends Activity {
         topLabel = findViewById(R.id.hsTopLabel);
         recentLabel = findViewById(R.id.hsRecentLabel);
         listView = findViewById(R.id.hsList);
+        // v16.76 (slice 3059, D3): the History list gets
+        // the same gold scroll surface as D1 --
+        // gold scrollbar + fast-scroll thumbs in
+        // the layout, gold overscroll edge here.
+        Fx.goldEdge2851(listView);
         emptyText = findViewById(R.id.hsEmpty);
         if (headerTitle != null) {
             headerTitle.setText(Lang.t(this, "hs_title"));

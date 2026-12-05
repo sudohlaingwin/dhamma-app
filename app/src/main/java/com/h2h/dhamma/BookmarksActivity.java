@@ -194,6 +194,21 @@ public class BookmarksActivity extends Activity {
                     : R.drawable.bg_gradient_day);
         headerTitle = findViewById(R.id.bmTitle);
         listView = findViewById(R.id.bmList);
+        // v16.76 (slice 3059, D1): the Bookmarks list
+        // was one of the last scroll surfaces still
+        // answering in platform grey -- Talks,
+        // Downloaded, Main, Room and Settings got
+        // the gold scrollbar thumb, gold fast-scroll
+        // thumb and gold overscroll edge in v16.54,
+        // this list (and Favourites/History/
+        // NewTalks/Playlist, D2-D5) got none. The
+        // layout now carries the two gold thumbs
+        // with fast scroll enabled, and the edge
+        // glows the app gold on the pull
+        // (Fx.goldEdge2851, API 29+; older phones
+        // keep the platform glow). Scroll, rows
+        // and every verb are untouched.
+        Fx.goldEdge2851(listView);
         emptyText = findViewById(R.id.bmEmpty);
         if (headerTitle != null) {
             headerTitle.setText(Lang.t(this, "bm_title"));

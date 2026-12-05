@@ -186,6 +186,11 @@ public class PlaylistActivity extends Activity {
         headerBtn = findViewById(R.id.plHeaderBtn);
         playAllBtn = findViewById(R.id.plPlayAll);
         listView = findViewById(R.id.plList);
+        // v16.76 (slice 3059, D5): the Playlist list gets
+        // the same gold scroll surface as D1 --
+        // gold scrollbar + fast-scroll thumbs in
+        // the layout, gold overscroll edge here.
+        Fx.goldEdge2851(listView);
         emptyText = findViewById(R.id.plEmpty);
         if (headerTitle != null)
             headerTitle.setTextColor(night ? 0xFFC9A227 : 0xFF7A2E1F);

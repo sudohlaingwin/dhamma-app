@@ -199,6 +199,11 @@ public class FavouritesActivity extends Activity {
                     : R.drawable.bg_gradient_day);
         headerTitle = findViewById(R.id.favTitle);
         listView = findViewById(R.id.favList);
+        // v16.76 (slice 3059, D2): the Favourites list gets
+        // the same gold scroll surface as D1 --
+        // gold scrollbar + fast-scroll thumbs in
+        // the layout, gold overscroll edge here.
+        Fx.goldEdge2851(listView);
         emptyText = findViewById(R.id.favEmpty);
         if (headerTitle != null) {
             headerTitle.setText(Lang.t(this, "hs_fav_talks"));

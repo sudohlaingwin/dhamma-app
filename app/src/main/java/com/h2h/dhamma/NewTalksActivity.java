@@ -202,6 +202,11 @@ public class NewTalksActivity extends Activity {
                     : R.drawable.bg_gradient_day);
         headerTitle = findViewById(R.id.newTitle);
         listView = findViewById(R.id.newList);
+        // v16.76 (slice 3059, D4): the NewTalks list gets
+        // the same gold scroll surface as D1 --
+        // gold scrollbar + fast-scroll thumbs in
+        // the layout, gold overscroll edge here.
+        Fx.goldEdge2851(listView);
         emptyText = findViewById(R.id.newEmpty);
         if (headerTitle != null) {
             headerTitle.setText(Lang.t(this, "hs_new_talks"));
