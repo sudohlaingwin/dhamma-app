@@ -408,7 +408,8 @@ public class PlaylistActivity extends Activity {
     }
 
     // v13.55: gold variant for the playing row — the title TextView takes the gold colour; the sub
-    // line is unchanged. The list rows (listRow) keep the plain variant.
+    // line is unchanged. The list rows (listRow) take the gold variant
+    // while their list sounds (v17.02, slice 3187, D2).
     private LinearLayout textRows(String title, String sub, boolean gold) {
         float d = getResources().getDisplayMetrics().density;
         int pad = (int) (12 * d);
@@ -443,11 +444,105 @@ public class PlaylistActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        // v17.02 (slice 3187, D2): the sounding list says
+        // so -- the detail rows prefix the sounding talk
+        // and gold its title (v13.55) and tile the row
+        // (v16.98), but the lists screen showed the list
+        // that is playing exactly like a silent one, so
+        // a return to the lists never said where the
+        // sound comes from. Same identities as the
+        // detail rows (room lastUrl, library
+        // exactly-one-claimant resolve, tick-fresh
+        // plPlayingUrl/plPlayingLibUrl), liveEnded-gated;
+        // the strip-tick detector already rebinds the
+        // shared adapter on a sounding flip in both
+        // modes, so the state never goes stale under an
+        // auto-advance while the lists sit open.
+        boolean plListPlaying3187 = false;
+        if (!AudioService.liveEnded
+                && (plPlayingUrl.length() > 0 || plPlayingLibUrl.length() > 0)) {
+            for (QueueEntry qe3187 : items77) {
+                if (qe3187 == null) continue;
+                if ((plPlayingUrl.length() > 0 && SiteHttp.sameTalk(qe3187.url, plPlayingUrl))
+                        || (plPlayingLibUrl.length() > 0 && SiteHttp.sameTalk(qe3187.url, plPlayingLibUrl))) {
+                    plListPlaying3187 = true;
+                    break;
+                }
+            }
+        }
+        // v17.02 (slice 3187, D1): the list's cover --
+        // every sister row is photo-led (44dp circle,
+        // v15.84) and Spotify's playlist list leads with
+        // cover art; this row was bare text in a ledger.
+        // The cover is the first talk's sayadaw (the
+        // detail row's catalogFor cache, cat[2] photo);
+        // an empty or uncatalogued list loads "" and
+        // ImageLoader paints the list name's initials
+        // fallback, the sister screens' rule. The wrap
+        // takes the detail row's exact size + margin, so
+        // lists and detail rows align in the one
+        // ListView and no geometry shifts.
+        float d3187 = getResources().getDisplayMetrics().density;
+        String coverSd3187 = items77.isEmpty() || items77.get(0) == null
+                ? "" : items77.get(0).sayadaw;
+        String[] coverCat3187 = coverSd3187.length() > 0 ? catalogFor(coverSd3187) : null;
+        CircleImageView cover3187 = new CircleImageView(this);
+        int coverPx3187 = (int) (44 * d3187);
+        cover3187.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        ImageLoader.load(this, coverCat3187 == null ? "" : coverCat3187[2],
+                coverSd3187.length() > 0 ? coverSd3187 : name, cover3187);
+        android.widget.FrameLayout coverWrap3187 = new android.widget.FrameLayout(this);
+        LinearLayout.LayoutParams coverLp3187 =
+                new LinearLayout.LayoutParams(coverPx3187, coverPx3187);
+        coverLp3187.setMargins(0, 0, (int) (8 * d3187), 0);
+        coverWrap3187.setLayoutParams(coverLp3187);
+        coverWrap3187.addView(cover3187, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        // v17.02 (slice 3187, D3): the sounding list's EQ
+        // badge on the cover -- the detail row's badge
+        // verbatim (v16.99: eq_badge_bg pill, 3dp
+        // padding, EqBarsView 20x18dp bottom|end, 2dp
+        // margin), driven by the same plListPlaying3187
+        // boolean as mark/name/tile so they can never
+        // disagree; dances only while livePlaying,
+        // rests low paused (the detector rebinds on the
+        // pause flip, plRowPlaying72 clause). Fresh rows
+        // seed instantly, no melt claim.
+        android.widget.FrameLayout eqBadge3187 = new android.widget.FrameLayout(this);
+        eqBadge3187.setBackgroundResource(R.drawable.eq_badge_bg);
+        int eqPad3187 = (int) (3 * d3187);
+        eqBadge3187.setPadding(eqPad3187, eqPad3187, eqPad3187, eqPad3187);
+        EqBarsView eqBars3187 = new EqBarsView(this);
+        eqBadge3187.addView(eqBars3187, new android.widget.FrameLayout.LayoutParams(
+                (int) (20 * d3187), (int) (18 * d3187)));
+        android.widget.FrameLayout.LayoutParams eqBadgeLp3187 =
+                new android.widget.FrameLayout.LayoutParams(
+                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                        android.view.Gravity.BOTTOM | android.view.Gravity.END);
+        eqBadgeLp3187.setMargins(0, 0, (int) (2 * d3187), (int) (2 * d3187));
+        coverWrap3187.addView(eqBadge3187, eqBadgeLp3187);
+        eqBars3187.setPlaying(plListPlaying3187 && AudioService.livePlaying);
+        Fx.crossfadeEqBadge(eqBadge3187, plListPlaying3187);
+        row.addView(coverWrap3187);
         // v15.86 (slice 2177): a list's total listening time joins its sub-line — "5 talks · 3:20:00" — the sum of the banked total lengths of the list's talks (plListTotalMs77, the 2175 resolver per talk, so a downloaded list talk counts exactly when its stream twin does), formatted by Fx.fmtTime, the detail rows' own clock language. The sub-line keeps exactly today's text when nothing in the list has a banked length — never "· 0:00", never guessed. No Lang key, no Prefs write, no layout change — the row is built in code.
         String sub77 = count + " " + Lang.t(this, "pl_talks");
         int total77 = plListTotalMs77(items77);
         if (total77 > 0) sub77 += " · " + Fx.fmtTime(total77);
-        LinearLayout col = textRows(name, sub77);
+        // v17.02 (slice 3187, D2): the sounding list's
+        // mark + gold name + gold tile -- the detail
+        // row's language (Fx.soundingRowMark names
+        // failed/buffering too, textRows gold variant,
+        // talks_row_playing tile plain-set per bind,
+        // the v16.98 shape; non-sounding lists keep
+        // exactly today's plain background). The
+        // column's left padding drops to 0, the cover's
+        // own 8dp right margin carrying the gap (the
+        // detail row's override).
+        LinearLayout col = textRows(Fx.soundingRowMark(plListPlaying3187, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(PlaylistActivity.this, "notif_state_buffering") : "", "\u25B6") + name, sub77, plListPlaying3187);
+        col.setPadding(0, (int) (10 * d3187), (int) (12 * d3187), (int) (10 * d3187));
+        row.setBackgroundResource(plListPlaying3187 ? R.drawable.talks_row_playing : 0);
         row.addView(col, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView go = new TextView(this);
@@ -524,7 +619,24 @@ public class PlaylistActivity extends Activity {
         // v15.90 (slice 2198): a downloaded list talk says so — the badge after the tick when both apply (this screen's order: play first, star second, tick third, badge fourth), so a list talk already on the phone reads as offline at a glance. The row reads the snapshot the refresh filled; a row whose stream address sits in the set is downloaded. The badge alone does not gold the row — only a sounding or favourited row turns gold. The sounding row badges too — downloaded is a property of the talk, not a state. No Lang key, no Prefs write, no layout change — the row is built in code.
         // v15.91 (slice 2208): the resume spot joins the title — "↺ 12:34 · title" when the talk was meaningfully heard (spot over 5s, the same gate the progress line under the row uses), the Favourites row's resume segment now on Playlist detail rows: a list talk stopped early stays in its list, so a glance says where to resume without opening the talk. The spot reads the existing per-talk snapshot through the row's own resolver (the line's read, one more map lookup, no new snapshot, no new parse). The playing row shows it too (its spot is where playback will resume if it ends now — the Favourites shape, where the sounding row's resume advances with the saved spot). No Lang key, no Prefs write, no layout change — the row is built in code.
         int plRowPos08 = plRowPosMs(qe);
-        String plResume08 = plRowPos08 > 5000 ? "↺ " + FavTalkRail.fmtTime(plRowPos08) + " · " : "";
+        // v17.02 (slice 3187, D5): the partly-heard row
+        // names its time left + percent listened --
+        // Favourites (v16.07/v16.11) and History rows
+        // read "resume - 30:00 left - 47% - title";
+        // this row named only the resume spot, so how
+        // much of the talk remains needed opening it.
+        // Same >5s gate as the resume segment; the
+        // percent rides the hairline's own fraction
+        // (RailHair over the row duration, never the
+        // playing row -- the 1092 gate), so text and
+        // bar can never disagree; unknown duration
+        // keeps exactly today's text, never guessed.
+        int plRowDur3187 = plRowDurMs(qe);
+        float plHairFrac3187 = plRowPlaying ? 0f
+                : RailHair.fraction(plRowPos08, plRowDur3187);
+        String plResume08 = plRowPos08 > 5000 ? "↺ " + FavTalkRail.fmtTime(plRowPos08) + " · "
+                + plRemainSuf3187(plRowDur3187 > plRowPos08 ? plRowDur3187 - plRowPos08 : 0)
+                + plPctSuf3187(plHairFrac3187) : "";
         boolean plRowDl97 = plRowDl(qe);
         LinearLayout col = textRows(Fx.soundingRowMark(plRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(PlaylistActivity.this, "notif_state_buffering") : "", "\u25B6") + (plRowFav66 ? "★ " : "") + (plRowPlayed74 ? "✓ " : "") + (plRowDl97 ? "⬇ " : "") + plResume08 + title, qe.sayadaw, plRowPlaying || plRowFav66);
         col.setPadding(0, (int) (10 * d), (int) (12 * d), (int) (10 * d));
@@ -564,7 +676,7 @@ public class PlaylistActivity extends Activity {
         row.addView(col, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         // v15.86 (slice 2175): a list talk's total length clocks on the row's right edge — the chooser's 1094 clock, now on the last full-list screen without one (History rows clock heard time, not length; Bookmarks rows clock the mark minute; Favourites rows clock the resume spot — no Playlist detail row ever said how long its talk runs). The clock reads plRowDurMs (the duration snapshot, refreshed on detail open and on the strip tick's change detector), formatted by Fx.fmtTime ("42:15", "1:05:22" past the hour, the chooser's clock shape); the playing row clocks too (its length is a property of the talk, the 1094 rule — its live position is on the strip). Hidden when no duration was ever banked — GONE, never guessed, never "0:00". No Lang key, no Prefs write, no layout change — the row is built in code.
-        int plRowDur75 = plRowDurMs(qe);
+        int plRowDur75 = plRowDur3187; // v17.02 (slice 3187, D5): the one duration read above
         TextView plDur75 = new TextView(this);
         plDur75.setText(plRowDur75 > 0 ? Fx.fmtTime(plRowDur75) : "");
         plDur75.setTextColor(subColor());
@@ -714,7 +826,24 @@ public class PlaylistActivity extends Activity {
     private void showDetail(String name) {
         curList = name;
         items = Prefs.playlistItems(this, name);
-        meltHeader40(headerTitle, name);
+        // v17.02 (slice 3187, D4): the detail header
+        // carries its count + total -- "Name (12) - 2h
+        // 15m", the sisters' header language (count
+        // v15.96, total v16.06, qTotal shape verbatim
+        // below); this header named the list and
+        // nothing else, so how many talks / how long
+        // the list runs needed a scroll to guess. The
+        // duration snapshot refreshes first (the
+        // refresh below stays, beside the other
+        // snapshots); an empty list keeps the bare
+        // name, never "(0)"; the total hides when
+        // nothing is banked, never guessed. The melt
+        // (v15.40) is preserved -- onResume repaints
+        // through here, so a length landing in the
+        // Room re-totals on return.
+        refreshPlDurCache();
+        meltHeader40(headerTitle, items.isEmpty() ? name
+                : name + " (" + items.size() + ")" + qTotalHeaderSuf3187());
         meltHeader40(headerBtn, Lang.t(this, "back"));
         Fx.crossfadeStripBtn(playAllBtn, !items.isEmpty());
         Fx.crossfadeStripBtn(plShuffleBtn, !items.isEmpty());
@@ -2384,6 +2513,48 @@ public class PlaylistActivity extends Activity {
         int sum77 = 0;
         for (int i77 = 0; i77 < items77.size(); i77++) sum77 += plRowDurMs(items77.get(i77));
         return sum77;
+    }
+
+    // v17.02 (slice 3187, D4): the header total's
+    // formatter -- the sisters' qTotal block verbatim
+    // (Favourites qTotalNum2306/qTotalFmtDur2306/
+    // qTotalHeaderSuf2306): "2h 15m" with the
+    // hs_hour/hs_min/hs_sec keys, Myanmar digits in
+    // Burmese, hidden-when-0. The sum rides
+    // plListTotalMs77 over the open list (the lists
+    // row's own total, one resolver), so header and
+    // lists row can never disagree.
+    private String qTotalNum3187(long n) {
+        String s = Long.toString(n);
+        return Lang.index(this) == 0 ? Prefs.statsDigitsPure(s) : s;
+    }
+    private String qTotalFmtDur3187(long sec) {
+        long h = sec / 3600, m = (sec % 3600) / 60, s = sec % 60;
+        if (h > 0) return qTotalNum3187(h) + " " + Lang.t(this, "hs_hour")
+                + " " + qTotalNum3187(m) + " " + Lang.t(this, "hs_min");
+        if (m > 0) return qTotalNum3187(m) + " " + Lang.t(this, "hs_min");
+        return qTotalNum3187(s) + " " + Lang.t(this, "hs_sec");
+    }
+    private String qTotalHeaderSuf3187() {
+        int qTotMs3187 = plListTotalMs77(items);
+        if (qTotMs3187 > 0) return " \u00B7 " + qTotalFmtDur3187(qTotMs3187 / 1000);
+        return "";
+    }
+
+    // v17.02 (slice 3187, D5): the detail row's
+    // remaining + percent suffixes -- the Favourites
+    // shapes verbatim (qTotalRemainSuf2314 /
+    // favPctSuf2360): "30:00 left - " and "47% - ",
+    // each hidden-when-0, trailing separator only so
+    // the row reads "resume - left - % - title"
+    // with no doubled separator.
+    private String plRemainSuf3187(long remMs3187) {
+        if (remMs3187 > 0) return FavTalkRail.fmtTime((int) remMs3187) + " left \u00B7 ";
+        return "";
+    }
+    private String plPctSuf3187(float frac3187) {
+        if (frac3187 > 0f) return Math.round(frac3187 * 100) + "% \u00B7 ";
+        return "";
     }
 
     private void refreshPlaylistPlayingMarks() {
