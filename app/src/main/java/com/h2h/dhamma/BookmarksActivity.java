@@ -888,7 +888,19 @@ public class BookmarksActivity extends Activity {
         col.setGravity(Gravity.CENTER_VERTICAL);
         col.setPadding(0, (int) (10 * d), pad, (int) (10 * d));
         TextView nv = new TextView(this);
-        nv.setText(e.sayadaw);
+        // v16.97 (slice 3162, D1): the search-match highlight --
+        // the matched query substring turns gold
+        // (Fx.highlightQueryIn, v16.13), as Main results, Talks
+        // rows and Downloaded rows already do; this screen's
+        // search matches title OR sayadaw, so both lines
+        // highlight. Only the title/name region is spanned:
+        // the prefix marks are measured from the same
+        // concatenation, so the span can never swallow a mark.
+        // Empty query returns today's text exactly; rows are
+        // built fresh per getView and rebind spans here, so a
+        // highlight can never leak onto the next talk.
+        String bmSd3162 = e.sayadaw == null ? "" : e.sayadaw;
+        nv.setText(Fx.highlightQueryIn(bmSd3162, 0, bmSd3162.length(), bmQuery));
         nv.setTextColor(night ? android.graphics.Color.WHITE
                 : android.graphics.Color.parseColor("#3B2314"));
         nv.setTextSize(13);
@@ -928,7 +940,9 @@ public class BookmarksActivity extends Activity {
             if (bmRowDur15 > 0) bmRemMs15 = (long) bmRowDur15 - bmRowPos11;
             if (bmRemMs15 < 0) bmRemMs15 = 0;
         }
-        tv.setText(Fx.soundingRowMark(bmRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(BookmarksActivity.this, "notif_state_buffering") : "", "\u25B6") + (bmRowFav68 ? "\u2605 " : "") + (bmRowDl94 ? "\u2B07 " : "") + (bmRowPlayed70 ? "\u2713 " : "") + bmResume11 + qTotalRemainSuf2315(bmRemMs15) + BmRail.fmtTime(r.posMs) + " \u00b7 " + e.title);
+        String bmPrefix3162 = Fx.soundingRowMark(bmRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(BookmarksActivity.this, "notif_state_buffering") : "", "\u25B6") + (bmRowFav68 ? "\u2605 " : "") + (bmRowDl94 ? "\u2B07 " : "") + (bmRowPlayed70 ? "\u2713 " : "") + bmResume11 + qTotalRemainSuf2315(bmRemMs15) + BmRail.fmtTime(r.posMs) + " \u00b7 ";
+        String bmTitle3162 = String.valueOf(e.title);
+        tv.setText(Fx.highlightQueryIn(bmPrefix3162 + bmTitle3162, bmPrefix3162.length(), bmPrefix3162.length() + bmTitle3162.length(), bmQuery));
         tv.setTextColor((bmRowPlaying || bmRowFav68) ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));
         tv.setTextSize(12);
         tv.setMaxLines(1);

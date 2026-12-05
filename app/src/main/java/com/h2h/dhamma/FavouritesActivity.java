@@ -863,7 +863,19 @@ public class FavouritesActivity extends Activity {
         col.setGravity(Gravity.CENTER_VERTICAL);
         col.setPadding(0, (int) (10 * d), pad, (int) (10 * d));
         TextView nv = new TextView(this);
-        nv.setText(e.sayadaw);
+        // v16.97 (slice 3162, D2): the search-match highlight --
+        // the matched query substring turns gold
+        // (Fx.highlightQueryIn, v16.13), as Main results, Talks
+        // rows and Downloaded rows already do; this screen's
+        // search matches title OR sayadaw, so both lines
+        // highlight. Only the title/name region is spanned:
+        // the prefix marks are measured from the same
+        // concatenation, so the span can never swallow a mark.
+        // Empty query returns today's text exactly; rows are
+        // built fresh per getView and rebind spans here, so a
+        // highlight can never leak onto the next talk.
+        String favSd3162 = e.sayadaw == null ? "" : e.sayadaw;
+        nv.setText(Fx.highlightQueryIn(favSd3162, 0, favSd3162.length(), favQuery));
         nv.setTextColor(night ? android.graphics.Color.WHITE
                 : android.graphics.Color.parseColor("#3B2314"));
         nv.setTextSize(13);
@@ -903,7 +915,9 @@ public class FavouritesActivity extends Activity {
         // v16.11 (slice 2360, C6): the "% listened" number rides the hairline's own fraction — computed once here, above the title, from the clock's duration read (hoisted from below so the fraction exists before the title paints; the clock below reuses the same read, so the row gains no extra duration lookup), and reused by the hairline below, so the number and the bar can never disagree.
         int favRowDur98 = favRowDurMs(e);
         float favHairFrac98 = favRowPlaying ? 0f : RailHair.fraction(c.posMs, favRowDur98);
-        tv.setText(Fx.soundingRowMark(favRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(FavouritesActivity.this, "notif_state_buffering") : "", "\u25B6") + (favRowDl95 ? "\u2B07 " : "") + (favRowPlayed71 ? "\u2713 " : "") + (c.posMs > 0 ? "\u21BA " + FavTalkRail.fmtTime(c.posMs) + " \u00b7 " + qTotalRemainSuf2314(favRemMs14) + favPctSuf2360(favHairFrac98) + e.title : e.title));
+        String favPrefix3162 = Fx.soundingRowMark(favRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(FavouritesActivity.this, "notif_state_buffering") : "", "\u25B6") + (favRowDl95 ? "\u2B07 " : "") + (favRowPlayed71 ? "\u2713 " : "") + (c.posMs > 0 ? "\u21BA " + FavTalkRail.fmtTime(c.posMs) + " \u00b7 " + qTotalRemainSuf2314(favRemMs14) + favPctSuf2360(favHairFrac98) : "");
+        String favTitle3162 = String.valueOf(e.title);
+        tv.setText(Fx.highlightQueryIn(favPrefix3162 + favTitle3162, favPrefix3162.length(), favPrefix3162.length() + favTitle3162.length(), favQuery));
         tv.setTextColor(favRowPlaying ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));
         tv.setTextSize(12);
         tv.setMaxLines(1);

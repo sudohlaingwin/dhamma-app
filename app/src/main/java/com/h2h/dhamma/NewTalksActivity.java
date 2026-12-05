@@ -759,7 +759,19 @@ public class NewTalksActivity extends Activity {
         col.setGravity(Gravity.CENTER_VERTICAL);
         col.setPadding(0, (int) (10 * d), pad, (int) (10 * d));
         TextView nv = new TextView(this);
-        nv.setText(e.sayadaw);
+        // v16.97 (slice 3162, D4): the search-match highlight --
+        // the matched query substring turns gold
+        // (Fx.highlightQueryIn, v16.13), as Main results, Talks
+        // rows and Downloaded rows already do; this screen's
+        // search matches title OR sayadaw, so both lines
+        // highlight. Only the title/name region is spanned:
+        // the prefix marks are measured from the same
+        // concatenation, so the span can never swallow a mark.
+        // Empty query returns today's text exactly; rows are
+        // built fresh per getView and rebind spans here, so a
+        // highlight can never leak onto the next talk.
+        String newSd3162 = e.sayadaw == null ? "" : e.sayadaw;
+        nv.setText(Fx.highlightQueryIn(newSd3162, 0, newSd3162.length(), newQuery));
         nv.setTextColor(night ? android.graphics.Color.WHITE
                 : android.graphics.Color.parseColor("#3B2314"));
         nv.setTextSize(13);
@@ -790,7 +802,9 @@ public class NewTalksActivity extends Activity {
         boolean newRowFav69 = newRowFav(e);
         // v15.89 (slice 2196): the downloaded row says so — the badge after the star when both apply (this screen's order: play first, star second, badge third), so a new talk already on the phone reads as offline at a glance. The row reads the snapshot the refresh filled; a row whose stream address sits in the set is downloaded. The badge alone does not gold the row — only a sounding or favourited row turns gold. The sounding row badges too — downloaded is a property of the talk, not a state.
         boolean newRowDl96 = newRowDl(e);
-        tv.setText(Fx.soundingRowMark(newRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(NewTalksActivity.this, "notif_state_buffering") : "", "\u25B6") + (newRowFav69 ? "\u2605 " : "") + (newRowDl96 ? "\u2B07 " : "") + e.title);
+        String newPrefix3162 = Fx.soundingRowMark(newRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(NewTalksActivity.this, "notif_state_buffering") : "", "\u25B6") + (newRowFav69 ? "\u2605 " : "") + (newRowDl96 ? "\u2B07 " : "");
+        String newTitle3162 = String.valueOf(e.title);
+        tv.setText(Fx.highlightQueryIn(newPrefix3162 + newTitle3162, newPrefix3162.length(), newPrefix3162.length() + newTitle3162.length(), newQuery));
         tv.setTextColor((newRowPlaying || newRowFav69) ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));
         tv.setTextSize(12);
         tv.setMaxLines(1);

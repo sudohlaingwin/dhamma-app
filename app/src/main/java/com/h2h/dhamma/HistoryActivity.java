@@ -1009,7 +1009,19 @@ public class HistoryActivity extends Activity {
                 + (hsRowPlayed72 ? "✓ " : "")
                 + hsResume07
                 + qTotalPctSuf2417(hsPctFrac17);
-        tv.setText(hsPrefix77 + (e.title.length() > 0 ? e.title : e.url));
+        // v16.97 (slice 3162, D3): the search-match highlight --
+        // the matched query substring turns gold
+        // (Fx.highlightQueryIn, v16.13), as Main results, Talks
+        // rows and Downloaded rows already do; this screen's
+        // search matches title OR sayadaw, so both lines
+        // highlight. Only the title/name region is spanned:
+        // the prefix marks are measured from the same
+        // concatenation, so the span can never swallow a mark.
+        // Empty query returns today's text exactly; rows are
+        // built fresh per getView and rebind spans here, so a
+        // highlight can never leak onto the next talk.
+        String hsTitle3162 = String.valueOf(e.title.length() > 0 ? e.title : e.url);
+        tv.setText(Fx.highlightQueryIn(hsPrefix77 + hsTitle3162, hsPrefix77.length(), hsPrefix77.length() + hsTitle3162.length(), hsQuery));
         tv.setTextColor((hsRowPlaying || histRowFav(e)) ? goldColor() : titleColor());
         tv.setTextSize(16);
         tv.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -1022,7 +1034,7 @@ public class HistoryActivity extends Activity {
         String sub = e.sayadaw.length() > 0
                 ? e.sayadaw + " • " + fmtDur(e.seconds) : fmtDur(e.seconds);
         if (hsDay63.length() > 0) sub += " • " + (Lang.index(this) == 0 ? Prefs.statsDigitsPure(hsDay63) : hsDay63);
-        sv.setText(sub);
+        sv.setText(Fx.highlightQueryIn(sub, 0, e.sayadaw.length(), hsQuery));
         sv.setTextColor(subColor());
         sv.setTextSize(12);
         col.addView(sv, new LinearLayout.LayoutParams(

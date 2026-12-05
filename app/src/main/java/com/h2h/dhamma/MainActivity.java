@@ -4030,7 +4030,18 @@ public class MainActivity extends Activity {
             String newDot = (newCount2385 != null && newCount2385.intValue() > 0)
                     ? "● " + newCount2385.intValue() + " new "
                     : (gridNewSayadawUrls.contains(s.url) ? "● " : "");
-            if (nameView != null) nameView.setText(gridMark + newDot + s.name);
+            // v16.97 (slice 3162, D5): the search-match highlight
+            // on the grid card -- Main search filters this grid by
+            // sayadaw name/group, but the matched name never
+            // turned gold (the talk results below already do,
+            // v16.13). Only the name region is spanned: gridMark
+            // + newDot are measured from the same concatenation,
+            // so the span can never swallow a mark. Empty query
+            // returns today's text exactly; a recycled card
+            // rebinds its spans on every bind.
+            String gridPrefix3162 = gridMark + newDot;
+            String gridName3162 = String.valueOf(s.name);
+            if (nameView != null) nameView.setText(Fx.highlightQueryIn(gridPrefix3162 + gridName3162, gridPrefix3162.length(), gridPrefix3162.length() + gridName3162.length(), query));
             // v15.31 (slice 1822): the card name colour melts
             // gold<->plain through Fx.crossfadeTextColor (250ms,
             // v14.34 helper) instead of snapping — the last snap
