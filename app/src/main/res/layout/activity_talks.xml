@@ -263,8 +263,10 @@
          toggle only steers auto-advance). Two equal-weight buttons
          (Downloaded's dlBtnRow shape); the row owns the GONE-until-
          a-list-lands gate, so both buttons share it. -->
+    <!-- v16.83 (slice 3092, D1) activity_talks.xml: Talks Play All/Shuffle glass buttons elevation 4dp (3087 header-button parity), row clipChildren=false; visual only. -->
     <LinearLayout
         android:id="@+id/talkPlayRow"
+        android:clipChildren="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -272,12 +274,14 @@
         android:visibility="gone">
         <Button
             android:id="@+id/btnTalkPlayAll"
+            android:elevation="4dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="▶ အားလုံးဖွင့်မယ်" />
         <Button
             android:id="@+id/btnTalkShuffle"
+            android:elevation="4dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginLeft="8dp"

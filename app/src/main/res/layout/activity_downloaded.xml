@@ -22,20 +22,24 @@
         android:text="Downloads/Dhamma · အင်တာနက်မလိုဘဲ နားထောင်နိုင်ပါသည်"
         android:textColor="@color/muted"
         android:textSize="13sp" />
+    <!-- v16.83 (slice 3092, D2) activity_downloaded.xml: Downloaded header glass buttons x4 elevation 4dp (3087 header-button parity), button row clipChildren=false; visual only. -->
     <LinearLayout
         android:id="@+id/dlBtnRow"
+        android:clipChildren="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:orientation="horizontal">
         <Button
             android:id="@+id/btnDlSort"
+            android:elevation="4dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="↕ နောက်ဆုံးဒေါင်းလုဒ်" />
         <Button
             android:id="@+id/btnDlRandom"
+            android:elevation="4dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginLeft="8dp"
@@ -44,12 +48,14 @@
     </LinearLayout>
     <Button
         android:id="@+id/btnDlPlayAll"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="▶ အားလုံး ဆက်တိုက် ဖွင့်မယ်" />
     <Button
         android:id="@+id/btnDlDeleteAll"
+        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"

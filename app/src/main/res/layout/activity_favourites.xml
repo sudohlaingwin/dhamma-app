@@ -8,8 +8,10 @@
     android:orientation="vertical"
     android:padding="16dp">
     <!-- v15.66 (slice 2056): sort on this screen — the Bookmarks sort-button shape (v15.65, slice 2051): the button names the CURRENT order (bm_sort_recent / bm_sort_oldest / bm_sort_sayadaw, set in code) and cycles recent -> oldest -> sayadaw A-Z. It sits in the header row beside the title and the Play-all button, so the order reads in a still. The header row gains its id (favHeaderRow) for the label-swap dip. -->
+    <!-- v16.83 (slice 3092, D5) activity_favourites.xml: header glass buttons x3 elevation 4dp (3087 History/Playlist parity), header row clipChildren=false; visual only. -->
     <LinearLayout
         android:id="@+id/favHeaderRow"
+        android:clipChildren="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
@@ -25,6 +27,7 @@
         <!-- v15.64 (slice 2044): Play all — the chooser's v13.76 Play All on this screen's header: one tap queues the whole starred run in order and opens the Room on the first starred talk. GONE until refresh() shows it; the label comes from Lang pl_play_all in code, so no literal here. -->
         <Button
             android:id="@+id/btnFavPlayAll"
+            android:elevation="4dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -38,6 +41,7 @@
              in code, so no literal here. -->
         <Button
             android:id="@+id/btnFavShuffle"
+            android:elevation="4dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -45,6 +49,7 @@
             android:visibility="gone" />
         <Button
             android:id="@+id/btnFavSort"
+            android:elevation="4dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"

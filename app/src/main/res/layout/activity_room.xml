@@ -106,6 +106,7 @@
             <!-- v1.42: retry, shown only when the talk list fails to load -->
             <Button
                 android:id="@+id/roomRetry"
+                android:elevation="4dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
@@ -330,8 +331,10 @@
              long-press, minus the now-meaningless "view queue only").
              The ✓ button (v15.46, slice 1946) removes the finished
              talks only, and shows only while one waits. -->
+        <!-- v16.83 (slice 3092, D3) activity_room.xml: Room glass_btn_dark buttons x6 elevation 4dp (drawer close already 4dp), queue bar clipChildren=false; visual only. -->
         <LinearLayout
             android:id="@+id/roomQueueBar"
+            android:clipChildren="false"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
@@ -339,6 +342,7 @@
             android:orientation="horizontal">
             <Button
                 android:id="@+id/roomQueueToggle"
+                android:elevation="4dp"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
@@ -349,6 +353,7 @@
                 android:textStyle="bold" />
             <Button
                 android:id="@+id/roomQueuePlAdd"
+                android:elevation="4dp"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginRight="6dp"
@@ -358,6 +363,7 @@
                 android:textStyle="bold" />
             <Button
                 android:id="@+id/roomQueueClean"
+                android:elevation="4dp"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginRight="6dp"
@@ -368,6 +374,7 @@
                 android:visibility="gone" />
             <Button
                 android:id="@+id/roomQueueClear"
+                android:elevation="4dp"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:background="@drawable/glass_btn_dark"
@@ -480,6 +487,7 @@
             android:background="@drawable/drawer_handle" />
         <Button
             android:id="@+id/roomPlayListCloseBottom"
+            android:elevation="4dp"
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="10dp"
