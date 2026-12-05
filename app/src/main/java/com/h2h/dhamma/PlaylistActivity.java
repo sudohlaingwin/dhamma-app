@@ -2639,6 +2639,14 @@ public class PlaylistActivity extends Activity {
                 String lTime = Fx.stripResumeTime(lSec);
                 // v15.40 (slice 1907): the stored duration (v13.96) fills the bar — Main's v14.03 rule; unknown duration still reads empty (stripResumeProgress).
                 int lDur = Fx.stripResumeDuration(PlaylistActivity.this, rsp, rSavedUrl, lPath);
+                // v16.94 (slice 3147): resume clock parity -- the four
+                // live strips name pos / total (or -left in remaining
+                // mode) on the resume sub-line (Main v14.03); this strip
+                // already resolves the same stored duration for the bar
+                // (v15.40) but printed position only. Unknown duration
+                // keeps today's exact line (empty suffix).
+                String lClock = Fx.stripClockSuffix(rPos, lDur, Prefs.stripClockRemaining(PlaylistActivity.this));
+                String lClockTxt = lClock.length() > 0 ? lClock : " · " + lTime;
                 // v8.52: Main's v7.94 resume mark, mirrored — the proven file is offline, like Main's lib branch.
                 meltResumeStripTitlePl(tx, "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(PlaylistActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(PlaylistActivity.this, rsp, true) + Fx.modeSuffix2822(PlaylistActivity.this));
                 // v5.46: a dead library strip names its recorded
@@ -2647,7 +2655,7 @@ public class PlaylistActivity extends Activity {
                 // shape; an unrecorded download keeps today's
                 // generic line, never a guessed name.
                 String libSd = Fx.stripLibSayadaw(PlaylistActivity.this, rsp);
-                if (sb != null) sb.setText(libSd != null ? libSd + Fx.stripQueuePosSuffix(rsp, rKind) + " · " + lTime + Lang.t(PlaylistActivity.this, "resume_from") : Lang.t(PlaylistActivity.this, "downloaded_talk") + Fx.stripQueuePosSuffix(rsp, rKind) + " · " + lTime + Lang.t(PlaylistActivity.this, "resume_from"));
+                if (sb != null) sb.setText(libSd != null ? libSd + Fx.stripQueuePosSuffix(rsp, rKind) + lClockTxt + Lang.t(PlaylistActivity.this, "resume_from") : Lang.t(PlaylistActivity.this, "downloaded_talk") + Fx.stripQueuePosSuffix(rsp, rKind) + lClockTxt + Lang.t(PlaylistActivity.this, "resume_from"));
                 if (tg != null) tg.setText("▶");
                 if (nx != null) Fx.crossfadeStripBtn(nx, false);
                 // v7.31: Previous hides with Next in resume mode
@@ -2688,9 +2696,12 @@ public class PlaylistActivity extends Activity {
             int rSec = rPos / 1000;
             String rTime = Fx.stripResumeTime(rSec);
             int rDur = Fx.stripResumeDuration(PlaylistActivity.this, rsp, rUrl, null);
+            // v16.94 (slice 3147): room-branch twin of the lib clock
+            // above -- Main's v14.03 line verbatim.
+            String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(PlaylistActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
             meltResumeStripTitlePl(tx, "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(PlaylistActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(PlaylistActivity.this, rsp, false) + Fx.modeSuffix2822(PlaylistActivity.this));
-            if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(rsp, rKind) + " · " + rTime + Lang.t(PlaylistActivity.this, "resume_from"));
+            if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(rsp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(PlaylistActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
             if (nx != null) Fx.crossfadeStripBtn(nx, false);
             // v7.31: same Previous hide as the library resume
