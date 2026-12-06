@@ -212,16 +212,6 @@ public class RoomActivity extends Activity {
     private android.animation.ObjectAnimator toggleDimAnim;
     private boolean drawerOpen = false;
 
-    // v16.04 (slice 2296): the live-hairline tick guard — the
-    // (url, fraction) the poll last painted on the sounding row,
-    // so a steady tick never re-writes identical layout weights
-    // (a progress value, not an appearance change — the v15.26
-    // rule). Reset whenever the poll finds no live row (drawer
-    // closed, scrolled out, nothing sounding), so the next
-    // sighting repaints at once; getView stays the bind
-    // authority, the tick is only a refresh.
-    private String lastLiveHairUrl96 = null;
-    private float lastLiveHairFrac96 = -1f;
     private boolean lastPollActive = false;
     // v11.16: ended state the poll last saw — mirrors Main's
     // mainGridEnded / Talks' talkRowEnded (v11.15): the Room
@@ -7556,57 +7546,6 @@ if (snd65 >= 0) currentIndex = snd65;
                 refreshRoomFavBtn();
                 refreshRoomShareBtn();
                 refreshRoomRepeatShuffle();
-                // v16.04 (slice 2296): the sounding row's hairline
-                // is LIVE — the 500ms poll rebinds the drawer only
-                // on a resync/track change (v11.16: steady ticks
-                // never touch the adapter), so a getView-only lift
-                // would freeze the fill at the last rebind and jump
-                // on the next one. This block repaints the
-                // hairline on the same tick, through the same
-                // mapping, for the foreign row too
-                // (drawerPosOfQueueUrl, the fadeDroppedQueueRow
-                // shape). Drawer-open-only; a scrolled-out row has
-                // no child and is skipped (its next bind paints
-                // it); a fraction of 0 melts the track out (seek to
-                // start, unknown duration) through the same
-                // crossfadeHairline the bind uses, which no-ops
-                // when the shown state is unchanged. Change-only
-                // on the weight split (the v15.26 rule: a progress
-                // value, not an appearance change), so a paused
-                // talk never re-lays-out its row. No new timer —
-                // the existing 500ms poll; the position itself
-                // refreshes on the service's 1s livePos tick.
-                {
-                    String liveHairUrl96 = null;
-                    float liveHairFrac96 = 0f;
-                    android.view.View liveHairRow96 = null;
-                    if (isPlayListPanelOpen() && !AudioService.liveEnded && service != null && service.hasTrack()) {
-                        liveHairUrl96 = soundingUrlForQueue();
-                        if (liveHairUrl96 != null && liveHairUrl96.length() > 0) {
-                            liveHairFrac96 = liveHairFrac2296(liveHairUrl96);
-                            if (roomList != null) {
-                                int dp96 = drawerPosOfQueueUrl(liveHairUrl96);
-                                if (dp96 >= 0) liveHairRow96 = roomList.getChildAt(dp96 - roomList.getFirstVisiblePosition());
-                            }
-                        }
-                    }
-                    if (liveHairRow96 != null) {
-                        android.view.View hairTrack96 = liveHairRow96.findViewById(R.id.hairTrack);
-                        android.view.View hairFill96 = liveHairRow96.findViewById(R.id.hairFill);
-                        android.view.View hairSpace96 = liveHairRow96.findViewById(R.id.hairSpace);
-                        if (hairTrack96 != null) Fx.crossfadeHairline(hairTrack96, liveHairFrac96 > 0f);
-                        if (liveHairFrac96 > 0f && hairFill96 != null && hairSpace96 != null
-                                && (!liveHairUrl96.equals(lastLiveHairUrl96) || liveHairFrac96 != lastLiveHairFrac96)) {
-                            lastLiveHairUrl96 = liveHairUrl96;
-                            lastLiveHairFrac96 = liveHairFrac96;
-                            hairFill96.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, liveHairFrac96));
-                            hairSpace96.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - liveHairFrac96));
-                        }
-                    } else {
-                        lastLiveHairUrl96 = null;
-                        lastLiveHairFrac96 = -1f;
-                    }
-                }
                 if (!seeking) {
                     int dur = service.getDuration();
                     int pos = service.getPosition();
@@ -8493,10 +8432,6 @@ if (snd65 >= 0) currentIndex = snd65;
         return "";
     }
 
-    // v16.10 (slice 2338): the Room drawer queue rows gain their "% listened" — the rows already paint the listened fraction on the gold hairline (v13.97/13.98) and name the time left (v16.08 slice 2323); this appends the same fraction as a number (" · 47%") over the SAME binds, computed from the hairline's own hairFrac (clamped 0.03–1, the hairline's own gate: never the sounding row, spot > 5s, known total), so the text and the bar can never disagree; hidden-when-0 (no fraction, unknown total, or a spot at or below 5s keeps exactly today's text — never " · 0%"); two paint sites (the foreign bind's title setText, beside fResume, and the in-list bind's title setText, beside resumeMark); the 2323 remaining, the 2295 drawer header total, the 2298 Room Up Next total, the hairlines and the clocks stay untouched.
-    private String qTotalPctSuf2338(float frac) {
-        return ""; // v17.26 cleanup: % listened mark removed (elderly-first)
-    }
 
     // v16.12 (slice 2386, D4): the Up Next lines gain the next talk's OWN duration — the lines named the next talk + its marks (◈/⬇/⏳/★/✓/↺) + the QUEUE totals (· 2h 15m, · X left) but never the next talk's own length, the one number a listener wants before tapping Next. The drawer rows already carry each talk's duration (drawerDurCache, the v13.99/14.00 right-edge clock), so the source exists; the line just never asked for it. Resolved with the v5.59 two-leg idiom (drawerDurCache.get(url), downloaded-path fallback via downloadedFileName + downloadsFile) and formatted by the EXISTING formatTime (mm:ss, h:mm:ss past the hour — the rows' formatter, the 2313 precedent), so the line and the rows can never disagree on a talk's length. Hidden when unknown (null or <= 0 returns "") — never "· 0:00", never a guessed time. No % on the line (the rows already carry it). Four paint sites, one piece: the drawer header line (foreign-head + in-list) and its main-screen restatement (refreshRoomUpNext, foreign + in-list) — the main line restates the drawer line by definition (v15.99), and the v16.03/v16.05 precedents keep the two in lockstep, so a duration on one and not the other would leave the lines disagreeing. The suffix rides AFTER the marks in all four lines (the marks describe the talk; the length is its last attribute, before the queue-wide totals that follow the line). The change-only guards on both sites own the write, so a duration landing from a probe appears within one 500ms tick and steady ticks no-op.
     private String upNextDurSuf2386(String url) {
@@ -8546,47 +8481,6 @@ if (snd65 >= 0) currentIndex = snd65;
     private String qTotalRemainSuf2330(long remMs30, long totMs30) {
         if (remMs30 > 0 && remMs30 < totMs30) return " · " + qTotalFmtDur2295(remMs30 / 1000) + " left";
         return "";
-    }
-
-    // v16.04 (slice 2296): the sounding row's live hairline
-    // fraction — the one helper the two drawer binds (J2/J3) and
-    // the poll's live repaint (J4) share. The sounding row is the
-    // only row whose hairline reads the SERVICE's live position
-    // (AudioService.livePositionMs, the 1s tick the strips read —
-    // Fx.syncStripProgress) instead of the saved spot: the saved
-    // spot is written on pause/checkpoint, so it lags the talk by
-    // seconds, while the live tick advances every second.
-    // Validated against the row: the live URL must name this talk
-    // (SiteHttp.sameTalk, the v13.59 rule) or its downloaded path
-    // form (the isCurrentTalk equivalence — an offline play holds
-    // the local path as the live URL). A stale live position from
-    // another talk, a stopped session (livePositionMs 0) or a
-    // failed track (getEffectivePosition 0, v11.77) all read 0,
-    // so the row shows no line rather than a wrong one. Same
-    // gates as the saved leg: hidden at/below 5s, same
-    // drawerDurCache duration (stream form first, then the
-    // downloaded path form, the v5.59 two legs), same 3% sliver
-    // + 1.0 clamp. No new timer, no service change.
-    private float liveHairFrac2296(String url) {
-        if (url == null) return 0f;
-        String live = AudioService.liveUrl;
-        if (live == null) return 0f;
-        if (!SiteHttp.sameTalk(live, url)) {
-            String local = localPathFor(url);
-            if (local == null || !local.equals(live)) return 0f;
-        }
-        int pos = AudioService.livePositionMs;
-        if (pos <= 5000) return 0f;
-        Integer durI = drawerDurCache == null ? null : drawerDurCache.get(url);
-        if (durI == null && drawerDurCache != null && isDownloadedFile(url)) {
-            String dlFn = downloadedFileName(url);
-            if (dlFn != null)
-                durI = drawerDurCache.get(downloadsFile(dlFn).getAbsolutePath());
-        }
-        if (durI == null || durI.intValue() <= 0) return 0f;
-        float frac = Math.min(1f, (float) pos / (float) durI.intValue());
-        if (frac < 0.03f) frac = 0.03f;
-        return frac;
     }
 
     // v1.51: rotating the phone used to re-randomise the shrine photo
@@ -15943,7 +15837,6 @@ if (snd67q >= 0) currentIndex = snd67q;
                             && !AudioService.liveEnded;
                     String fResume = "";
                     String remSuf2323 = "";
-                    String pctSuf2338 = "";
                     int frp = Prefs.talkPosGet(RoomActivity.this, fe.url);
                     if (frp <= 5000 && fDownloaded) {
                         String dlName = downloadedFileName(fe.url);
@@ -15952,34 +15845,6 @@ if (snd67q >= 0) currentIndex = snd67q;
                                     downloadsFile(dlName).getAbsolutePath());
                     }
                     if (frp > 5000 && !fSounding) fResume = " ↺ " + formatTime(frp);
-                    // v13.98 (slice 1093): listened-progress hairline
-                    // fraction for this row — 0 = hidden. Same gates
-                    // as the ↺ mark above (frp > 5000, never the
-                    // sounding row, whose live position is on the
-                    // strip). Duration from the per-refresh cache,
-                    // stream form first, then the downloaded path
-                    // form (the v5.59 two legs, mirrored from the
-                    // frp lookup: a duration written while streaming
-                    // has no path form when the file was downloaded
-                    // after the listen). Same 3% sliver and 1.0
-                    // clamp as the chooser/library hairline.
-                    // v16.04 (slice 2296): the sounding row is the
-                    // ONE exception to the v13.98 gate below — when
-                    // the drawer is open the Room wave and controls
-                    // sit behind the 300dp drawer panel, so this row
-                    // is the live surface the user watches. Its
-                    // hairline fills from the service's live position
-                    // (liveHairFrac2296, beside formatTime) instead
-                    // of the saved spot; every other row keeps the
-                    // saved leg below. The ↺ mark above stays gated
-                    // — the row shows progress, never a resume spot.
-                    // The saved leg's gate is untouched: the two legs
-                    // are mutually exclusive, so a sounding row never
-                    // falls through to the saved fraction.
-                    float hairFrac = 0f;
-                    if (fSounding) {
-                        hairFrac = liveHairFrac2296(fe.url);
-                    }
                     if (frp > 5000 && !fSounding) {
                         Integer durI = drawerDurCache.get(fe.url);
                         if (durI == null && fDownloaded) {
@@ -15988,14 +15853,10 @@ if (snd67q >= 0) currentIndex = snd67q;
                                 durI = drawerDurCache.get(downloadsFile(dlFn).getAbsolutePath());
                         }
                         if (durI != null && durI.intValue() > 0) {
-                            hairFrac = Math.min(1f, (float) frp / (float) durI.intValue());
-                            if (hairFrac < 0.03f) hairFrac = 0.03f;
                             // v16.08 (slice 2323): the remaining time — total length minus the resume spot, the hairline's own gate (never the sounding row, spot > 5s); unknown total / overrun read 0, so the row keeps today's text.
                             long remMs2323 = (long) durI.intValue() - frp;
                             if (remMs2323 < 0) remMs2323 = 0;
                             remSuf2323 = qTotalRemainSuf2323(remMs2323);
-                            // v16.10 (slice 2338): the "% listened" text — the hairline's own fraction as a number, beside the remaining time.
-                            pctSuf2338 = qTotalPctSuf2338(hairFrac);
                         }
                     }
                     // v7.15: a held foreign row reads ✋ + the gold
@@ -16027,7 +15888,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                             + (fDownloaded ? "⬇ " : "") + fQueueMark
                             + (fPlayed && !fSounding ? "✓ " : "") + fNewMark
                             + (fe.title.length() > 0 ? fe.title : fe.url)
-                            + fResume + remSuf2323 + pctSuf2338 + " · " + fe.sayadaw);
+                            + fResume + remSuf2323 + " · " + fe.sayadaw);
                     // v15.30 (slice 1820): the foreign-head row's title colour melts on the flip instead of snapping — the same last snap as the main drawer branch below (card v14.32, held wash v15.29): the 500ms poll rebinds the drawer on a resync, and this branch swapped the title colour in one frame (bare setTextColor) while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▸/★/✓/⬇ marks + title text stay instant.
                     // v16.61 (slice 2923, D4): the drawer row
                     // title's resting ink answers warm white
@@ -16088,16 +15949,6 @@ if (snd67q >= 0) currentIndex = snd67q;
                     // never restart it. The ✓/★/⬇ marks and the
                     // title text stay instant per v14.16.
                     if (fTitle != null) Fx.crossfadeTitleDim(fTitle, fPlayed && !fSounding);
-                    // v13.98 (slice 1093): paint the hairline — the track is GONE unless this bind set a fraction above. Weight-split fill / spacer, no measuring, no post-layout pass.
-                    // v15.26 (slice 1789): the hairline melts in/out instead of popping — the v14.31 card-crossfade fix, now on the drawer's gold line: the 500ms poll rebinds the drawer on a resync and every open/queue/download rebind re-painted in one frame (setVisibility), so a talk advancing, ending or handing over with the drawer open flashed its line in while the gold card beside it crossfades (v14.32) and the strip and clock melt. Fx.crossfadeHairline (250ms, DecelerateInterpolator, recorded shown state, instant seed on a fresh view) owns the track from here; the fill/space weight split below stays an instant layout update (a progress value, not an appearance change), and the ▶/✓ marks stay instant per the v14.16 settled decision (the title dim now melts, v15.38 slice 1888). No top-of-bind reset any more (the v13.98 reset moved to the stale-slot return below) — the paint is the sole writer on a content bind.
-                    android.view.View hairTrack = v.findViewById(R.id.hairTrack);
-                    android.view.View hairFill = v.findViewById(R.id.hairFill);
-                    android.view.View hairSpace = v.findViewById(R.id.hairSpace);
-                    if (hairTrack != null) Fx.crossfadeHairline(hairTrack, hairFrac > 0f);
-                    if (hairFrac > 0f && hairFill != null && hairSpace != null) {
-                        hairFill.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, hairFrac));
-                        hairSpace.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - hairFrac));
-                    }
                     // v14.00 (slice 1095): talk duration clock on
                     // the foreign queue row — the stored total
                     // length (drawerDurCache, v13.96) on the row's
@@ -16151,9 +16002,6 @@ if (snd67q >= 0) currentIndex = snd67q;
             // otherwise — both equal ◈N for a queued row.
             final int talkIdx = drawerTalkIndex(pos);
             if (talkIdx < 0 || talkIdx >= talks.size()) {
-                // v15.26 (slice 1789): the stale-slot hide — the v13.98 top-of-bind reset's job, moved here: a recycled half-heard row rebound to a stale slot must never keep its gold line — but through Fx.crossfadeHairline, so the recorded target follows the paint: a bare setVisibility(GONE) here would leave hairShown recording shown while the view hides, and the next show bind would no-op and strand the row lineless while half-heard. The hide melts out over 250ms on a stale slot; the next tick prunes the slot. The foreign return above needs no hide — its branch paints before returning.
-                android.view.View hairStale26 = v.findViewById(R.id.hairTrack);
-                if (hairStale26 != null) Fx.crossfadeHairline(hairStale26, false);
                 // v15.26 (slice 1790): the stale-slot clock hide — the v14.00 top-of-bind reset's job, moved here beside the hairline hide: a recycled clock-showing row rebound to a stale slot must never keep its duration clock — but through Fx.crossfadeClock, so the recorded target follows the paint: a bare setVisibility(GONE) here would leave clockShown recording shown while the view hides, and the next show bind would no-op and strand the row clockless while its duration is known. The hide melts out over 250ms on a stale slot; the next tick prunes the slot.
                 android.widget.TextView durStale100 = v.findViewById(R.id.talkDur);
                 if (durStale100 != null) Fx.crossfadeClock(durStale100, false);
@@ -16285,15 +16133,8 @@ if (snd67q >= 0) currentIndex = snd67q;
             // row is already known-downloaded (the cache boolean
             // above), the matched filename gives the path form
             // from the cache alone, no bind-time filesystem work.
-            // v13.98 (slice 1093): listened-progress hairline
-            // fraction for this row — 0 = hidden. Set inside the
-            // resume block below (same gate as the ↺ mark: never
-            // the playing row, whose live position is on the
-            // strip), painted before the grip bind below.
-            float hairFrac = 0f;
             String resumeMark = "";
             String remSuf2323 = "";
-            String pctSuf2338 = "";
             if (talkIdx != playIdx71) {
                 int rp = Prefs.talkPosGet(RoomActivity.this, t.url);
                 if (rp <= 5000 && downloaded) {
@@ -16303,19 +16144,9 @@ if (snd67q >= 0) currentIndex = snd67q;
                                 downloadsFile(dlName).getAbsolutePath());
                 }
                 if (rp > 5000) resumeMark = " ↺ " + formatTime(rp);
-                // v13.98: hairline numerator is rp above; the
-                // denominator comes from the per-refresh duration
-                // cache — stream form first, then the downloaded
-                // path form (same two legs as rp: a duration
-                // written while streaming has no path form when
-                // the file was downloaded after the listen, and
-                // a duration written from the library has no
-                // stream form when dlMap never claimed the file).
-                // Hidden when the talk was never meaningfully
-                // heard (rp <= 5000) or no duration was ever
-                // stored; the fraction clamps to 1 and never
-                // below a 3% sliver, so a barely-started talk
-                // still reads as a visible gold dash.
+                // v16.08: remaining-time denominator — the per-refresh
+                // duration cache, stream form first, then the
+                // downloaded path form (same two legs as rp).
                 if (rp > 5000) {
                     Integer durI = drawerDurCache.get(t.url);
                     if (durI == null && downloaded) {
@@ -16324,27 +16155,12 @@ if (snd67q >= 0) currentIndex = snd67q;
                             durI = drawerDurCache.get(downloadsFile(dlName).getAbsolutePath());
                     }
                     if (durI != null && durI.intValue() > 0) {
-                        hairFrac = Math.min(1f, (float) rp / (float) durI.intValue());
-                        if (hairFrac < 0.03f) hairFrac = 0.03f;
                         // v16.08 (slice 2323): the remaining time — total length minus the resume spot, the hairline's own gate (never the playing row, spot > 5s); unknown total / overrun read 0, so the row keeps today's text.
                         long remMs2323 = (long) durI.intValue() - rp;
                         if (remMs2323 < 0) remMs2323 = 0;
                         remSuf2323 = qTotalRemainSuf2323(remMs2323);
-                        // v16.10 (slice 2338): the "% listened" text — the hairline's own fraction as a number, beside the remaining time.
-                        pctSuf2338 = qTotalPctSuf2338(hairFrac);
                     }
                 }
-            }
-            // v16.04 (slice 2296): the in-list sounding row —
-            // the same lift as the foreign branch above (the scout
-            // counted only the frp token; first-hand this branch
-            // excludes the sounding row too, as talkIdx !=
-            // playIdx71). Same live fraction, same helper; the
-            // !liveEnded leg matches rowPlaying116 below, so an
-            // ended talk keeps its no-hairline rule and the ↺ mark
-            // above stays suppressed on the sounding row.
-            if (talkIdx == playIdx71 && !AudioService.liveEnded) {
-                hairFrac = liveHairFrac2296(t.url);
             }
             // v11.16: an ended talk is not playing — the v11.15
             // class on the fourth surface: this bind marked the
@@ -16384,7 +16200,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             // when 0.
             Integer plN3242 = drawerPlCount3242.get(SiteHttp.identityUrl(t.url));
             String plMark3242 = "";
-            if (titleView != null) titleView.setText((held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying116, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + (fav ? "★ " : "") + (downloaded ? "⬇ " : "") + queueMark + (played && !rowPlaying116 ? "✓ " : "") + bmMark3237 + plMark3242 + newMark41 + t.title + resumeMark + remSuf2323 + pctSuf2338);
+            if (titleView != null) titleView.setText((held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying116, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + (fav ? "★ " : "") + (downloaded ? "⬇ " : "") + queueMark + (played && !rowPlaying116 ? "✓ " : "") + bmMark3237 + plMark3242 + newMark41 + t.title + resumeMark + remSuf2323);
             // v15.30 (slice 1820): the sounding-row title colour melts on the flip instead of snapping — the last snap in the sounding-row transition (card v14.32, hairline v15.26, clock v15.26, held wash v15.29): the 500ms poll rebinds the drawer on a resync, and getView swapped the title colour in one frame (bare setTextColor), so a talk advancing, ending or handing over with the drawer open flashed the gold name in or out while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — its reason was that fading the whole label to ease a 2-char mark would flash the row; here no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▶/★/✓/⬇ marks + title text stay instant; the listened dim (alpha, below) now melts (v15.38, slice 1888).
             if (titleView != null) Fx.crossfadeTextColor(titleView, rowPlaying116
                     ? android.graphics.Color.parseColor("#C9A227")
@@ -16478,16 +16294,6 @@ if (snd67q >= 0) currentIndex = snd67q;
                 // ▸ talk leaves the last-bound value, which can
                 // only ever arm the fresh row or miss the melt).
                 drawerUpNextUrl57 = t.url;
-            }
-            // v13.98 (slice 1093): paint the hairline — the track is GONE unless this bind set a fraction above. Weight-split fill / spacer, no measuring, no post-layout pass.
-            // v15.26 (slice 1789): the hairline melts in/out instead of popping — the v14.31 card-crossfade fix, now on the drawer's gold line: the 500ms poll rebinds the drawer on a resync and every open/queue/download rebind re-painted in one frame (setVisibility), so a talk advancing, ending or handing over with the drawer open flashed its line in while the gold card beside it crossfades (v14.32) and the strip and clock melt. Fx.crossfadeHairline (250ms, DecelerateInterpolator, recorded shown state, instant seed on a fresh view) owns the track from here; the fill/space weight split below stays an instant layout update (a progress value, not an appearance change), and the ▶/✓ marks stay instant per the v14.16 settled decision (the title dim now melts, v15.38 slice 1888). No top-of-bind reset any more (the v13.98 reset moved to the stale-slot return above) — the paint is the sole writer on a content bind.
-            android.view.View hairTrack = v.findViewById(R.id.hairTrack);
-            android.view.View hairFill = v.findViewById(R.id.hairFill);
-            android.view.View hairSpace = v.findViewById(R.id.hairSpace);
-            if (hairTrack != null) Fx.crossfadeHairline(hairTrack, hairFrac > 0f);
-            if (hairFrac > 0f && hairFill != null && hairSpace != null) {
-                hairFill.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, hairFrac));
-                hairSpace.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - hairFrac));
             }
             // v14.00 (slice 1095): talk duration clock on the
             // in-list queue row — the stored total length

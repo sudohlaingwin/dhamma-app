@@ -82,34 +82,6 @@
                 android:maxLines="2"
                 android:textColor="@color/ink"
                 android:textSize="15sp" />
-            <!-- v13.98 (slice 1093): listened-progress hairline —
-                 thin gold line under the title, fraction = resume
-                 spot / total duration. Same track as the chooser
-                 and library rows (v13.97): the fill is solid gold
-                 over a translucent wash so the scale reads in a
-                 still. GONE unless a half-heard talk binds it
-                 (TalkAdapter.getView paints the weights). -->
-            <LinearLayout
-                android:id="@+id/hairTrack"
-                android:layout_width="match_parent"
-                android:layout_height="3dp"
-                android:layout_marginTop="4dp"
-                android:background="@drawable/hair_track_pill"
-                android:orientation="horizontal"
-                android:visibility="gone"
-                android:weightSum="1">
-                <View
-                    android:id="@+id/hairFill"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="0"
-                    android:background="@drawable/hair_fill_pill" />
-                <View
-                    android:id="@+id/hairSpace"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1" />
-            </LinearLayout>
         </LinearLayout>
         <!-- v14.00 (slice 1095): talk duration — the stored total
              length (drawerDurCache, v13.96) as a small muted clock

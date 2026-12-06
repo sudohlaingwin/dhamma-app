@@ -1787,78 +1787,12 @@ public class DownloadedActivity extends Activity {
     // play in place (v4.22).
     private android.view.View dlContinueRow = null;
     private android.widget.TextView dlContinueTitle = null;
-    private android.view.View dlContinueHair = null;
-    private android.view.View dlContinueHairFill = null;
-    private android.view.View dlContinueHairSpace = null;
-    private float dlContinueHairFrac2844 = 0f;
-    private String dlContinueHairPick2844 = "";
-    private android.animation.ValueAnimator dlContinueHairAnim2844 = null;
     private String dlContinuePickKey = "";
     private String dlContinuePickPath = null;
 // v16.07 (slice 2312): the Continue row gains its remaining time — the row already names its sayadaw (2272), its star (2287) and its resume position ("sayadaw · title ★ · mm:ss"); this appends the time still to go (" · 1h 20m left", remaining = total length − position) over the SAME pick (path66 — the DlContinuePick pick), resolved with the 2301 single-get idiom (libDurMap.get(path66), null/<=0 skipped — the two-leg resolve is already folded into libDurMap at build time, ~lines 448–461) and formatted by the EXISTING qTotalFmtDur2301 (the 2295 idiom — "2h 15m" with hs_hour/hs_min/hs_sec, Myanmar digits in Burmese), so no new formatter and no new Lang key; hidden-when-0, an unknown length or a remaining <= 0 keeps exactly today's text, never a guessed time, never "· 0:00", never "left" with no number; one paint site (refreshDlContinueRow(), beside the position) — the remaining rides the change key (key66), so a duration arriving after the first paint repaints the row on the next tick instead of waiting for a new pick; the 2301 footer total (the whole shown list) and the 2308 Play-new total stay untouched.
     private String qTotalRemainSuf2312(long remMs66) {
         if (remMs66 > 0) return " · " + qTotalFmtDur2301(remMs66 / 1000) + " left";
         return "";
-    }
-
-    // v16.53 (slice 2844, D4): Continue-row progress hairline --
-    // the chooser row's gold line (v13.97) under the Continue
-    // title: fraction heard = resume spot / total length,
-    // clamped 0.03-1 like the chooser, on the same 3dp
-    // translucent-gold track. Unknown duration (frac 0) hides
-    // it -- never a guessed fraction, and no % number (the
-    // reserved Continue-row % text stays reserved). The fill
-    // weight glides 350ms Decelerate from the last painted
-    // fraction (the D1 downloading-bar idiom), growing in from
-    // 0 on appear / pick change; the change key gates repaints,
-    // so a steady tick never restarts the glide.
-    private void paintDlContinueHair2844(float frac2844, String pick2844) {
-        if (!pick2844.equals(dlContinueHairPick2844)) {
-            dlContinueHairPick2844 = pick2844;
-            dlContinueHairFrac2844 = 0f;
-        }
-        if (dlContinueHair == null || dlContinueHairFill == null || dlContinueHairSpace == null) return;
-        // v16.67 (slice 2983, D5): the hairline melts in/out
-        // instead of snapping VISIBLE/GONE while the row
-        // melts and the fill glides -- Fx.crossfadeHairline
-        // (250ms, recorded shown state, instant seed on the
-        // first paint; the layout ships the track gone and
-        // the row fade covers the entrance) owns the track
-        // from here, the chooser/Library row idiom (v15.25).
-        // This paint fn is the sole visibility writer on
-        // the track, so nothing fights the recorded state.
-        if (frac2844 <= 0f) {
-            if (dlContinueHairAnim2844 != null) dlContinueHairAnim2844.cancel();
-            dlContinueHairFrac2844 = 0f;
-            Fx.crossfadeHairline(dlContinueHair, false);
-            return;
-        }
-        Fx.crossfadeHairline(dlContinueHair, true);
-        final float from2844 = dlContinueHairFrac2844;
-        dlContinueHairFrac2844 = frac2844;
-        final android.widget.LinearLayout.LayoutParams fillLp2844 =
-                new android.widget.LinearLayout.LayoutParams(0,
-                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, from2844);
-        final android.widget.LinearLayout.LayoutParams spaceLp2844 =
-                new android.widget.LinearLayout.LayoutParams(0,
-                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - from2844);
-        dlContinueHairFill.setLayoutParams(fillLp2844);
-        dlContinueHairSpace.setLayoutParams(spaceLp2844);
-        if (dlContinueHairAnim2844 != null) dlContinueHairAnim2844.cancel();
-        if (from2844 == frac2844) return;
-        final android.view.View track2844 = dlContinueHair;
-        dlContinueHairAnim2844 = android.animation.ValueAnimator.ofFloat(from2844, frac2844);
-        dlContinueHairAnim2844.setDuration(350);
-        dlContinueHairAnim2844.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        dlContinueHairAnim2844.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                float f2844 = ((Float) a.getAnimatedValue()).floatValue();
-                fillLp2844.weight = f2844;
-                spaceLp2844.weight = 1f - f2844;
-                track2844.requestLayout();
-            }
-        });
-        dlContinueHairAnim2844.start();
     }
 
     private void refreshDlContinueRow() {
@@ -1913,24 +1847,17 @@ public class DownloadedActivity extends Activity {
         }
         // v16.07 (slice 2312): the remaining time — total length minus the resume position, via the 2301 single-get idiom; null/<=0/overrun all read 0, so the row keeps today's text.
         long remMs66 = 0;
-        float hairFrac2844 = 0f;
         if (path66 != null) {
             Integer durMs66 = libDurMap == null ? null : libDurMap.get(path66);
             if (durMs66 != null && durMs66.intValue() > 0) remMs66 = (long) durMs66.intValue() - posMs66;
             if (remMs66 < 0) remMs66 = 0;
-            // v16.53 (slice 2844, D4): fraction heard for the hairline -- the chooser gate (spot > 5s, known total, clamp 0.03-1); unknown total stays 0 and the line hides.
-            if (durMs66 != null && durMs66.intValue() > 0 && posMs66 > 5000) {
-                hairFrac2844 = Math.min(1f, (float) posMs66 / (float) durMs66.intValue());
-                if (hairFrac2844 < 0.03f) hairFrac2844 = 0.03f;
-            }
         }
-        String key66 = path66 == null ? "" : path66 + "|" + posMs66 + "|" + sd66 + "|" + (fav66 ? "1" : "0") + "|" + remMs66 + "|" + Math.round(hairFrac2844 * 1000) + "|" + bm66 + "|" + pl66; // v17.16 (slice 3257, D6)
+        String key66 = path66 == null ? "" : path66 + "|" + posMs66 + "|" + sd66 + "|" + (fav66 ? "1" : "0") + "|" + remMs66 + "|" + bm66 + "|" + pl66; // v17.16 (slice 3257, D6)
         if (key66.equals(dlContinuePickKey)) return;
         dlContinuePickKey = key66;
         dlContinuePickPath = path66;
         if (dlContinueRow == null) return;
         if (path66 == null) {
-            paintDlContinueHair2844(0f, "");
             if (dlContinueRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlContinueRow, 200);
             return;
         }
@@ -1940,20 +1867,8 @@ public class DownloadedActivity extends Activity {
         // the same single ellipsized line — "sayadaw · title ·
         // mm:ss", the v5.48 preview-row order. sd66 is "" when
         // unknown, so the row keeps today's text exactly.
-        // v16.55 (slice 2860, D1): the Continue row names its
-        // percent heard -- the Downloaded twin of the Talks
-        // row above: spot + time left + the 2844 hairline,
-        // but never the number the library rows name
-        // (qTotalPctSuf2337, v16.10). Same helper over the
-        // hairline's own hairFrac2844, so text and bar can
-        // never disagree; unknown total keeps hairFrac2844
-        // = 0 and the helper returns "", so the row keeps
-        // today's text exactly. The per-mille bucket
-        // already rides key66.
-        String pctSuf2860 = qTotalPctSuf2337(hairFrac2844);
         if (dlContinueTitle != null && e66 != null)
-            dlContinueTitle.setText((sd66.length() > 0 ? sd66 + " · " : "") + e66.title + " · " + Fx.fmtTime(posMs66) + qTotalRemainSuf2312(remMs66) + pctSuf2860); // v17.16 (slice 3257, D6)
-        paintDlContinueHair2844(hairFrac2844, path66);
+            dlContinueTitle.setText((sd66.length() > 0 ? sd66 + " · " : "") + e66.title + " · " + Fx.fmtTime(posMs66) + qTotalRemainSuf2312(remMs66)); // v17.16 (slice 3257, D6)
         if (dlContinueRow.getVisibility() != android.view.View.VISIBLE) {
             dlContinueRow.setVisibility(android.view.View.VISIBLE);
             Fx.fadeIn(dlContinueRow, 250);
@@ -6151,9 +6066,6 @@ public class DownloadedActivity extends Activity {
         // before any sound or queue touch).
         dlContinueRow = findViewById(R.id.dlContinueRow);
         dlContinueTitle = findViewById(R.id.dlContinueTitle);
-        dlContinueHair = findViewById(R.id.dlContinueHair);
-        dlContinueHairFill = findViewById(R.id.dlContinueHairFill);
-        dlContinueHairSpace = findViewById(R.id.dlContinueHairSpace);
         // v16.62 (slice 2933, D4): the header action rows
         // morph on click but never squashed under the
         // finger -- they read dead on DOWN while the shelf
@@ -10465,10 +10377,6 @@ public class DownloadedActivity extends Activity {
         return "";
     }
 
-    // v16.10 (slice 2337): the Downloaded row gains its "% listened" — the row already paints the listened fraction on the gold hairline (v13.97, slice 1092) and names the time left (v16.08 slice 2321); this appends the same fraction as a number (" · 47%") over the SAME bind, computed from the hairline's own hairFrac (clamped 0.03–1, the hairline's own gate: never the playing row, spot > 5s, known total), so the text and the bar can never disagree; hidden-when-0 (no fraction, unknown total, or a spot at or below 5s keeps exactly today's text — never " · 0%"); one paint site (getView's size setText, beside the remaining suffix); the 2321 remaining, the 2301 footer total, the 2308 Play-new total, the 2312 Continue remaining and the 2319 Play-all total stay untouched.
-    private String qTotalPctSuf2337(float frac) {
-        return ""; // v17.26 cleanup: % listened mark removed (elderly-first)
-    }
 
     // v16.55 (slice 2861, D2): the footer Up Next line names
     // the next file's own length -- Room's lines carry it
@@ -10609,13 +10517,6 @@ public class DownloadedActivity extends Activity {
                 if (swR73 != null) swR73.setText("");
                 // v15.36 (slice 1861): the clear goes through the same helper — crossfadeTitleDim is the title's sole writer now, so the recorded target must follow the paint (see the card clear above, v15.24).
                 if (t73 != null) Fx.setTitleDimNow(t73, false);
-                // v13.97 (slice 1092): the hairline is row STATE
-                // too — a recycled half-heard row rebound to a
-                // stale slot kept its gold line on an empty row
-                // until the next tick prune dropped the slot.
-                android.view.View hair73 = v.findViewById(R.id.hairTrack);
-                // v15.25 (slice 1788): the clear goes through the same helper — crossfadeHairline is the track's sole writer now, so the recorded target must follow the paint: a bare setVisibility(GONE) here would leave the map recording shown while the view hides, and the next show bind would no-op and strand the row lineless while half-heard.
-                if (hair73 != null) Fx.crossfadeHairline(hair73, false);
                 // v16.56 (slice 2874, D5): the held wash clears
                 // through the same melt helper, so the recorded
                 // target follows the paint and a live melt can
@@ -10817,33 +10718,6 @@ public class DownloadedActivity extends Activity {
                     libResumeMap.get(e.file.getAbsolutePath());
             String resumeHint = resumeMs != null
                     ? " · " + fmtDlTime(resumeMs) + Lang.t(DownloadedActivity.this, "dl_resume_suffix") : "";
-            // v13.97 (slice 1092): listened-progress hairline —
-            // fraction = resume spot / total duration, from the
-            // per-load caches only (never prefs per row). Hidden
-            // on the playing row (its live position is on the
-            // strip; the cached spot is stale while it plays),
-            // when the file was never meaningfully heard (no spot
-            // or <= 5s), or when no duration was ever stored for
-            // it. Same 3% minimum sliver and 1.0 clamp as the
-            // chooser, same weight-split paint, reset on every
-            // bind (the stale-slot branch above hides it too).
-            float hairFrac = 0f;
-            if (!rowPlaying && resumeMs != null && resumeMs.intValue() > 5000) {
-                Integer durMs = libDurMap.get(e.file.getAbsolutePath());
-                if (durMs != null && durMs.intValue() > 0) {
-                    hairFrac = Math.min(1f, (float) resumeMs.intValue() / (float) durMs.intValue());
-                    if (hairFrac < 0.03f) hairFrac = 0.03f;
-                }
-            }
-            android.view.View hairTrack = v.findViewById(R.id.hairTrack);
-            android.view.View hairFill = v.findViewById(R.id.hairFill);
-            android.view.View hairSpace = v.findViewById(R.id.hairSpace);
-            // v15.25 (slice 1788): the hairline melts in/out instead of popping — the v14.31 card-crossfade fix, now on the gold line: the Library 1s tick rebinds on a track change, and getView swapped the track in one frame (setVisibility), so an auto-advance flashed the line in/out while the strip melts beside it. Fx.crossfadeHairline (250ms, DecelerateInterpolator, recorded shown state, instant seed on a fresh view) owns the track from here; the fill/space weight split below stays an instant layout update (a progress value, not an appearance change), and the ▶/✓ marks + title dim stay instant per the v14.16 settled decision.
-            if (hairTrack != null) Fx.crossfadeHairline(hairTrack, hairFrac > 0f);
-            if (hairFrac > 0f && hairFill != null && hairSpace != null) {
-                hairFill.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, hairFrac));
-                hairSpace.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - hairFrac));
-            }
             String rowSd = libSayadawMap.get(e.file.getName());
             // v6.05: shelf-row portrait — same resolution as the
             // library strip (v6.02): the once-per-process catalog
@@ -10916,17 +10790,14 @@ public class DownloadedActivity extends Activity {
                 durText99 = " · " + fmtDlTime(durMs99.intValue());
             // v16.08 (slice 2321): the remaining time — total length minus the resume spot, the hairline's own gate (!rowPlaying, spot > 5s); unknown total / overrun read 0, so the row keeps today's text.
             long remMs99 = 0;
-            String pctSuf2337 = "";
             if (!rowPlaying && resumeMs != null && resumeMs.intValue() > 5000
                     && durMs99 != null && durMs99.intValue() > 0) {
                 remMs99 = (long) durMs99.intValue() - resumeMs.intValue();
                 if (remMs99 < 0) remMs99 = 0;
             }
-            // v16.10 (slice 2337): the "% listened" text — the hairline's own fraction as a number, beside the remaining time.
-            pctSuf2337 = qTotalPctSuf2337(hairFrac);
             if (size != null) size.setText((rowSd != null ? rowSd + " · " : "")
                     + String.format("%.1f MB · %s", mb,
-                    android.text.format.DateFormat.format("dd/MM/yyyy", e.mod)) + durText99 + resumeHint + qTotalRemainSuf2321(remMs99) + pctSuf2337);
+                    android.text.format.DateFormat.format("dd/MM/yyyy", e.mod)) + durText99 + resumeHint + qTotalRemainSuf2321(remMs99));
             if (size != null) size.setTextColor(night ? android.graphics.Color.parseColor("#C9BBA3")
                     : android.graphics.Color.parseColor("#7A6A58"));
             // v1.96: the size+date line stayed at a fixed 13sp while

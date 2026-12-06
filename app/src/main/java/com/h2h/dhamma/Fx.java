@@ -780,53 +780,6 @@ public class Fx {
         td.startTransition(250);
     }
 
-    // v15.25 (slice 1788): the listened-progress hairline melts in/out
-    // instead of popping — the v14.31 card-crossfade fix, now on the
-    // gold line: the 1s tick rebinds the chooser/Library rows exactly
-    // when a talk ends, stops or auto-advances, and getView swapped
-    // the hairTrack in one frame (setVisibility VISIBLE <-> GONE), so
-    // a finished talk's gold line flashed in under its row while the
-    // gold card beside it crossfades (v15.24) and the strip and clock
-    // melt. The track now melts over the same 250ms,
-    // DecelerateInterpolator, through the gen-guarded fadeIn / fadeOut
-    // above: fadeIn from 0 for an appearing line, fadeOut to 0 then
-    // GONE (alpha restored to 1) for a leaving one. Recorded shown
-    // state in a WeakHashMap, like the tile map: a repeated call for
-    // the state already showing is a no-op and never restarts the
-    // fade, a fresh view seeds instantly (never melts in from
-    // transparent on a scroll recycle), and a mid-fade re-target
-    // (fadeIn/fadeOut bump the same fade gen) starts from the alpha
-    // the view actually has. The fill/space weight split stays an
-    // instant layout update — it is a progress value, not an
-    // appearance change. The row's own pour (view Animation), press
-    // squash (scale) and delete fade (row alpha) all live on other
-    // views/channels — the hairline is a child view whose alpha is
-    // its own. v15.26 (slice 1789): the Room drawer hairlines ride
-    // Fx.crossfadeHairline now — the drawer's top-of-bind reset moved
-    // onto the stale-slot return (RoomActivity), so both drawer paints
-    // are the sole writers on a content bind and a showing line never
-    // re-melts on a rebind.
-    private static java.util.WeakHashMap<View, Boolean> hairShown =
-            new java.util.WeakHashMap<View, Boolean>();
-    public static void crossfadeHairline(final View track, boolean show) {
-        if (track == null) return;
-        Boolean cur = hairShown.get(track);
-        if (cur == null) {
-            hairShown.put(track, Boolean.valueOf(show));
-            track.setVisibility(show ? View.VISIBLE : View.GONE);
-            track.setAlpha(1f);
-            return;
-        }
-        if (cur.booleanValue() == show) return;
-        hairShown.put(track, Boolean.valueOf(show));
-        if (show) {
-            track.setVisibility(View.VISIBLE);
-            fadeIn(track, 250);
-        } else {
-            fadeOut(track, 250);
-        }
-    }
-
     // v15.26 (slice 1790): the duration clock melts in/out instead
     // of popping — the v15.24 card-crossfade / v15.25 hairline fix,
     // now on the clock beside them: the 1s tick rebinds the chooser
@@ -4206,27 +4159,6 @@ public class Fx {
         if (downloaded) return "⬇ ";
         if (!queued) return "";
         return "⏳ "; // v17.26 cleanup: download % removed (elderly-first)
-    }
-
-    // v15.43 (slice 1928): the downloading row's hairline
-    // fraction — a queued download with a known live percent
-    // paints the download fraction (pct/100) on the row's
-    // gold hairline instead of the listened fraction, so the
-    // row reads as a filling bar beside its "⏳ 42%" mark
-    // (YouTube Music / Spotify download-row standard). The
-    // 3% floor is the listened line's sliver (v13.97), so a
-    // just-started download still reads as a gold dash; the
-    // 1f clamp covers a 100% job not yet pruned. Not queued,
-    // or queued with no known percent (unknown total),
-    // returns the listened fraction untouched — the row never
-    // prints a guessed number (v14.08 rule) and the listened
-    // line returns the moment the file lands (⬇ wins).
-    public static float dlHairFrac(boolean queued, Integer dlPct, float listenedFrac) {
-        if (!queued || dlPct == null) return listenedFrac;
-        float f = dlPct.intValue() / 100f;
-        if (f < 0.03f) f = 0.03f;
-        if (f > 1f) f = 1f;
-        return f;
     }
 
     // v14.08 (slice 1103): one filtered DownloadManager query for

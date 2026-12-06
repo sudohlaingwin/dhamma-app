@@ -210,8 +210,6 @@ public class MainActivity extends Activity {
     // dot is present, absent means hidden (0 or unknown — never a
     // guessed count).
     private java.util.Map<String, Integer> gridNewCount2385 = new java.util.HashMap<String, Integer>();
-    // v16.11 (slice 2360, C5): Main-grid listened-progress fractions — sayadaw pageUrl -> fraction of its talks listened (0..1, never below the 0.03 sliver, never present when 0 or unknown). Recomputed by refreshGridNewDots() beside the dot set, so getView reads it in O(1) and does no prefs/cache work per card (v1.57/v5.69 one-parse rule). Absent from the map means hidden: an unvisited sayadaw has no cached talk list, so its fraction is unknown — never a guessed bar.
-    private java.util.Map<String, Float> gridListenedFrac2360 = new java.util.HashMap<String, Float>();
     // v16.12 (slice 2384, D2): the heard integers the C5 pass counts
     // then discards — sayadaw pageUrl -> talks heard (played ∪
     // resumeKeys>5s, the same gate as the fraction). Same lifecycle
@@ -223,7 +221,7 @@ public class MainActivity extends Activity {
     // card's group line — sayadaw pageUrl -> talks of his in
     // favTalks (identity-URL membership, the Talks header fc
     // loop's exact test), counted in the same
-    // computeGridListenedFrac2360 pass that counts heard. Same
+    // computeGridCounts2360 pass that counts heard. Same
     // lifecycle as the heard map: recomputed by
     // refreshGridNewDots(), absent means hidden (0, unvisited,
     // or unknown — never a guessed count). Text on the existing
@@ -234,7 +232,7 @@ public class MainActivity extends Activity {
     // saved offline (dlMap filename present in Downloads/Dhamma,
     // length > 0, not an in-progress job: the Talks header
     // isTalkDownloaded honesty gate), counted in the same
-    // computeGridListenedFrac2360 pass that counts heard and
+    // computeGridCounts2360 pass that counts heard and
     // starred. Same lifecycle as the starred map: recomputed by
     // refreshGridNewDots(), absent means hidden (0, unvisited,
     // or unknown -- never a guessed count). Text on the
@@ -244,7 +242,7 @@ public class MainActivity extends Activity {
     // the grid card's group line -- sayadaw pageUrl -> talks
     // of his still downloading (dlMap filename in the
     // in-progress set), counted in the same
-    // computeGridListenedFrac2360 pass that counts
+    // computeGridCounts2360 pass that counts
     // downloaded. Same lifecycle: recomputed by
     // refreshGridNewDots(), absent means hidden.
     private java.util.Map<String, Integer> gridDownloadingCount3232 = new java.util.HashMap<String, Integer>();
@@ -260,7 +258,7 @@ public class MainActivity extends Activity {
     // grid card's group line -- sayadaw pageUrl -> saved
     // marks on his cached talks (Prefs.
     // bookmarkCountsByIdentity summed over the cached
-    // list in the same computeGridListenedFrac2360 pass).
+    // list in the same computeGridCounts2360 pass).
     // Same honesty gate as starred/downloaded: an
     // unvisited sayadaw (no cached list) shows nothing.
     // Absent means hidden.
@@ -269,7 +267,7 @@ public class MainActivity extends Activity {
     // grid card's group line -- sayadaw pageUrl -> list
     // memberships on his cached talks (Prefs.
     // playlistCountsByIdentity summed over the cached list
-    // in the same computeGridListenedFrac2360 pass). Same
+    // in the same computeGridCounts2360 pass). Same
     // honesty gate as starred/downloaded: an unvisited
     // sayadaw (no cached list) shows nothing. Absent means
     // hidden.
@@ -3187,9 +3185,6 @@ public class MainActivity extends Activity {
         if (remMs3192 > 0) return FavTalkRail.fmtTime((int) remMs3192) + " left \u00B7 ";
         return "";
     }
-    private String hitPctSuf3192(float frac3192) {
-        return ""; // v17.26 cleanup: % listened mark removed (elderly-first)
-    }
 
     private class TalkResultsAdapter2353 extends android.widget.BaseAdapter {
         @Override public int getCount() { return talkHits2353.size(); }
@@ -3260,38 +3255,6 @@ public class MainActivity extends Activity {
                 topRow3192.addView(col3192, new android.widget.LinearLayout.LayoutParams(
                         0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
                 row2353.addView(topRow3192);
-                // v17.01 (slice 3182, D5): the partly-heard
-                // hit's listened-progress hairline -- the
-                // Talks-row line (v13.97) under this row
-                // too: 3dp, 4dp below the sub-line,
-                // faint-gold track with solid-gold fill
-                // split by weight (the Bookmarks v15.90
-                // shape). Built once with the row;
-                // recycled rows rebind fraction +
-                // visibility on every bind below
-                // (Fx.crossfadeHairline owns show/hide),
-                // GONE until a fraction is set.
-                android.widget.LinearLayout hairTrack3182 = new android.widget.LinearLayout(MainActivity.this);
-                hairTrack3182.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-                hairTrack3182.setBackgroundColor(android.graphics.Color.parseColor("#33C9A227"));
-                hairTrack3182.setWeightSum(1f);
-                android.widget.LinearLayout.LayoutParams hairParams3182 =
-                        new android.widget.LinearLayout.LayoutParams(
-                                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                                (int) (3 * getResources().getDisplayMetrics().density + 0.5f));
-                hairParams3182.topMargin = (int) (4 * getResources().getDisplayMetrics().density + 0.5f);
-                hairTrack3182.setLayoutParams(hairParams3182);
-                android.view.View hairFill3182 = new android.view.View(MainActivity.this);
-                hairFill3182.setBackgroundColor(android.graphics.Color.parseColor("#C9A227"));
-                hairFill3182.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0,
-                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 0f));
-                android.view.View hairSpace3182 = new android.view.View(MainActivity.this);
-                hairSpace3182.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0,
-                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f));
-                hairTrack3182.addView(hairFill3182);
-                hairTrack3182.addView(hairSpace3182);
-                hairTrack3182.setVisibility(android.view.View.GONE);
-                row2353.addView(hairTrack3182);
                 holder2353 = new Object[]{title2353, sub2353, cover3192, eqBadge3192, eqBars3192};
                 row2353.setTag(holder2353);
                 // v16.69 (slice 3002, D3): the result row
@@ -3369,20 +3332,10 @@ public class MainActivity extends Activity {
                     (CircleImageView) holder2353[2]);
             ((EqBarsView) holder2353[4]).setPlaying(hitPlaying3182 && AudioService.livePlaying);
             Fx.crossfadeEqBadge((android.view.View) holder2353[3], hitPlaying3182);
-            // v17.03 (slice 3192, D3/D4/D5): the
-            // partly-heard hit names where it resumes,
-            // how much is left and the percent heard --
-            // Favourites/History/Playlist rows read
-            // "resume - 30:00 left - 47% - title"; this
-            // row showed only the hairline, so the spot
-            // needed opening the talk. Same >5s gate
-            // as the sisters' resume segment; the
-            // percent rides the hairline's own fraction
-            // (RailHair, never the sounding row), so
-            // text and bar can never disagree; unknown
-            // duration keeps exactly today's text. One
-            // pos/dur read feeds segment, sub-line
-            // clock and hairline below.
+            // v17.03 (slice 3192, D3/D4/D5): the partly-heard hit
+            // names where it resumes and how much is left
+            // (">5s" gate; unknown duration keeps today's text).
+            // One pos/dur read feeds segment + sub-line clock.
             Integer dur2789 = talkDurCache2789.get(hitId2789);
             if ((dur2789 == null || dur2789.intValue() <= 0) && hit2353.url != null)
                 dur2789 = talkDurCache2789.get(hit2353.url);
@@ -3393,12 +3346,9 @@ public class MainActivity extends Activity {
             }
             int hitPos3192 = pos3182 == null ? 0 : pos3182.intValue();
             int hitDur3192 = dur2789 == null ? 0 : dur2789.intValue();
-            float hairFrac3182 = hitPlaying3182 ? 0f
-                    : RailHair.fraction(hitPos3192, hitDur3192);
             String hitResume3192 = hitPos3192 > 5000
                     ? "\u21BA " + FavTalkRail.fmtTime(hitPos3192) + " \u00B7 "
-                    + hitRemainSuf3192(hitDur3192 > hitPos3192 ? hitDur3192 - hitPos3192 : 0)
-                    + hitPctSuf3192(hairFrac3182) : "";
+                    + hitRemainSuf3192(hitDur3192 > hitPos3192 ? hitDur3192 - hitPos3192 : 0) : "";
             ((android.widget.TextView) holder2353[0]).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkTitleSp2353);
             ((android.widget.TextView) holder2353[0]).setText(Fx.highlightQueryIn(mark2789 + hitResume3192 + title2789, mark2789.length() + hitResume3192.length(), mark2789.length() + hitResume3192.length() + title2789.length(), query)); // v16.13 (slice 2399, D3): the matched query substring turns gold in the result title (the same helper as the Talks rows; the sayadaw sub-line below matches the same way).
             // v17.01 (slice 3182, D1): the title colour
@@ -3442,26 +3392,6 @@ public class MainActivity extends Activity {
             // hit; non-sounding rows keep exactly
             // today's plain background).
             v.setBackgroundResource(hitPlaying3182 ? R.drawable.talks_row_playing : 0);
-            // v17.01 (slice 3182, D5): the hairline
-            // fraction -- resume spot over banked length
-            // (RailHair, the Talks-row rule verbatim: 0
-            // when never meaningfully heard, spot at or
-            // below 5s, or no duration banked; clamped
-            // to 1, never below a 3% sliver). The spot
-            // falls through to the hit's own URL form
-            // at or below 5s (the bmRowPosMs rule).
-            // Never the sounding row (its live position
-            // is on the strip, the 1092 gate).
-            // v17.03 (slice 3192, D3): pos/fraction read
-            // once above; the hairline is now child 1
-            // (top row + hairline).
-            android.widget.LinearLayout hairTrackB3182 =
-                    (android.widget.LinearLayout) ((android.widget.LinearLayout) v).getChildAt(1);
-            hairTrackB3182.getChildAt(0).setLayoutParams(new android.widget.LinearLayout.LayoutParams(0,
-                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT, hairFrac3182));
-            hairTrackB3182.getChildAt(1).setLayoutParams(new android.widget.LinearLayout.LayoutParams(0,
-                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - hairFrac3182));
-            Fx.crossfadeHairline(hairTrackB3182, hairFrac3182 > 0f);
             return v;
         }
     }
@@ -3950,7 +3880,7 @@ public class MainActivity extends Activity {
 
     private void refreshGridNewDots() {
         gridNewSayadawUrls = computeNewDotUrls(shown);
-        gridListenedFrac2360 = computeGridListenedFrac2360(shown);
+        computeGridCounts2360(shown);
     }
 
     // v16.13 (slice 2400, D4): pull-to-refresh — see the fields above.
@@ -4061,9 +3991,8 @@ public class MainActivity extends Activity {
         return first == null || first.getTop() >= 0;
     }
 
-    // v16.11 (slice 2360, C5): the Main-grid listened-progress pass — one pass over the shown sayadaws per rebind cycle, the computeNewDotUrls shape: playedTalks loaded once and the talk-position blob parsed once (Prefs.talkPosKeysOver, the v5.69 shape), one cache load per sayadaw, then plain membership per cached talk. Fraction = listened talks / baked Sayadaw.talks (the 2339 count the card already shows), clamped to 1, never below the RailHair 0.03 sliver, hidden-when-0 (no map entry). A cached talk counts as listened when its identity URL is in playedTalks (finished — AudioService.markPlayedForCurrent banks the canonical identity only on natural completion, so a partly-heard talk is NOT there) OR in the resume-keys set (saved spot over 5s, i.e. started — the leg that catches the partly-heard talk; hasUnseenNew's played ∪ resumeKeys gate, verbatim). Identity-compared both legs: playedTalks holds canonical https (every writer banks SiteHttp.identityUrl, v13.66 migrates legacy http rows) and the resume keys carry both the raw and the identity form (v13.65), so plain membership on the identity URL is exact. A sayadaw with no cached list (unvisited) or talks <= 0 gets no entry — fraction unknown, bar hidden, never guessed.
-    private java.util.Map<String, Float> computeGridListenedFrac2360(java.util.List<Sayadaw> list) {
-        java.util.Map<String, Float> out = new java.util.HashMap<String, Float>();
+    // v16.11 (slice 2360, C5): the Main-grid counts pass — one pass over the shown sayadaws per rebind cycle (computeNewDotUrls shape): playedTalks + talk-position blob parsed once, one cache load per sayadaw, plain membership per cached talk. A talk counts as heard when its identity URL is in playedTalks (finished) OR the resume-keys set (saved spot over 5s). Unvisited sayadaw (no cached list) gets no entries — counts unknown, hidden, never guessed.
+    private void computeGridCounts2360(java.util.List<Sayadaw> list) {
         gridHeardCount2384.clear();
         gridStarredCount2778.clear();
         gridDownloadedCount2824.clear();
@@ -4162,16 +4091,10 @@ public class MainActivity extends Activity {
                     if (downloading3232 > 0) gridDownloadingCount3232.put(s.url, Integer.valueOf(downloading3232)); // v17.11 (slice 3232, D1)
                     if (bookmarks3237 > 0) gridBookmarkCount3237.put(s.url, Integer.valueOf(bookmarks3237)); // v17.12 (slice 3237, D4)
                     if (playlists3242 > 0) gridPlaylistCount3242.put(s.url, Integer.valueOf(playlists3242)); // v17.13 (slice 3242, D4)
-                    float f = (float) heard / (float) s.talks;
-                    if (f > 1f) f = 1f;
-                    if (f <= 0f) continue;
-                    if (f < RailHair.MIN_SLIVER) f = RailHair.MIN_SLIVER;
-                    out.put(s.url, Float.valueOf(f));
-                    gridHeardCount2384.put(s.url, Integer.valueOf(heard));
+                    if (heard > 0) gridHeardCount2384.put(s.url, Integer.valueOf(heard));
                 }
             }
         } catch (Exception ignored) {}
-        return out;
     }
 
     private class SayadawAdapter extends BaseAdapter {
@@ -4367,34 +4290,11 @@ public class MainActivity extends Activity {
             if (groupView != null) groupView.setText(g); // v17.13 (slice 3242, D4)
             if (groupView != null) groupView.setTextColor(night ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58"));
             if (groupView != null) groupView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, GridViewMode.groupSizeSp(false, cachedGroupSize));
-            // v16.11 (slice 2360, C5): the card's listened-progress hairline — the Favourites :743-761 shape: the track (faint gold, XML) holds a solid-gold fill + space split by weight from gridListenedFrac2360, the O(1) map refreshGridNewDots recomputed beside the dot set (no prefs/cache work per card, v1.57/v5.69). Set on every bind, so a recycled card rebinds its weights and its visibility and a bar can never leak onto another sayadaw: fraction present and > 0 shows the track with fill weight = fraction, space weight = 1 - fraction; absent (unvisited sayadaw, fraction unknown) or 0 hides it (GONE). Direct visibility, not a crossfade — the tick rebinds this card on every sounding flip and a melt would replay there. Grid + list modes share this one row layout, so both gain the bar.
-            Float frac2360 = gridListenedFrac2360.get(s.url);
-            float f2360 = frac2360 == null ? 0f : frac2360.floatValue();
-            android.view.View progTrack2360 = v.findViewById(R.id.progTrack);
-            android.view.View progFill2360 = v.findViewById(R.id.progFill);
-            android.view.View progSpace2360 = v.findViewById(R.id.progSpace);
-            // v16.56 (slice 2871, D2): the hairline melts in/out
-            // instead of popping -- the v15.25/v15.26 card fix,
-            // now on the Main grid card, the last hairline still
-            // swapped in one frame while Talks, Downloaded and
-            // the Room drawer melt theirs. This supersedes the
-            // v16.11 direct-visibility choice above: its fear
-            // was a melt replaying on every tick rebind, but
-            // Fx.crossfadeHairline records the shown state, so
-            // a same-state rebind is a no-op and a fresh
-            // (recycled) card seeds instantly -- only a real
-            // heard/unheard flip melts, over 250ms. The
-            // fill/space weight split below stays an instant
-            // layout update (a progress value, not an
-            // appearance change).
-            if (progTrack2360 != null) Fx.crossfadeHairline(progTrack2360, f2360 > 0f);
-            if (progFill2360 != null) progFill2360.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, f2360));
-            if (progSpace2360 != null) progSpace2360.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - f2360));
             // v16.12 (slice 2384, D2): the heard count the C5 bar hides — "12 heard" under the hairline, same gate as the bar (fraction present and > 0, so the count map entry exists); the group line above already carries the total ("· 59 talks"), so the two lines read as "heard X of Y". Change-only text (the tick rebinds this card on every sounding flip); set on every bind, so a recycled card rebinds its text and visibility and a count can never leak onto another sayadaw. Colour follows the group line (night #C9BBA3 / day #7A6A58), size stays the XML 9sp sub-caption.
             TextView heardCount2384 = v.findViewById(R.id.heardCount);
             Integer heard2384 = gridHeardCount2384.get(s.url);
             if (heardCount2384 != null) {
-                if (heard2384 != null && heard2384.intValue() > 0 && f2360 > 0f) {
+                if (heard2384 != null && heard2384.intValue() > 0) {
                     // v16.52 (slice 2833, D2): the heard line names
                     // its percent -- "12 heard · 20%", the number
                     // behind the hairline, as Talks/Downloaded rows
@@ -4412,7 +4312,7 @@ public class MainActivity extends Activity {
                 // v16.66 (slice 2971, D3): heard line melts on
                 // the same identity guard as the title line.
                 boolean showHeard2971 = heard2384 != null
-                        && heard2384.intValue() > 0 && f2360 > 0f;
+                        && heard2384.intValue() > 0;
                 if (cardId2971 != null && cardId2971.equals(heardCount2384.getTag())) {
                     Fx.crossfadeStripBtn(heardCount2384, showHeard2971);
                 } else {

@@ -1965,12 +1965,6 @@ public class TalksActivity extends Activity {
     // only when such a talk exists.
     private android.view.View talkContinueRow = null;
     private android.widget.TextView talkContinueTitle = null;
-    private android.view.View talkContinueHair = null;
-    private android.view.View talkContinueHairFill = null;
-    private android.view.View talkContinueHairSpace = null;
-    private float talkContinueHairFrac2844 = 0f;
-    private String talkContinueHairPick2844 = "";
-    private android.animation.ValueAnimator talkContinueHairAnim2844 = null;
     private String continuePickKey = "";
     private int continuePickIdx = -1;
     private android.view.View talkPlayRow = null;
@@ -2594,10 +2588,6 @@ public class TalksActivity extends Activity {
         return "";
     }
 
-    // v16.10 (slice 2336): the Talks chooser row gains its "% listened" — the row already paints the listened fraction on the gold hairline (v13.97) and names the time left (v16.08 slice 2322); this appends the same fraction as a number (" · 47%") over the SAME bind, computed from the hairline's own hairFrac (clamped 0.03–1, the hairline's own gate: never the playing row, spot > 5s, known total), so the text and the bar can never disagree; hidden-when-0 (no fraction, unknown total, or a spot at or below 5s keeps exactly today's text — never " · 0%"); one paint site (getView's title setText, beside the remaining suffix); the 2322 remaining, the 2300 chooser header total, the 2302 Play-all total, the 2311 Play-new total and the 2320 Continue remaining stay untouched.
-    private String qTotalPctSuf2336(float frac) {
-        return ""; // v17.26 cleanup: % listened mark removed (elderly-first)
-    }
 
     // v15.43 (slice 1932): "Continue listening" row — the one-tap
     // return to this sayadaw's in-progress talk (saved spot over
@@ -2612,72 +2602,10 @@ public class TalksActivity extends Activity {
     // openRoom flight (see the wiring below); the Room resumes
     // from the saved spot (v1.56 re-entry), so this is a return,
     // never a replay.
-    // v16.53 (slice 2844, D4): Continue-row progress hairline --
-    // the chooser row's gold line (v13.97) under the Continue
-    // title: fraction heard = resume spot / total length,
-    // clamped 0.03-1 like the chooser, on the same 3dp
-    // translucent-gold track. Unknown duration (frac 0) hides
-    // it -- never a guessed fraction, and no % number (the
-    // reserved Continue-row % text stays reserved). The fill
-    // weight glides 350ms Decelerate from the last painted
-    // fraction (the D1 downloading-bar idiom), growing in from
-    // 0 on appear / pick change; the change key gates repaints,
-    // so a steady tick never restarts the glide.
-    private void paintTalkContinueHair2844(float frac2844, String pick2844) {
-        if (!pick2844.equals(talkContinueHairPick2844)) {
-            talkContinueHairPick2844 = pick2844;
-            talkContinueHairFrac2844 = 0f;
-        }
-        if (talkContinueHair == null || talkContinueHairFill == null || talkContinueHairSpace == null) return;
-        // v16.67 (slice 2983, D5): the hairline melts in/out
-        // instead of snapping VISIBLE/GONE while the row
-        // melts and the fill glides -- Fx.crossfadeHairline
-        // (250ms, recorded shown state, instant seed on the
-        // first paint; the layout ships the track gone and
-        // the row fade covers the entrance) owns the track
-        // from here, the chooser/Library row idiom (v15.25).
-        // This paint fn is the sole visibility writer on
-        // the track, so nothing fights the recorded state.
-        if (frac2844 <= 0f) {
-            if (talkContinueHairAnim2844 != null) talkContinueHairAnim2844.cancel();
-            talkContinueHairFrac2844 = 0f;
-            Fx.crossfadeHairline(talkContinueHair, false);
-            return;
-        }
-        Fx.crossfadeHairline(talkContinueHair, true);
-        final float from2844 = talkContinueHairFrac2844;
-        talkContinueHairFrac2844 = frac2844;
-        final android.widget.LinearLayout.LayoutParams fillLp2844 =
-                new android.widget.LinearLayout.LayoutParams(0,
-                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, from2844);
-        final android.widget.LinearLayout.LayoutParams spaceLp2844 =
-                new android.widget.LinearLayout.LayoutParams(0,
-                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - from2844);
-        talkContinueHairFill.setLayoutParams(fillLp2844);
-        talkContinueHairSpace.setLayoutParams(spaceLp2844);
-        if (talkContinueHairAnim2844 != null) talkContinueHairAnim2844.cancel();
-        if (from2844 == frac2844) return;
-        final android.view.View track2844 = talkContinueHair;
-        talkContinueHairAnim2844 = android.animation.ValueAnimator.ofFloat(from2844, frac2844);
-        talkContinueHairAnim2844.setDuration(350);
-        talkContinueHairAnim2844.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        talkContinueHairAnim2844.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                float f2844 = ((Float) a.getAnimatedValue()).floatValue();
-                fillLp2844.weight = f2844;
-                spaceLp2844.weight = 1f - f2844;
-                track2844.requestLayout();
-            }
-        });
-        talkContinueHairAnim2844.start();
-    }
-
     private void refreshContinueRow() {
         int idx = -1;
         int posMs = 0;
         long remMs32 = 0;
-        float hairFrac2844 = 0f;
-        String pickId2844 = "";
         String key32 = "";
         boolean fav32 = false;
         int bm32 = 0, pl32 = 0; // v17.16 (slice 3257, D5)
@@ -2735,14 +2663,8 @@ public class TalksActivity extends Activity {
                     }
                     if (durMs32 != null && durMs32.intValue() > 0) remMs32 = (long) durMs32.intValue() - posMs;
                     if (remMs32 < 0) remMs32 = 0;
-                    // v16.53 (slice 2844, D4): fraction heard for the hairline -- the chooser gate (spot > 5s, known total, clamp 0.03-1); unknown total stays 0 and the line hides.
-                    if (durMs32 != null && durMs32.intValue() > 0 && posMs > 5000) {
-                        hairFrac2844 = Math.min(1f, (float) posMs / (float) durMs32.intValue());
-                        if (hairFrac2844 < 0.03f) hairFrac2844 = 0.03f;
-                    }
                 }
-                pickId2844 = id32 == null ? "" : id32;
-                key32 = id32 + "|" + posMs + "|" + (fav32 ? "1" : "0") + "|" + remMs32 + "|" + Math.round(hairFrac2844 * 1000) + "|" + bm32 + "|" + pl32; // v17.16 (slice 3257, D5)
+                key32 = id32 + "|" + posMs + "|" + (fav32 ? "1" : "0") + "|" + remMs32 + "|" + bm32 + "|" + pl32; // v17.16 (slice 3257, D5)
             }
         }
         if (key32.equals(continuePickKey)) return;
@@ -2750,25 +2672,12 @@ public class TalksActivity extends Activity {
         continuePickIdx = idx;
         if (talkContinueRow == null) return;
         if (idx < 0) {
-            paintTalkContinueHair2844(0f, "");
             if (talkContinueRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkContinueRow, 200);
             return;
         }
         Talk t = talks.get(idx);
-        // v16.55 (slice 2860, D1): the Continue row names its
-        // percent heard -- the row already names the resume
-        // spot and the time left and paints the fraction as
-        // the 2844 hairline, but never named the number the
-        // chooser rows name (qTotalPctSuf2336, v16.10). Same
-        // helper over the hairline's own hairFrac2844, so
-        // text and bar can never disagree; unknown total
-        // keeps hairFrac2844 = 0 and the helper returns "",
-        // so the row keeps today's text exactly. The
-        // per-mille bucket already rides key32.
-        String pctSuf2860 = qTotalPctSuf2336(hairFrac2844);
         if (talkContinueTitle != null && t != null)
-            talkContinueTitle.setText(t.title + " · " + Fx.fmtTime(posMs) + qTotalRemainSuf2320(remMs32) + pctSuf2860); // v17.16 (slice 3257, D5)
-        paintTalkContinueHair2844(hairFrac2844, pickId2844);
+            talkContinueTitle.setText(t.title + " · " + Fx.fmtTime(posMs) + qTotalRemainSuf2320(remMs32)); // v17.16 (slice 3257, D5)
         if (talkContinueRow.getVisibility() != android.view.View.VISIBLE) {
             talkContinueRow.setVisibility(android.view.View.VISIBLE);
             Fx.fadeIn(talkContinueRow, 250);
@@ -4264,9 +4173,6 @@ public class TalksActivity extends Activity {
         // and a missing id simply never wires.
         talkContinueRow = findViewById(R.id.talkContinueRow);
         talkContinueTitle = findViewById(R.id.talkContinueTitle);
-        talkContinueHair = findViewById(R.id.talkContinueHair);
-        talkContinueHairFill = findViewById(R.id.talkContinueHairFill);
-        talkContinueHairSpace = findViewById(R.id.talkContinueHairSpace);
         if (talkContinueRow != null) Fx.press(talkContinueRow);
         if (talkContinueRow != null) talkContinueRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -6959,7 +6865,6 @@ public class TalksActivity extends Activity {
             // entry from marking a deleted file.
             String resumeMark = "";
             String remSuf2322 = "";
-            String pctSuf2336 = "";
             // v11.06: a library-sounding row is a playing row for
             // ↺ purposes too — its checkpoint spot is stale the
             // moment it plays, so it must not read as half-heard
@@ -6967,12 +6872,6 @@ public class TalksActivity extends Activity {
             boolean rowPlayingLib = !AudioService.liveEnded
                     && talkPlayingLibUrl.length() > 0
                     && SiteHttp.sameTalk(talks.get(talkIdx).url, talkPlayingLibUrl);
-            // v13.97 (slice 1092): listened-progress hairline
-            // fraction for this row — 0 = hidden. Set inside the
-            // resume block below (same gate as the ↺ mark: never
-            // the playing row, whose live position is on the
-            // strip), painted after it.
-            float hairFrac = 0f;
             if (!rowPlaying && !rowPlayingLib) {
                 String rUrl = talks.get(talkIdx).url;
                 int rp = Prefs.talkPosGet(TalksActivity.this, rUrl);
@@ -6985,19 +6884,9 @@ public class TalksActivity extends Activity {
                     }
                 }
                 if (rp > 5000) resumeMark = " ↺ " + Fx.fmtTime(rp);
-                // v13.97: hairline numerator is rp above; the
-                // denominator comes from the per-load duration
-                // cache — stream form first, then the downloaded
-                // path form (same two legs as rp: a duration
-                // written while streaming has no path form when
-                // the file was downloaded after the listen, and
-                // a duration written from the library has no
-                // stream form when dlMap never claimed the file).
-                // Hidden when the talk was never meaningfully
-                // heard (rp <= 5000) or no duration was ever
-                // stored; the fraction clamps to 1 and never
-                // below a 3% sliver, so a barely-started talk
-                // still reads as a visible gold dash.
+                // v16.08: remaining-time denominator — the per-load
+                // duration cache, stream form first, then the
+                // downloaded path form (same two legs as rp).
                 if (rp > 5000) {
                     Integer durI = talkDurCache.get(rUrl);
                     if (durI == null && talkDlCache.contains(rUrl)) {
@@ -7009,47 +6898,12 @@ public class TalksActivity extends Activity {
                         }
                     }
                     if (durI != null && durI.intValue() > 0) {
-                        hairFrac = Math.min(1f, (float) rp / (float) durI.intValue());
-                        if (hairFrac < 0.03f) hairFrac = 0.03f;
-                        // v16.08 (slice 2322): the remaining time — total length minus the resume spot, the hairline's own gate (never the playing row, spot > 5s); unknown total / overrun read 0, so the row keeps today's text.
+                        // v16.08 (slice 2322): the remaining time — total length minus the resume spot, (never the playing row, spot > 5s); unknown total / overrun read 0, so the row keeps today's text.
                         long remMs2322 = (long) durI.intValue() - rp;
                         if (remMs2322 < 0) remMs2322 = 0;
                         remSuf2322 = qTotalRemainSuf2322(remMs2322);
-                        // v16.10 (slice 2336): the "% listened" text — the hairline's own fraction as a number, beside the remaining time.
-                        pctSuf2336 = qTotalPctSuf2336(hairFrac);
                     }
                 }
-                // v15.43 (slice 1928): a live download paints its
-                // own progress on this row's gold hairline — the
-                // download fraction (talkDlProgress, refreshed
-                // every 1s tick, rebind on change) wins over the
-                // listened fraction while the job is live, so the
-                // row fills beside its "⏳ 42%" mark; no percent
-                // (unknown total) leaves the listened line
-                // untouched, and the moment the file lands the ⬇
-                // mark takes over and the line returns to the
-                // listened fraction. Same gate as the listened
-                // line above: never the playing row (the strip
-                // owns its live state). The melt (v15.25) and
-                // the instant weight split below are untouched.
-                hairFrac = Fx.dlHairFrac(talkDlQueuedCache.contains(rUrl),
-                        talkDlProgress.get(SiteHttp.identityUrl(rUrl)), hairFrac);
-            }
-            // v13.97 (slice 1092): paint the hairline — reset on
-            // every bind, like the alpha/card/wash below, so a
-            // recycled row can never keep the previous talk's
-            // fraction; the track is GONE unless this bind set a
-            // fraction above. The fill/space weights split the
-            // track 0dp-wide by fraction (no measuring, no post
-            // pass — the ListView recycle is safe).
-            android.view.View hairTrack = v.findViewById(R.id.hairTrack);
-            android.view.View hairFill = v.findViewById(R.id.hairFill);
-            android.view.View hairSpace = v.findViewById(R.id.hairSpace);
-            // v15.25 (slice 1788): the hairline melts in/out instead of popping — the v14.31 card-crossfade fix, now on the gold line: the 1s tick rebinds exactly when a talk ends, stops or auto-advances, and getView swapped the track in one frame (setVisibility), so a finished talk's line flashed in while the gold card beside it crossfades (v15.24). Fx.crossfadeHairline (250ms, DecelerateInterpolator, recorded shown state, instant seed on a fresh view) owns the track from here; the fill/space weight split below stays an instant layout update (a progress value, not an appearance change), and the ▶/✓ marks + title dim stay instant per the v14.16 settled decision.
-            if (hairTrack != null) Fx.crossfadeHairline(hairTrack, hairFrac > 0f);
-            if (hairFrac > 0f && hairFill != null && hairSpace != null) {
-                hairFill.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, hairFrac));
-                hairSpace.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - hairFrac));
             }
             // v5.49: drawer marks on chooser rows (see the cache
             // comment above refreshTalkRowMarks) — ★/⬇/⏳/✓ in
@@ -7118,7 +6972,7 @@ public class TalksActivity extends Activity {
             // v16.13 (slice 2399, D3): the search-match highlight — the matched query substring inside the talk title turns gold (Fx.highlightQueryIn, a translucent-gold wash), on every bind, so a recycled row rebinds its spans here and a highlight can never leak onto the next talk. Only the title region is spanned: the prefix (held / sounding / queue / fav / download / played / new marks) is measured from the same concatenation, so the span can never swallow a mark, and the resume/remaining/% suffixes behind the title stay plain. String.valueOf keeps the old null-title rendering ("null") instead of NPEing on the length.
             String prefix99 = Fx.soundingRowMark(rowPlaying || rowPlayingLib, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(TalksActivity.this, "notif_state_buffering") : "", "\u25B6") + favMark + offMark + playedMark + bmMark3237 + plMark3242 + newMark; // v17.13 (slice 3242, D1)
             String title99 = String.valueOf(talks.get(talkIdx).title);
-            if (titleView != null) titleView.setText(Fx.highlightQueryIn(prefix99 + title99 + resumeMark + remSuf2322 + pctSuf2336, prefix99.length(), prefix99.length() + title99.length(), searchQuery));
+            if (titleView != null) titleView.setText(Fx.highlightQueryIn(prefix99 + title99 + resumeMark + remSuf2322, prefix99.length(), prefix99.length() + title99.length(), searchQuery));
             // v1.52: rows fade + rise in once when first shown
             v.clearAnimation(); // v17.32 cleanup: entrance cascade removed
             int tf = cachedFont;

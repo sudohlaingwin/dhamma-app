@@ -254,32 +254,6 @@
                 android:maxLines="1"
                 android:textColor="@color/ink"
                 android:textSize="15sp" />
-            <!-- v16.53 (slice 2844, D4): Continue progress hairline:
-                 the chooser row's gold line (v13.97) under the title,
-                 fraction heard = resume spot / total length. GONE
-                 unless a known duration paints it (refreshContinueRow
-                 owns the weights); no % number. -->
-            <LinearLayout
-                android:id="@+id/talkContinueHair"
-                android:layout_width="match_parent"
-                android:layout_height="3dp"
-                android:layout_marginTop="4dp"
-                android:background="@drawable/hair_track_pill"
-                android:orientation="horizontal"
-                android:visibility="gone"
-                android:weightSum="1">
-                <View
-                    android:id="@+id/talkContinueHairFill"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="0"
-                    android:background="@drawable/hair_fill_pill" />
-                <View
-                    android:id="@+id/talkContinueHairSpace"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1" />
-            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
     <TextView

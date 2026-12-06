@@ -74,39 +74,8 @@
         android:maxLines="1"
         android:textColor="@color/muted"
         android:textSize="10sp" />
-    <!-- v16.11 (slice 2360, C5): listened-progress hairline — the
-         Talks-row line (v13.97) / Favourites-row line (v15.90) /
-         rail-card line (v15.60) idiom, now under the card's group
-         line: 3dp tall, faint-gold track #33C9A227 + solid-gold
-         fill #C9A227 split by weight, weightSum 1. getView sets
-         the fill/space weights from gridListenedFrac2360 on every
-         bind and hides the track (GONE) when the fraction is 0
-         or unknown, so a recycled card can never leak a bar onto
-         another sayadaw. -->
-    <LinearLayout
-        android:id="@+id/progTrack"
-        android:layout_width="match_parent"
-        android:layout_height="3dp"
-        android:layout_marginTop="4dp"
-        android:background="@drawable/hair_track_pill"
-        android:orientation="horizontal"
-        android:visibility="gone"
-        android:weightSum="1">
-        <View
-            android:id="@+id/progFill"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="0"
-            android:background="@drawable/hair_fill_pill" />
-        <View
-            android:id="@+id/progSpace"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1" />
-    </LinearLayout>
-    <!-- v16.12 (slice 2384, D2): heard count — the number the C5 bar
-         hides: "12 heard" under the hairline, muted 9sp, gone when
-         nothing heard yet (same gate as the bar). The group line
+    <!-- v16.12 (slice 2384, D2): heard count — "12 heard" under the group line,
+         muted 9sp, gone when nothing heard yet. The group line
          above already carries the total ("· 59 talks"), so this
          line is the numerator only — "heard X of Y" reads across
          the two. Grid + list modes share this row layout. -->
