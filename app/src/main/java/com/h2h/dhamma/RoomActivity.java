@@ -1729,9 +1729,7 @@ public class RoomActivity extends Activity {
                 // check. Existing drawer caches by identity,
                 // hidden when 0, before the resume mark.
                 Integer fxBm3257 = drawerBmCount3237.get(SiteHttp.identityUrl(fxUp.url));
-                if (fxBm3257 != null && fxBm3257.intValue() > 0) fxMark += " 🔖" + fxBm3257.intValue();
                 Integer fxPl3257 = drawerPlCount3242.get(SiteHttp.identityUrl(fxUp.url));
-                if (fxPl3257 != null && fxPl3257.intValue() > 0) fxMark += " 📋" + fxPl3257.intValue();
                 int fxRp = Prefs.talkPosGet(RoomActivity.this, fxUp.url);
                 if (fxRp <= 5000 && isDownloadedFile(fxUp.url)) {
                     String fxDlName = downloadedFileName(fxUp.url);
@@ -1770,9 +1768,7 @@ public class RoomActivity extends Activity {
                     // the foreign branch above -- same caches,
                     // same order, hidden when 0.
                     Integer nxBm3257 = drawerBmCount3237.get(SiteHttp.identityUrl(nxTalk.url));
-                    if (nxBm3257 != null && nxBm3257.intValue() > 0) nxMark += " 🔖" + nxBm3257.intValue();
                     Integer nxPl3257 = drawerPlCount3242.get(SiteHttp.identityUrl(nxTalk.url));
-                    if (nxPl3257 != null && nxPl3257.intValue() > 0) nxMark += " 📋" + nxPl3257.intValue();
                     int nxRp = Prefs.talkPosGet(RoomActivity.this, nxTalk.url);
                     if (nxRp <= 5000 && isDownloadedFile(nxTalk.url)) {
                         String nxDlName = downloadedFileName(nxTalk.url);
@@ -4538,9 +4534,7 @@ public class RoomActivity extends Activity {
         // them (state, not position -- the Up Next rule);
         // only the tick/resume stay excluded for it.
         Integer pvBm3262 = drawerBmCount3237.get(SiteHttp.identityUrl(t.url));
-        if (pvBm3262 != null && pvBm3262.intValue() > 0) m += " 🔖" + pvBm3262.intValue();
         Integer pvPl3262 = drawerPlCount3242.get(SiteHttp.identityUrl(t.url));
-        if (pvPl3262 != null && pvPl3262.intValue() > 0) m += " 📋" + pvPl3262.intValue();
         if (!isPlayingTarget) {
             int rp = Prefs.talkPosGet(RoomActivity.this, t.url);
             if (rp <= 5000 && isDownloadedFile(t.url)) {
@@ -7477,7 +7471,7 @@ if (snd65 >= 0) currentIndex = snd65;
                     // landing, steady polls never churn.
                     Integer bmN3237 = (currentIndex >= 0 && currentIndex < talks.size())
                             ? drawerBmCount3237.get(SiteHttp.identityUrl(talks.get(currentIndex).url)) : null;
-                    String bmMark3237 = bmN3237 != null && bmN3237.intValue() > 0 ? "🔖" + bmN3237.intValue() + " " : "";
+                    String bmMark3237 = "";
                     // v17.13 (slice 3242, D5): the sounding
                     // talk's playlist list count, after the
                     // bookmark count -- the drawer order.
@@ -7488,7 +7482,7 @@ if (snd65 >= 0) currentIndex = snd65;
                     // landing, steady polls never churn.
                     Integer plN3242 = (currentIndex >= 0 && currentIndex < talks.size())
                             ? drawerPlCount3242.get(SiteHttp.identityUrl(talks.get(currentIndex).url)) : null;
-                    String plMark3242 = plN3242 != null && plN3242.intValue() > 0 ? "📋" + plN3242.intValue() + " " : "";
+                    String plMark3242 = "";
                     // v4.27: the sounding talk's own download
                     // progress ("⏳ 42% ") — ⬇ already owns a
                     // saved talk, so this fires only while its
@@ -9132,8 +9126,6 @@ if (snd65 >= 0) currentIndex = snd65;
                         Integer plN3247 = drawerPlCount3242.get(id3247);
                         if (plN3247 != null) plTotal3247 += plN3247.intValue();
                     }
-                    if (bmTotal3247 > 0) want += " · 🔖 " + bmTotal3247;
-                    if (plTotal3247 > 0) want += " · 📋 " + plTotal3247;
                     // v4.13: Up Next line — the talk a Next tap would
                     // jump to (wrapping at the last talk, exactly
                     // like the tap and the v4.12 long-press preview),
@@ -9196,9 +9188,7 @@ if (snd65 >= 0) currentIndex = snd65;
                             // it restates -- same drawer caches
                             // by identity, hidden when 0.
                             Integer fxBm3257 = drawerBmCount3237.get(SiteHttp.identityUrl(fxUp.url));
-                            if (fxBm3257 != null && fxBm3257.intValue() > 0) fxMark += " 🔖" + fxBm3257.intValue();
                             Integer fxPl3257 = drawerPlCount3242.get(SiteHttp.identityUrl(fxUp.url));
-                            if (fxPl3257 != null && fxPl3257.intValue() > 0) fxMark += " 📋" + fxPl3257.intValue();
                             int fxRp = Prefs.talkPosGet(RoomActivity.this, fxUp.url);
                             if (fxRp <= 5000 && isDownloadedFile(fxUp.url)) {
                                 String fxDlName = downloadedFileName(fxUp.url);
@@ -9279,9 +9269,7 @@ int nxIdx = peekNextIndex(); // v4.32: Up Next names the queued head first
                         // of the foreign branch above -- same
                         // caches, same order, hidden when 0.
                         Integer nxBm3257 = drawerBmCount3237.get(SiteHttp.identityUrl(nx.url));
-                        if (nxBm3257 != null && nxBm3257.intValue() > 0) nxMark += " 🔖" + nxBm3257.intValue();
                         Integer nxPl3257 = drawerPlCount3242.get(SiteHttp.identityUrl(nx.url));
-                        if (nxPl3257 != null && nxPl3257.intValue() > 0) nxMark += " 📋" + nxPl3257.intValue();
                         int nxRp = Prefs.talkPosGet(RoomActivity.this, nx.url);
                         if (nxRp <= 5000 && isDownloadedFile(nx.url)) {
                             String nxDlName = downloadedFileName(nx.url);
@@ -11483,9 +11471,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                         // caches by identity, hidden when 0,
                         // before the resume mark.
                         Integer fxBm3262 = drawerBmCount3237.get(SiteHttp.identityUrl(fxPrev63.url));
-                        if (fxBm3262 != null && fxBm3262.intValue() > 0) fxMark63 += " 🔖" + fxBm3262.intValue();
                         Integer fxPl3262 = drawerPlCount3242.get(SiteHttp.identityUrl(fxPrev63.url));
-                        if (fxPl3262 != null && fxPl3262.intValue() > 0) fxMark63 += " 📋" + fxPl3262.intValue();
                         int fxRp63 = Prefs.talkPosGet(RoomActivity.this, fxPrev63.url);
                         if (fxRp63 <= 5000 && isDownloadedFile(fxPrev63.url)) {
                             String fxDlName63 = downloadedFileName(fxPrev63.url);
@@ -17789,7 +17775,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             // by identity only (the drawer rebinds on the
             // 500ms poll), hidden when 0.
             Integer bmN3237 = drawerBmCount3237.get(SiteHttp.identityUrl(t.url));
-            String bmMark3237 = bmN3237 != null && bmN3237.intValue() > 0 ? "🔖" + bmN3237.intValue() + " " : "";
+            String bmMark3237 = "";
             // v17.13 (slice 3242, D3): the playlist list
             // count, after the bookmark count and before
             // the new dot -- the Talks row order.
@@ -17797,7 +17783,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             // drawer rebinds on the 500ms poll), hidden
             // when 0.
             Integer plN3242 = drawerPlCount3242.get(SiteHttp.identityUrl(t.url));
-            String plMark3242 = plN3242 != null && plN3242.intValue() > 0 ? "📋" + plN3242.intValue() + " " : "";
+            String plMark3242 = "";
             if (titleView != null) titleView.setText((held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying116, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + handMark + (fav ? "★ " : "") + (downloaded ? "⬇ " : "") + queueMark + (played && !rowPlaying116 ? "✓ " : "") + bmMark3237 + plMark3242 + newMark41 + t.title + resumeMark + remSuf2323 + pctSuf2338);
             // v15.30 (slice 1820): the sounding-row title colour melts on the flip instead of snapping — the last snap in the sounding-row transition (card v14.32, hairline v15.26, clock v15.26, held wash v15.29): the 500ms poll rebinds the drawer on a resync, and getView swapped the title colour in one frame (bare setTextColor), so a talk advancing, ending or handing over with the drawer open flashed the gold name in or out while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — its reason was that fading the whole label to ease a 2-char mark would flash the row; here no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▶/★/✓/⬇ marks + title text stay instant; the listened dim (alpha, below) now melts (v15.38, slice 1888).
             if (titleView != null) Fx.crossfadeTextColor(titleView, rowPlaying116

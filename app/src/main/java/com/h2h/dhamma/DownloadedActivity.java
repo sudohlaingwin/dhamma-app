@@ -2272,7 +2272,7 @@ public class DownloadedActivity extends Activity {
         // already rides key66.
         String pctSuf2860 = qTotalPctSuf2337(hairFrac2844);
         if (dlContinueTitle != null && e66 != null)
-            dlContinueTitle.setText((sd66.length() > 0 ? sd66 + " · " : "") + e66.title + (fav66 ? " ★" : "") + (bm66 > 0 ? " 🔖" + bm66 : "") + (pl66 > 0 ? " 📋" + pl66 : "") + " · " + Fx.fmtTime(posMs66) + qTotalRemainSuf2312(remMs66) + pctSuf2860); // v17.16 (slice 3257, D6)
+            dlContinueTitle.setText((sd66.length() > 0 ? sd66 + " · " : "") + e66.title + " · " + Fx.fmtTime(posMs66) + qTotalRemainSuf2312(remMs66) + pctSuf2860); // v17.16 (slice 3257, D6)
         paintDlContinueHair2844(hairFrac2844, path66);
         if (dlContinueRow.getVisibility() != android.view.View.VISIBLE) {
             dlContinueRow.setVisibility(android.view.View.VISIBLE);
@@ -21904,8 +21904,6 @@ public class DownloadedActivity extends Activity {
                 Integer plN3247 = libPlCount3242.get(e3247.file.getName());
                 if (plN3247 != null) plTotal3247 += plN3247.intValue();
             }
-            if (bmTotal3247 > 0) bmSuffix3247 = " · 🔖 " + bmTotal3247;
-            if (plTotal3247 > 0) plSuffix3247 = " · 📋 " + plTotal3247;
             // v16.01 (slice 2275): the footer names the sleep
             // countdown too — the Room drawer header carries it
             // (v4.25: " · 😴 M:SS" / " · 😴 ⏸ M:SS" / fading) and
@@ -22160,8 +22158,7 @@ public class DownloadedActivity extends Activity {
                         upNextLine = "\n" + Lang.t(DownloadedActivity.this, "next_prefix") + nx.title + nxSdSuffix66 + nxQueueMark
                                 + (libFavFiles.contains(nx.file.getName()) ? " ★" : "")
                                 + (libListenedFiles.contains(nx.file.getName()) ? " ✓" : "")
-                                + (nxBm3257 != null && nxBm3257.intValue() > 0 ? " 🔖" + nxBm3257.intValue() : "")
-                                + (nxPl3257 != null && nxPl3257.intValue() > 0 ? " 📋" + nxPl3257.intValue() : "")
+                               
                                 + (nxRp != null ? " ↺ " + fmtDlTime(nxRp) : "") + upNextDurSuf2861(nx.file.getAbsolutePath()) + qTotSuf2301 + qTotRemSuf2327;
                     }
                 }
@@ -28669,13 +28666,13 @@ public class DownloadedActivity extends Activity {
             // dot -- the Talks row order. Per-load cache
             // lookup by filename, hidden when 0.
             Integer bmN3237 = libBmCount3237.get(e.file.getName());
-            String bmMark3237 = bmN3237 != null && bmN3237.intValue() > 0 ? "🔖" + bmN3237.intValue() + " " : "";
+            String bmMark3237 = "";
             // v17.13 (slice 3242, D2): the playlist list
             // count, after the bookmark count and before
             // the new dot -- the Talks row order. Per-load
             // cache lookup by filename, hidden when 0.
             Integer plN3242 = libPlCount3242.get(e.file.getName());
-            String plMark3242 = plN3242 != null && plN3242.intValue() > 0 ? "📋" + plN3242.intValue() + " " : "";
+            String plMark3242 = "";
             String prefix2870 = Fx.soundingRowMark(rowPlaying, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(DownloadedActivity.this, "notif_state_buffering") : "", "\u25B6")
                     + (libFavFiles.contains(e.file.getName()) ? "★ " : "")
                     + (rowListened ? "✓ " : "")

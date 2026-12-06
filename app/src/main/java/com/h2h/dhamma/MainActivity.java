@@ -3562,9 +3562,7 @@ public class MainActivity extends Activity {
             String mark2789 = Fx.soundingRowMark(hitPlaying3182, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(MainActivity.this, "notif_state_buffering") : "", "\u25B6")
                     + (hitFav3182 ? "\u2605 " : "")
                     + (talkDlSet3182.contains(hitId2789) ? "\u2B07 " : "")
-                    + (hitPlayed3182 ? "\u2713 " : "")
-                    + (hitBm3262 != null && hitBm3262.intValue() > 0 ? "🔖" + hitBm3262.intValue() + " " : "")
-                    + (hitPl3262 != null && hitPl3262.intValue() > 0 ? "📋" + hitPl3262.intValue() + " " : "");
+                    + (hitPlayed3182 ? "\u2713 " : "");
             String title2789 = hit2353.title == null ? "" : hit2353.title;
             // v17.03 (slice 3192, D1/D2): bind the cover
             // + EQ badge on every bind (recycled rows
@@ -4582,7 +4580,7 @@ public class MainActivity extends Activity {
             Integer queueCount3232 = gridQueueCount3232.get(s.url);
             Integer bookmarkCount3237 = gridBookmarkCount3237.get(s.url); // v17.12 (slice 3237, D4)
             Integer playlistCount3242 = gridPlaylistCount3242.get(s.url); // v17.13 (slice 3242, D4)
-            if (groupView != null) groupView.setText(g + (s.talks > 0 ? " · " + s.talks + " talks" : "") + (starredCount2778 != null && starredCount2778.intValue() > 0 ? " · ★ " + starredCount2778.intValue() : "") + (downloadedCount2824 != null && downloadedCount2824.intValue() > 0 ? " · ⬇ " + downloadedCount2824.intValue() : "") + (downloadingCount3232 != null && downloadingCount3232.intValue() > 0 ? " · ⏳ " + downloadingCount3232.intValue() : "") + (queueCount3232 != null && queueCount3232.intValue() > 0 ? " · ◈ " + queueCount3232.intValue() : "") + (bookmarkCount3237 != null && bookmarkCount3237.intValue() > 0 ? " · 🔖 " + bookmarkCount3237.intValue() : "") + (playlistCount3242 != null && playlistCount3242.intValue() > 0 ? " · 📋 " + playlistCount3242.intValue() : "")); // v17.13 (slice 3242, D4)
+            if (groupView != null) groupView.setText(g); // v17.13 (slice 3242, D4)
             if (groupView != null) groupView.setTextColor(night ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58"));
             if (groupView != null) groupView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, GridViewMode.groupSizeSp(false, cachedGroupSize));
             // v16.11 (slice 2360, C5): the card's listened-progress hairline — the Favourites :743-761 shape: the track (faint gold, XML) holds a solid-gold fill + space split by weight from gridListenedFrac2360, the O(1) map refreshGridNewDots recomputed beside the dot set (no prefs/cache work per card, v1.57/v5.69). Set on every bind, so a recycled card rebinds its weights and its visibility and a bar can never leak onto another sayadaw: fraction present and > 0 shows the track with fill weight = fraction, space weight = 1 - fraction; absent (unvisited sayadaw, fraction unknown) or 0 hides it (GONE). Direct visibility, not a crossfade — the tick rebinds this card on every sounding flip and a melt would replay there. Grid + list modes share this one row layout, so both gain the bar.

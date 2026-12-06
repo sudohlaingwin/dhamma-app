@@ -4625,8 +4625,6 @@ public class TalksActivity extends Activity {
             if (heard2779 > 0) counts2779 += "\u2713 " + heard2779;
             if (starred2779 > 0) counts2779 += (counts2779.length() > 0 ? " \u00B7 " : "") + "\u2605 " + starred2779;
             if (dl2779 > 0) counts2779 += (counts2779.length() > 0 ? " \u00B7 " : "") + "\u2B07 " + dl2779;
-            if (bm3257 > 0) counts2779 += (counts2779.length() > 0 ? " \u00B7 " : "") + "🔖 " + bm3257; // v17.16 (slice 3257, D7)
-            if (pl3257 > 0) counts2779 += (counts2779.length() > 0 ? " \u00B7 " : "") + "📋 " + pl3257; // v17.16 (slice 3257, D7)
             if (counts2779.length() > 0) countsTv2779.setText(counts2779);
             else countsTv2779.setVisibility(android.view.View.GONE);
         }
@@ -5323,7 +5321,7 @@ public class TalksActivity extends Activity {
         // per-mille bucket already rides key32.
         String pctSuf2860 = qTotalPctSuf2336(hairFrac2844);
         if (talkContinueTitle != null && t != null)
-            talkContinueTitle.setText(t.title + (fav32 ? " ★" : "") + (bm32 > 0 ? " 🔖" + bm32 : "") + (pl32 > 0 ? " 📋" + pl32 : "") + " · " + Fx.fmtTime(posMs) + qTotalRemainSuf2320(remMs32) + pctSuf2860); // v17.16 (slice 3257, D5)
+            talkContinueTitle.setText(t.title + " · " + Fx.fmtTime(posMs) + qTotalRemainSuf2320(remMs32) + pctSuf2860); // v17.16 (slice 3257, D5)
         paintTalkContinueHair2844(hairFrac2844, pickId2844);
         if (talkContinueRow.getVisibility() != android.view.View.VISIBLE) {
             talkContinueRow.setVisibility(android.view.View.VISIBLE);
@@ -24374,8 +24372,6 @@ public class TalksActivity extends Activity {
             Integer plN3247 = talkPlCount3242.get(id3247);
             if (plN3247 != null) plTotal3247 += plN3247.intValue();
         }
-        if (bmTotal3247 > 0) header += " · 🔖 " + bmTotal3247;
-        if (plTotal3247 > 0) header += " · 📋 " + plTotal3247;
         // v16.01 (slice 2274): the chooser header names the sleep
         // countdown too — the Room drawer header carries it (v4.25:
         // " · 😴 M:SS" / " · 😴 ⏸ M:SS" / fading) but this header
@@ -24530,9 +24526,7 @@ public class TalksActivity extends Activity {
             // check. Existing talk caches by identity,
             // hidden when 0, before the resume mark.
             Integer fxBm3257 = talkBmCount3237.get(SiteHttp.identityUrl(fxHead.url));
-            if (fxBm3257 != null && fxBm3257.intValue() > 0) fxMark += " 🔖" + fxBm3257.intValue();
             Integer fxPl3257 = talkPlCount3242.get(SiteHttp.identityUrl(fxHead.url));
-            if (fxPl3257 != null && fxPl3257.intValue() > 0) fxMark += " 📋" + fxPl3257.intValue();
             int fxRp = Prefs.talkPosGet(TalksActivity.this, fxHead.url);
             if (fxRp <= 5000 && fxDl) {
                 String fxDlFn = talkDlFileCache.get(fxHead.url);
@@ -24633,8 +24627,7 @@ public class TalksActivity extends Activity {
             Integer nxPl3257 = talkPlCount3242.get(SiteHttp.identityUrl(nx.url));
             header += "\n" + Lang.t(TalksActivity.this, "next_prefix") + nx.title + nxMark + (nxFav ? " ★" : "")
                     + (nxPlayed ? " ✓" : "")
-                    + (nxBm3257 != null && nxBm3257.intValue() > 0 ? " 🔖" + nxBm3257.intValue() : "")
-                    + (nxPl3257 != null && nxPl3257.intValue() > 0 ? " 📋" + nxPl3257.intValue() : "")
+                   
                     + (nxRp > 5000 ? " ↺ " + Fx.fmtTime(nxRp) : "") + upNextDurSuf2861(nx.url, nxDl) + qTotSuf2300 + qTotRemSuf2328;
         }
         // v15.31 (slice 1824): snapshot the header text BEFORE the
@@ -26620,7 +26613,7 @@ public class TalksActivity extends Activity {
             // by identity, hidden when 0, after the listened
             // tick and before the new dot, the drawer order.
             Integer bmN3237 = talkBmCount3237.get(SiteHttp.identityUrl(rowUrl));
-            String bmMark3237 = bmN3237 != null && bmN3237.intValue() > 0 ? "🔖" + bmN3237.intValue() + " " : "";
+            String bmMark3237 = "";
             // v17.13 (slice 3242, D1): the playlist list
             // count -- which talks sit in the listener's own
             // lists was named nowhere on this screen (the
@@ -26629,7 +26622,7 @@ public class TalksActivity extends Activity {
             // identity, hidden when 0, after the bookmark
             // count and before the new dot, the drawer order.
             Integer plN3242 = talkPlCount3242.get(SiteHttp.identityUrl(rowUrl));
-            String plMark3242 = plN3242 != null && plN3242.intValue() > 0 ? "📋" + plN3242.intValue() + " " : "";
+            String plMark3242 = "";
             // v15.96 (slice 2239): the swipe underlay labels — the words the gold strip shows as the card travels: the queue-next word on the left (revealed by a right drag, flipping with the row's queued state) and the mark/un-mark word on the right (revealed by a left drag, flipping with the row's own listened state, the same cache the check renders from). Painted on every bind so a recycled row can never keep the previous talk's verb; the labels are invisible at rest (the opaque card covers them) and the touch-time gates decide whether a drag ever starts.
             android.widget.TextView swLeft39 = v.findViewById(R.id.talkSwipeLeft);
             if (swLeft39 != null) swLeft39.setText(Lang.t(TalksActivity.this, talkQueueHas(rowUrl) ? "menu_play_next" : "menu_add_next"));

@@ -4209,33 +4209,7 @@ public class Fx {
             new java.util.HashMap<String, Integer>();
     public static String bookmarkPlaylistSuffixForIdentity3262(Context ctx,
             android.content.SharedPreferences sp, String identity) {
-        if (ctx == null || sp == null || identity == null
-                || identity.length() == 0) return "";
-        try {
-            String id = SiteHttp.identityUrl(identity);
-            if (id == null || id.length() == 0) id = identity;
-            synchronized (Fx.class) {
-                String bmRaw = sp.getString("bookmarks64", "");
-                String plRaw = Prefs.playlistRaw(ctx);
-                String dlRaw = sp.getString("dlMap", "{}");
-                if (!bmRaw.equals(bmRaw3262) || !plRaw.equals(plRaw3262)
-                        || !dlRaw.equals(dlMapRaw3262)) {
-                    bmCount3262 = Prefs.bookmarkCountsByIdentity(ctx);
-                    plCount3262 = Prefs.playlistCountsByIdentity(ctx);
-                    bmRaw3262 = bmRaw;
-                    plRaw3262 = plRaw;
-                    dlMapRaw3262 = dlRaw;
-                }
-                Integer bm = bmCount3262.get(id);
-                Integer pl = plCount3262.get(id);
-                String out = "";
-                if (bm != null && bm.intValue() > 0) out += " 🔖" + bm.intValue();
-                if (pl != null && pl.intValue() > 0) out += " 📋" + pl.intValue();
-                return out;
-            }
-        } catch (Exception ignored) {
-            return "";
-        }
+        return ""; // v17.19 cleanup: count marks removed (elderly-first)
     }
 
     // v17.17 (slice 3262, D1): the sounding/resume talk's
@@ -4245,12 +4219,7 @@ public class Fx {
     // rather than another talk's counts.
     public static String bookmarkPlaylistSuffix3262(Context ctx,
             android.content.SharedPreferences sp) {
-        if (ctx == null || sp == null) return "";
-        String kind = sp.getString("lastKind", "");
-        if (!"room".equals(kind) && !"lib".equals(kind)) return "";
-        String url = stripFavUrl(ctx, sp);
-        return url == null ? ""
-                : bookmarkPlaylistSuffixForIdentity3262(ctx, sp, url);
+        return ""; // v17.19 cleanup: count marks removed (elderly-first)
     }
 
     // v17.18 (slice 3267, D1-D5): the row-prefix form of
@@ -4263,8 +4232,7 @@ public class Fx {
     // agree with every other row.
     public static String bookmarkPlaylistPrefix3267(Context ctx,
             android.content.SharedPreferences sp, String identity) {
-        String s = bookmarkPlaylistSuffixForIdentity3262(ctx, sp, identity);
-        return s.length() == 0 ? "" : s.trim() + " ";
+        return ""; // v17.19 cleanup: count marks removed (elderly-first)
     }
 
     // v5.45: the downloaded talk's sayadaw — a library file never
