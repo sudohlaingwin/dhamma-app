@@ -680,39 +680,20 @@ public class RoomActivity extends Activity {
 
 
 
+    // v17.63 cleanup: drawer search machinery removed (box gone
+    // since v10.41, query could only ever be "") — the drawer is
+    // the plain talk list, so display position is talk index.
     private int drawerDisplayCount() {
-        if (drawerSearching()) return drawerSearchSeq().size();
         return talks.size();
     }
     private int drawerTalkIndex(int displayPos) {
-        if (drawerSearching()) {
-            java.util.ArrayList<Integer> seq = drawerSearchSeq();
-            if (displayPos < 0 || displayPos >= seq.size()) return -1;
-            return seq.get(displayPos);
-        }
         return displayPos;
     }
     private int drawerPosOfTalk(int talkIdx) {
-        if (talkIdx < 0) return -1;
-        if (drawerSearching()) return drawerSearchSeq().indexOf(talkIdx);
-        return talkIdx;
+        return talkIdx < 0 ? -1 : talkIdx;
     }
-    // Display position to scroll to for a talk: its own row when
-    // shown, else the queue head (0) in queue-only view — the
-    // playing talk was consumed from the queue, so the head is the
-    // Up Next talk — or the filtered head (0) in a filter view,
-    // where the playing talk may not be shown at all — else -1
-    // (no talk, nothing to scroll to).
     private int drawerScrollPos(int talkIdx) {
-        if (talkIdx < 0) return -1;
-        int dp = drawerPosOfTalk(talkIdx);
-        // v4.98: a searched talk that is not a hit has no row to
-        // scroll to — the old queue/filter fallback (head) or the
-        // full-list index would both land on the wrong row in a
-        // filtered list, so a search miss scrolls nowhere (every
-        // caller already guards sp >= 0).
-        if (drawerSearchQuery != null && drawerSearchQuery.length() > 0) return dp >= 0 ? dp : -1;
-        return dp >= 0 ? dp : talkIdx;
+        return talkIdx < 0 ? -1 : talkIdx;
     }
     private int drawerPosOfQueueUrl(String url) {
         int ti = talkIndexForUrl(url);
@@ -1221,92 +1202,6 @@ public class RoomActivity extends Activity {
             }
         });
     }
-    // v4.98: title search in the Room Play List drawer — the
-    // chooser gained one (v4.93) and the drawer gained filter
-    // views (v4.96), but the drawer itself still had no way to
-    // find one title in a long sayadaw list without scrolling it.
-    // Unlike the chooser's search, this one COMPOSES with the
-    // current view instead of exiting it: the search sequence is
-    // built on demand from the current base sequence (queue order
-    // in queue-only view, filter indices in a filter view, full
-    // list otherwise), so a ★-only view narrows to ★ hits and a
-    // queue view narrows to queued hits, and no cached hit list
-    // can ever go stale when the queue syncs, a filter empties,
-    // or a reload replaces the list. Matching mirrors v4.93
-    // exactly (trimmed query, plain title substring), and row
-    // numbers stay full-list numbers (queue position in
-    // queue-only view) like the chooser's, so every verb — tap,
-    // long-press share, ⋮ menu, pick-up/drop — keeps acting on
-    // the right talk through drawerTalkIndex. The only paths
-    // that clear the search are the ones that promise the full
-    // list ("စာရင်းအားလုံး ပြန်ပြပါ" and scroll-to-playing),
-    // where a still-filtered list would break the promise.
-    private String drawerSearchQuery = "";
-    private android.widget.EditText drawerSearchBox = null;
-    private java.util.ArrayList<Integer> drawerBaseIndices() {
-        java.util.ArrayList<Integer> base = new java.util.ArrayList<Integer>();
-        for (int i = 0; i < talks.size(); i++) base.add(i);
-        return base;
-    }
-    private java.util.ArrayList<Integer> drawerSearchSeq() {
-        java.util.ArrayList<Integer> hits = new java.util.ArrayList<Integer>();
-        if (drawerSearchQuery == null || drawerSearchQuery.length() == 0) return hits;
-        for (Integer i : drawerBaseIndices()) {
-            Talk t = talks.get(i);
-            // v5.58: space-insensitive title match (Fx.titleMatches)
-            // — the plain contains above used to miss a title
-            // typed without its spaces, while Main (v1.47) and
-            // the library (v1.51) already found it.
-            if (t.title != null && Fx.titleMatches(t.title, drawerSearchQuery)) hits.add(i);
-        }
-        return hits;
-    }
-    private boolean drawerSearching() {
-        return drawerSearchQuery != null && drawerSearchQuery.length() > 0;
-    }
-    // v10.35: the drawer search box, completing v4.98 -- the empty
-    // line reads exactly when a typed query matches nothing in the
-    // current view (queue / filter / full: drawerDisplayCount already
-    // narrows through drawerSearchSeq). Hidden otherwise, including
-    // while not searching and while the list is still loading.
-    private void syncDrawerSearchEmpty() {
-        // Removed v10.41: Play List drawer search box removed per his v6.61 order (re-added by loop v10.35, reverted here).
-    }
-    private void rebuildDrawerSearch() {
-        // Removed v10.41: Play List drawer search box removed per his v6.61 order (re-added by loop v10.35, reverted here).
-    }
-    private void clearDrawerSearch() {
-        // Setting the box text fires the watcher, which rebuilds
-        // + rebinds; the direct rebuild below covers the box
-        // being null (pre-wire) or the watcher not firing.
-        if (drawerSearchBox != null) drawerSearchBox.setText("");
-        drawerSearchQuery = "";
-        rebuildDrawerSearch();
-        if (adapter != null) adapter.notifyDataSetChanged();
-    }
-    // v10.35: wire the drawer search box, completing v4.98 -- the
-    // stub left the whole search machinery unreachable by typing
-    // (only a rotation restore could set a query, with no box to
-    // edit or clear it). Chooser wireSearchBox shape, drawer
-    // adapted: typing NARROWS the current view (queue / filter /
-    // full via drawerBaseIndices, v4.98 promise) and never exits
-    // queue-only or a filter view, unlike the chooser; the
-    // scroll-to-playing / show-all paths already clear for their
-    // full-list promise. Rebinds on keystroke are pour-safe (v3.45
-    // hygiene cancels stale row animators, never re-pours).
-    private void wireDrawerSearch() {
-        // Removed v10.41: Play List drawer search box removed per his v6.61 order (re-added by loop v10.35, reverted here).
-    }
-    // v10.35: drawer search font steps (v9.97/v9.98 class) -- box
-    // follows the chooser search-box step (14/16/20; layout 16sp, so
-    // normal font is unchanged), empty line the Downloaded empty-text
-    // step (14/15/18; layout 15sp). Called from wireDrawerSearch
-    // (first create) and applyFontSizes (create + every return dip),
-    // so a Settings font change lands on return too.
-    private void sizeDrawerSearchBox() {
-        // Removed v10.41: Play List drawer search box removed per his v6.61 order (re-added by loop v10.35, reverted here).
-    }
-
     // v12.05: the caller's moved set -- entries whose relative order
     // changed between the last synced snapshot and the caller's
     // pre-mutation list, via longest common subsequence (LCS) over the
@@ -1565,16 +1460,6 @@ public class RoomActivity extends Activity {
             Prefs.saveQueue(this, sayadawName, queueUrls);
         }
         lastQueueUrls03 = new java.util.ArrayList<String>(queueUrls);
-        // v10.36: drawer search empty-line sync on a live queue change -- every
-        // drawer queue verb funnels through here and already rebinds the adapter,
-        // but the no-hit line re-decided only on drawer open, list reload, or
-        // keystroke, so a queue edit under an active search left it stale in
-        // both directions (last hit removed: blank list, no line; matching talk
-        // queued: stale line over fresh rows) until the next reopen/reload.
-        // One funnel line covers add/remove/queue-all/clear/reorder/pick-up/drop/
-        // consume/prune; the handover + switch paths keep their load-completion
-        // sync, and a rebuild with no hit change paints the identical line.
-        syncDrawerSearchEmpty();
         // v10.05: paused-card queue-count sync — the card's ◈ waiting count is read
         // from this persisted key at rebuild time, and rebuilds run only every 15s while
         // playing (never while paused), so a drawer queue add/remove left a paused card
@@ -2739,9 +2624,6 @@ public class RoomActivity extends Activity {
         currentIndex = -1;
         endedHandledFor = null;
         talks.clear();
-        // v11.81: same drawer reset as the onNewIntent switch — a search/filter for the
-        // OLD sayadaw must not follow the handover into the new sayadaw's list.
-        clearDrawerSearch();
         if (adapter != null) adapter.notifyDataSetChanged();
         android.widget.TextView header =
                 findViewById(R.id.roomSayadaw);
@@ -4400,12 +4282,6 @@ if (snd65 >= 0) currentIndex = snd65;
         android.widget.TextView plTitle = findViewById(R.id.roomPlayListTitle);
         if (plTitle != null) plTitle.setTextSize(
                 android.util.TypedValue.COMPLEX_UNIT_SP, f == 0 ? 16 : (f == 1 ? 18 : 20));
-        // v10.35: the drawer search box + empty line scale with the
-        // drawer title above them (same create + return-dip path, so
-        // a Settings font change lands on return, not just on a
-        // fresh open). findViewById, not the field: this can run
-        // before wireDrawerSearch assigns it.
-        sizeDrawerSearchBox();
     }
 
     // v3.86: the Room's Lang-driven control labels in one
@@ -7627,7 +7503,6 @@ if (snd65 >= 0) currentIndex = snd65;
             // Visual only; open/close targets and duration untouched.
             boolean midClose = panel.getVisibility() == View.VISIBLE;
             panel.setVisibility(View.VISIBLE);
-            syncDrawerSearchEmpty(); // v4.98: a list changed while the drawer sat closed re-decides the no-hit line on open
             // v7.43: drawer rows rebind on fresh open — the ★/✓/⬇ marks
             // came from the cached favSet/playedSet/queuedDownloads,
             // refreshed only on onResume, on load, and on this Room's
@@ -8025,7 +7900,6 @@ if (snd68 >= 0) currentIndex = snd68;
         outState.putStringArrayList("prevHistory", new java.util.ArrayList<String>(prevHistory)); // v5.16
         outState.putStringArrayList("forwardHistory", new java.util.ArrayList<String>(forwardHistory)); // v8.26
         outState.putLong("seenHistoryClearGen36", seenHistoryClearGen36); // v8.36
-        outState.putString("drawerSearch", drawerSearchQuery); // v4.98
         // v2.03: keep the list's scroll position too — a rotation
         // with the list open but nothing playing dropped back to
         // the top (the playing case already jumps to the playing
@@ -8338,7 +8212,7 @@ if (snd68 >= 0) currentIndex = snd68;
         // changes; the already-guarded sites (bottomPanel, roomView,
         // sleepText block, sdHeader/sdPhoto, plTitle, plClose,
         // plCloseBottom, roomShuffleBtn, rotation panel/tgl,
-        // drawerSearchBox) and the null-safe Fx.entrance / Fx.fadeIn
+        // and the null-safe Fx.entrance / Fx.fadeIn
         // calls are untouched. Fx.press is NOT null-safe, so its
         // four calls are guarded too; the onNewIntent sayadaw
         // twin (9739) is guarded in the same patch.
@@ -9162,11 +9036,8 @@ if (snd61 >= 0) currentIndex = snd61;
                 // queued). Queue verbs stay OUT -- a sounding
                 // talk must never be queued (v5.82/v11.11). No
                 // new view, no new button, no strip button, no
-                // secondary row. The search view is untouched:
-                // drawerSearching() still falls through to the
-                // direct share below, exactly as the v7.91 branch
-                // leaves it.
-                if (!drawerSearching() && t.url != null && isSoundingTalk(t.url)) {
+                // secondary row.
+                if (t.url != null && isSoundingTalk(t.url)) {
                     final Talk st = t;
                     java.util.ArrayList<String> sOpts = new java.util.ArrayList<String>();
                     // v13.15: key list parallel to sOpts — dialogs dispatch on keys,
@@ -9228,13 +9099,7 @@ if (snd61 >= 0) currentIndex = snd61;
                             }));
                     return true;
                 }
-                // v11.75: !drawerSearching() — the sounding-row
-                // dialog above carries it, and the comment above
-                // it says the search view falls through to the
-                // direct share; this dialog lacked it, so a
-                // long-press on a non-sounding row in a drawer
-                // search opened the full queue dialog instead.
-                if (!drawerSearching() && t.url != null && !isSoundingTalk(t.url)) {
+                if (t.url != null && !isSoundingTalk(t.url)) {
                     final Talk dt = t;
                     java.util.ArrayList<String> dOpts = new java.util.ArrayList<String>();
                     // v13.15: key list parallel to dOpts — dialogs dispatch on keys,
@@ -9523,7 +9388,6 @@ if (snd61 >= 0) currentIndex = snd61;
                 return true;
             }
         });
-        wireDrawerSearch(); // v4.98: title search in the Play List drawer
         android.view.View plToggleBtn = findViewById(R.id.roomPlayList);
         if (plToggleBtn != null) plToggleBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -9784,18 +9648,6 @@ if (snd61 >= 0) currentIndex = snd61;
                 // listened) never restores into an empty drawer —
                 // getCount self-heals anyway, this keeps it exact.
                 // v17.20 cleanup: drawer filter chips removed — saved filter ignored, all talks show.
-                // v4.98: restore the drawer search with the list —
-                // the box is wired earlier in onCreate, so setting
-                // its text fires the watcher (rebuild + rebind);
-                // the direct rebuild covers a null box, and the
-                // search composes with the restored view above
-                // instead of exiting it.
-                String ds = savedInstanceState.getString("drawerSearch", "");
-                if (ds != null && ds.length() > 0) {
-                    drawerSearchQuery = ds;
-                    rebuildDrawerSearch();
-                    if (drawerSearchBox != null) drawerSearchBox.setText(ds);
-                }
                 adapter.notifyDataSetChanged();
                 if (btnRetry != null) btnRetry.setVisibility(View.GONE);
                 if (nowPlaying != null) nowPlaying.setText(Lang.t(RoomActivity.this, "choose_talk"));
@@ -9833,9 +9685,7 @@ if (snd61 >= 0) currentIndex = snd61;
                         int dp26 = drawerPosOfTalk(ti26);
                         if (dp26 > 0) roomList.setSelection(dp26);
                     } else {
-                        String sq26 = savedInstanceState.getString("drawerSearch", "");
-                        if (sp > 0 && sp < drawerDisplayCount()
-                                && sq26 != null && sq26.equals(drawerSearchQuery))
+                        if (sp > 0 && sp < drawerDisplayCount())
                             roomList.setSelection(sp);
                     }
                 }
@@ -10115,12 +9965,6 @@ if (snd61 >= 0) currentIndex = snd61;
             currentIndex = -1;
             endedHandledFor = null;
             talks.clear();
-            // v11.81: reset the drawer search/filter too — the switch clears the queue
-            // and the move arm so it behaves like a fresh Room, but a search typed (or a
-            // star/unlistened/downloaded filter, or queue-only view) for the OLD sayadaw
-            // survived, so the new list opened filtered by it and the playing talk could
-            // have no visible row.
-            clearDrawerSearch();
             if (adapter != null) adapter.notifyDataSetChanged();
             android.widget.TextView sdNameSwitch = findViewById(R.id.roomSayadaw);
             if (sdNameSwitch != null) sdNameSwitch.setText(roomHeaderLine2780());
@@ -12941,7 +12785,6 @@ if (snd61 >= 0) currentIndex = snd61;
                         refreshDownloadedSet();
                         refreshMarkSets();
                         adapter.notifyDataSetChanged();
-                        syncDrawerSearchEmpty(); // v4.98: a reload under an active search re-decides the no-hit line
                         // v8.10: fresh-Room history decision (open from the v8.09 note) — drain,
                         // do not leave empty. A Room created AFTER hidden advances (process
                         // death, Back-then-reopen, mini-player / notification tap into a new

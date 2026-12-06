@@ -2872,9 +2872,9 @@ public class Fx {
 
     // v5.58: shared talk-title search match — the main sayadaw list
     // (v1.47 + NFC v1.90) and the downloaded library (v1.51 + v1.91)
-    // match space-insensitively, but the two talk-title searches
-    // did not: the Talks chooser's rebuildSearch and the Room
-    // drawer's drawerSearchSeq both used a plain contains, so a
+    // match space-insensitively, but the talk-title search
+    // did not: the Talks chooser's rebuildSearch used a plain
+    // contains, so a
     // title typed without its spaces found nothing there while
     // the same query worked on Main. One helper owns the rule so
     // the two title searches can never drift apart again: NFC
