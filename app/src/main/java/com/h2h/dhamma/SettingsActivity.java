@@ -150,14 +150,6 @@ public class SettingsActivity extends Activity {
     // a network flip after that melts, 250ms via Fx.fadeIn, and a
     // connection loss fades the note out 200ms via Fx.fadeOut.
     private boolean dataSaverNoteKnown68 = false;
-    // v15.38 (slice 1902): whether refreshDownloadedButton53() has
-    // drawn the downloaded-size note once yet — the first fill on
-    // create / rotation just appears, never fades in on top of the
-    // entrance (the dataSaverNoteKnown68 first-read adoption above);
-    // a first download landing after that fades the note in, 250ms
-    // via Fx.fadeIn, and the last file leaving fades it out, 200ms
-    // via Fx.fadeOut.
-    private boolean sizeNoteKnown66 = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -572,39 +564,6 @@ public class SettingsActivity extends Activity {
                 // is a Settings button, and delete-all's opener
                 // morphs under v2.41.)
                 Fx.morph(v);
-                // v16.50 (slice 2816, D4): the confirm names how many
-                // settings sit off their defaults -- a counting
-                // twin of the positive button's changed chain below
-                // (same 23 conditions, same readers), so the number
-                // is exactly what confirming resets. Zero keeps the
-                // plain message. The label reuses the settings
-                // key and the digits ride statsNum2292, formatted
-                // by the clear confirms' own clearCounts2796.
-                // No new Lang key.
-                String storedChan2816 = getSharedPreferences("dhamma", MODE_PRIVATE).getString("notiChannelId", "playback_media");
-                int changed2816 = (Prefs.isNight(SettingsActivity.this) ? 1 : 0)
-                        + (Prefs.fontSize(SettingsActivity.this) != 1 ? 1 : 0)
-                        + (Prefs.defaultSpeed(SettingsActivity.this) != 1.0f ? 1 : 0)
-                        + (!Prefs.notiEnabled(SettingsActivity.this) ? 1 : 0)
-                        + (!Prefs.autoplay(SettingsActivity.this) ? 1 : 0)
-                        + (Prefs.repeatMode(SettingsActivity.this) != 1 ? 1 : 0)
-                        + (Prefs.shuffleOn(SettingsActivity.this) ? 1 : 0)
-                        + (!Prefs.backgroundEnabled(SettingsActivity.this) ? 1 : 0)
-                        + (Prefs.keepScreenOn(SettingsActivity.this) ? 1 : 0)
-                        + (!Prefs.autoTheme(SettingsActivity.this) ? 1 : 0)
-                        + (Prefs.dlSortMode(SettingsActivity.this) != 0 ? 1 : 0)
-                        + (Prefs.bmSortMode(SettingsActivity.this) != 0 ? 1 : 0)
-                        + (Prefs.newSortMode(SettingsActivity.this) != 0 ? 1 : 0)
-                        + (Prefs.favSortMode(SettingsActivity.this) != 0 ? 1 : 0)
-                        + (Prefs.hsSortMode(SettingsActivity.this) != 0 ? 1 : 0)
-                        + (Prefs.sleepMinutes(SettingsActivity.this) != 0 ? 1 : 0)
-                        + (!Prefs.fxEnabled(SettingsActivity.this) ? 1 : 0)
-                        + (!Prefs.dataSaver(SettingsActivity.this) ? 1 : 0)
-                        + (!Prefs.autoDlEnabled(SettingsActivity.this) ? 1 : 0)
-                        + (Prefs.notiPermAsked(SettingsActivity.this) ? 1 : 0)
-                        + (!"my".equals(Prefs.lang(SettingsActivity.this)) ? 1 : 0)
-                        + (Prefs.stripClockRemaining(SettingsActivity.this) ? 1 : 0)
-                        + ((storedChan2816 != null && !"playback_media".equals(storedChan2816)) ? 1 : 0);
                 // v16.63 (slice 2939, D1): dialog buttons answer
                 // the finger -- Fx.answered wires the press
                 // squash + tap blip onto every button this
@@ -613,9 +572,7 @@ public class SettingsActivity extends Activity {
                 // all adopt it, list rows stay platform rows.
                 Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                         .setTitle(Lang.t(SettingsActivity.this, "dlg_reset_title"))
-                        .setMessage(Lang.t(SettingsActivity.this, "dlg_reset_msg")
-                                + clearCounts2796(changed2816 > 0
-                                        ? Lang.t(SettingsActivity.this, "settings") + " " + statsNum2292(changed2816) : ""))
+                        .setMessage(Lang.t(SettingsActivity.this, "dlg_reset_msg"))
                         .setPositiveButton(Lang.t(SettingsActivity.this, "btn_reset"), new android.content.DialogInterface.OnClickListener() {
                             @Override public void onClick(android.content.DialogInterface d, int which) {
                                 // v2.91: premium reset-all transition — every
@@ -1212,41 +1169,13 @@ android.view.View settingsStripPrev = findViewById(R.id.nowStripPrev);
         }
     }
 
-    // v16.48 (slice 2796, D1): the live counts a clear
-    // confirmation is about to remove, as their own line under
-    // the existing message ("\u2605 sayadaw 3 \u00B7 \u2605 Favourite talks 5") --
-    // every clear confirm named only the kind of data, never how
-    // much of it there is, so clearing meant guessing whether
-    // three talks or three hundred were about to go. Each part
-    // counts exactly the population its clear removes (the
-    // public Prefs readers, no new tracking); a zero part stays
-    // silent and all-zero keeps exactly the plain message.
-    // Labels reuse existing Lang keys; digits ride the stats
-    // section's statsNum2292. No new Lang key.
-    private String clearCounts2796(String... parts2796) {
-        StringBuilder sb2796 = new StringBuilder();
-        for (String p2796 : parts2796) {
-            if (p2796 == null || p2796.length() == 0) continue;
-            sb2796.append(sb2796.length() == 0 ? "\n" : " \u00B7 ").append(p2796);
-        }
-        return sb2796.toString();
-    }
-
     // v1.30: clear favourite sayadaws + favourite talks in one tap
     // (history, listened marks and downloads are untouched). v12.94:
     // reached from the single "clear data" row's chooser, not its own button.
     private void showClearFavsDialog() {
-        // v16.48 (slice 2796, D1): the confirm names how many
-        // favourite sayadaws and starred talks it removes --
-        // favNames/statsStarredCount read the same favs/favTalks
-        // sets the positive button removes below.
-        int favSay2796 = Prefs.favNames(this).size();
-        int favTalk2796 = Prefs.statsStarredCount(this);
 Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setTitle(Lang.t(SettingsActivity.this, "dlg_favs_title"))
-                .setMessage(Lang.t(SettingsActivity.this, "dlg_favs_msg") + clearCounts2796(
-                        favSay2796 > 0 ? "\u2605 " + Lang.t(this, "ad_sayadaws") + " " + statsNum2292(favSay2796) : "",
-                        favTalk2796 > 0 ? Lang.t(this, "hs_fav_talks") + " " + statsNum2292(favTalk2796) : ""))
+                .setMessage(Lang.t(SettingsActivity.this, "dlg_favs_msg"))
                 .setPositiveButton(Lang.t(SettingsActivity.this, "btn_clear"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         getSharedPreferences("dhamma", MODE_PRIVATE).edit()
@@ -1263,19 +1192,9 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
     // v1.19: clear play history + resume bar (downloads untouched).
     // v12.94: reached from the "clear data" chooser.
     private void showClearHistoryDialog() {
-        // v16.48 (slice 2796, D1): the confirm names the
-        // recently-listened rows and the total listening time it
-        // removes -- statsRecent/statsTotal read the
-        // listenStats66 store doClearHistory removes in the same
-        // editor as the history/resume keys (v14.04), formatted
-        // by the stats section's own statsFmtDur2292.
-        int histRecent2796 = Prefs.statsRecent(this).size();
-        long histTotal2796 = Prefs.statsTotal(this);
 Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setTitle(Lang.t(SettingsActivity.this, "dlg_hist_title"))
-                .setMessage(Lang.t(SettingsActivity.this, "dlg_hist_msg") + clearCounts2796(
-                        histRecent2796 > 0 ? Lang.t(this, "hs_recent") + " " + statsNum2292(histRecent2796) : "",
-                        histTotal2796 > 0 ? Lang.t(this, "hs_total_label") + " " + statsFmtDur2292(histTotal2796) : ""))
+                .setMessage(Lang.t(SettingsActivity.this, "dlg_hist_msg"))
                 .setPositiveButton(Lang.t(SettingsActivity.this, "btn_clear"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         clearHistoryWithLiveGuard();
@@ -1287,14 +1206,9 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
     // v1.28: clear only the listened ✓ marks on talk rows (history,
     // favourites and downloads are untouched). v12.94: chooser-reached.
     private void showClearPlayedDialog() {
-        // v16.48 (slice 2796, D1): the confirm names how many
-        // listened marks it removes -- statsPlayedCount reads
-        // the same playedTalks set the positive button removes.
-        int played2796 = Prefs.statsPlayedCount(this);
 Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setTitle(Lang.t(SettingsActivity.this, "dlg_played_title"))
-                .setMessage(Lang.t(SettingsActivity.this, "dlg_played_msg") + clearCounts2796(
-                        played2796 > 0 ? "\u2713 " + statsNum2292(played2796) : ""))
+                .setMessage(Lang.t(SettingsActivity.this, "dlg_played_msg"))
                 .setPositiveButton(Lang.t(SettingsActivity.this, "btn_clear"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         getSharedPreferences("dhamma", MODE_PRIVATE).edit()
@@ -1310,20 +1224,10 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
     // a chooser names the three clears, each opening its own confirm
     // dialog above (same titles, messages, toasts and clears as before).
     private void showClearDataDialog() {
-        // v16.50 (slice 2813, D1): chooser rows name how much each
-        // clear removes -- the confirms gained their counts in
-        // v16.48 (2796) but the chooser stayed plain, so the user
-        // picked blind. Same count sources as the confirms
-        // (their own readers below), statsNum2292 numerals;
-        // a zero count
-        // keeps the plain label. No new Lang key.
-        int fav2813 = Prefs.favNames(this).size() + Prefs.statsStarredCount(this);
-        int hist2813 = Prefs.statsRecent(this).size();
-        int played2813 = Prefs.statsPlayedCount(this);
         final String[] items = {
-                Lang.t(this, "clear_favs") + (fav2813 > 0 ? " \u00B7 \u2605 " + statsNum2292(fav2813) : ""),
-                Lang.t(this, "clear_history") + (hist2813 > 0 ? " \u00B7 " + statsNum2292(hist2813) : ""),
-                Lang.t(this, "clear_played") + (played2813 > 0 ? " \u00B7 \u2713 " + statsNum2292(played2813) : "")};
+                Lang.t(this, "clear_favs"),
+                Lang.t(this, "clear_history"),
+                Lang.t(this, "clear_played")};
         // v13.16: record the open chooser like font/lang/sleep, so a
         // rotation re-shows it instead of losing it (see the onCreate
         // restore); the dismiss listener clears it, so a dismissed
@@ -3257,245 +3161,23 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
     // is NOT put on the tick). Same app-scoped rules as before:
     // .mp3 files in Downloads/Dhamma, in-progress = Dhamma/
     // destination or a dlMap source URL; other apps never count.
-    // v16.04 (slice 2292): Settings stats section — the three History
-    // stats (total time, day streak, most-listened sayadaw) on the
-    // reachable Settings screen; the History screen carrying them has
-    // no entry point. Same readers as History.refresh() (the three
-    // public Prefs readers, one store read per reader — the History
-    // shape), same labels (hs_total_label / hs_streak_label /
-    // hs_top_label, no new Lang key), same gold values (0xFFC9A227)
-    // and the same "—" empty top sayadaw, with its time as the muted
-    // note under it (the History topSub idiom). The section title
-    // reuses hs_title (the History screen's own title, 12 languages)
-    // — no new key. Values are set plainly, never melted (the v14.16
-    // settled decision: values, not appearance changes). Called from
-    // refresh() (fresh open, every onResume, every choice tap) and
-    // from the clear path, so a clear reads empty at once instead of
-    // waiting for a return.
-    private String statsNum2292(long n) {
-        String s = Long.toString(n);
-        return Lang.index(this) == 0 ? Prefs.statsDigitsPure(s) : s;
-    }
-
-    private String statsFmtDur2292(long sec) {
-        long h = sec / 3600, m = (sec % 3600) / 60, s = sec % 60;
-        if (h > 0) return statsNum2292(h) + " " + Lang.t(this, "hs_hour")
-                + " " + statsNum2292(m) + " " + Lang.t(this, "hs_min");
-        if (m > 0) return statsNum2292(m) + " " + Lang.t(this, "hs_min");
-        return statsNum2292(s) + " " + Lang.t(this, "hs_sec");
-    }
-
+    // Plain Downloaded row label (cleanup v17.69): the loop-added
+    // count/size note and its per-tick DownloadManager + dir scan
+    // are gone — the row just names the library, as his base.
+    // Change-only write; the melt rides the tick only (melt94),
+    // refresh() adopts instantly.
     private void refreshDownloadedButton53(boolean melt94) {
         try {
             android.widget.TextView dlBtn = findViewById(R.id.btnDownloaded);
             if (dlBtn == null) return;
             String label = Lang.t(this, "downloaded");
-            // v11.88: the in-progress pass runs FIRST now, so the (N) count below can
-            // exclude still-downloading partials — DownloadManager writes straight into
-            // Downloads/Dhamma under the final filename (Fx.stripResumeDownloadMark
-            // v11.58), so a partial file used to count in BOTH "(N)" and "· ⏳ M".
-            // Same single DM query as before (no extra scan): this pass also collects
-            // the in-progress filenames, with Fx.stripInProgressDlFilenames' exact
-            // derivation (decoded Dhamma/ basename, else the dlMap filename for the
-            // source URL). The progN rule itself is unchanged.
-            java.util.Set<String> inProgNames88 = new java.util.HashSet<String>();
-            try {
-                java.util.Map<String, String> dlNames88 = new java.util.HashMap<String, String>();
-                try {
-                    org.json.JSONObject map = new org.json.JSONObject(
-                            getSharedPreferences("dhamma", MODE_PRIVATE).getString("dlMap", "{}"));
-                    java.util.Iterator<String> keys = map.keys();
-                    while (keys.hasNext()) { String u = keys.next(); dlNames88.put(u, map.optString(u, "")); }
-                } catch (Exception ignored) {}
-                android.app.DownloadManager dm = (android.app.DownloadManager)
-                        getSystemService(android.content.Context.DOWNLOAD_SERVICE);
-                // v12.84: filter in the provider — the v12.70 strip-scan shape; this
-                // button pass runs on the 1s strip tick and used to pull every download
-                // on the device; the status check below stays as a guard.
-                android.database.Cursor c = dm.query(new android.app.DownloadManager.Query()
-                        .setFilterByStatus(android.app.DownloadManager.STATUS_RUNNING
-                                | android.app.DownloadManager.STATUS_PAUSED
-                                | android.app.DownloadManager.STATUS_PENDING));
-                if (c != null) {
-                    try {
-                        int statusCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_STATUS);
-                        int uriCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_LOCAL_URI);
-                        int srcCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_URI);
-                        while (c.moveToNext()) {
-                            int st = statusCol >= 0 ? c.getInt(statusCol) : -1;
-                            if (st != android.app.DownloadManager.STATUS_RUNNING
-                                    && st != android.app.DownloadManager.STATUS_PAUSED
-                                    && st != android.app.DownloadManager.STATUS_PENDING) continue;
-                            String local = uriCol >= 0 ? c.getString(uriCol) : null;
-                            String src = srcCol >= 0 ? c.getString(srcCol) : null;
-                            if ((local != null && local.contains("Dhamma/"))
-                                    || (src != null && dlNames88.containsKey(SiteHttp.identityUrl(src)))) {
-                                boolean added88 = false;
-                                if (local != null) {
-                                    String dec = android.net.Uri.decode(local);
-                                    if (dec != null && dec.contains("Dhamma/")) {
-                                        int slash = dec.lastIndexOf('/');
-                                        if (slash >= 0 && slash + 1 < dec.length()) {
-                                            inProgNames88.add(dec.substring(slash + 1));
-                                            added88 = true;
-                                        }
-                                    }
-                                }
-                                // v13.62 (F-1001-B-03): the DM job's source
-                                // URL is the transport form while dlNames88
-                                // keys are https — compare by identity.
-                                if (!added88 && src != null && dlNames88.containsKey(SiteHttp.identityUrl(src))) {
-                                    String fn88 = dlNames88.get(SiteHttp.identityUrl(src));
-                                    if (fn88 != null && fn88.length() > 0) inProgNames88.add(fn88);
-                                }
-                            }
-                        }
-                    } finally { c.close(); }
-                }
-            } catch (Exception ignored) {}
-            // v13.81 (slice 1073): hoisted out of the dir-scan try so
-            // the size note below can read them — the count the label
-            // shows and the total bytes the note shows come from the
-            // same single scan and can never disagree.
-            int n81 = 0;
-            long totalBytes81 = 0;
-            try {
-                java.io.File dlDir = new java.io.File(
-                        android.os.Environment.getExternalStoragePublicDirectory(
-                                android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
-                if (dlDir.isDirectory()) {
-                    java.io.File[] dlFiles = dlDir.listFiles();
-                    if (dlFiles != null) {
-                        for (java.io.File df : dlFiles)
-                            // v13.49 (L3 rider): a 0-byte file never plays — v13.48 F3 class; it is not a downloaded talk
-                            if (df.isFile() && df.length() > 0 && df.getName().toLowerCase().endsWith(".mp3")
-                                    && !inProgNames88.contains(df.getName())) { n81++; totalBytes81 += df.length(); }
-                    }
-                }
-            } catch (Exception ignored) {}
             CharSequence cur = dlBtn.getText();
             if (cur == null || !label.equals(cur.toString())) {
-                // v14.94 (slice 1752): the label melts on a structural
-                // change instead of snapping — a download landing (or
-                // a file deleted, a download starting/finishing) while
-                // Settings sits open used to jump "Downloaded" ->
-                // "Downloaded (12)" / "· ⏳ 1" in one frame, while the
-                // size note directly below it already melts the same
-                // landing (v14.66). The v14.66 note said this label
-                // "must never melt" because its "· ⏳ M" ticks — read
-                // first-hand, it does not tick: (N) counts finished
-                // .mp3s and ⏳ M counts in-progress downloads, so both
-                // legs change only on a download starting, finishing,
-                // landing or a file leaving; the 1s tick recomputes
-                // but the write is change-only, so any change IS the
-                // structure and melts, the v14.66 idiom: melt only
-                // when the view is VISIBLE and settled (alpha >=
-                // 0.999f) and already holds real text — the first
-                // fill from "" just appears, and steady tick passes
-                // never touch the view. Fx.fadeIn is restart-safe
-                // (v3.52), so a second landing inside 250ms restarts
-                // the fade instead of stranding it. The melt rides
-                // the tick only (melt94): refresh() adopts instantly.
-                // The row's tap target is the parent row
-                // (rowDownloaded), never this label, so no
-                // press/morph animator rides this view and fadeIn's
-                // cancel cannot kill a tap squash. Visual only; the
-                // label, counts and the DM/dir scans are untouched.
                 boolean melt = melt94 && cur != null && cur.length() > 0
                         && dlBtn.getVisibility() == android.view.View.VISIBLE
                         && dlBtn.getAlpha() >= 0.999f;
                 dlBtn.setText(label);
                 if (melt) Fx.fadeIn(dlBtn, 250);
-            }
-            // v13.81 (slice 1073): the Downloaded row's live storage
-            // note — "total X MB" under the row, from the same single
-            // dir scan as the count above (same qualifying rule:
-            // finished .mp3 over 0 bytes, in-progress files
-            // excluded), so count and size can never disagree. The
-            // "%.1f MB" shape and the dl_total_prefix word are both
-            // shipped (DownloadedActivity shelf + Lang), so no new
-            // Lang key. Change-only write + visibility, the
-            // refreshDataSaverButton54 pattern; hidden while nothing
-            // is downloaded. Locale.US keeps the decimal point a dot
-            // on every device locale, like the app's timers.
-            android.widget.TextView sizeNote = findViewById(R.id.downloadedSizeNote);
-            if (sizeNote != null) {
-                boolean wasVisible66 = sizeNote.getVisibility() == android.view.View.VISIBLE;
-                boolean settled66 = sizeNote.getAlpha() >= 0.999f;
-                if (n81 > 0) {
-                    String sizeLine = Lang.t(this, "dl_total_prefix")
-                            + String.format(java.util.Locale.US, "%.1f MB", totalBytes81 / 1048576.0);
-                    CharSequence curSize = sizeNote.getText();
-                    if (curSize == null || !sizeLine.equals(curSize.toString())) {
-                        // v14.66 (slice 1723): the size note melts on a
-                        // structural change instead of snapping — a
-                        // download landing (or a file deleted) while
-                        // Settings sits open used to jump "total 12.3 MB"
-                        // -> "total 24.6 MB" in one frame. The note has
-                        // no live-ticking part (the in-progress "· ⏳ M"
-                        // count lives on the button label above, not
-                        // here; the size moves only when a finished
-                        // file lands or leaves), so any change IS the
-                        // structure and melts, with the settled idiom
-                        // of the sleep value (v14.65) and the drawer
-                        // header (v14.58): melt only when the view is
-                        // VISIBLE and settled (alpha >= 0.999f) and
-                        // already holds real text — the first fill from
-                        // "" while GONE (first download, rotation,
-                        // create) just appears, and the 1s tick's
-                        // steady passes never touch the view.
-                        // Fx.fadeIn is restart-safe (v3.52), so a
-                        // second landing inside 250ms restarts the
-                        // fade instead of stranding it; the show/hide
-                        // below fades the same way (v15.38, slice
-                        // 1902), and refresh()'s colour/size repaint
-                        // never writes
-                        // text, so no channel fight. The button label
-                        // above is untouched — its "· ⏳ M" ticks while
-                        // a download runs, so it must never melt.
-                        boolean melt66 = curSize != null && curSize.length() > 0
-                                && sizeNote.getVisibility() == android.view.View.VISIBLE
-                                && sizeNote.getAlpha() >= 0.999f;
-                        sizeNote.setText(sizeLine);
-                        if (melt66) Fx.fadeIn(sizeNote, 250);
-                    }
-                    // v15.38 (slice 1902): the note's appear now
-                    // fades in instead of snapping — the text already
-                    // melted (v14.66) but the show/hide still stamped:
-                    // the first download landing while Settings sits
-                    // open popped the note in under the Downloaded row
-                    // in one frame, and the last file leaving popped
-                    // it out. The v14.68 data-saver note already fades
-                    // all three edges; this is the same idiom on the
-                    // one note that never got it: appear fades in
-                    // 250ms via Fx.fadeIn (including a landing
-                    // mid-fadeOut, where fadeIn cancels the fade and
-                    // bumps the gen so the stale end-action can never
-                    // GONE the re-shown view — the v14.14 strip-slide
-                    // family guarantee), vanish fades out 200ms via
-                    // Fx.fadeOut. Tick-only (melt94): refresh()
-                    // adopts instantly — create rides the entrance
-                    // cascade, a return rides the enter transition, a
-                    // choice tap rides the theme dip. The known flag
-                    // is the v14.68 first-read adoption: the first
-                    // fill on create / rotation just appears.
-                    boolean appear66 = melt94 && sizeNoteKnown66
-                            && (!wasVisible66 || !settled66);
-                    if (appear66) {
-                        if (!wasVisible66) sizeNote.setVisibility(android.view.View.VISIBLE);
-                        Fx.fadeIn(sizeNote, 250);
-                    } else if (!wasVisible66) {
-                        sizeNote.setVisibility(android.view.View.VISIBLE);
-                    }
-                } else if (wasVisible66) {
-                    // v15.38 (slice 1902): the last file leaving
-                    // fades the note out 200ms via Fx.fadeOut (see
-                    // the appear comment above); refresh() adopts
-                    // instantly, as before.
-                    if (melt94 && sizeNoteKnown66) Fx.fadeOut(sizeNote, 200);
-                    else sizeNote.setVisibility(android.view.View.GONE);
-                }
-                sizeNoteKnown66 = true;
             }
         } catch (Exception ignored) {}
     }
@@ -4043,7 +3725,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         for (int id : labelIds) { TextView lv = findViewById(id); if (lv != null) { lv.setTextColor(ink); lv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, lbl); } }
         // v12.94: section headers — small muted caps, not card titles.
         for (int id : new int[]{R.id.secAppearance, R.id.secPlayback, R.id.secNoti, R.id.secData, R.id.secAbout}) { TextView hv = findViewById(id); if (hv != null) { hv.setTextColor(muted); hv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note); } }
-        for (int id : new int[]{R.id.notiNote, R.id.autoDlNote, R.id.dataSaverNote, R.id.downloadedSizeNote, R.id.aboutSrc}) { TextView nv = findViewById(id); if (nv != null) { nv.setTextColor(muted); nv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note); } }
+        for (int id : new int[]{R.id.notiNote, R.id.autoDlNote, R.id.dataSaverNote, R.id.aboutSrc}) { TextView nv = findViewById(id); if (nv != null) { nv.setTextColor(muted); nv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note); } }
         // v13.35: no second Prefs.fontSize read here — fs above is reused below (was int f).
         // v14.69 (slice 1726): refreshBlockedChannelMark88() is now
         // the single writer of the ⚠ mark + note — refresh() used

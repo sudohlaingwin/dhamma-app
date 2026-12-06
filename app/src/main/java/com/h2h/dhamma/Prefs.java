@@ -2498,32 +2498,6 @@ public class Prefs {
         return 31;
     }
 
-    // ASCII digits to Myanmar digits (U+1040-U+1049); every other
-    // character passes through unchanged. The History screen applies
-    // it only when the UI language is Burmese — other languages
-    // keep Latin digits, like the app's timers.
-    static String statsDigitsPure(String s) {
-        if (s == null) return "";
-        StringBuilder sb = new StringBuilder(s.length());
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c >= '0' && c <= '9') sb.append((char) ('\u1040' + (c - '0')));
-            else sb.append(c);
-        }
-        return sb.toString();
-    }
-
-    static long statsTotalPure(String raw) {
-        if (raw == null || raw.length() == 0) return 0;
-        for (String line : raw.split("\n")) {
-            if (!line.startsWith("TOTAL\t")) continue;
-            try {
-                return Math.max(0, Long.parseLong(line.substring(6).trim()));
-            } catch (Exception ignored) { return 0; }
-        }
-        return 0;
-    }
-
     static java.util.List<HistEntry> statsRecentPure(String raw) {
         java.util.List<HistEntry> out = new java.util.ArrayList<HistEntry>();
         if (raw == null || raw.length() == 0) return out;
@@ -2719,40 +2693,6 @@ public class Prefs {
             sp(c).edit().putString(STATS_KEY, next).apply();
             return true;
         } catch (Exception ignored) { return false; }
-    }
-
-    public static long statsTotal(Context c) {
-        try { return statsTotalPure(statsRaw(c)); }
-        catch (Exception ignored) { return 0; }
-    }
-    // Talks heard (v16.15, slice 2428, D3): the count of finished
-    // talks — the playedTalks set's size, or 0 for a null set (a
-    // fresh install, or a cleared list). The Settings stats row
-    // reads the count through this, never the raw store — the
-    // statsDaySeconds idiom.
-    public static int statsPlayedCountPure(java.util.Set<String> played) {
-        return played == null ? 0 : played.size();
-    }
-    public static int statsPlayedCount(Context c) {
-        try { return statsPlayedCountPure(sp(c).getStringSet("playedTalks", null)); }
-        catch (Exception ignored) { return 0; }
-    }
-    // Talks starred (v16.16, slice 2441, D3): the count of starred
-    // talks — the favTalks set's size, or 0 for a null set (a
-    // fresh install, or a cleared list). The Settings stats row
-    // reads the count through this, never the raw store — the
-    // statsPlayedCount idiom (same set-read, same null guard).
-    public static int statsStarredCountPure(java.util.Set<String> favs) {
-        return favs == null ? 0 : favs.size();
-    }
-    public static int statsStarredCount(Context c) {
-        try { return statsStarredCountPure(sp(c).getStringSet("favTalks", null)); }
-        catch (Exception ignored) { return 0; }
-    }
-
-    public static java.util.List<HistEntry> statsRecent(Context c) {
-        try { return statsRecentPure(statsRaw(c)); }
-        catch (Exception ignored) { return new java.util.ArrayList<HistEntry>(); }
     }
 
     // v13.77 (slice 1069): remove ONE recent row — the History
