@@ -214,7 +214,6 @@ public class RoomView extends View {
     };
 
     private Theme theme = THEMES[0];
-    private int themeIndex = 0;
 
     // Altar themes: 0 classic + 5 AI scenes (THEME_FILES below).
     public static final int PHOTO_COUNT = 6;
@@ -1018,7 +1017,6 @@ public class RoomView extends View {
 
     public void setTheme(int idx) {
         if (idx < 0 || idx >= THEMES.length) idx = 0;
-        themeIndex = idx;
         theme = THEMES[idx];
         rebuildFallbackGradients();
         invalidate();

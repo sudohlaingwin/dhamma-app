@@ -82,34 +82,6 @@ public class Fx {
         vibrate(c, 25);
     }
 
-    // v4.17: FX preview — plays the tap blip + temple bell even
-    // when the FX toggle is off, so the Settings long-press can
-    // demonstrate what the toggle controls instead of previewing
-    // silence. Sounds only (no pref change); the bell follows
-    // 400ms later so the two samples never clash, and the blip's
-    // vibration plays raw for the same reason tap()/bell() would
-    // otherwise swallow it while FX is off.
-    public static void preview(final Context c) {
-        ensure(c);
-        if (!loaded) return;
-        try { pool.play(tapId, 0.5f, 0.5f, 1, 0, 1.0f); } catch (Exception ignored) {}
-        try {
-            android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
-            h.postDelayed(new Runnable() {
-                @Override public void run() {
-                    try { if (loaded) pool.play(bellId, 0.6f, 0.6f, 1, 0, 1.0f); } catch (Exception ignored) {}
-                }
-            }, 400);
-        } catch (Exception ignored) {}
-        try {
-            Vibrator v = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
-            if (v != null && v.hasVibrator()) {
-                if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(12, VibrationEffect.DEFAULT_AMPLITUDE));
-                else v.vibrate(12);
-            }
-        } catch (Exception ignored) {}
-    }
-
     public static void vibrate(Context c, long ms) {
         if (!Prefs.fxEnabled(c)) return;
         try {
@@ -128,12 +100,6 @@ public class Fx {
     // of them; the four onBackPressed handlers use the same pair.
     public static void go(Activity a, Intent i) {
         a.startActivity(i);
-        a.overridePendingTransition(R.anim.nav_in, R.anim.nav_out);
-    }
-
-    // finish with the same pair (used for Back from Talks / Room)
-    public static void back(Activity a) {
-        a.finish();
         a.overridePendingTransition(R.anim.nav_in, R.anim.nav_out);
     }
 
@@ -265,113 +231,6 @@ public class Fx {
                                 .setInterpolator(new OvershootInterpolator(1.4f)).start();
                     }
                 }).start();
-    }
-
-    // v2.09: premium sheet motion — the Room talk list used to
-    // appear/disappear instantly on the စာရင်း tap. It now slides
-    // up + fades in on open, and slides down + fades out on close
-    // (GONE only when the close animation ends, so every existing
-    // visibility check still reads the same states). A rapid
-    // re-tap cancels the running animation and starts the new one.
-    // v3.70: premium sheet-close end-action guard — the v3.62
-    // fadeOut guard + v3.63 themeDip guard + v3.64 retry-hide
-    // guard + v3.65 wave stop-ease guard + v3.66 glow guard +
-    // v3.67 drawer-close guard + v3.68 glow fade-out guard +
-    // v3.69 portrait-fade guard applied to the last unguarded
-    // end action left in the codebase (v3.69 named it: this
-    // helper's close end). Under the v3.19 behaviour a close
-    // cancelled by a reopen still fires its end action, and
-    // that end used to hide the sheet unconditionally (GONE +
-    // translationY 0 + alpha 1) — the same hole the drawer
-    // close (v3.67) had on its own path, and the v2.48
-    // setListener(null) only clears a listener that has not
-    // already fired, so it cannot catch a late landing after
-    // the show animation started. A generation map per sheet
-    // view (same WeakHashMap model as morphGens/fadeGens)
-    // closes it: every sheet() call bumps BEFORE the cancel
-    // (v3.19 ordering), and the close end hides only while
-    // its generation is still current, so a superseded close
-    // can never hide a reopened sheet. Natural completion is
-    // unchanged (generation still matches, the sheet still
-    // goes GONE at full alpha with translation reset). The
-    // Room drawer does not call this helper (it has its own
-    // guarded close path since v3.67), so this guards the
-    // shared helper itself and any future caller of it.
-    // Visual only; durations, targets and the row reset below
-    // are untouched.
-    private static java.util.WeakHashMap<View, Integer> sheetGens =
-            new java.util.WeakHashMap<View, Integer>();
-    public static void sheet(final View v, boolean show) {
-        float dy = 32f * v.getResources().getDisplayMetrics().density;
-        Integer sheetCur = sheetGens.get(v);
-        final int sheetGen = (sheetCur == null ? 1 : sheetCur + 1);
-        sheetGens.put(v, sheetGen);
-        v.animate().cancel();
-        // v2.48: drop any stale close listener first — it used to
-        // survive onto the next show animation and hide the list
-        // the moment the show ended (appear-then-vanish bug).
-        v.animate().setListener(null);
-        if (show) {
-            // v3.78: premium sheet-show reopen continuity — the
-            // mirror of the drawer open fix (v3.36) on the one
-            // branch of this helper v3.70 left untouched: the show
-            // used to force translationY=dy + alpha=0
-            // unconditionally, so a show tapped mid-close (sheet
-            // still VISIBLE, part slid out, part faded) jumped
-            // fully out + fully transparent in one frame before
-            // sliding back in, the same snap class v3.34/v3.35/
-            // v3.36 fixed for the nudges, the morph and the
-            // drawer. A fresh show is unchanged (sheet GONE, so
-            // it still starts from off/0, invisible until the
-            // slide begins); a mid-close (or mid-show) show now
-            // animates from wherever the close/show left it to
-            // 0/1 over the same 260ms, reading as a smooth
-            // reversal. The close branch already resets the rows
-            // to 1/0 up front, so no row rides a stale offset
-            // into the reversal, and the v3.70 generation guard
-            // above still stops a cancelled close end from
-            // hiding this reopened sheet. Visual only; targets
-            // and duration untouched. Honest scope note, as in
-            // v3.70: no live caller uses this helper today (the
-            // Room drawer has its own path since v2.48), so this
-            // guards the shared helper itself and any future
-            // caller of it, rather than fixing a live glitch on
-            // a screen today.
-            boolean midClose = v.getVisibility() == View.VISIBLE;
-            v.setVisibility(View.VISIBLE);
-            if (!midClose) {
-                v.setTranslationY(dy);
-                v.setAlpha(0f);
-            }
-            v.animate().translationY(0f).alpha(1f).setDuration(260)
-                    .setInterpolator(new DecelerateInterpolator()).start();
-        } else {
-            // v2.10: a close mid-cascade used to leave rows half-faded
-            // or offset, so the next open started from a dirty state —
-            // cancel the row animators and reset them up front; the
-            // container's own fade still carries the close.
-            if (v instanceof android.view.ViewGroup) {
-                android.view.ViewGroup g = (android.view.ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    View c = g.getChildAt(i);
-                    c.animate().cancel();
-                    c.setAlpha(1f);
-                    c.setTranslationY(0f);
-                }
-            }
-            v.animate().translationY(dy).alpha(0f).setDuration(220)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .setListener(new android.animation.AnimatorListenerAdapter() {
-                        @Override public void onAnimationEnd(android.animation.Animator a) {
-                            Integer now = sheetGens.get(v);
-                            if (now == null || now != sheetGen) return;
-                            v.setVisibility(View.GONE);
-                            v.setTranslationY(0f);
-                            v.setAlpha(1f);
-                            v.animate().setListener(null);
-                        }
-                    }).start();
-        }
     }
 
 
@@ -825,46 +684,6 @@ public class Fx {
         stripBtnShown.put(btn, Boolean.valueOf(show));
         btn.setVisibility(show ? View.VISIBLE : View.GONE);
         btn.setAlpha(1f);
-    }
-
-    // v15.26 (slice 1793): the drawer move-grip melts in/out instead
-    // of popping on the queue-only <-> full-list flip — the v14.32
-    // card crossfade / v15.25 hairline / v15.26 piece-2 clock melt,
-    // now on the gold ↕ grip (v13.73): every drawer rebind (the
-    // queue-only flip, a move arm, a track handover on the 500ms
-    // poll resync) re-painted every row through bindMoveGrip73, and
-    // the grip swapped in one frame (setVisibility) while the card
-    // beside it crossfades and the hairline and clock melt. Fx.
-    // crossfadeMoveGrip (250ms, DecelerateInterpolator, recorded
-    // shown state, instant seed on a fresh view) owns the grip from
-    // here; the ↕ text / size / tap listener stay instant at the
-    // call site (values, not appearance changes, per the v14.16
-    // settled decision). A repeated call for the state already
-    // showing is a no-op and never restarts the fade, and a mid-fade
-    // re-target starts from the alpha the view actually has. Each
-    // row view is its own map entry — one row's melt never touches
-    // another row's record. The top-of-bind reset's visibility half
-    // moved onto the stale-slot return through this helper (see
-    // RoomActivity), so the recorded target stays truthful.
-    private static java.util.WeakHashMap<View, Boolean> gripShown =
-            new java.util.WeakHashMap<View, Boolean>();
-    public static void crossfadeMoveGrip(final View grip, boolean show) {
-        if (grip == null) return;
-        Boolean cur = gripShown.get(grip);
-        if (cur == null) {
-            gripShown.put(grip, Boolean.valueOf(show));
-            grip.setVisibility(show ? View.VISIBLE : View.GONE);
-            grip.setAlpha(1f);
-            return;
-        }
-        if (cur.booleanValue() == show) return;
-        gripShown.put(grip, Boolean.valueOf(show));
-        if (show) {
-            grip.setVisibility(View.VISIBLE);
-            fadeIn(grip, 250);
-        } else {
-            fadeOut(grip, 250);
-        }
     }
 
     // v15.29 (slice 1808): the held-row gold wash melts in/out
