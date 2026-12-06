@@ -4527,18 +4527,30 @@ public class RoomActivity extends Activity {
     // and a restart-branch preview (Previous past 3s) never gets
     // ↺ at all, since that tap restarts from the beginning.
     private String previewTalkMarks(Talk t, boolean isPlayingTarget) {
-        if (t == null || isPlayingTarget) return "";
+        if (t == null) return "";
         if (playedSet == null || favSet == null) refreshMarkSets();
         String m = "";
-        if (playedSet != null && playedSet.contains(SiteHttp.identityUrl(t.url))) m += " ✓";
-        int rp = Prefs.talkPosGet(RoomActivity.this, t.url);
-        if (rp <= 5000 && isDownloadedFile(t.url)) {
-            String dlName = downloadedFileName(t.url);
-            if (dlName != null)
-                rp = Prefs.talkPosGet(RoomActivity.this,
-                        downloadsFile(dlName).getAbsolutePath());
+        if (!isPlayingTarget && playedSet != null && playedSet.contains(SiteHttp.identityUrl(t.url))) m += " ✓";
+        // v17.17 (slice 3262, D5): the preview names the
+        // bookmark/playlist counts too -- drawer caches by
+        // identity, hidden when 0, after the tick and
+        // before the resume mark. The playing target keeps
+        // them (state, not position -- the Up Next rule);
+        // only the tick/resume stay excluded for it.
+        Integer pvBm3262 = drawerBmCount3237.get(SiteHttp.identityUrl(t.url));
+        if (pvBm3262 != null && pvBm3262.intValue() > 0) m += " 🔖" + pvBm3262.intValue();
+        Integer pvPl3262 = drawerPlCount3242.get(SiteHttp.identityUrl(t.url));
+        if (pvPl3262 != null && pvPl3262.intValue() > 0) m += " 📋" + pvPl3262.intValue();
+        if (!isPlayingTarget) {
+            int rp = Prefs.talkPosGet(RoomActivity.this, t.url);
+            if (rp <= 5000 && isDownloadedFile(t.url)) {
+                String dlName = downloadedFileName(t.url);
+                if (dlName != null)
+                    rp = Prefs.talkPosGet(RoomActivity.this,
+                            downloadsFile(dlName).getAbsolutePath());
+            }
+            if (rp > 5000) m += " ↺ " + formatTime(rp);
         }
-        if (rp > 5000) m += " ↺ " + formatTime(rp);
         return m;
     }
 
@@ -11466,6 +11478,14 @@ if (snd67n >= 0) currentIndex = snd67n;
                         else if (dlProgress.containsKey(fxPrev63.url)) fxMark63 += " ⏳" + dlProgress.get(fxPrev63.url) + "%";
                         if (favSet.contains(SiteHttp.identityUrl(fxPrev63.url))) fxMark63 += " ★";
                         if (playedSet.contains(SiteHttp.identityUrl(fxPrev63.url))) fxMark63 += " ✓";
+                        // v17.17 (slice 3262, D5): foreign
+                        // Next preview counts too -- drawer
+                        // caches by identity, hidden when 0,
+                        // before the resume mark.
+                        Integer fxBm3262 = drawerBmCount3237.get(SiteHttp.identityUrl(fxPrev63.url));
+                        if (fxBm3262 != null && fxBm3262.intValue() > 0) fxMark63 += " 🔖" + fxBm3262.intValue();
+                        Integer fxPl3262 = drawerPlCount3242.get(SiteHttp.identityUrl(fxPrev63.url));
+                        if (fxPl3262 != null && fxPl3262.intValue() > 0) fxMark63 += " 📋" + fxPl3262.intValue();
                         int fxRp63 = Prefs.talkPosGet(RoomActivity.this, fxPrev63.url);
                         if (fxRp63 <= 5000 && isDownloadedFile(fxPrev63.url)) {
                             String fxDlName63 = downloadedFileName(fxPrev63.url);

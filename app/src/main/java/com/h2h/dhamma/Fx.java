@@ -4187,6 +4187,72 @@ public class Fx {
         }
     }
 
+    // v17.17 (slice 3262, D1): the bookmark/playlist count
+    // suffix -- rows, headers, chips and Up Next lines name
+    // a talk's saved marks and list memberships
+    // (v17.12-v17.16), but the glance surfaces (strips,
+    // widget, card) stopped at the listened tick. One
+    // helper composes " 🔖N 📋N" from the Prefs count maps,
+    // hidden when 0, so every glance surface agrees with
+    // the rows. The maps are cached against the raw
+    // stores (bookmarks64 mirrors Prefs.BOOKMARK_KEY, the
+    // playlist raw, dlMap for the path-form reverse), so
+    // the strips' 1s tick re-parses only on a real change;
+    // synchronized because the card rebuild and the widget
+    // refresh can land off the UI thread.
+    private static String bmRaw3262 = null;
+    private static String plRaw3262 = null;
+    private static String dlMapRaw3262 = null;
+    private static java.util.Map<String, Integer> bmCount3262 =
+            new java.util.HashMap<String, Integer>();
+    private static java.util.Map<String, Integer> plCount3262 =
+            new java.util.HashMap<String, Integer>();
+    public static String bookmarkPlaylistSuffixForIdentity3262(Context ctx,
+            android.content.SharedPreferences sp, String identity) {
+        if (ctx == null || sp == null || identity == null
+                || identity.length() == 0) return "";
+        try {
+            String id = SiteHttp.identityUrl(identity);
+            if (id == null || id.length() == 0) id = identity;
+            synchronized (Fx.class) {
+                String bmRaw = sp.getString("bookmarks64", "");
+                String plRaw = Prefs.playlistRaw(ctx);
+                String dlRaw = sp.getString("dlMap", "{}");
+                if (!bmRaw.equals(bmRaw3262) || !plRaw.equals(plRaw3262)
+                        || !dlRaw.equals(dlMapRaw3262)) {
+                    bmCount3262 = Prefs.bookmarkCountsByIdentity(ctx);
+                    plCount3262 = Prefs.playlistCountsByIdentity(ctx);
+                    bmRaw3262 = bmRaw;
+                    plRaw3262 = plRaw;
+                    dlMapRaw3262 = dlRaw;
+                }
+                Integer bm = bmCount3262.get(id);
+                Integer pl = plCount3262.get(id);
+                String out = "";
+                if (bm != null && bm.intValue() > 0) out += " 🔖" + bm.intValue();
+                if (pl != null && pl.intValue() > 0) out += " 📋" + pl.intValue();
+                return out;
+            }
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    // v17.17 (slice 3262, D1): the sounding/resume talk's
+    // suffix -- kind-gated (a stale lastUrl under no session
+    // never marks), resolved by stripFavUrl's exactly-one-
+    // claimant rule so a dual-claimed file earns nothing
+    // rather than another talk's counts.
+    public static String bookmarkPlaylistSuffix3262(Context ctx,
+            android.content.SharedPreferences sp) {
+        if (ctx == null || sp == null) return "";
+        String kind = sp.getString("lastKind", "");
+        if (!"room".equals(kind) && !"lib".equals(kind)) return "";
+        String url = stripFavUrl(ctx, sp);
+        return url == null ? ""
+                : bookmarkPlaylistSuffixForIdentity3262(ctx, sp, url);
+    }
+
     // v5.45: the downloaded talk's sayadaw — a library file never
     // carried one (stripShareText's own comment said so: no
     // sayadaw in prefs, and a wrong name is worse than none, the

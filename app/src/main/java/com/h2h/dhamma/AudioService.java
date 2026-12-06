@@ -7657,6 +7657,7 @@ public class AudioService extends Service {
         // a strip or this very action flips icon + label at once.
         boolean cardFavShow = resumeOk && lastUrl.length() > 0;
         boolean cardFavOn = false;
+        String cardBmPl3262 = ""; // v17.17 (slice 3262, D3)
         try {
             if (resumeOk && lastUrl.length() > 0) {
                 // v16.02 (slice 2282): the card title's listened tick —
@@ -7677,6 +7678,11 @@ public class AudioService extends Service {
                 if (pt != null && pt.contains(lastUrl)) title = "✓ " + title;
                 if (ft != null && ft.contains(lastUrl)) title = "★ " + title;
                 if (ft != null && ft.contains(lastUrl)) cardFavOn = true;
+                // v17.17 (slice 3262, D3): the card title
+                // names the bookmark/playlist counts too --
+                // resumeOk already proves lastUrl is this
+                // talk, the star's own guard.
+                cardBmPl3262 = Fx.bookmarkPlaylistSuffixForIdentity3262(this, sp, lastUrl);
             } else if (isLibSession() && currentUrl != null) {
                 // v5.98: the card stars a favourited Room talk (v4.26)
                 // but a library session never did — resumeOk is false
@@ -7700,7 +7706,13 @@ public class AudioService extends Service {
                 // order as the Room branch above.
                 java.util.Set<String> ft = sp.getStringSet("favTalks", null);
                 java.util.Set<String> pt = sp.getStringSet("playedTalks", null);
-                if (ft != null || pt != null) {
+                // v17.17 (slice 3262, D3): the resolve runs
+                // even with no fav/played sets -- a listener
+                // with bookmarks but no favourites still
+                // earns the counts (and the lib downloaded
+                // mark below); the star/tick keep their own
+                // null guards inside.
+                {
                     String base = new java.io.File(currentUrl).getName();
                     org.json.JSONObject map =
                             new org.json.JSONObject(sp.getString("dlMap", "{}"));
@@ -7726,6 +7738,10 @@ public class AudioService extends Service {
                     // banked canonical at every write site).
                     if (nClaim49 == 1 && onlyClaim49 != null && pt != null && pt.contains(SiteHttp.identityUrl(onlyClaim49))) title = "✓ " + title;
                     if (nClaim49 == 1 && onlyClaim49 != null && ft != null && ft.contains(SiteHttp.identityUrl(onlyClaim49))) title = "★ " + title;
+                    // v17.17 (slice 3262, D3): lib counts by
+                    // the same exactly-one claimant; a
+                    // dual-claimed file earns nothing.
+                    if (nClaim49 == 1 && onlyClaim49 != null) cardBmPl3262 = Fx.bookmarkPlaylistSuffixForIdentity3262(this, sp, onlyClaim49);
                     // v16.45 (slice 2762, D4): the card title's downloaded mark on the lib branch — currentUrl is the file itself; the widget's lib leg (file-exists + length>0) keeps a stale path from claiming the mark. Lib sessions have no ⬇ anywhere (the v5.93 sub mark is Room-only), so this is new information. NO Room-branch leg: the v5.93 sub already puts " · ⬇" on this card for a downloaded Room talk, and a title ⬇ would duplicate it in both card forms.
                     java.io.File curFile62 = new java.io.File(currentUrl);
                     if (curFile62.isFile() && curFile62.length() > 0) title += " ⬇";
@@ -7733,6 +7749,7 @@ public class AudioService extends Service {
             }
         } catch (Exception ignored) {}
         // v16.45 (slice 2762, D4): the card title's failed-stream mark — the card named a favourite (★, v4.26) and a listened talk (✓, v16.02) but never a failed stream, so on the shade a failed stream read exactly like a paused talk. ⚠ prepends AFTER the ★/✓ prepends (the widget's ⚠-first position) from the service's own trackError (the same field stateText already reads); a new play() clears it, so ⚠ never sticks to the next talk. stateText is untouched (the v1.73 rule: it keeps "paused", the toast says what happened). One `title` variable feeds both card forms (setContentTitle + notifTitle), so one change marks the card in both. The showNotification fallback card is out of scope (it never gained ★/✓ either). No Room-branch ⬇: the v5.93 sub already carries it for Room sessions.
+        title += cardBmPl3262; // v17.17 (slice 3262, D3): counts suffix, before the warning prefix so ⚠ stays first
         if (trackError) title = "⚠ " + title;
         // v1.47: the notification names the sayadaw, not just the talk —
         // a listener glancing at the shade knows whose talk is playing.

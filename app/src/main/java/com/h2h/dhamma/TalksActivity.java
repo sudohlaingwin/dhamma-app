@@ -25488,7 +25488,7 @@ public class TalksActivity extends Activity {
                 // tick, empty at defaults, so a dead-session
                 // strip no longer hides a non-default mode.
                 // State text only; no strip button returns.
-                String want71 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(TalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(TalksActivity.this, rsp, true) + Fx.modeSuffix2822(TalksActivity.this);
+                String want71 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(TalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(TalksActivity.this, rsp) + Fx.resumeWaitSuffix2872(TalksActivity.this, rsp, true) + Fx.modeSuffix2822(TalksActivity.this);
                 meltResumeStripTitle71(tx, want71);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -25544,7 +25544,7 @@ public class TalksActivity extends Activity {
             int rDur = Fx.stripResumeDuration(TalksActivity.this, rsp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(TalksActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            String want71 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(TalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(TalksActivity.this, rsp, false) + Fx.modeSuffix2822(TalksActivity.this);
+            String want71 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(TalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(TalksActivity.this, rsp) + Fx.resumeWaitSuffix2872(TalksActivity.this, rsp, false) + Fx.modeSuffix2822(TalksActivity.this);
             meltResumeStripTitle71(tx, want71);
             if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(rsp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(TalksActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
@@ -25656,6 +25656,7 @@ public class TalksActivity extends Activity {
         // did; it lands after the star and the offline mark, the
         // strip's own suffix order.
         text += Fx.stripListenedTick(TalksActivity.this, sp);
+        text += Fx.bookmarkPlaylistSuffix3262(TalksActivity.this, sp); // v17.17 (slice 3262, D1): strip bookmark/playlist counts after the tick, before sleep -- the structural melt carries a count flip
         // v4.72: the strip's sleep mark gains the live countdown —
         // the Room line and the Settings sleep row already showed
         // it, but every mini-player only said 😴, so a listener

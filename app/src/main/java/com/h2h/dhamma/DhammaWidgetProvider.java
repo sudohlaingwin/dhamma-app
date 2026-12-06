@@ -483,6 +483,7 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         // so no new Prefs API is needed.
         boolean wFav = false;
         boolean wListened = false;
+        String wBmPl3262 = ""; // v17.17 (slice 3262, D2)
         try {
             java.util.Set<String> wFt = sp.getStringSet("favTalks", null);
             java.util.Set<String> wPt = sp.getStringSet("playedTalks", null);
@@ -508,6 +509,12 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
                 String wId = SiteHttp.identityUrl(wUrl);
                 if (wFt != null) wFav = wFt.contains(wId);
                 if (wPt != null) wListened = wPt.contains(wId);
+                // v17.17 (slice 3262, D2): the widget title
+                // names the bookmark/playlist counts too --
+                // the same resolved identity as the star/
+                // tick above, appended after them and
+                // before the sleep suffix below.
+                wBmPl3262 = Fx.bookmarkPlaylistSuffixForIdentity3262(context, sp, wId);
             }
         } catch (Exception ignored) {}
         String widgetBuf = AudioService.liveBuffering ? Lang.t(context, "notif_state_buffering") : "";
@@ -529,7 +536,7 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_dhamma);
         views.setTextViewText(R.id.wg_app, Lang.t(context, "wg_app"));
         views.setTextViewText(R.id.wg_title,
-                markedTitle.length() > 0 ? markedTitle + widgetSleep : Lang.t(context, "choose_talk"));
+                markedTitle.length() > 0 ? markedTitle + wBmPl3262 + widgetSleep : Lang.t(context, "choose_talk")); // v17.17 (slice 3262, D2)
         // v13.91 (slice 1083): gold title while a live session
         // sounds — the same gold as the wg_app label (#E8C878),
         // warm white otherwise. No layout geometry change; the

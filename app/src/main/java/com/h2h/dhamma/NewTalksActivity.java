@@ -3257,7 +3257,7 @@ public class NewTalksActivity extends Activity {
                 String lClock = Fx.stripClockSuffix(rPos, lDur, Prefs.stripClockRemaining(NewTalksActivity.this));
                 String lClockTxt = lClock.length() > 0 ? lClock : " · " + lTime;
                 // v8.52: Main's v7.94 resume mark, mirrored — the proven file is offline, like Main's lib branch.
-                meltResumeStripTitleNew(tx, "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(NewTalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(NewTalksActivity.this, rsp, true) + Fx.modeSuffix2822(NewTalksActivity.this));
+                meltResumeStripTitleNew(tx, "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(NewTalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(NewTalksActivity.this, rsp) + Fx.resumeWaitSuffix2872(NewTalksActivity.this, rsp, true) + Fx.modeSuffix2822(NewTalksActivity.this));
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
                 // Room strip's "name · mm:ss မှ ဆက်နားထောင်ရန်"
@@ -3309,7 +3309,7 @@ public class NewTalksActivity extends Activity {
             // above -- Main's v14.03 line verbatim.
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(NewTalksActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            meltResumeStripTitleNew(tx, "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(NewTalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(NewTalksActivity.this, rsp, false) + Fx.modeSuffix2822(NewTalksActivity.this));
+            meltResumeStripTitleNew(tx, "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(NewTalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(NewTalksActivity.this, rsp) + Fx.resumeWaitSuffix2872(NewTalksActivity.this, rsp, false) + Fx.modeSuffix2822(NewTalksActivity.this));
             if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(rsp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(NewTalksActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
             if (nx != null) Fx.crossfadeStripBtn(nx, false);
@@ -3409,6 +3409,7 @@ public class NewTalksActivity extends Activity {
         // did; it lands after the star and the offline mark
         // (v16.92 slice 3137), the strip's own suffix order.
         text += Fx.stripListenedTick(NewTalksActivity.this, sp);
+        text += Fx.bookmarkPlaylistSuffix3262(NewTalksActivity.this, sp); // v17.17 (slice 3262, D1): strip bookmark/playlist counts after the tick, before sleep -- the structural melt carries a count flip
         // v4.72: the strip's sleep mark gains the live countdown —
         // the Room line and the Settings sleep row already showed
         // it, but every mini-player only said 😴, so a listener

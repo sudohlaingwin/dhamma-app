@@ -114,6 +114,12 @@ public class MainActivity extends Activity {
     // row paints the initials fallback, the sister
     // screens' rule.
     private java.util.Map<String, String> talkPhotoMap3192 = new java.util.HashMap<String, String>();
+    // v17.17 (slice 3262, D4): the search row's bookmark/
+    // playlist count snapshots -- copied on the same
+    // per-refresh read as the snapshots above (never per
+    // row bind), identity-keyed like the Talks caches.
+    private java.util.Map<String, Integer> talkBmCount3262 = new java.util.HashMap<String, Integer>();
+    private java.util.Map<String, Integer> talkPlCount3262 = new java.util.HashMap<String, Integer>();
     private Set<String> favs = new HashSet<String>();
     // v15.98 (slice 2254): the jump button is gone on his order.
     // v15.98 (slice 2253): the recent searches are gone on his order.
@@ -1606,7 +1612,7 @@ public class MainActivity extends Activity {
                 // tick, empty at defaults, so a dead-session
                 // strip no longer hides a non-default mode.
                 // State text only; no strip button returns.
-                String want70 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(MainActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(MainActivity.this, sp, true) + Fx.modeSuffix2822(MainActivity.this);
+                String want70 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(MainActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(MainActivity.this, sp) + Fx.resumeWaitSuffix2872(MainActivity.this, sp, true) + Fx.modeSuffix2822(MainActivity.this);
                 meltResumeStripTitle70(tx, want70);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -1661,7 +1667,7 @@ public class MainActivity extends Activity {
             // today's exact line and empty bar.
             int rDur = Fx.stripResumeDuration(MainActivity.this, sp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(MainActivity.this));
-            String want70 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(MainActivity.this, sp, rUrl) + (rListened ? " ✓" : "") + Fx.resumeWaitSuffix2872(MainActivity.this, sp, false) + Fx.modeSuffix2822(MainActivity.this);
+            String want70 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(MainActivity.this, sp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(MainActivity.this, sp) + Fx.resumeWaitSuffix2872(MainActivity.this, sp, false) + Fx.modeSuffix2822(MainActivity.this);
             meltResumeStripTitle70(tx, want70);
             if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(sp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(MainActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
@@ -1786,6 +1792,7 @@ public class MainActivity extends Activity {
         // did; it lands after the star and the offline mark, the
         // strip's own suffix order.
         text += Fx.stripListenedTick(MainActivity.this, sp);
+        text += Fx.bookmarkPlaylistSuffix3262(MainActivity.this, sp); // v17.17 (slice 3262, D1): strip bookmark/playlist counts after the tick, before sleep -- the structural melt carries a count flip
         // v4.25: the mini strip names a running sleep timer — a
         // listener back on Main had no bedtime cue at all (the
         // countdown lived only in Settings and, now, the Room).
@@ -3546,10 +3553,18 @@ public class MainActivity extends Activity {
             // the v13.66 length gate, parsed once per
             // refresh, never per row); the badge alone
             // never golds the row.
+            // v17.17 (slice 3262, D4): the hit names its
+            // bookmark/playlist counts after the tick --
+            // the Talks-row order, from the per-refresh
+            // snapshots by identity, hidden when 0.
+            Integer hitBm3262 = talkBmCount3262.get(hitId2789);
+            Integer hitPl3262 = talkPlCount3262.get(hitId2789);
             String mark2789 = Fx.soundingRowMark(hitPlaying3182, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(MainActivity.this, "notif_state_buffering") : "", "\u25B6")
                     + (hitFav3182 ? "\u2605 " : "")
                     + (talkDlSet3182.contains(hitId2789) ? "\u2B07 " : "")
-                    + (hitPlayed3182 ? "\u2713 " : "");
+                    + (hitPlayed3182 ? "\u2713 " : "")
+                    + (hitBm3262 != null && hitBm3262.intValue() > 0 ? "🔖" + hitBm3262.intValue() + " " : "")
+                    + (hitPl3262 != null && hitPl3262.intValue() > 0 ? "📋" + hitPl3262.intValue() + " " : "");
             String title2789 = hit2353.title == null ? "" : hit2353.title;
             // v17.03 (slice 3192, D1/D2): bind the cover
             // + EQ badge on every bind (recycled rows
@@ -3680,6 +3695,10 @@ public class MainActivity extends Activity {
                 talkPlayedSet2789 = played2789 == null ? new java.util.HashSet<String>()
                         : new java.util.HashSet<String>(played2789);
                 talkDurCache2789 = Prefs.talkDurMap(this);
+                // v17.17 (slice 3262, D4): count snapshots
+                // ride the same refresh.
+                talkBmCount3262 = Prefs.bookmarkCountsByIdentity(this);
+                talkPlCount3262 = Prefs.playlistCountsByIdentity(this);
                 // v17.03 (slice 3192, D1): cover snapshot
                 // rides the same refresh -- name to photo
                 // from the catalog already in memory.
@@ -3782,6 +3801,8 @@ public class MainActivity extends Activity {
                 talkPlayingUrl3182 = "";
                 talkPlayingLibUrl3182 = "";
                 talkPhotoMap3192 = new java.util.HashMap<String, String>();
+                talkBmCount3262 = new java.util.HashMap<String, Integer>(); // v17.17 (slice 3262, D4)
+                talkPlCount3262 = new java.util.HashMap<String, Integer>();
             }
         }
         if (talkNote2353 != null) {
