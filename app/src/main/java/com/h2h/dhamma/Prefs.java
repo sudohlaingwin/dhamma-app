@@ -2041,98 +2041,6 @@ public class Prefs {
         return sb.toString();
     }
 
-    // Returns the new raw store, or null when nothing changes
-    // (no such list). The list's ITEM lines go with it; other
-    // lists are untouched.
-    static String playlistDeletePure(String raw, String name) {
-        if (raw == null || raw.length() == 0) return null;
-        name = playlistClean(name);
-        if (name.length() == 0) return null;
-        boolean found = false;
-        StringBuilder sb = new StringBuilder();
-        String cur = null;
-        for (String line : raw.split("\n")) {
-            if (line.startsWith("LIST\t")) {
-                cur = playlistClean(line.substring(5));
-                if (cur.equals(name)) { found = true; continue; }
-            }
-            if (found && name.equals(cur)) continue;
-            if (sb.length() > 0) sb.append('\n');
-            sb.append(line);
-        }
-        if (!found) return null;
-        return sb.toString();
-    }
-
-    // Returns the new raw store, or null when nothing changes
-    // (no such list, invalid new name, the new name is
-    // already another list's, or the unchanged name). Only
-    // the LIST line is rewritten — the ITEM lines carry no
-    // list name, so the talks move with the rename; other
-    // lists are untouched. The 40-char cap is the create
-    // leg (playlistCreatePure); the duplicate leg is the
-    // Room new-list dialog's (a name another list holds).
-    static String playlistRenamePure(String raw, String oldName, String newName) {
-        if (raw == null || raw.length() == 0) return null;
-        String oldC = playlistClean(oldName);
-        String newC = playlistClean(newName);
-        if (oldC.length() == 0 || newC.length() == 0) return null;
-        if (newC.length() > PLAYLIST_MAX_NAME) return null;
-        if (oldC.equals(newC)) return null;
-        java.util.List<String> names = playlistNamesPure(raw);
-        if (!names.contains(oldC)) return null;
-        if (names.contains(newC)) return null;
-        StringBuilder sb = new StringBuilder();
-        boolean changed = false;
-        for (String line : raw.split("\n")) {
-            if (line.startsWith("LIST\t") && playlistClean(line.substring(5)).equals(oldC)) {
-                if (sb.length() > 0) sb.append('\n');
-                sb.append("LIST\t").append(newC);
-                changed = true;
-                continue;
-            }
-            if (sb.length() > 0) sb.append('\n');
-            sb.append(line);
-        }
-        if (!changed) return null;
-        return sb.toString();
-    }
-
-    // Returns the new raw store, or null when nothing changes
-    // (no such list, invalid new name, the new name is already
-    // another list's, the unchanged name, or the 20-list cap).
-    // The copy is a new LIST block appended at the end of the
-    // store (the createPure append shape) with the source
-    // block's ITEM lines copied verbatim after it, so the copy
-    // holds the same talks in the same order; other lists are
-    // untouched. The 40-char cap is the create leg
-    // (playlistCreatePure); the duplicate leg is the Room
-    // new-list dialog's (a name another list holds).
-    static String playlistDuplicatePure(String raw, String oldName, String newName) {
-        if (raw == null || raw.length() == 0) return null;
-        String oldC = playlistClean(oldName);
-        String newC = playlistClean(newName);
-        if (oldC.length() == 0 || newC.length() == 0) return null;
-        if (newC.length() > PLAYLIST_MAX_NAME) return null;
-        if (oldC.equals(newC)) return null;
-        java.util.List<String> names = playlistNamesPure(raw);
-        if (!names.contains(oldC)) return null;
-        if (names.contains(newC)) return null;
-        if (names.size() >= PLAYLIST_MAX_LISTS) return null;
-        java.util.List<String> itemLines = new java.util.ArrayList<String>();
-        String cur = null;
-        for (String line : raw.split("\n")) {
-            if (line.startsWith("LIST\t")) { cur = playlistClean(line.substring(5)); continue; }
-            if (oldC.equals(cur) && line.startsWith("ITEM\t")) itemLines.add(line);
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append(raw);
-        sb.append('\n');
-        sb.append("LIST\t").append(newC);
-        for (String line : itemLines) { sb.append('\n'); sb.append(line); }
-        return sb.toString();
-    }
-
     // Returns the new raw store, or null when nothing changes (no
     // such list, invalid entry, duplicate URL, or the 200-item
     // cap). The new ITEM lands at the end of this list's block,
@@ -2173,35 +2081,6 @@ public class Prefs {
             }
         }
         if (!inserted) return null;
-        return sb.toString();
-    }
-
-    // Returns the new raw store, or null when nothing changes
-    // (no such item in this list).
-    static String playlistRemovePure(String raw, String name, String url) {
-        if (raw == null || raw.length() == 0 || url == null || url.length() == 0) return null;
-        name = playlistClean(name);
-        if (name.length() == 0) return null;
-        StringBuilder sb = new StringBuilder();
-        String cur = null;
-        boolean changed = false;
-        for (String line : raw.split("\n")) {
-            if (line.startsWith("LIST\t")) { cur = playlistClean(line.substring(5)); }
-            else if (line.startsWith("ITEM\t") && name.equals(cur)) {
-                String rest = line.substring(5);
-                int t = rest.indexOf('\t');
-                String u = t < 0 ? rest : rest.substring(0, t);
-                // v12.79: one remove tap clears the talk in BOTH
-                // forms (sim1291 B5) — the v12.72 bookmark mirror.
-                // A store written before this fix holds the dup;
-                // removing the visible row must not leave the twin
-                // behind to reappear as the same talk still listed.
-                if (playlistSameTalkPure(u, url)) { changed = true; continue; }
-            }
-            if (sb.length() > 0) sb.append('\n');
-            sb.append(line);
-        }
-        if (!changed) return null;
         return sb.toString();
     }
 
@@ -2489,15 +2368,6 @@ public class Prefs {
         return m >= 1 && m <= 12 && d >= 1 && d <= 31;
     }
 
-    static int statsDaysInMonthPure(int y, int m) {
-        if (m == 4 || m == 6 || m == 9 || m == 11) return 30;
-        if (m == 2) {
-            boolean leap = (y % 4 == 0) && (y % 100 != 0 || y % 400 == 0);
-            return leap ? 29 : 28;
-        }
-        return 31;
-    }
-
     static java.util.List<HistEntry> statsRecentPure(String raw) {
         java.util.List<HistEntry> out = new java.util.ArrayList<HistEntry>();
         if (raw == null || raw.length() == 0) return out;
@@ -2693,31 +2563,6 @@ public class Prefs {
             sp(c).edit().putString(STATS_KEY, next).apply();
             return true;
         } catch (Exception ignored) { return false; }
-    }
-
-    // v13.77 (slice 1069): remove ONE recent row — the History
-    // long-press menu's delete verb. Clear-all above wipes the whole
-    // store; a stale or wrong recent row could only be removed that
-    // way. Pure core: drop REC lines whose URL is the same talk
-    // (SiteHttp.sameTalk, so http/https twins go together), keep
-    // every other line verbatim — TOTAL/DAY/SAY aggregates are
-    // lifetime numbers (the time WAS listened), so only the recent
-    // list loses the row. A malformed REC line (no URL field) is
-    // kept, never deleted blind.
-    static String statsRemoveOnePure(String raw, String url) {
-        if (raw == null || raw.length() == 0) return "";
-        if (url == null || url.length() == 0) return raw;
-        StringBuilder sb = new StringBuilder();
-        for (String line : raw.split("\n")) {
-            if (line.startsWith("REC\t")) {
-                String rest = line.substring(4);
-                int t = rest.indexOf('\t');
-                if (t > 0 && SiteHttp.sameTalk(rest.substring(0, t), url)) continue;
-            }
-            if (sb.length() > 0) sb.append('\n');
-            sb.append(line);
-        }
-        return sb.toString();
     }
 
     // v12.68: Wi-Fi auto-download — premium backlog #5 (user order

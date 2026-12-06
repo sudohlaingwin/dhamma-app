@@ -176,27 +176,6 @@ public class TalkListCache {
     // file beside favTalks/playedTalks. Survives rotation and
     // restarts; replaced on every successful load, never cleared
     // on a failed one (no fresh list to compare against).
-    // v15.41 (slice 1921): Main-grid dot gate — pure core: true
-    // iff some identity URL in the new-set is in neither the
-    // played set (finished) nor the resume-key set (saved spot
-    // over 5s, i.e. started). The same gate as the Talks row
-    // (1920), lifted to the card level: a card dots while its
-    // sayadaw still has new talks nobody started or finished.
-    // Null-safe on all three sets; the resume keys already
-    // carry both the raw and the identity form (v13.65), and
-    // the played set holds identity URLs (Talks row, v5.49),
-    // so plain membership tests are exact.
-    static boolean hasUnseenNew(java.util.Set<String> newIds,
-            java.util.Set<String> playedIds, java.util.Set<String> resumeKeys) {
-        if (newIds == null || newIds.isEmpty()) return false;
-        for (String id : newIds) {
-            if (id == null) continue;
-            if (playedIds != null && playedIds.contains(id)) continue;
-            if (resumeKeys != null && resumeKeys.contains(id)) continue;
-            return true;
-        }
-        return false;
-    }
 
     // v15.42 (slice 1923): Downloaded new-file diff — pure
     // core: the current scan's paths minus the saved seen-set.

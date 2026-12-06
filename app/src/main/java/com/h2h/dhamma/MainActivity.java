@@ -181,7 +181,7 @@ public class MainActivity extends Activity {
     // v15.41 (slice 1921): Main-grid new-talk dot — the pageUrls
     // whose card wears a ● before the name: sayadaws with new
     // talks since the last visit that nobody started or
-    // finished (TalkListCache new-set, gated by hasUnseenNew).
+    // finished (TalkListCache new-set).
     // Recomputed by refreshGridNewDots() immediately before
     // every grid rebind, so getView reads it in O(1) and does
     // no prefs work per card (v1.57/v5.69 one-parse rule).
@@ -2917,7 +2917,7 @@ public class MainActivity extends Activity {
             int hitPos3192 = pos3182 == null ? 0 : pos3182.intValue();
             int hitDur3192 = dur2789 == null ? 0 : dur2789.intValue();
             String hitResume3192 = hitPos3192 > 5000
-                    ? "\u21BA " + FavTalkRail.fmtTime(hitPos3192) + " \u00B7 "
+                    ? "\u21BA " + Fx.fmtTime(hitPos3192) + " \u00B7 "
                     : "";
             ((android.widget.TextView) holder2353[0]).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkTitleSp2353);
             ((android.widget.TextView) holder2353[0]).setText(Fx.highlightQueryIn(mark2789 + hitResume3192 + title2789, mark2789.length() + hitResume3192.length(), mark2789.length() + hitResume3192.length() + title2789.length(), query)); // v16.13 (slice 2399, D3): the matched query substring turns gold in the result title (the same helper as the Talks rows; the sayadaw sub-line below matches the same way).
