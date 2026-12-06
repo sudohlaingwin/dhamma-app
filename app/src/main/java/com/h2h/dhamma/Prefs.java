@@ -2882,27 +2882,6 @@ public class Prefs {
     // v12.69 below), so a clean store + this count agree with
     // the drawer everywhere. The lib branches keep their own
     // isFile filter (sim1272 case 9) and never call this.
-    static int waitingQueueCountPure(String saved, String soundingUrl) {
-        if (saved == null || saved.length() == 0) return 0;
-        java.util.HashSet<String> seen = new java.util.HashSet<String>();
-        int n = 0;
-        for (String line : saved.split("\n")) {
-            if (line == null) continue;
-            QueueEntry e = QueueEntry.parse(line.trim());
-            String u = e == null ? "" : e.url;
-            if (u.length() == 0) continue;
-            // v13.67 (slice 1053): the queue line and the sounding
-            // URL are the same talk under either scheme — a legacy
-            // http queue line vs an https sounding URL counted the
-            // sounding talk as still waiting (and twin lines counted
-            // twice). identityUrl is identity for paths.
-            if (!seen.add(SiteHttp.identityUrl(u))) continue;
-            if (soundingUrl != null && soundingUrl.length() > 0
-                    && SiteHttp.sameTalk(u, soundingUrl)) continue;
-            n++;
-        }
-        return n;
-    }
 
     // v12.69: stale-line predicate for a loaded list — the
     // display rule (drawerQueueDisplayLines + firstWaiting-

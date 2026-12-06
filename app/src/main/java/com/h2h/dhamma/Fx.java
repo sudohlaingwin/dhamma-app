@@ -3166,27 +3166,6 @@ public class Fx {
     // so an unrecorded file keeps the title-only format. Null
     // when no URL resolves or the title is empty, which is
     // also the share button's visibility rule on every strip.
-    public static String stripShareText(Context ctx, android.content.SharedPreferences sp) {
-        if (sp == null) return null;
-        try {
-            String url = stripFavUrl(ctx, sp);
-            if (url == null) return null;
-            String kind = sp.getString("lastKind", "");
-            if ("lib".equals(kind)) {
-                String title = sp.getString("lastLibTitle", "");
-                if (title.length() == 0) return null;
-                String sd = stripLibSayadaw(ctx, sp);
-                return (sd != null ? sd + " \u2014 " : "") + title + "\n" + url + "\n\u1019\u1030\u101b\u1004\u103a\u1039: dhammadownload.com";
-            }
-            if (!"room".equals(kind)) return null;
-            String name = sp.getString("lastName", "");
-            String title = sp.getString("lastTitle", "");
-            if (name.length() == 0 || title.length() == 0) return null;
-            return name + " \u2014 " + title + "\n" + url + "\n\u1019\u1030\u101b\u1004\u103a\u1039: dhammadownload.com";
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
 
     // v4.79: mini-player download state — 0 hidden, 1 ready (⬇),
     // 2 already queued (⏳). Room sessions only: a library session
@@ -3641,71 +3620,6 @@ public class Fx {
     // same dlQueued mark so the strip shows ⏳ until it lands and
     // Room's rescan prunes it). Returns false when nothing could
     // be enqueued; the caller toasts the failure.
-    public static boolean stripEnqueueDownload(Context ctx,
-            android.content.SharedPreferences sp, boolean wifiOnly) {
-        // v13.68 (audit-1369 F11): dlMap/dlSayadaw/dlQueued read-modify-write - serialize on DlLock.LOCK (see DlLock).
-        synchronized (DlLock.LOCK) {
-        try {
-            String url = stripFavUrl(ctx, sp);
-            String title = sp.getString("lastTitle", "");
-            if (url == null || title.length() == 0) return false;
-            // v13.67 (slice 1053): bank the canonical (https) form —
-            // stripFavUrl returns raw lastUrl, so an http sounding
-            // talk planted an http dlQueued/dlMap/dlSayadaw row and
-            // every reader missed it. Paths pass through.
-            url = SiteHttp.identityUrl(url);
-            String file = stripDownloadFileName(sp, url);
-            android.app.DownloadManager dm = (android.app.DownloadManager)
-                    ctx.getSystemService(Context.DOWNLOAD_SERVICE);
-            // v13.57 (TLS resilience): the download itself rides the
-            // session's transport — plain http once this launch has
-            // proven the site's TLS refused. The dlMap key below
-            // stays the https URL (identity, not transport).
-            android.app.DownloadManager.Request req =
-                    new android.app.DownloadManager.Request(android.net.Uri.parse(SiteHttp.siteUrl(url)));
-            req.setTitle(title);
-            req.setNotificationVisibility(
-                    android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            if (wifiOnly)
-                req.setAllowedNetworkTypes(android.app.DownloadManager.Request.NETWORK_WIFI);
-            req.setDestinationInExternalPublicDir(
-                    android.os.Environment.DIRECTORY_DOWNLOADS, "Dhamma/" + file);
-            dm.enqueue(req);
-            org.json.JSONObject map = new org.json.JSONObject(sp.getString("dlMap", "{}"));
-            map.put(url, file);
-            // v5.45: record this download's sayadaw beside dlMap
-            // (see stripLibSayadaw above) — the strip enqueues the
-            // sounding Room talk, whose sayadaw is lastName, so a
-            // later library session can name it. Guarded to Room
-            // sessions: a stale lastName must never attach to a
-            // library-enqueued file. Older downloads simply have
-            // no entry, and every reader falls back.
-            String sdMapStr = null;
-            if ("room".equals(sp.getString("lastKind", ""))) {
-                String ln = sp.getString("lastName", "");
-                if (ln.length() > 0) {
-                    try {
-                        org.json.JSONObject sm = new org.json.JSONObject(sp.getString("dlSayadaw", "{}"));
-                        sm.put(url, ln);
-                        sdMapStr = sm.toString();
-                    } catch (Exception ignored) {}
-                }
-            }
-            org.json.JSONArray queued = new org.json.JSONArray(sp.getString("dlQueued", "[]"));
-            boolean found = false;
-            for (int i = 0; i < queued.length(); i++) {
-                if (SiteHttp.sameTalk(url, queued.optString(i))) { found = true; break; }
-            }
-            if (!found) queued.put(url);
-            sp.edit().putString("dlMap", map.toString())
-                    .putString("dlQueued", queued.toString()).apply();
-            if (sdMapStr != null) sp.edit().putString("dlSayadaw", sdMapStr).apply();
-            return true;
-        } catch (Exception ignored) {
-            return false;
-        }
-        }
-    }
 
     // v4.80: the mini-player's sleep timer — the strips showed the
     // live countdown (v4.72) but could not arm or cancel one, so
@@ -3775,14 +3689,6 @@ public class Fx {
     // v4.80: strip sleep long-press — cancels at once, mirroring
     // the Settings sleep button's long-press (v4.15): one gesture
     // instead of picker + off, same pref + live apply as a pick.
-    public static void stripSleepCancel(final android.app.Activity act) {
-        if (act == null) return;
-        Prefs.setSleepMinutes(act, 0);
-        stripApplySleep(act);
-        cancelEndOfTalkSleep(act); // v4.82: see helper below
-        android.widget.Toast.makeText(act, Lang.t(act, "sleep") + ": " + Lang.t(act, "off"),
-                android.widget.Toast.LENGTH_SHORT).show();
-    }
 
     // v4.82: explicit one-shot cancel for strip long-press and the
     // Settings sleep long-press — fires only while a session is

@@ -317,17 +317,6 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
     // basename (offlineFileFor's candidate rule, reduced to the
     // basename match — a file of another talk never borrows
     // the Room).
-    static boolean widgetResumeOkPure(boolean hasTrack, String liveUrl, String lastUrl,
-                                      boolean liveIsFile, boolean baseMatch) {
-        if (!hasTrack) return true;
-        if (liveUrl == null) return true;
-        // v13.59 (887 F-NEW-1, F948-2): identity compare — the
-        // live URL may be the http retry form of the stored talk.
-        if (SiteHttp.sameTalk(liveUrl, lastUrl)) return true;
-        if (lastUrl == null || lastUrl.length() == 0) return false;
-        if (!liveIsFile) return false;
-        return baseMatch;
-    }
 
     // ---- live wiring ----
 

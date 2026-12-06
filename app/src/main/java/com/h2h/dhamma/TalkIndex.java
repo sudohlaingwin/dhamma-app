@@ -160,9 +160,4 @@ public class TalkIndex {
     // Distinct sayadaw names in first-seen order — the "indexed N of M" honesty note the
     // search UI will show while the index is still growing (a fresh install indexes as the
     // listener browses; the store never claims full coverage it does not have).
-    static java.util.List<String> indexedSayadaws(String raw) {
-        java.util.List<String> out = new java.util.ArrayList<String>();
-        for (Entry e : decode(raw)) if (!out.contains(e.sayadaw)) out.add(e.sayadaw);
-        return out;
-    }
 }

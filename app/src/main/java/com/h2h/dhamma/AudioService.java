@@ -234,10 +234,6 @@ public class AudioService extends Service {
     // overwrites it (kind "" there) and a foreign set overwrites an in-list one; the
     // kind is what the receiver branches on, and the sayadaw is what Case B validates
     // against (the new key the Room's handover moved the head into).
-    public static void awaitAdvanceSetForeign(android.content.Context c, String url,
-            String title, String sayadaw) {
-        awaitAdvanceSetForeignAt(c, url, title, sayadaw, -1);
-    }
 
     // v15.67 (slice 2059): the foreign half of the record above, carrying the minute — the gated foreign head's v3 minute (or -1 when it has none). Same normalisation as the in-list setter: the record stores a real minute or -1, never a 0.
     public static void awaitAdvanceSetForeignAt(android.content.Context c, String url,

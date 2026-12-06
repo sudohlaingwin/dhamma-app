@@ -792,13 +792,6 @@ public class RoomActivity extends Activity {
     // the Up Next line) and the 😴 marker appears nowhere else
     // in the header, so cutting from its first occurrence is
     // exact.
-    private static String stripDrawerHeaderLive58(String s) {
-        if (s == null) return "";
-        String t = s.replaceAll("⏳[0-9]+%", "");
-        int si = t.indexOf(" · 😴 ");
-        if (si >= 0) t = t.substring(0, si);
-        return t;
-    }
     // v14.95 (slice 1753): strip the now-playing line's live leg before
     // deciding whether a change pours — the ⏳ percent form first, then
     // the bare form (no total known yet); first occurrence each, the line
@@ -2259,70 +2252,6 @@ public class RoomActivity extends Activity {
         if (service != null) return service.hasTrack();
         return AudioService.liveSession && AudioService.liveHasTrack;
     }
-    private String soundingUrlForQueue() {
-        if (talks != null) {
-            for (int i92 = 0; i92 < talks.size(); i92++)
-                if (isCurrentTalk(talks.get(i92).url)) return talks.get(i92).url;
-        }
-        // v11.35: the queue-line scan — the v11.27-v11.34 defect in
-        // count/gate form. The scan above covers only THIS Room's
-        // talks, so a sounding FOREIGN talk saved in this queue
-        // (a v2 line queued from another sayadaw's dialog, or via
-        // handover) was never returned: bound, isCurrentTalk
-        // against own talks misses it and the fallback below
-        // named the indexed own talk instead; unbound, the own-
-        // sayadaw lastUrl fallback misses it the same way. All
-        // three callers then counted it as waiting — the header
-        // "· ◈ N" one too many, the clear dialog counting it as
-        // waiting (and offering "view queue only" when it was
-        // the only line), and the queue-only gate opening a
-        // drawer whose only row was the talk already sounding,
-        // the exact v5.87 embarrassment in foreign form. Scan
-        // the queue lines with the same mirrors firstWaiting-
-        // QueueEntry uses (own lines via isSoundingTalk, v2
-        // foreign lines via the v11.32 foreign mirror; bound,
-        // both ARE isCurrentTalk, so the normal path is
-        // unchanged). The fallbacks below are untouched — a
-        // scan miss keeps the old behaviour exactly. A library
-        // session is deliberately NOT mirrored unbound (v11.32
-        // limit); bound, isCurrentTalk still catches it.
-        if (queueUrls != null) {
-            for (String line92 : queueUrls) {
-                QueueEntry e92 = QueueEntry.parse(line92);
-                if (e92 == null || e92.url == null || e92.url.length() == 0) continue;
-                if (isSoundingTalk(e92.url)) return e92.url;
-                if (e92.isV2() && isSoundingForeignTalk(e92.url, e92.sayadaw)) return e92.url;
-            }
-        }
-        // v11.75: both fallbacks gated on a live track (see
-        // hasLiveTrackForQueue above) — a scan miss with
-        // nothing sounding now returns "" instead of naming
-        // the indexed talk / stale lastUrl as playing.
-        // v11.81: the indexed fallback narrows further — a scan miss while a track IS
-        // live used to keep naming the indexed talk, but a scan miss with a KNOWN live
-        // URL means the sounding talk is elsewhere (a library file, or another
-        // sayadaw's talk started from a strip/notification), and naming the indexed
-        // talk skipped it as "already playing" (header count one low, clear dialog
-        // undercount, queue-only gate refusing a queue whose only entry waits). The
-        // fallback now fires only while the service URL is not yet known (bound,
-        // early-prepare window); a known URL lets the scans decide, and the
-        // ownership-gated lastUrl fallback below still covers a live room session
-        // of this sayadaw.
-        if (hasLiveTrackForQueue()
-                && service != null && service.getCurrentUrl() == null
-                && talks != null && currentIndex >= 0 && currentIndex < talks.size())
-            return talks.get(currentIndex).url;
-        try {
-            android.content.SharedPreferences dsp92 =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            if (hasLiveTrackForQueue()
-                    && "room".equals(dsp92.getString("lastKind", ""))
-                    && sayadawName != null
-                    && sayadawName.equals(dsp92.getString("lastName", "")))
-                return dsp92.getString("lastUrl", "");
-        } catch (Exception ignored) {}
-        return "";
-    }
     // First queued entry that is still waiting (the sounding talk
     // is skipped, the v5.85 rule), in queue order, parsed -- not
     // the first in-list talk. Null when nothing is waiting.
@@ -2481,17 +2410,6 @@ public class RoomActivity extends Activity {
     // session (see the field above); null/empty names and
     // catalog misses read as no new talks, never a crash,
     // never a dot.
-    private java.util.Set<String> foreignNewSetForSayadaw(String name) {
-        if (name == null || name.length() == 0) return new java.util.HashSet<String>();
-        java.util.Set<String> hit = foreignNewSetsByName.get(name);
-        if (hit != null) return hit;
-        java.util.Set<String> set = new java.util.HashSet<String>();
-        String[] cat = catalogEntryForSayadaw(name);
-        if (cat != null && cat[1] != null && cat[1].length() > 0)
-            set = TalkListCache.loadNewSet(RoomActivity.this, cat[1]);
-        foreignNewSetsByName.put(name, set);
-        return set;
-    }
     // v7.08: (b) session handover. When Next / auto-advance
     // reaches a foreign queue head, the Room does NOT index into
     // this list (there is no index for a foreign talk). It
