@@ -3402,7 +3402,6 @@ public class DownloadedActivity extends Activity {
                     i.putExtra("url", page);
                     i.putExtra("photo", sp.getString("lastPhoto", ""));
                     i.putExtra("autoUrl", sp.getString("lastUrl", ""));
-                    i.putExtra("autoTitle", sp.getString("lastTitle", ""));
                     Fx.tap(DownloadedActivity.this);
                     Fx.morph(v);
                     // v15.29 (slice 1815): shared-element open — the strip

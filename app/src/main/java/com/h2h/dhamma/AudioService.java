@@ -7317,7 +7317,6 @@ public class AudioService extends Service {
                         fOpen.putExtra("url", fPage);
                         fOpen.putExtra("photo", fsp.getString("lastPhoto", ""));
                         fOpen.putExtra("autoUrl", fUrl);
-                        fOpen.putExtra("autoTitle", fsp.getString("lastTitle", ""));
                     } else if (currentUrl != null && new java.io.File(currentUrl).isFile()) {
                         fOpen = new android.content.Intent(this, DownloadedActivity.class);
                         fOpen.putExtra("jumpPath", currentUrl);
@@ -7390,7 +7389,6 @@ public class AudioService extends Service {
             open.putExtra("url", lastPage);
             open.putExtra("photo", sp.getString("lastPhoto", ""));
             open.putExtra("autoUrl", lastUrl);
-            open.putExtra("autoTitle", sp.getString("lastTitle", ""));
             // v1.74: the session's Next intent already carries
             // NEW_TASK (v1.70) but these two did not — from a
             // service PendingIntent the tap/Next could fail to

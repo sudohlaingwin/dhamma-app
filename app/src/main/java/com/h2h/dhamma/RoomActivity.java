@@ -2731,13 +2731,6 @@ public class RoomActivity extends Activity {
     private String sayadawName, sayadawGroup, pageUrl, photoUrl, autoUrl;
     // v15.66 (slice 2054): the minute (ms) a v3 queue head must start at, carried from handoverToForeignTalk to the load-completion auto-play — -1 = none (every non-v3 head). Consumed with the auto talk; cleared wherever autoUrl is cleared, so a stale minute can never ride a later auto-play. Never written into talkPos: the pop seeks to it, the saved resume spot stays untouched.
     private int pendingAutoSeek54 = -1;
-    // v12.79: true when this Room was opened by a playlist's
-    // playFrom — the load-completion fallback (below) only fires
-    // for a playlist-originated auto-play, never for a resume or
-    // a tap, so a removed resume/tapped talk never starts a
-    // different talk on its own. Set from the intent in onCreate
-    // and onNewIntent, alongside autoUrl.
-    private boolean autoFromPlaylist;
     // v7.74: the sayadaw of the Room currently on top, or null when no
     // Room is resumed — read by AudioService.advanceInBackground58 so
     // the service only advances while the session's own Room is
@@ -7797,7 +7790,6 @@ if (snd68 >= 0) currentIndex = snd68;
         pageUrl = getIntent().getStringExtra("url");
         photoUrl = getIntent().getStringExtra("photo");
         autoUrl = getIntent().getStringExtra("autoUrl");
-        autoFromPlaylist = getIntent().getBooleanExtra("fromPlaylist", false);
         // v8.36: observe the current history-clear generation as
         // this Room's baseline — a fresh Room's stacks start empty
         // so nothing is dropped; a recreated Room restores its
@@ -9732,12 +9724,7 @@ if (snd61 >= 0) currentIndex = snd61;
             // advances via its pending flag instead.
             if (isTap) {
                 autoUrl = intent.getStringExtra("autoUrl");
-                // v12.79: the playlist-origin flag rides with
-                // autoUrl — a tap switch into a new sayadaw arms
-                // the same stale-first fallback; any other switch
-                // clears it (see the field note).
-                autoFromPlaylist = intent.getBooleanExtra("fromPlaylist", false);
-            } else { autoUrl = null; autoFromPlaylist = false; pendingAutoSeek54 = -1; }
+            } else { autoUrl = null; pendingAutoSeek54 = -1; }
             currentIndex = -1;
             endedHandledFor = null;
             talks.clear();
@@ -12878,34 +12865,6 @@ if (snd61 >= 0) currentIndex = snd61;
                                 Toast.makeText(RoomActivity.this,
                                         Lang.t(RoomActivity.this, "talk_not_in_list"),
                                         Toast.LENGTH_LONG).show();
-                                // v12.79: a playlist-originated
-                                // auto-play must not strand a playable
-                                // remainder on one stale first item
-                                // (sim1291 A1/A2) — fall through to
-                                // the first queued line whose URL is
-                                // in this loaded list and play it from
-                                // its saved spot. The toast above
-                                // still says the requested talk is
-                                // gone. Non-playlist auto-plays keep
-                                // the old toast-only rule (see the
-                                // autoFromPlaylist field note).
-                                // restoreSavedQueue (above) already
-                                // dropped this sayadaw's stale lines,
-                                // so the first in-list line is the
-                                // next playable item; playIndex pops
-                                // the queue prefix through it, and
-                                // foreign lines after it stay queued
-                                // for the service advance.
-                                if (autoFromPlaylist) {
-                                    for (int qi79 = 0; qi79 < queueUrls.size(); qi79++) {
-                                        int ti79 = talkIndexForUrl(queueLineUrl(queueUrls.get(qi79)));
-                                        if (ti79 >= 0) {
-                                            int m79 = queueHeadMinute54(ti79);
-                                            playIndex(ti79, m79 >= 0 ? m79 : savedPosFor(talks.get(ti79).url));
-                                            break;
-                                        }
-                                    }
-                                }
                             }
                         }
                         if (service != null && service.hasTrack()) {

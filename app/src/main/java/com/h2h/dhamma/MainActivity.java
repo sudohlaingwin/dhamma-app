@@ -1954,7 +1954,6 @@ public class MainActivity extends Activity {
                 i.putExtra("url", page);
                 i.putExtra("photo", sp.getString("lastPhoto", ""));
                 i.putExtra("autoUrl", sp.getString("lastUrl", ""));
-                i.putExtra("autoTitle", sp.getString("lastTitle", ""));
                 Fx.tap(MainActivity.this);
                 Fx.morph(v); // v2.36: nav morph, same beat as above
                 // v15.31 (slice 1823): shared-element open — the strip photo grows into the Room header portrait (v15.29, slice 1815), like the strip tap on this screen: this control used to slide plain while the strip tap beside it grew. Only when no Room is alive in the stack (RoomActivity.roomInStack): this tap carries no CLEAR_TOP flags, so a Room alive in the stack still gets a second Room exactly as today (plain Fx.go, pre-existing behaviour, untouched); a fresh Room takes the shared open. Fx.goShared falls back to Fx.go itself when the photo is hidden or not laid out. Intent and extras untouched.
@@ -2089,7 +2088,6 @@ public class MainActivity extends Activity {
                     i.putExtra("url", page);
                     i.putExtra("photo", sp.getString("lastPhoto", ""));
                     i.putExtra("autoUrl", sp.getString("lastUrl", ""));
-                    i.putExtra("autoTitle", sp.getString("lastTitle", ""));
                     // v13.72: reuse the Room already in the stack, like Talks'
                     // v11.86 fix — the Main strip tap used to push a SECOND Room
                     // for the same talk on top, and Back then showed the first
@@ -2666,7 +2664,6 @@ public class MainActivity extends Activity {
             i.putExtra("url", s.url);
             i.putExtra("photo", s.photo == null ? "" : s.photo);
             i.putExtra("autoUrl", sp.getString("lastUrl", ""));
-            i.putExtra("autoTitle", sp.getString("lastTitle", ""));
             Fx.morph(v);
             Fx.tap(MainActivity.this);
             // v15.30 (slice 1817): the sounding card's photo grows

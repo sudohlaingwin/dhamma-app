@@ -3484,7 +3484,6 @@ public class TalksActivity extends Activity {
         i.putExtra("url", pageUrl);
         i.putExtra("photo", getIntent().getStringExtra("photo"));
         i.putExtra("autoUrl", t.url);
-        i.putExtra("autoTitle", t.title);
         // v15.34 (slice 1842): shared-element open — the
         // chooser header portrait grows into the Room header
         // portrait, the Spotify / YouTube Music / Apple Music
@@ -5056,7 +5055,6 @@ public class TalksActivity extends Activity {
                     i.putExtra("url", page);
                     i.putExtra("photo", sp.getString("lastPhoto", ""));
                     i.putExtra("autoUrl", sp.getString("lastUrl", ""));
-                    i.putExtra("autoTitle", sp.getString("lastTitle", ""));
                     // v11.86: reuse the Room already in the stack, like the Next/Prev
                     // buttons in this same method — the Room header opens Talks without
                     // finishing the Room, so this tap used to push a SECOND Room for the
