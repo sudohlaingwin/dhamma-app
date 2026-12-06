@@ -61,18 +61,6 @@ public class MainActivity extends Activity {
     // change re-arms it first (identity guard, the v15.18
     // shape). Null while no glide is armed.
     private java.util.Map<String, int[]> gridSetGlideTops = null;
-    // v15.37 (slice 1877): Main grid favourite-burst state — the
-    // 1844 Room idiom, now on the home screen: the grid's
-    // favourite toggle (whole-card long-press, the only
-    // per-sayadaw favourite entry on Main — the cards carry no
-    // star) showed only a toast + morph, so the like never moved
-    // where the finger was. The burst view is created once,
-    // lazily, and rides on the content FrameLayout above the
-    // grid — never on the card, so a filter rebind below can
-    // never recycle it away mid-pop. Generation guards a
-    // re-burst landing mid-flight.
-    private android.widget.TextView mainFavBurstView;
-    private int mainFavBurstGen = 0;
     // v2.48: snapshot of the last filtered grid, so a search that
     // actually changes the results can re-pour them (below) while
     // a keystroke that changes nothing never replays the cascade.
@@ -2263,8 +2251,7 @@ public class MainActivity extends Activity {
                 Fx.tap(MainActivity.this);
                 Fx.morph(v);
                 Toast.makeText(MainActivity.this, Lang.t(MainActivity.this, nowFav ? "fav_added" : "fav_removed"), Toast.LENGTH_SHORT).show();
-                showMainFavBurst(nowFav, v); // v15.37 (slice 1877): the burst is the grid-visible half of the like — the toast alone never moved. Fires before the filter branch below rebinds the grid, so the card's centre is still its own; the burst rides on the content root, so the rebind can never take it with the card.
-                // v15.98 (slice 2249): no filter to exit any more — the un-star just rebinds the grid (the burst + fav_removed toast above already say what happened).
+                // v15.98 (slice 2249): no filter to exit any more — the un-star just rebinds the grid (the fav_removed toast above already says what happened).
                 refreshGridNewDots(); adapter.notifyDataSetChanged();
                 return true;
             }
@@ -2410,77 +2397,7 @@ public class MainActivity extends Activity {
     // the filter branch above are untouched, and a missing content
     // root or card skips the burst instead of crashing the
     // favourite.
-    private void showMainFavBurst(boolean nowFav, android.view.View card) {
-        try {
-            android.view.View content = findViewById(android.R.id.content);
-            if (content == null || !(content instanceof android.view.ViewGroup) || card == null) return;
-            if (mainFavBurstView == null) {
-                android.widget.TextView tv = new android.widget.TextView(this);
-                tv.setVisibility(View.GONE);
-                tv.setClickable(false);
-                tv.setFocusable(false);
-                tv.setGravity(android.view.Gravity.CENTER);
-                tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 48);
-                tv.setShadowLayer(6f, 0f, 2f, 0x99000000);
-                ((android.view.ViewGroup) content).addView(tv,
-                        new android.widget.FrameLayout.LayoutParams(
-                                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT));
-                mainFavBurstView = tv;
-            }
-            final android.widget.TextView tv = mainFavBurstView;
-            tv.animate().cancel();
-            mainFavBurstGen++;
-            final int myGen = mainFavBurstGen;
-            // v16.59 (slice 2902, D3): the remove star answers
-            // warm muted 0xFFB8A284, not neutral grey -- the
-            // add star is app gold and every other muted
-            // surface in the app is warm, so the grey burst
-            // was the one cold glyph. Same warm tone at all
-            // five burst sites (Talks, Downloaded, Room
-            // drawer, Room altar); shadow already on each.
-            tv.setText(nowFav ? "\u2605" : "\u2606");
-            tv.setTextColor(nowFav ? 0xFFC9A227 : 0xFFB8A284);
-            tv.setVisibility(View.VISIBLE);
-            tv.measure(android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
-                       android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
-            int w = tv.getMeasuredWidth();
-            int h = tv.getMeasuredHeight();
-            tv.setPivotX(w / 2f);
-            tv.setPivotY(h / 2f);
-            int[] cardLoc = new int[2];
-            int[] contentLoc = new int[2];
-            card.getLocationOnScreen(cardLoc);
-            content.getLocationOnScreen(contentLoc);
-            float cx = (cardLoc[0] - contentLoc[0]) + card.getWidth() / 2f;
-            float cy = (cardLoc[1] - contentLoc[1]) + card.getHeight() / 2f;
-            if (content.getWidth() > 0) cx = Math.max(w / 2f, Math.min(content.getWidth() - w / 2f, cx));
-            if (content.getHeight() > 0) cy = Math.max(h / 2f, Math.min(content.getHeight() - h / 2f, cy));
-            tv.setX(cx - w / 2f);
-            tv.setY(cy - h / 2f);
-            tv.setScaleX(0.5f);
-            tv.setScaleY(0.5f);
-            tv.setAlpha(1f);
-            tv.animate().scaleX(1.15f).scaleY(1.15f).setDuration(180)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                    .withEndAction(new Runnable() {
-                        @Override public void run() {
-                            if (myGen != mainFavBurstGen) return;
-                            tv.animate().scaleX(1f).scaleY(1f).alpha(0f).setDuration(420)
-                                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                                    .withEndAction(new Runnable() {
-                                        @Override public void run() {
-                                            if (myGen != mainFavBurstGen) return;
-                                            tv.setVisibility(View.GONE);
-                                            tv.setAlpha(1f);
-                                        }
-                                    }).start();
-                        }
-                    }).start();
-        } catch (Exception ignored) {}
-    }
-
-    // v12.95: back is swallowed while the update block is up — the
+     // v12.95: back is swallowed while the update block is up — the
     // update comes first, like the 3D app's blocking screen.
     // v13.00: Back on the Main screen must REALLY exit the app.
     // finish() alone left the foreground service (and the process)

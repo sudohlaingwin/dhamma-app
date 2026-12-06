@@ -704,12 +704,6 @@ public class TalksActivity extends Activity {
     private void fadeMenuMarkedTalkRow() {
         final String url = menuMarkFadeUrl75;
         menuMarkFadeUrl75 = null;
-        // v15.41 (slice 1912): the fav-burst arm — consumed here,
-        // at entry, with the URL field above, so a later menu
-        // action can never inherit a stale burst (the queue
-        // branches leave it null and never burst).
-        final Boolean burstFav41 = menuMarkBurstFav41;
-        menuMarkBurstFav41 = null;
         if (url == null || talkList == null) return;
         talkList.post(new Runnable() {
             @Override public void run() {
@@ -725,89 +719,10 @@ public class TalksActivity extends Activity {
                 android.view.View row = talkList.getChildAt(disp - first);
                 if (row == null) return;
                 Fx.fadeIn(row, 250);
-                if (burstFav41 != null) {
-                    final android.view.View burstRow41 = row;
-                    final boolean burstNowFav41 = burstFav41.booleanValue();
-                    row.postDelayed(new Runnable() {
-                        @Override public void run() {
-                            if (burstRow41 == null || !burstRow41.isShown() || isFinishing() || isDestroyed()) return;
-                            showTalksFavBurst(burstNowFav41, burstRow41);
-                        }
-                    }, 160);
-                }
             }
         });
     }
 
-    // v15.41 (slice 1912): the Talks long-press favourite burst —
-    // the Main-grid 1877 shape at the marked row's centre (48sp
-    // gold U+2605 on add, muted U+2606 on remove; 180ms grow to
-    // 1.15x, 420ms shrink + fade; gen-guarded, restart-safe).
-    // Fired only from fadeMenuMarkedTalkRow when the fav branch
-    // armed menuMarkBurstFav41; the queue branches share that
-    // helper and never arm it, so they never burst.
-    private void showTalksFavBurst(boolean nowFav, android.view.View row) {
-        try {
-            android.view.View content = findViewById(android.R.id.content);
-            if (content == null || !(content instanceof android.view.ViewGroup) || row == null) return;
-            if (talksFavBurstView == null) {
-                android.widget.TextView tv = new android.widget.TextView(this);
-                tv.setVisibility(View.GONE);
-                tv.setClickable(false);
-                tv.setFocusable(false);
-                tv.setGravity(android.view.Gravity.CENTER);
-                tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 48);
-                tv.setShadowLayer(6f, 0f, 2f, 0x99000000);
-                ((android.view.ViewGroup) content).addView(tv,
-                        new android.widget.FrameLayout.LayoutParams(
-                                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT));
-                talksFavBurstView = tv;
-            }
-            final android.widget.TextView tv = talksFavBurstView;
-            tv.animate().cancel();
-            talksFavBurstGen++;
-            final int myGen = talksFavBurstGen;
-            tv.setText(nowFav ? "\u2605" : "\u2606");
-            tv.setTextColor(nowFav ? 0xFFC9A227 : 0xFFB8A284);  // slice 2902 warm muted
-            tv.setVisibility(View.VISIBLE);
-            tv.measure(android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
-                       android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
-            int w = tv.getMeasuredWidth();
-            int h = tv.getMeasuredHeight();
-            tv.setPivotX(w / 2f);
-            tv.setPivotY(h / 2f);
-            int[] rowLoc = new int[2];
-            int[] contentLoc = new int[2];
-            row.getLocationOnScreen(rowLoc);
-            content.getLocationOnScreen(contentLoc);
-            float cx = (rowLoc[0] - contentLoc[0]) + row.getWidth() / 2f;
-            float cy = (rowLoc[1] - contentLoc[1]) + row.getHeight() / 2f;
-            if (content.getWidth() > 0) cx = Math.max(w / 2f, Math.min(content.getWidth() - w / 2f, cx));
-            if (content.getHeight() > 0) cy = Math.max(h / 2f, Math.min(content.getHeight() - h / 2f, cy));
-            tv.setX(cx - w / 2f);
-            tv.setY(cy - h / 2f);
-            tv.setScaleX(0.5f);
-            tv.setScaleY(0.5f);
-            tv.setAlpha(1f);
-            tv.animate().scaleX(1.15f).scaleY(1.15f).setDuration(180)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                    .withEndAction(new Runnable() {
-                        @Override public void run() {
-                            if (myGen != talksFavBurstGen) return;
-                            tv.animate().scaleX(1f).scaleY(1f).alpha(0f).setDuration(420)
-                                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                                    .withEndAction(new Runnable() {
-                                        @Override public void run() {
-                                            if (myGen != talksFavBurstGen) return;
-                                            tv.setVisibility(View.GONE);
-                                            tv.setAlpha(1f);
-                                        }
-                                    }).start();
-                        }
-                    }).start();
-        } catch (Exception ignored) {}
-    }
     // v14.97 (slice 1755): the changed-mark set for the sync melt —
     // pure (only SiteHttp.identityUrl + java.util), so the sim
     // transcribes it directly. Null prefs/cache sets read as empty;
@@ -971,17 +886,6 @@ public class TalksActivity extends Activity {
     // rebinds on a queued-set change but never melted the ⏳-gain,
     // and v14.47 covers only the landing (⬇), never the queueing.
     private String menuMarkFadeUrl75 = null;
-    // v15.41 (slice 1912): the long-press favourite burst — the
-    // Main grid fav tap bursts (1877) and the Room altar
-    // long-press bursts (1844), but this screen's dialog fav
-    // toggle only toasted + faded the row. menuMarkBurstFav41
-    // carries the toggle's new state (null = no burst — the
-    // queue branches sharing the helper below must never
-    // burst); talksFavBurstView / talksFavBurstGen are the
-    // burst view + generation guard, the Main 1877 shape.
-    private Boolean menuMarkBurstFav41 = null;
-    private android.widget.TextView talksFavBurstView = null;
-    private int talksFavBurstGen = 0;
     // v14.97 (slice 1755): the tick-detected external ★/✓ change's
     // melt set — the Room drawer's v14.96 sync-melt field, restated
     // for the chooser. syncTalksStrip diffs the fav/played caches
@@ -2639,7 +2543,7 @@ public class TalksActivity extends Activity {
                                         refreshTalkRowMarks(true);
                                         if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
                                         if (adapter != null) adapter.notifyDataSetChanged();
-                                        if (dt != null && dt.url != null) { menuMarkFadeUrl75 = dt.url; menuMarkBurstFav41 = Boolean.valueOf(added88); fadeMenuMarkedTalkRow(); }
+                                        if (dt != null && dt.url != null) { menuMarkFadeUrl75 = dt.url; fadeMenuMarkedTalkRow(); }
                                         android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, added88 ? "fav_added" : "fav_removed"), android.widget.Toast.LENGTH_SHORT).show();
                                     } else if ("pl_add".equals(dKeyArr[which])) {
                                         // v15.74 (slice 2101): "Add to playlist" — the chooser dialog's playlist verb (see the offer above for the rule): the dialog's own choose-list + new-list flow (addToPlaylistChooser), the Room's showPlaylistAddDialog shape on the browsing screen. The sounding talk never reaches this dialog (the dialog gate excludes it), so no sounding re-check is needed; the tap-time canOffer re-check inside addToPlaylistChooser guards the window anyway. An add mutates no favourite, queue or resume state.
