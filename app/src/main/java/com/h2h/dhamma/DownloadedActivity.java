@@ -3024,44 +3024,23 @@ public class DownloadedActivity extends Activity {
     // ends at alpha 1. The pulse lives on the state icon child, not
     // the row, and the listened title dim lives on titleView, so
     // neither reads the row alpha this fade moves.
-    // v15.31 (slice 1825): the library row's ▶/⏸ state icon flips
-    // instead of snapping — the last snap in the library
-    // sounding-row transition (card v15.24, hairline v15.25,
-    // title colour v15.30, row melt v14.49, departing melt v14.60):
-    // the 1s tick's v1.47 rebind fires exactly on a playing/active/
-    // track change, and getView swapped the glyph in one frame (bare
-    // setText), so a strip pause while browsing the library, or an
-    // auto-advance to the next file, snapped the icon while the card,
-    // the title and the hairline melt beside it. The strip glyph
-    // already flips (v14.20) and the Room play glyph already
-    // dips/swaps/rises (v3.20).
-    // First sighting of a path sets instantly (the list pour owns
-    // the entrance) and cancels any flip still running on the
-    // recycled view, so a stale dip can never swap a glyph onto
-    // the wrong file; a rebind with the same glyph does nothing
-    // (the v1.47 rebind only fires on state changes, so a steady
-    // tick never re-animates a settled icon); a changed glyph
-    // flips through Fx.flipDlStateGlyph (90ms dip, swap at the
-    // bottom, 180ms rise — the v14.20 rhythm). The "last" record
-    // is per file path (dlStateGlyphByPath), never the view tag.
-    // A view whose text disagrees with a settled glyph (a flip
-    // cancelled by a recycle mid-dip) is corrected instantly, but
-    // never while a flip is running on that view.
+    // v17.98 cleanup: the library row's ▶/⏸ state icon swaps
+    // instantly (loop-added v15.31 flip + its dead animator-tag
+    // reads removed). First sighting of a path sets the glyph; a
+    // rebind with the same glyph only corrects a disagreeing view;
+    // a changed glyph writes through Fx.flipDlStateGlyph. The
+    // "last" record is per file path (dlStateGlyphByPath).
     private void flipDlStateGlyph(android.widget.TextView state, String path, boolean active) {
         if (state == null) return;
         String glyph = active ? "⏸" : "▶";
         String last = dlStateGlyphByPath.get(path);
         if (last == null) {
-            Object aObj = state.getTag(R.id.dlStateGlyphAnim);
-            if (aObj instanceof android.animation.Animator) ((android.animation.Animator) aObj).cancel();
             state.setText(glyph);
             dlStateGlyphByPath.put(path, glyph);
             return;
         }
         if (glyph.equals(last)) {
-            Object aObj = state.getTag(R.id.dlStateGlyphAnim);
-            boolean flipRunning = aObj instanceof android.animation.Animator;
-            if (!flipRunning && !glyph.equals(state.getText().toString())) state.setText(glyph);
+            if (!glyph.equals(state.getText().toString())) state.setText(glyph);
             return;
         }
         dlStateGlyphByPath.put(path, glyph);
