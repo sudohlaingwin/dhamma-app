@@ -1402,21 +1402,6 @@ public class RoomActivity extends Activity {
             QueueEntry fxUp = firstWaitingForeignEntry();
             if (fxUp != null) {
                 String fxMark = "";
-                try {
-                    if (queueUrls != null) {
-                        int fxQpos = queueLineIndexForUrl(fxUp.url);
-                        if (fxQpos >= 0) {
-                            int fxShown = fxQpos + 1;
-                            // v12.26: playingUrl is the scan-proven sounding URL,
-                            // not the indexed talk.
-                            if (playingUrl != null && playingUrl.length() > 0) {
-                                int fxPlayPos = queueLineIndexForUrl(playingUrl);
-                                if (fxPlayPos >= 0 && fxPlayPos < fxQpos) fxShown--;
-                            }
-                            fxMark = " ◈" + fxShown;
-                        }
-                    }
-                } catch (Exception ignored) {}
                 if (isDownloadedFile(fxUp.url)) fxMark += " ⬇";
                 else if (dlProgress.containsKey(fxUp.url)) fxMark += " ⏳" + dlProgress.get(fxUp.url) + "%";
                 if (favSet.contains(SiteHttp.identityUrl(fxUp.url))) fxMark += " ★";
@@ -1444,21 +1429,6 @@ public class RoomActivity extends Activity {
                 if (nx >= 0 && nx < talks.size()) {
                     Talk nxTalk = talks.get(nx);
                     String nxMark = "";
-                    try {
-                        if (queueUrls != null) {
-                            int qpos = queueLineIndexForUrl(nxTalk.url);
-                            if (qpos >= 0) {
-                                int shown = qpos + 1;
-                                // v12.26: playingUrl is the scan-proven sounding URL,
-                                // not the indexed talk.
-                                if (playingUrl != null && playingUrl.length() > 0) {
-                                    int playPos = queueLineIndexForUrl(playingUrl);
-                                    if (playPos >= 0 && playPos < qpos) shown--;
-                                }
-                                nxMark = " ◈" + shown;
-                            }
-                        }
-                    } catch (Exception ignored) {}
                     if (isDownloadedFile(nxTalk.url)) nxMark += " ⬇";
                     else if (dlProgress.containsKey(nxTalk.url)) nxMark += " ⏳" + dlProgress.get(nxTalk.url) + "%";
                     if (favSet.contains(SiteHttp.identityUrl(nxTalk.url))) nxMark += " ★";
@@ -4267,34 +4237,8 @@ public class RoomActivity extends Activity {
     private String previewHeadMarks(Talk t, boolean isPlayingTarget) {
         if (t == null) return "";
         if (favSet == null) refreshMarkSets();
-        String q = "";
         String off = "";
         if (!isPlayingTarget) {
-            try {
-                if (queueUrls != null) {
-                    // v7.38: line-aware, like the v7.15 drop handlers — a
-                    // handover-carried v2 line for an in-list talk
-                    // (cross-listed talk, restore skipped on a
-                    // non-empty carried queue) used to read as
-                    // unqueued here, so the preview lost its ◈.
-                    int qpos = queueLineIndexForUrl(t.url);
-                    if (qpos >= 0) {
-                        int shown = qpos + 1;
-                        // v12.26: the playing talk is the scan-proven
-                        // sounding one (soundingUrlForQueue: early-
-                        // prepare indexed fallback, "" when nothing
-                        // sounds), not the indexed talk — the row
-                        // bind already reads playIdx71 for the same
-                        // rule, this site never did.
-                        String playUrl26 = soundingUrlForQueue();
-                        if (playUrl26 != null && playUrl26.length() > 0) {
-                            int playPos = queueLineIndexForUrl(playUrl26);
-                            if (playPos >= 0 && playPos < qpos) shown--;
-                        }
-                        q = "◈" + shown + " ";
-                    }
-                }
-            } catch (Exception ignored) {}
             try {
                 if (isDownloadedFile(t.url)) off = "⬇ ";
                 else if (queuedDownloads != null && queuedDownloads.contains(t.url)) {
@@ -4305,7 +4249,7 @@ public class RoomActivity extends Activity {
         }
         String fav = "";
         try { if (favSet != null && favSet.contains(SiteHttp.identityUrl(t.url))) fav = "★ "; } catch (Exception ignored) {}
-        return q + fav + off;
+        return fav + off;
     }
 
     // v4.19: toggle the playing talk's favourite — the ★ mark in the
@@ -10701,24 +10645,6 @@ if (snd67n >= 0) currentIndex = snd67n;
                     if (fxPrev63 != null) {
                         if (favSet == null || playedSet == null) refreshMarkSets();
                         String fxMark63 = "";
-                        try {
-                            if (queueUrls != null) {
-                                int fxQpos63 = queueLineIndexForUrl(fxPrev63.url);
-                                if (fxQpos63 >= 0) {
-                                    int fxShown63 = fxQpos63 + 1;
-                                    // v12.26: the playing talk is the
-                                    // scan-proven sounding one
-                                    // (soundingUrlForQueue), not the
-                                    // indexed talk.
-                                    String playUrl63 = soundingUrlForQueue();
-                                    if (playUrl63 != null && playUrl63.length() > 0) {
-                                        int fxPlayPos63 = queueLineIndexForUrl(playUrl63);
-                                        if (fxPlayPos63 >= 0 && fxPlayPos63 < fxQpos63) fxShown63--;
-                                    }
-                                    fxMark63 = " ◈" + fxShown63;
-                                }
-                            }
-                        } catch (Exception ignored) {}
                         if (isDownloadedFile(fxPrev63.url)) fxMark63 += " ⬇";
                         else if (dlProgress.containsKey(fxPrev63.url)) fxMark63 += " ⏳" + dlProgress.get(fxPrev63.url) + "%";
                         if (favSet.contains(SiteHttp.identityUrl(fxPrev63.url))) fxMark63 += " ★";
@@ -14333,7 +14259,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             lastQueueOnly30 = drawerQueueOnly;
             String wantTg = drawerQueueOnly
                     ? Lang.t(RoomActivity.this, "dl_menu_show_all_again")
-                    : "\u25C8 " + Lang.t(RoomActivity.this, "queue_clear_only");
+                    : Lang.t(RoomActivity.this, "queue_clear_only");
             if (!wantTg.equals(tg.getText().toString())) {
                 if (flip30) {
                     // v14.43 (slice 1698): the flip label lands
@@ -16559,9 +16485,6 @@ if (snd67q >= 0) currentIndex = snd67q;
                             pctSuf2338 = qTotalPctSuf2338(hairFrac);
                         }
                     }
-                    String fHand = "";
-                    int fqpos = queueLineIndexForUrl(fe.url);
-                    if (fqpos >= 0 && !fSounding) fHand = "◈" + (fqpos + 1) + " ";
                     // v7.15: a held foreign row reads ✋ + the gold
                     // wash, like a held in-list row — the arm can
                     // hold a foreign URL now, so the bind's own
@@ -16587,7 +16510,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                     // idiom — no colour interpolation, no label fade).
                     String fNewMark = (!fSounding && !fPlayed && fResume.length() == 0
                             && foreignNewSetForSayadaw(fe.sayadaw).contains(SiteHttp.identityUrl(fe.url))) ? "● " : "";
-                    if (fTitle != null) fTitle.setText((fHeld ? "✋ " : "") + Fx.soundingRowMark(fSounding, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + fHand + (fFav ? "★ " : "")
+                    if (fTitle != null) fTitle.setText((fHeld ? "✋ " : "") + Fx.soundingRowMark(fSounding, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + (fFav ? "★ " : "")
                             + (fDownloaded ? "⬇ " : "") + fQueueMark
                             + (fPlayed && !fSounding ? "✓ " : "") + fNewMark
                             + (fe.title.length() > 0 ? fe.title : fe.url)
@@ -16874,18 +16797,6 @@ if (snd67q >= 0) currentIndex = snd67q;
             // talk in the pre-poll-tick window), so a normal play (already
             // popped) changes nothing; queue-only view keeps the
             // raw number, so it still equals the index column.
-            String handMark = "";
-            // v7.38: line-aware ◈, like the v7.15 drop handlers — a
-            // v2-spelled in-list row used to lose its mark here.
-            int qpos = (talkIdx == playIdx71) ? -1 : queueLineIndexForUrl(t.url);
-            if (qpos >= 0) {
-                int shown = qpos + 1;
-                if (!drawerQueueOnly && playIdx71 >= 0 && playIdx71 < talks.size()) {
-                    int playPos = queueLineIndexForUrl(talks.get(playIdx71).url);
-                    if (playPos >= 0 && playPos < qpos) shown--;
-                }
-                handMark = "◈" + shown + " ";
-            }
             // v4.92: held-row mark — the picked-up talk reads ✋
             // ahead of its ◈ number plus a gold wash below, and
             // only while it is still queued: a queue cleared or
@@ -17010,7 +16921,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             // when 0.
             Integer plN3242 = drawerPlCount3242.get(SiteHttp.identityUrl(t.url));
             String plMark3242 = "";
-            if (titleView != null) titleView.setText((held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying116, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + handMark + (fav ? "★ " : "") + (downloaded ? "⬇ " : "") + queueMark + (played && !rowPlaying116 ? "✓ " : "") + bmMark3237 + plMark3242 + newMark41 + t.title + resumeMark + remSuf2323 + pctSuf2338);
+            if (titleView != null) titleView.setText((held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying116, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + (fav ? "★ " : "") + (downloaded ? "⬇ " : "") + queueMark + (played && !rowPlaying116 ? "✓ " : "") + bmMark3237 + plMark3242 + newMark41 + t.title + resumeMark + remSuf2323 + pctSuf2338);
             // v15.30 (slice 1820): the sounding-row title colour melts on the flip instead of snapping — the last snap in the sounding-row transition (card v14.32, hairline v15.26, clock v15.26, held wash v15.29): the 500ms poll rebinds the drawer on a resync, and getView swapped the title colour in one frame (bare setTextColor), so a talk advancing, ending or handing over with the drawer open flashed the gold name in or out while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — its reason was that fading the whole label to ease a 2-char mark would flash the row; here no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▶/★/✓/⬇ marks + title text stay instant; the listened dim (alpha, below) now melts (v15.38, slice 1888).
             if (titleView != null) Fx.crossfadeTextColor(titleView, rowPlaying116
                     ? android.graphics.Color.parseColor("#C9A227")

@@ -363,24 +363,6 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
     // nothing queued keeps today's line byte-identical.
     private static String widgetQueueWaitSuffix2862(Context context,
             SharedPreferences sp, boolean isLib) {
-        try {
-            int qN2862 = 0;
-            if (isLib) {
-                String saved2862 = Prefs.savedQueueLib(context);
-                String curLib2862 = sp.getString("lastLibPath", "");
-                if (saved2862.length() > 0) {
-                    for (String line2862 : saved2862.split("\n"))
-                        if (line2862.trim().length() > 0
-                                && new java.io.File(line2862.trim()).isFile()
-                                && !line2862.trim().equals(curLib2862)) qN2862++;
-                }
-            } else {
-                qN2862 = Prefs.waitingQueueCountPure(
-                        Prefs.savedQueue(context, sp.getString("lastName", "")),
-                        sp.getString("lastUrl", ""));
-            }
-            if (qN2862 > 0) return " \u00B7 \u25C8 " + qN2862;
-        } catch (Exception ignored) {}
         return "";
     }
 

@@ -3400,43 +3400,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // exist as files. Suffix only, no new view; the 1s tick
         // re-reads it. Resume mode is untouched (it returns
         // above, Next hidden there); zero/empty adds nothing.
-        try {
-            // v5.80: the strip's ◈ count skips the talk now playing —
-            // the plain card's v5.43 waiting count already does, but
-            // the strips counted the raw saved queue, so a playing
-            // talk still saved (a service-restart play that never
-            // passed the Room/library pop) read as one waiting on
-            // every strip and zero on the card. Room skips lastUrl,
-            // library skips lastLibPath — prefs the strip already
-            // reads, so no new read and no tick cost. The ◈
-            // suffix's visibility rule (saved queue non-empty,
-            // v4.77) is untouched; an all-playing queue still
-            // toasts empty on open, as today.
-            String curUrl = sp.getString("lastUrl", "");
-            String curLib = sp.getString("lastLibPath", "");
-            int qN = 0;
-            if ("room".equals(kind)) {
-                String saved = Prefs.savedQueue(SettingsActivity.this,
-                        sp.getString("lastName", ""));
-                // v12.69: the drawer-header rule as a pure core —
-                // dedup + skip the sounding talk (sim1272: a
-                // repeated URL counted twice here and once in the
-                // drawer header, v11.04). Ghosts are shed from
-                // the store at list load (Room peek / chooser
-                // prune), so this count agrees with the drawer
-                // on a clean store.
-                qN = Prefs.waitingQueueCountPure(saved, curUrl);
-            } else if ("lib".equals(kind)) {
-                String saved = Prefs.savedQueueLib(SettingsActivity.this);
-                if (saved.length() > 0) {
-                    for (String line : saved.split("\n"))
-                        if (line.trim().length() > 0
-                                && new java.io.File(line.trim()).isFile()
-                                && !line.trim().equals(curLib)) qN++;
-                }
-            }
-            if (qN > 0) text += " · ◈ " + qN;
-        } catch (Exception ignored) {}
         if (AudioService.liveEnded) text += " · " + Lang.t(SettingsActivity.this, "notif_state_ended");
         // v16.51 (slice 2825, D4): the strip title gains the speed + repeat/shuffle suffix -- Fx.modeSuffix2822, the D1 widget helper with the notification card's v5.40/v5.41 composition (" · 1.5x · 🔂 🔀"), empty at defaults so a default strip reads exactly as before. State text on the existing title, not a button: the banned strip Speed/Repeat/Shuffle buttons stay out, no new view, no new Lang key. Appended after the liveEnded suffix on the strip's own 1s tick, so a mode change shows within a second on all four strips.
         text += Fx.modeSuffix2822(SettingsActivity.this);

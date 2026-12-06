@@ -1882,43 +1882,6 @@ public class MainActivity extends Activity {
         // or library lands here within a second of returning to
         // Main. Resume mode is untouched (no live track, Next
         // hidden there), and a zero/empty queue adds nothing.
-        try {
-            // v5.80: the strip's ◈ count skips the talk now playing —
-            // the plain card's v5.43 waiting count already does, but
-            // the strips counted the raw saved queue, so a playing
-            // talk still saved (a service-restart play that never
-            // passed the Room/library pop) read as one waiting on
-            // every strip and zero on the card. Room skips lastUrl,
-            // library skips lastLibPath — prefs the strip already
-            // reads, so no new read and no tick cost. The ◈
-            // button's visibility rule (saved queue non-empty,
-            // v4.77) is untouched; an all-playing queue still
-            // toasts empty on open, as today.
-            String curUrl = sp.getString("lastUrl", "");
-            String curLib = sp.getString("lastLibPath", "");
-            int qN = 0;
-            if ("room".equals(kind)) {
-                String saved = Prefs.savedQueue(MainActivity.this,
-                        sp.getString("lastName", ""));
-                // v12.69: the drawer-header rule as a pure core —
-                // dedup + skip the sounding talk (sim1272: a
-                // repeated URL counted twice here and once in the
-                // drawer header, v11.04). Ghosts are shed from
-                // the store at list load (Room peek / chooser
-                // prune), so this count agrees with the drawer
-                // on a clean store.
-                qN = Prefs.waitingQueueCountPure(saved, curUrl);
-            } else if ("lib".equals(kind)) {
-                String saved = Prefs.savedQueueLib(MainActivity.this);
-                if (saved.length() > 0) {
-                    for (String line : saved.split("\n"))
-                        if (line.trim().length() > 0
-                                && new java.io.File(line.trim()).isFile()
-                                && !line.trim().equals(curLib)) qN++;
-                }
-            }
-            if (qN > 0) text += " · ◈ " + qN;
-        } catch (Exception ignored) {}
         // v4.29: a finished talk used to read on the strip exactly
         // like a paused one (▶ + title) — the strip is the one
         // now-playing surface with no bind, so it reads the

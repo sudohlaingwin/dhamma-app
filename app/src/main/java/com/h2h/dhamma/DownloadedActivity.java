@@ -3920,45 +3920,6 @@ public class DownloadedActivity extends Activity {
         // new view; the 1s tick re-reads it. Resume mode is
         // untouched (it returns above, Next hidden there);
         // zero/empty adds nothing.
-        try {
-            // v5.80: the strip's ◈ count skips the talk now playing —
-            // the plain card's v5.43 waiting count already does, but
-            // the strips counted the raw saved queue, so a playing
-            // talk still saved (a service-restart play that never
-            // passed the Room/library pop) read as one waiting on
-            // every strip and zero on the card. Room skips lastUrl,
-            // library skips lastLibPath — prefs the strip already
-            // reads, so no new read and no tick cost. The ◈
-            // button's visibility rule (saved queue non-empty,
-            // v4.77) is untouched; an all-playing queue toasts
-            // empty on open via the v5.88 gate (v5.87's Room
-            // gate, mirrored for lib) — the raw gate before
-            // v5.88 opened a one-row playing-only view instead.
-            String curUrl = sp.getString("lastUrl", "");
-            String curLib = sp.getString("lastLibPath", "");
-            int qN = 0;
-            if ("room".equals(kind)) {
-                String saved = Prefs.savedQueue(DownloadedActivity.this,
-                        sp.getString("lastName", ""));
-                // v12.69: the drawer-header rule as a pure core —
-                // dedup + skip the sounding talk (sim1272: a
-                // repeated URL counted twice here and once in the
-                // drawer header, v11.04). Ghosts are shed from
-                // the store at list load (Room peek / chooser
-                // prune), so this count agrees with the drawer
-                // on a clean store.
-                qN = Prefs.waitingQueueCountPure(saved, curUrl);
-            } else if ("lib".equals(kind)) {
-                String saved = Prefs.savedQueueLib(DownloadedActivity.this);
-                if (saved.length() > 0) {
-                    for (String line : saved.split("\n"))
-                        if (line.trim().length() > 0
-                                && new java.io.File(line.trim()).isFile()
-                                && !line.trim().equals(curLib)) qN++;
-                }
-            }
-            if (qN > 0) text += " · ◈ " + qN;
-        } catch (Exception ignored) {}
         if (AudioService.liveEnded) text += " · " + Lang.t(DownloadedActivity.this, "notif_state_ended");
         // v16.51 (slice 2825, D4): the strip title gains the speed + repeat/shuffle suffix -- Fx.modeSuffix2822, the D1 widget helper with the notification card's v5.40/v5.41 composition (" · 1.5x · 🔂 🔀"), empty at defaults so a default strip reads exactly as before. State text on the existing title, not a button: the banned strip Speed/Repeat/Shuffle buttons stay out, no new view, no new Lang key. Appended after the liveEnded suffix on the strip's own 1s tick, so a mode change shows within a second on all four strips.
         text += Fx.modeSuffix2822(DownloadedActivity.this);
@@ -4037,7 +3998,6 @@ public class DownloadedActivity extends Activity {
         libRowPlayingPath = null;
         if (box == null) return;
         java.util.ArrayList<Entry> rows = new java.util.ArrayList<Entry>();
-        java.util.ArrayList<Integer> qMarks = new java.util.ArrayList<Integer>();
         java.util.ArrayList<Integer> shownPoss = new java.util.ArrayList<Integer>();
         int upcoming = 0;
         boolean hasHandQueue = false;
@@ -4076,7 +4036,6 @@ public class DownloadedActivity extends Activity {
                             for (Entry e : entries) {
                                 if (e.file.getAbsolutePath().equals(p)) {
                                     rows.add(e);
-                                    qMarks.add(qi + 1);
                                     int spos = -1;
                                     if (libQueueOnly) spos = qi;
                                     else for (int si = 0; si < shownDl.size(); si++)
@@ -4096,7 +4055,6 @@ public class DownloadedActivity extends Activity {
                         for (int ri = 0; ri < redoRows17.size() && rows.size() < 3; ri++) {
                             Entry e = redoRows17.get(ri);
                             rows.add(e);
-                            qMarks.add(0);
                             int spos = -1;
                             // v12.89: the long-press position is a
                             // DISPLAY position (sim1310 B) — the queue
@@ -4131,8 +4089,7 @@ public class DownloadedActivity extends Activity {
                                 Entry e = list.get((idx + step) % list.size());
                                 if (e.file.getAbsolutePath().equals(cur)) continue;
                                 rows.add(e);
-                                qMarks.add(0);
-                                int spos = -1;
+                                    int spos = -1;
                                 // v12.89: display position, as in the
                                 // redo branch above (sim1310 B).
                                 if (libQueueOnly) spos = libQueueCache.indexOf(e.file.getAbsolutePath());
@@ -4222,7 +4179,6 @@ public class DownloadedActivity extends Activity {
             String resumeMark = rp != null ? " ↺ " + fmtDlTime(rp) : "";
             String row = "▸ " + (libFavFiles.contains(e.file.getName()) ? "★ " : "")
                     + (libListenedFiles.contains(e.file.getName()) ? "✓ " : "")
-                    + (qMarks.get(k) > 0 ? "◈" + qMarks.get(k) + " " : "")
                     + (sd != null && sd.length() > 0 ? sd + " · " : "") + e.title + resumeMark;
             texts.add(row);
             sig.append(e.file.getAbsolutePath()).append('|').append(row).append('\n');
@@ -11288,16 +11244,6 @@ public class DownloadedActivity extends Activity {
             // the playing row shows no mark in any view;
             // queue-only view keeps the raw number, matching the
             // Room drawer and chooser queue-only rows.
-            String libQMark = "";
-            int lqpos = libQueueCache.indexOf(e.file.getAbsolutePath());
-            if (lqpos >= 0 && !rowPlaying) {
-                int shown = lqpos + 1;
-                if (!libQueueOnly && libRowPlayingPath != null && libRowPlayingPath.length() > 0) {
-                    int playPos = libQueueCache.indexOf(libRowPlayingPath);
-                    if (playPos >= 0 && playPos < lqpos) shown--;
-                }
-                libQMark = "◈" + shown + " ";
-            }
             // v4.24: the row title carries the Room drawer's own
             // marks — ★ for a favourite talk, ✓ for a fully
             // listened one — so the offline shelf reads the same
@@ -11359,8 +11305,7 @@ public class DownloadedActivity extends Activity {
                     // suppression is explicit now, since a
                     // service-restart play can still sit saved in
                     // the queue even though Next/tap trims it).
-                    + (held ? "✋ " : "")
-                    + libQMark;
+                    + (held ? "✋ " : "");
             String title2870 = String.valueOf(e.title);
             if (title != null) title.setText(Fx.highlightQueryIn(prefix2870 + title2870, prefix2870.length(), prefix2870.length() + title2870.length(), dlQuery));
             // v15.30 (slice 1820): the sounding-row title colour melts on the flip instead of snapping — the last snap in the sounding-row transition (card v15.24, hairline v15.25, clock v15.26): the 1s tick rebinds exactly when a track changes, and getView swapped the title colour in one frame (bare setTextColor), so an auto-advance flashed the gold name in or out while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — its reason was that fading the whole label to ease a 2-char mark would flash the row; here no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▶ prefix + title text stay instant; the listened dim (alpha, below) is untouched.

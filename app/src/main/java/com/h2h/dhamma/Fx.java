@@ -3471,25 +3471,6 @@ public class Fx {
     // today's title byte-identical.
     public static String resumeWaitSuffix2872(Context ctx,
             android.content.SharedPreferences sp, boolean isLib) {
-        if (ctx == null || sp == null) return "";
-        try {
-            int qN2872 = 0;
-            if (isLib) {
-                String saved2872 = Prefs.savedQueueLib(ctx);
-                String curLib2872 = sp.getString("lastLibPath", "");
-                if (saved2872.length() > 0) {
-                    for (String line2872 : saved2872.split("\n"))
-                        if (line2872.trim().length() > 0
-                                && new java.io.File(line2872.trim()).isFile()
-                                && !line2872.trim().equals(curLib2872)) qN2872++;
-                }
-            } else {
-                qN2872 = Prefs.waitingQueueCountPure(
-                        Prefs.savedQueue(ctx, sp.getString("lastName", "")),
-                        sp.getString("lastUrl", ""));
-            }
-            if (qN2872 > 0) return " \u00B7 \u25C8 " + qN2872;
-        } catch (Exception ignored) {}
         return "";
     }
 

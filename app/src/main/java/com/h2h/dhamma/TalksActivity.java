@@ -7017,43 +7017,6 @@ public class TalksActivity extends Activity {
         // that still exist as files. Suffix only, no new view; the
         // 1s tick re-reads it. Resume mode is untouched (it returns
         // above, Next hidden there); zero/empty adds nothing.
-        try {
-            // v5.80: the strip's ◈ count skips the talk now playing —
-            // the plain card's v5.43 waiting count already does, but
-            // the strips counted the raw saved queue, so a playing
-            // talk still saved (a service-restart play that never
-            // passed the Room/library pop) read as one waiting on
-            // every strip and zero on the card. Room skips lastUrl,
-            // library skips lastLibPath — prefs the strip already
-            // reads, so no new read and no tick cost. The ◈
-            // button's visibility rule (saved queue non-empty,
-            // v4.77) is untouched; an all-playing queue still
-            // toasts empty on open, as today.
-            String curUrl = sp.getString("lastUrl", "");
-            String curLib = sp.getString("lastLibPath", "");
-            int qN = 0;
-            if ("room".equals(kind)) {
-                String saved = Prefs.savedQueue(TalksActivity.this,
-                        sp.getString("lastName", ""));
-                // v12.69: the drawer-header rule as a pure core —
-                // dedup + skip the sounding talk (sim1272: a
-                // repeated URL counted twice here and once in the
-                // drawer header, v11.04). Ghosts are shed from
-                // the store at list load (Room peek / chooser
-                // prune), so this count agrees with the drawer
-                // on a clean store.
-                qN = Prefs.waitingQueueCountPure(saved, curUrl);
-            } else if ("lib".equals(kind)) {
-                String saved = Prefs.savedQueueLib(TalksActivity.this);
-                if (saved.length() > 0) {
-                    for (String line : saved.split("\n"))
-                        if (line.trim().length() > 0
-                                && new java.io.File(line.trim()).isFile()
-                                && !line.trim().equals(curLib)) qN++;
-                }
-            }
-            if (qN > 0) text += " · ◈ " + qN;
-        } catch (Exception ignored) {}
         if (AudioService.liveEnded) text += " · " + Lang.t(TalksActivity.this, "notif_state_ended");
         // v16.51 (slice 2825, D4): the strip title gains the speed + repeat/shuffle suffix -- Fx.modeSuffix2822, the D1 widget helper with the notification card's v5.40/v5.41 composition (" · 1.5x · 🔂 🔀"), empty at defaults so a default strip reads exactly as before. State text on the existing title, not a button: the banned strip Speed/Repeat/Shuffle buttons stay out, no new view, no new Lang key. Appended after the liveEnded suffix on the strip's own 1s tick, so a mode change shows within a second on all four strips.
         text += Fx.modeSuffix2822(TalksActivity.this);
@@ -7607,44 +7570,6 @@ public class TalksActivity extends Activity {
             // ("◈1 ") like the Room drawer rows — mark only,
             // the playing talk never shows one, and a recycled
             // row rebinds its mark here so it cannot leak.
-            String qMark = "";
-            int qpos = talkQueue.indexOf(talks.get(talkIdx).url);
-            // v11.07: a library-sounding row is a playing row too,
-            // so it never carries a ◈ mark either (same v4.48 rule
-            // as the Room playing row; the v11.06 ↺ suppression
-            // below already proved the lib identity).
-            if (qpos >= 0 && !(talkPlayingUrl.length() > 0
-                    && SiteHttp.sameTalk(talks.get(talkIdx).url, talkPlayingUrl))
-                    && !(talkPlayingLibUrl.length() > 0
-                    && SiteHttp.sameTalk(talks.get(talkIdx).url, talkPlayingLibUrl))) {
-                // v5.82: the position skips the talk now playing —
-                // the header (v5.81), strips (v5.80) and card
-                // (v5.43) already count waiting talks only, but
-                // this mark numbered the raw talkQueue, so a
-                // service-restart play still saved in the queue
-                // pushed every later mark one too high (next talk
-                // read ◈2 against a "· ◈ 1" header and a ◈1
-                // preview). talkPlayingUrl is refreshQueueMarks'
-                // own identity, so a normal play (already popped)
-                // changes nothing. (v12.85: the queue-only view that
-                // used to keep the raw number is deleted, so the
-                // skip always applies now.)
-                int shown = qpos + 1;
-                if (talkPlayingUrl.length() > 0) {
-                    int playPos = talkQueue.indexOf(talkPlayingUrl);
-                    if (playPos >= 0 && playPos < qpos) shown--;
-                }
-                // v11.76: same skip for the library-playing talk — without it a
-                // queued talk after a library-sounding one read ◈ one too high
-                // (the v5.82 bug, lib form); the inequality guard keeps a talk
-                // that is somehow both forms from being subtracted twice.
-                if (talkPlayingLibUrl.length() > 0
-                        && !SiteHttp.sameTalk(talkPlayingLibUrl, talkPlayingUrl)) {
-                    int playPosLib = talkQueue.indexOf(talkPlayingLibUrl);
-                    if (playPosLib >= 0 && playPosLib < qpos) shown--;
-                }
-                qMark = "◈" + shown + " ";
-            }
             // v4.89: the playing row finally says so — the Room
             // drawer pulses its playing title (v2.27), the Main
             // grid breathes on the sounding sayadaw and the
@@ -7845,7 +7770,7 @@ public class TalksActivity extends Activity {
             String newMark = (!rowPlaying && !rowPlayingLib && !rowListened && resumeMark.length() == 0
                     && newTalkUrls != null && newTalkUrls.contains(SiteHttp.identityUrl(rowUrl))) ? "● " : "";
             // v16.13 (slice 2399, D3): the search-match highlight — the matched query substring inside the talk title turns gold (Fx.highlightQueryIn, a translucent-gold wash), on every bind, so a recycled row rebinds its spans here and a highlight can never leak onto the next talk. Only the title region is spanned: the prefix (held / sounding / queue / fav / download / played / new marks) is measured from the same concatenation, so the span can never swallow a mark, and the resume/remaining/% suffixes behind the title stay plain. String.valueOf keeps the old null-title rendering ("null") instead of NPEing on the length.
-            String prefix99 = Fx.soundingRowMark(rowPlaying || rowPlayingLib, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(TalksActivity.this, "notif_state_buffering") : "", "\u25B6") + qMark + favMark + offMark + playedMark + bmMark3237 + plMark3242 + newMark; // v17.13 (slice 3242, D1)
+            String prefix99 = Fx.soundingRowMark(rowPlaying || rowPlayingLib, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(TalksActivity.this, "notif_state_buffering") : "", "\u25B6") + favMark + offMark + playedMark + bmMark3237 + plMark3242 + newMark; // v17.13 (slice 3242, D1)
             String title99 = String.valueOf(talks.get(talkIdx).title);
             if (titleView != null) titleView.setText(Fx.highlightQueryIn(prefix99 + title99 + resumeMark + remSuf2322 + pctSuf2336, prefix99.length(), prefix99.length() + title99.length(), searchQuery));
             // v1.52: rows fade + rise in once when first shown
