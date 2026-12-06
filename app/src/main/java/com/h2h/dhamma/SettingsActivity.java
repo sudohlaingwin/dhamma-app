@@ -35,18 +35,13 @@ public class SettingsActivity extends Activity {
     // star favourites the job may check.
     private android.view.View rowAdChoose;
     private android.widget.TextView adChooseValue;
-    // v16.71 (slice 3023, D4): the backup row's
-    // counted value -- how many list entries a
-    // tap would copy, shown before tapping.
-    private android.widget.TextView backupValue;
     // v16.70 (slice 3014, D5): first-paint gate for the
     // scope value melt -- false until refresh() has
     // drawn it once, so the layout's empty value snaps
     // to its counted form on create instead of dipping.
     private boolean adChoosePainted3014 = false;
     // v16.71 (slice 3021, D2): first-paint bits for
-    // the font/lang/altar/backup value melts
-    // (1/2/4/8; backup bit 8 is slice 3023, D4) -- a
+    // the font/lang/altar value melts (1/2/4) -- a
     // bit stays clear until refresh() has drawn that
     // value once, so the layout's empty value snaps
     // to its word on create instead of dipping.
@@ -204,7 +199,6 @@ public class SettingsActivity extends Activity {
         }
         rowAdChoose = findViewById(R.id.rowAdChoose);
         adChooseValue = findViewById(R.id.adChooseValue);
-        backupValue = findViewById(R.id.backupValue); // v16.71 (slice 3023, D4)
         rowWidget = findViewById(R.id.rowWidget);
         widgetValue = findViewById(R.id.widgetValue);
         btnNoti = findViewById(R.id.btnNoti);
@@ -543,108 +537,6 @@ public class SettingsActivity extends Activity {
         if (rowClearData != null) Fx.press(rowClearData);
         if (rowClearData != null) rowClearData.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Fx.morph(v); showClearDataDialog(); }
-        });
-        // v15.48 (slice 1957): Data -> "Back up my lists" row — the
-        // export twin of the clear-data row above: one tap copies the
-        // listener's own lists out through the share sheet as one JSON
-        // text (ListBackup.build — favourite sayadaws, favourite talks,
-        // listened talks, recent searches, sorted, so the text is
-        // stable), so they can be saved to Drive / notes / mail before
-        // clearing or on a new phone. Nothing is uploaded anywhere;
-        // the text leaves only through the chooser the listener picks.
-        // An empty set of lists refuses with the backup_nothing word
-        // instead of sharing an empty backup; the chooser title is the
-        // row's own label, and a missing share target toasts the
-        // existing open_failed word, like the share-app row (1948).
-        // No new screen, no new dialog — import is the open follow-on.
-        android.view.View rowBackup = findViewById(R.id.rowBackup);
-        if (rowBackup != null) Fx.press(rowBackup);
-        if (rowBackup != null) rowBackup.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Fx.morph(v);
-                android.content.SharedPreferences pp57 = getSharedPreferences("dhamma", MODE_PRIVATE);
-                java.util.Set<String> favs57 = pp57.getStringSet("favs", null);
-                java.util.Set<String> favTalks57 = pp57.getStringSet("favTalks", null);
-                java.util.Set<String> played57 = pp57.getStringSet("playedTalks", null);
-                java.util.List<String> recents57 = Prefs.recentSearches(SettingsActivity.this);
-                if (ListBackup.isEmpty(favs57, favTalks57, played57, recents57)) {
-                    android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "backup_nothing"), android.widget.Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                Intent send57 = new Intent(Intent.ACTION_SEND);
-                send57.setType("text/plain");
-                send57.putExtra(Intent.EXTRA_TEXT, ListBackup.build(favs57, favTalks57, played57, recents57));
-                try { startActivity(Intent.createChooser(send57, Lang.t(SettingsActivity.this, "data_backup_lists"))); }
-                catch (Exception e) { android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "open_failed"), android.widget.Toast.LENGTH_SHORT).show(); }
-            }
-        });
-        // v15.49 (slice 1959): Data -> "Restore my lists" row — the
-        // import twin of the backup row above: one tap reads the
-        // clipboard, and when it holds a backup text (the one-line
-        // JSON ListBackup.build writes) merges those lists back
-        // into the phone — favourite sayadaws, favourite talks,
-        // listened talks, recent searches — so a list copied out
-        // before clearing, or saved to Drive / notes / mail, comes
-        // back on this phone or a new one. Nothing is uploaded
-        // anywhere; the text is read only from the clipboard the
-        // listener filled, in the foreground, on their own tap.
-        // The merge is a union (existing lists keep everything
-        // they hold); searches append after the phone's own,
-        // deduped and capped at 5 by RecentSearches.save. An empty
-        // clipboard or an empty backup refuses with the
-        // restore_nothing word; clipboard text that is not a backup
-        // refuses with the restore_bad word; a good backup toasts
-        // restore_done. No new screen, no new dialog.
-        android.view.View rowRestore = findViewById(R.id.rowRestore);
-        if (rowRestore != null) Fx.press(rowRestore);
-        if (rowRestore != null) rowRestore.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Fx.morph(v);
-                android.content.ClipboardManager cm59 = (android.content.ClipboardManager) getSystemService(android.content.Context.CLIPBOARD_SERVICE);
-                android.content.ClipData clip59 = cm59 == null ? null : cm59.getPrimaryClip();
-                CharSequence clipText59 = null;
-                if (clip59 != null && clip59.getItemCount() > 0) {
-                    android.content.ClipData.Item item59 = clip59.getItemAt(0);
-                    clipText59 = item59.getText();
-                    if (clipText59 == null) clipText59 = item59.coerceToText(SettingsActivity.this);
-                }
-                if (clipText59 == null || clipText59.toString().trim().length() == 0) {
-                    android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "restore_nothing"), android.widget.Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                ListRestore.Parsed parsed59 = ListRestore.parse(clipText59.toString());
-                if (parsed59 == null) {
-                    android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "restore_bad"), android.widget.Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                if (ListRestore.isEmpty(parsed59)) {
-                    android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "restore_nothing"), android.widget.Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                android.content.SharedPreferences pp59 = getSharedPreferences("dhamma", MODE_PRIVATE);
-                java.util.Set<String> favs59 = new java.util.HashSet<String>();
-                java.util.Set<String> cur59 = pp59.getStringSet("favs", null);
-                if (cur59 != null) favs59.addAll(cur59);
-                favs59.addAll(parsed59.favs);
-                java.util.Set<String> favTalks59 = new java.util.HashSet<String>();
-                cur59 = pp59.getStringSet("favTalks", null);
-                if (cur59 != null) favTalks59.addAll(cur59);
-                favTalks59.addAll(parsed59.favTalks);
-                java.util.Set<String> played59 = new java.util.HashSet<String>();
-                cur59 = pp59.getStringSet("playedTalks", null);
-                if (cur59 != null) played59.addAll(cur59);
-                played59.addAll(parsed59.played);
-                android.content.SharedPreferences.Editor ed59 = pp59.edit();
-                ed59.putStringSet("favs", favs59);
-                ed59.putStringSet("favTalks", favTalks59);
-                ed59.putStringSet("playedTalks", played59);
-                ed59.apply();
-                java.util.List<String> merged59 = new java.util.ArrayList<String>(Prefs.recentSearches(SettingsActivity.this));
-                for (String q59 : parsed59.searches) if (!merged59.contains(q59)) merged59.add(q59);
-                Prefs.setRecentSearches(SettingsActivity.this, merged59);
-                android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "restore_done"), android.widget.Toast.LENGTH_SHORT).show();
-                refreshBackupCount3023(); // v16.71 (slice 3023, D4): the restore can grow every list — the backup count melts up in place instead of waiting for a return refresh
-            }
         });
         // v1.36: the downloaded library lost its main-screen button in the
         // v1.25 minimal-main redesign, so it opens from Settings now
@@ -1158,7 +1050,7 @@ android.view.View settingsStripPrev = findViewById(R.id.nowStripPrev);
                 R.id.btnNoti, R.id.btnAutoplay, R.id.rowRepeat, R.id.btnShuffle, R.id.btnBackground,
                 R.id.btnKeepScreen, R.id.btnThemeAuto, R.id.rowSleep,
                 R.id.btnFx, R.id.btnDataSaver, R.id.btnAutoDl, R.id.autoDlCheckNow,
-                R.id.rowDownloaded, R.id.rowClearData, R.id.rowBackup, R.id.rowRestore, R.id.btnResetAll, R.id.rowTeam, R.id.rowPolicy, R.id.rowWidget,
+                R.id.rowDownloaded, R.id.rowClearData, R.id.btnResetAll, R.id.rowTeam, R.id.rowPolicy, R.id.rowWidget,
                 R.id.rowAdChoose, R.id.rowCheckUpdate}) {
             View b = findViewById(id);
             if (b != null) Fx.press(b);
@@ -3728,30 +3620,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         } else v3021.setText(want3021);
     }
 
-    // v16.71 (slice 3023, D4): one writer for the
-    // backup row's count -- reads the same four
-    // lists the backup tap reads and counts them
-    // with ListBackup.count, so the number on the
-    // row is exactly what a tap would copy (0 =
-    // nothing yet, visible before the toast).
-    // Written through the 3021 change-only writer
-    // (first-paint bit 8), digits via statsNum2292
-    // like the clear-data counts in the same Data
-    // section; refresh() runs only on
-    // create/return/choice taps, never the 1s
-    // tick, so every change is structural, and
-    // the restore merge calls it directly so the
-    // count melts up in place.
-    private void refreshBackupCount3023() {
-        if (backupValue == null) return;
-        android.content.SharedPreferences pp3023 = getSharedPreferences("dhamma", MODE_PRIVATE);
-        int n3023 = ListBackup.count(pp3023.getStringSet("favs", null),
-                pp3023.getStringSet("favTalks", null),
-                pp3023.getStringSet("playedTalks", null),
-                Prefs.recentSearches(this));
-        setValueText3021(backupValue, statsNum2292(n3023), 8);
-    }
-
     // v16.71 (slice 3022, D3): one writer for the altar
     // row thumbnail -- change-only, so the many
     // refresh() passes that change nothing never
@@ -4163,15 +4031,15 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         float btn = fs == 0 ? 14 : (fs == 1 ? 16 : 18);
         if (titleText != null) titleText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, fs == 0 ? 22 : (fs == 1 ? 26 : 32));
         // v16.67 (slice 2979, D1): six row labels added after
-        // this loop froze (widget, ad-choose, backup, restore,
-        // check-update, share-app) never got ink or font size
+        // this loop froze (widget, ad-choose, check-update,
+        // share-app) never got ink or font size
         // -- layout @color/ink #3B2314 at fixed 16sp, near-
         // invisible on the night gradient and stuck small at
         // large font, while their byte-identical layout
         // siblings go warm-white and 20sp. They join the loop;
         // day + normal font render exactly as before (the
         // layout values are the day values).
-        int[] labelIds = {R.id.labelLanguage, R.id.labelFont, R.id.labelAltar, R.id.lblRepeat, R.id.lblSleep, R.id.lblClearData, R.id.lblVersion, R.id.btnDownloaded, R.id.btnTeam, R.id.btnPolicy, R.id.btnWidget, R.id.labelAdChoose, R.id.lblBackup, R.id.lblRestore, R.id.btnCheckUpdate};
+        int[] labelIds = {R.id.labelLanguage, R.id.labelFont, R.id.labelAltar, R.id.lblRepeat, R.id.lblSleep, R.id.lblClearData, R.id.lblVersion, R.id.btnDownloaded, R.id.btnTeam, R.id.btnPolicy, R.id.btnWidget, R.id.labelAdChoose, R.id.btnCheckUpdate};
         for (int id : labelIds) { TextView lv = findViewById(id); if (lv != null) { lv.setTextColor(ink); lv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, lbl); } }
         // v12.94: section headers — small muted caps, not card titles.
         for (int id : new int[]{R.id.secAppearance, R.id.secPlayback, R.id.secNoti, R.id.secData, R.id.secAbout}) { TextView hv = findViewById(id); if (hv != null) { hv.setTextColor(muted); hv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note); } }
@@ -4270,8 +4138,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         setLabelText(R.id.secData, "sec_data");
         setLabelText(R.id.secAbout, "sec_about");
         setLabelText(R.id.lblClearData, "clear_data");
-        setLabelText(R.id.lblBackup, "data_backup_lists"); // v15.48 (slice 1957)
-        setLabelText(R.id.lblRestore, "data_restore_lists"); // v15.49 (slice 1959)
         setLabelText(R.id.lblVersion, "version");
         if (fontValue != null) { setValueText3021(fontValue, fs == 0 ? Lang.t(this, "font_small") : fs == 1 ? Lang.t(this, "font_normal") : Lang.t(this, "font_large"), 1); fontValue.setTextColor(muted); fontValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); } // v16.71 (slice 3021, D2)
         if (langValue != null) { setValueText3021(langValue, Lang.NAMES[Lang.index(this)], 2); langValue.setTextColor(muted); langValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); } // v16.71 (slice 3021, D2)
@@ -4299,15 +4165,14 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // scope, all of them while nothing is chosen). Latin digits,
         // like the app's other counts.
         if (adChooseValue != null) { int n47 = AutoDlScope.scope(Prefs.favNames(this), Prefs.autoDlChosen(this)).size(); setAdChooseText3014(n47 + " " + Lang.t(this, "ad_sayadaws")); adChooseValue.setTextColor(muted); adChooseValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); } // v16.70 (slice 3014, D5)
-        if (backupValue != null) { refreshBackupCount3023(); backupValue.setTextColor(muted); backupValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); } // v16.71 (slice 3023, D4)
         // v11.93: the two "›" chevrons had no id, so refresh() never
         // recoloured them — they kept day muted-brown at night and
         // nearly vanished on the dark card. Same night-grey as the
         // values beside them.
-        // v16.67 (slice 2979, D1): the widget/backup/restore
-        // chevrons join the recolour loop -- they kept day
+        // v16.67 (slice 2979, D1): the widget chevron joins
+        // the recolour loop -- it kept day
         // muted-brown at night beside their now-warm labels.
-        for (int id : new int[]{R.id.fontChevron, R.id.langChevron, R.id.altarChevron, R.id.adChooseChevron, R.id.repeatChevron, R.id.sleepChevron, R.id.downloadedChevron, R.id.clearChevron, R.id.teamChevron, R.id.policyChevron, R.id.checkUpdateChevron, R.id.widgetChevron, R.id.backupChevron, R.id.restoreChevron}) { TextView cv = findViewById(id); if (cv != null) cv.setTextColor(muted); }
+        for (int id : new int[]{R.id.fontChevron, R.id.langChevron, R.id.altarChevron, R.id.adChooseChevron, R.id.repeatChevron, R.id.sleepChevron, R.id.downloadedChevron, R.id.clearChevron, R.id.teamChevron, R.id.policyChevron, R.id.checkUpdateChevron, R.id.widgetChevron}) { TextView cv = findViewById(id); if (cv != null) cv.setTextColor(muted); }
         // v12.94: the long Android-rules paragraph is gone — the note
         // under the notification row appears ONLY while a block is live
         // (v10.86/v12.27), naming the fix; healthy phones see no note
