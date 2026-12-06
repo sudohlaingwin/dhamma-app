@@ -255,26 +255,6 @@ public class DownloadedActivity extends Activity {
     // exactly — never a guessed name.
     private java.util.Map<String, String> libSayadawMap =
             new java.util.HashMap<String, String>();
-    // v17.12 (slice 3237, D2): bookmark counts by shelf
-    // filename for the library rows -- built once per load
-    // in refreshLibMarkCache beside libSayadawMap, from
-    // Prefs.bookmarkCountsByIdentity (the Settings-total
-    // dedup): the stream identity via the dlMap reverse
-    // (single-claim only, the v8.43 rule) plus any
-    // unresolved path-form count under the file's own
-    // path. getView reads this map only, never prefs.
-    private java.util.Map<String, Integer> libBmCount3237 =
-            new java.util.HashMap<String, Integer>();
-    // v17.13 (slice 3242, D2): playlist list-counts by shelf
-    // filename for the library rows -- built once per load
-    // in refreshLibMarkCache beside libBmCount3237, from
-    // Prefs.playlistCountsByIdentity: the stream identity
-    // via the dlMap reverse (single-claim only, the v8.43
-    // rule) plus any unresolved path-form count under the
-    // file's own path. getView reads this map only, never
-    // prefs.
-    private java.util.Map<String, Integer> libPlCount3242 =
-            new java.util.HashMap<String, Integer>();
 
     // v4.28: search-hint star prefix while the favourites-only
     // v9.91: the filter-prefix hint used to replay a base text
@@ -293,14 +273,9 @@ public class DownloadedActivity extends Activity {
     private void refreshDlFavHint() {
         if (dlSearchField == null) return;
         String base = Lang.t(DownloadedActivity.this, "dl_search_hint");
-        // v17.16 (slice 3257, FIX): modes 3/4/5 name
-        // themselves in the hint too, glyph-only like
-        // mode 1's star -- listened, bookmarked, playlist.
         dlSearchField.setHint(dlFilterMode == 1 ? "★ " + base
                 : dlFilterMode == 2 ? Lang.t(DownloadedActivity.this, "dl_hint_new_prefix") + base
-                : dlFilterMode == 3 ? "✓ " + base
-                : dlFilterMode == 4 ? "🔖 " + base
-                : dlFilterMode == 5 ? "📋 " + base : base);
+                : dlFilterMode == 3 ? "✓ " + base : base);
     }
 
     private void refreshLibMarkCache() {
@@ -312,8 +287,6 @@ public class DownloadedActivity extends Activity {
         libUrlToPath = new java.util.HashMap<String, String>();
         libDurMap = new java.util.HashMap<String, Integer>();
         libSayadawMap = new java.util.HashMap<String, String>();
-        libBmCount3237 = new java.util.HashMap<String, Integer>(); // v17.12 (slice 3237, D2)
-        libPlCount3242 = new java.util.HashMap<String, Integer>(); // v17.13 (slice 3242, D2)
         // v15.31 (slice 1825): the state-glyph map re-adopts with the
         // other per-load caches — a rescan's rows set their glyphs
         // instantly (first sighting) on top of the list pour.
@@ -361,58 +334,6 @@ public class DownloadedActivity extends Activity {
                 if (sd.length() > 0) libSayadawMap.put(e.file.getName(), sd);
                 String id66 = SiteHttp.identityUrl(u);
                 if (id66 != null) libUrlToPath.put(id66, e.file.getAbsolutePath());
-            }
-            // v17.12 (slice 3237, D2): fold the identity
-            // bookmark counts onto shelf filenames -- one
-            // parse for the whole shelf, the libResumeMap
-            // shape. A resolved path-form mark already
-            // folded into the identity count inside Prefs,
-            // so the path leg below only adds marks whose
-            // file dlMap never claimed; the two legs can
-            // never double-name one mark.
-            java.util.Map<String, Integer> bmById3237 =
-                    Prefs.bookmarkCountsByIdentity(DownloadedActivity.this);
-            if (!bmById3237.isEmpty()) {
-                for (Entry e : entries) {
-                    int n3237 = 0;
-                    Integer pathN3237 = bmById3237.get(e.file.getAbsolutePath());
-                    if (pathN3237 != null) n3237 += pathN3237.intValue();
-                    if (fileClaimCount.get(e.file.getName()) == null
-                            || fileClaimCount.get(e.file.getName()) <= 1) {
-                        String u3237 = fileToUrl.get(e.file.getName());
-                        if (u3237 != null) {
-                            Integer idN3237 = bmById3237.get(SiteHttp.identityUrl(u3237));
-                            if (idN3237 != null) n3237 += idN3237.intValue();
-                        }
-                    }
-                    if (n3237 > 0) libBmCount3237.put(e.file.getName(), Integer.valueOf(n3237));
-                }
-            }
-            // v17.13 (slice 3242, D2): fold the identity
-            // playlist counts onto shelf filenames -- one
-            // parse for the whole shelf, the libBmCount3237
-            // shape. A resolved path-form item already
-            // folded into the identity count inside Prefs,
-            // so the path leg below only adds items whose
-            // file dlMap never claimed; the two legs can
-            // never double-name one list membership.
-            java.util.Map<String, Integer> plById3242 =
-                    Prefs.playlistCountsByIdentity(DownloadedActivity.this);
-            if (!plById3242.isEmpty()) {
-                for (Entry e : entries) {
-                    int n3242 = 0;
-                    Integer pathN3242 = plById3242.get(e.file.getAbsolutePath());
-                    if (pathN3242 != null) n3242 += pathN3242.intValue();
-                    if (fileClaimCount.get(e.file.getName()) == null
-                            || fileClaimCount.get(e.file.getName()) <= 1) {
-                        String u3242 = fileToUrl.get(e.file.getName());
-                        if (u3242 != null) {
-                            Integer idN3242 = plById3242.get(SiteHttp.identityUrl(u3242));
-                            if (idN3242 != null) n3242 += idN3242.intValue();
-                        }
-                    }
-                    if (n3242 > 0) libPlCount3242.put(e.file.getName(), Integer.valueOf(n3242));
-                }
             }
             String savedUrl = pp.getString("lastPosUrl", "");
             int savedPos = pp.getInt("lastPos", 0);
@@ -6612,11 +6533,6 @@ public class DownloadedActivity extends Activity {
             // mode-3 view whose listened set emptied while
             // this screen was dead falls back like the rest.
             if (dlFilterMode == 3 && libListenedFiles.isEmpty()) dlFilterMode = 0;
-            // v17.15 (slice 3252, D3+D4): a restored
-            // bookmark/playlist view whose cache emptied
-            // while this screen was dead falls back too.
-            if (dlFilterMode == 4 && libBmCount3237.isEmpty()) dlFilterMode = 0;
-            if (dlFilterMode == 5 && libPlCount3242.isEmpty()) dlFilterMode = 0;
         }
         refreshDlFavHint();
         // v11.89: refresh the in-progress count on this load, not only on the
@@ -6804,12 +6720,6 @@ public class DownloadedActivity extends Activity {
             // v16.19 (slice 2470): mode 3 is the exact complement
             // of mode 2 over libListenedFiles — listened only.
             if (dlFilterMode == 3 && !libListenedFiles.contains(e.file.getName())) continue;
-            // v17.15 (slice 3252, D3+D4): modes 4/5 keep only
-            // bookmarked / in-playlists files -- the filename
-            // caches hold count>0 entries only, so containsKey
-            // is the filter population the chip counts name.
-            if (dlFilterMode == 4 && !libBmCount3237.containsKey(e.file.getName())) continue;
-            if (dlFilterMode == 5 && !libPlCount3242.containsKey(e.file.getName())) continue;
             // v8.04: search also matches the sayadaw name — every
             // row visibly shows it in its subtitle (libSayadawMap,
             // built per load by refreshLibMarkCache before this
@@ -7125,10 +7035,6 @@ public class DownloadedActivity extends Activity {
                         ? Lang.t(DownloadedActivity.this, "all_listened")
                         : dlFilterMode == 3 && dlQuery.length() == 0
                         ? Lang.t(DownloadedActivity.this, "empty_no_listened")
-                        : dlFilterMode == 4 && dlQuery.length() == 0
-                        ? Lang.t(DownloadedActivity.this, "empty_no_bookmarked") // v17.15 (slice 3252, D3)
-                        : dlFilterMode == 5 && dlQuery.length() == 0
-                        ? Lang.t(DownloadedActivity.this, "empty_no_playlist") // v17.15 (slice 3252, D4)
                         : Lang.t(DownloadedActivity.this, "no_search_match"));
                 if (wasGone && (dlSearchKeystroke || fadeEmpty || filterEmptyFade) && dlListLoaded) {
                     empty.setVisibility(android.view.View.VISIBLE);

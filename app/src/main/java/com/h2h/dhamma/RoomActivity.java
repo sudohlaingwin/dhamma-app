@@ -708,17 +708,6 @@ public class RoomActivity extends Activity {
                 // only -- playedTalks membership, the exact
                 // complement of mode 2's unlistened rule.
                 else if (drawerFilterMode == 4) { if (s != null && s.contains(SiteHttp.identityUrl(u))) out.add(i); }
-                // v17.15 (slice 3252, D5+D6): modes 5/6 =
-                // bookmarked only / in-playlists only, from
-                // the drawerBmCount3237/drawerPlCount3242
-                // caches the rows and header already read, so
-                // the chip count and this list can never
-                // disagree. Before the else: the else is the
-                // unlistened pick and swallows any mode. The
-                // empty-filter auto-reset in getCount covers
-                // an emptied set, like every other mode.
-                else if (drawerFilterMode == 5) { Integer nBm = drawerBmCount3237.get(SiteHttp.identityUrl(u)); if (nBm != null && nBm.intValue() > 0) out.add(i); }
-                else if (drawerFilterMode == 6) { Integer nPl = drawerPlCount3242.get(SiteHttp.identityUrl(u)); if (nPl != null && nPl.intValue() > 0) out.add(i); }
                 else if (s == null || !s.contains(SiteHttp.identityUrl(u))) out.add(i);
             }
         } catch (Exception ignored) {}
@@ -1850,7 +1839,6 @@ public class RoomActivity extends Activity {
         String url = bookmarkTalkUrl();
         if (url == null || url.length() == 0) { seekBar.setBookmarks(null); return; }
         seekBar.setBookmarks(Prefs.bookmarkListBoth(this, url));
-        drawerBmCount3237 = Prefs.bookmarkCountsByIdentity(this); // v17.12 (slice 3237, D3+D5): add/delete/fresh-track funnel
     }
 
     private void onBookmarkAdd() {
@@ -2118,7 +2106,6 @@ public class RoomActivity extends Activity {
                         }
                         int r50 = Prefs.playlistAdd(RoomActivity.this,
                                 names50.get(which), streamUrl, sdF50, title50);
-                        drawerPlCount3242 = Prefs.playlistCountsByIdentity(RoomActivity.this); // v17.13 (slice 3242, D3+D5)
                         android.widget.Toast.makeText(RoomActivity.this,
                                 Lang.t(RoomActivity.this, ChooserPlAdd.toastKey(r50)),
                                 android.widget.Toast.LENGTH_SHORT).show();
@@ -2170,7 +2157,6 @@ public class RoomActivity extends Activity {
                             return;
                         }
                         int r50 = Prefs.playlistAdd(RoomActivity.this, name50, url, sd, title);
-                        drawerPlCount3242 = Prefs.playlistCountsByIdentity(RoomActivity.this); // v17.13 (slice 3242, D3+D5)
                         android.widget.Toast.makeText(RoomActivity.this,
                                 Lang.t(RoomActivity.this, ChooserPlAdd.toastKey(r50)),
                                 android.widget.Toast.LENGTH_SHORT).show();
@@ -2306,7 +2292,6 @@ public class RoomActivity extends Activity {
                             }
                         }
                         int r = Prefs.playlistAdd(RoomActivity.this, name, url, sd, title);
-                        drawerPlCount3242 = Prefs.playlistCountsByIdentity(RoomActivity.this); // v17.13 (slice 3242, D3+D5)
                         android.widget.Toast.makeText(RoomActivity.this,
                                 Lang.t(RoomActivity.this, r == 0 ? "pl_added"
                                         : (r == 1 ? "pl_exists"
@@ -3251,30 +3236,11 @@ public class RoomActivity extends Activity {
     // v4.01: Wi-Fi-queued download URLs (see refreshQueuedSet below) —
     // cached like downloadedFiles so the row bind never touches prefs.
     private java.util.Set<String> queuedDownloads = new java.util.HashSet<String>();
-    // v4.24: live download progress per queued talk URL (percent),
-    // refreshed by pruneQueuedDownloads on the same 30s rescan +
-    // completion-broadcast cadence as the ⏳ marks themselves, so
-    // no row bind ever touches DownloadManager (the v4.01 rule).
-    private java.util.Map<String, Integer> dlProgress = new java.util.HashMap<String, Integer>();
     // v1.58: played/favourite marks, cached once per list load like
     // the downloaded names since v1.57 — the row bind used to call
     // getStringSet() twice for every row on every scroll bind.
     private java.util.Set<String> playedSet = new java.util.HashSet<String>();
     private java.util.Set<String> favSet = new java.util.HashSet<String>();
-    // v17.12 (slice 3237, D3+D5): bookmark counts by talk
-    // identity for the drawer rows and the now-playing
-    // line -- one parse per refreshMarkSets (and per
-    // refreshBookmarkTicks, the add/delete funnel), so
-    // the drawer bind and the 500ms poll read this cached
-    // map only, never prefs per row or per tick.
-    private java.util.Map<String, Integer> drawerBmCount3237 = new java.util.HashMap<String, Integer>();
-    // v17.13 (slice 3242, D3+D5): playlist list-counts by
-    // talk identity for the drawer rows and the now-playing
-    // line -- one parse per refreshMarkSets (and after every
-    // Room playlistAdd site, the add funnel), so the drawer
-    // bind and the 500ms poll read this cached map only,
-    // never prefs per row or per tick.
-    private java.util.Map<String, Integer> drawerPlCount3242 = new java.util.HashMap<String, Integer>();
     // v15.42 (slice 1922): newly-added talks — the identity URLs
     // that arrived since the previous Talks load of this
     // sayadaw (TalkListCache new-set, replaced per load). The
@@ -3476,8 +3442,6 @@ public class RoomActivity extends Activity {
         // listen repaints the fraction at once; getView reads
         // this map only, never talkDurGet per row.
         drawerDurCache = Prefs.talkDurMap(RoomActivity.this);
-        drawerBmCount3237 = Prefs.bookmarkCountsByIdentity(RoomActivity.this); // v17.12 (slice 3237, D3+D5)
-        drawerPlCount3242 = Prefs.playlistCountsByIdentity(RoomActivity.this); // v17.13 (slice 3242, D3+D5)
         refreshQueuedSet(); // v4.01: queued-download marks refresh with the other marks
     }
 
@@ -3501,14 +3465,6 @@ public class RoomActivity extends Activity {
         if (playedSet == null || favSet == null) refreshMarkSets();
         String m = "";
         if (!isPlayingTarget && playedSet != null && playedSet.contains(SiteHttp.identityUrl(t.url))) m += " ✓";
-        // v17.17 (slice 3262, D5): the preview names the
-        // bookmark/playlist counts too -- drawer caches by
-        // identity, hidden when 0, after the tick and
-        // before the resume mark. The playing target keeps
-        // them (state, not position -- the Up Next rule);
-        // only the tick/resume stay excluded for it.
-        Integer pvBm3262 = drawerBmCount3237.get(SiteHttp.identityUrl(t.url));
-        Integer pvPl3262 = drawerPlCount3242.get(SiteHttp.identityUrl(t.url));
         if (!isPlayingTarget) {
             int rp = Prefs.talkPosGet(RoomActivity.this, t.url);
             if (rp <= 5000 && isDownloadedFile(t.url)) {
@@ -3532,7 +3488,7 @@ public class RoomActivity extends Activity {
     // the queued head offline. Same sources as the drawer bind:
     // queueUrls + the playing talk's queue position for the
     // waiting number, isDownloadedFile (cache-only) + the
-    // queuedDownloads/dlProgress maps for ⬇/⏳%, favSet for ★ —
+    // queuedDownloads set for ⬇/⏳, favSet for ★ —
     // in the bind's own order ◈ ★ ⬇/⏳. The playing target keeps
     // only ★ (its ◈/⬇ already live on the Room line, like the
     // ✓/↺ exclusion in previewTalkMarks); the Previous restart
@@ -3547,8 +3503,7 @@ public class RoomActivity extends Activity {
             try {
                 if (isDownloadedFile(t.url)) off = "⬇ ";
                 else if (queuedDownloads != null && queuedDownloads.contains(t.url)) {
-                    Integer pct = dlProgress != null ? dlProgress.get(t.url) : null;
-                    off = "⏳ "; // v17.26 cleanup: download % removed
+                    off = "⏳ ";
                 }
             } catch (Exception ignored) {}
         }
@@ -5011,9 +4966,6 @@ if (snd65 >= 0) currentIndex = snd65;
         synchronized (DlLock.LOCK) {
         refreshQueuedSet();
         if (queuedDownloads.isEmpty()) {
-            // v4.24: no queue, no progress — drop stale percents so
-            // a later queue never inherits an old download's number.
-            if (!dlProgress.isEmpty()) dlProgress.clear();
             return false;
         }
         boolean changed = false;
@@ -5043,12 +4995,6 @@ if (snd65 >= 0) currentIndex = snd65;
         // status (-1, column missing) still counts as live,
         // like the old query-failure rule: never prune on a
         // transient read failure.
-        // v4.24: progress per live job, keyed two ways — by the
-        // source URL (COLUMN_URI, the talk URL itself) and by the
-        // destination filename (COLUMN_LOCAL_URI) — so a queued talk
-        // maps to its percent whichever column the job exposes.
-        java.util.Map<String, Integer> progressBySource = new java.util.HashMap<String, Integer>();
-        java.util.Map<String, Integer> progressByFile = new java.util.HashMap<String, Integer>();
         try {
             android.app.DownloadManager dm = (android.app.DownloadManager)
                     getSystemService(Context.DOWNLOAD_SERVICE);
@@ -5068,10 +5014,6 @@ if (snd65 >= 0) currentIndex = snd65;
                             android.app.DownloadManager.COLUMN_URI);
                     int statusCol = c.getColumnIndex(
                             android.app.DownloadManager.COLUMN_STATUS);
-                    int doneCol = c.getColumnIndex(
-                            android.app.DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
-                    int totalCol = c.getColumnIndex(
-                            android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
                     while (c.moveToNext()) {
                         int st = statusCol >= 0 ? c.getInt(statusCol) : -1;
                         if (st >= 0
@@ -5100,45 +5042,10 @@ if (snd65 >= 0) currentIndex = snd65;
                             int slash = dec81.lastIndexOf('/');
                             activeNames.add(slash >= 0 ? dec81.substring(slash + 1) : dec81);
                         }
-                        long done = doneCol >= 0 ? c.getLong(doneCol) : -1;
-                        long total = totalCol >= 0 ? c.getLong(totalCol) : -1;
-                        if (done >= 0 && total > 0) {
-                            int pct = (int) (done * 100 / total);
-                            if (srcCol >= 0 && c.getString(srcCol) != null)
-                                progressBySource.put(SiteHttp.identityUrl(c.getString(srcCol)), pct);
-                            if (uri != null) {
-                                // v11.81: same %XX decode as activeNames above — the progress
-                                // is looked up by the decoded mapped name, so an encoded key
-                                // here never matched and the ⏳ stayed bare.
-                                String dec81 = android.net.Uri.decode(uri);
-                                if (dec81 == null) dec81 = uri;
-                                int slash = dec81.lastIndexOf('/');
-                                progressByFile.put(slash >= 0 ? dec81.substring(slash + 1) : dec81, pct);
-                            }
-                        }
                     }
                 } finally { c.close(); }
             }
         } catch (Exception ignored) { activeNames = null; }
-        // v4.24: fold the job progress onto queued talk URLs — a
-        // source-URL hit first, else the dlMap filename — and treat
-        // a moved percent as a rescan change, so the row rebinds
-        // and the ⏳ gains its number instead of sitting bare
-        // until the file lands. Unknown total (or a failed query,
-        // activeNames null) keeps the bare ⏳ rather than a lie.
-        java.util.Map<String, Integer> newProgress = new java.util.HashMap<String, Integer>();
-        for (String u : queuedDownloads) {
-            Integer pct = progressBySource.get(SiteHttp.identityUrl(u));
-            if (pct == null) {
-                String mapped = mappedFileName(u);
-                if (mapped != null) pct = progressByFile.get(mapped);
-            }
-            if (pct != null) newProgress.put(u, pct);
-        }
-        if (!newProgress.equals(dlProgress)) {
-            dlProgress = newProgress;
-            changed = true;
-        }
         java.util.Iterator<String> it = queuedDownloads.iterator();
         while (it.hasNext()) {
             String url = it.next();
@@ -6324,21 +6231,10 @@ if (snd65 >= 0) currentIndex = snd65;
                     // strip keeps only the download-progress live legs).
                     String listenedMark = (currentIndex >= 0 && currentIndex < talks.size()
                             && playedSet.contains(SiteHttp.identityUrl(talks.get(currentIndex).url))) ? "✓ " : "";
-                    // v17.12 (slice 3237, D5): the sounding
-                    // talk's bookmark count, after the
-                    // listened tick -- the drawer order.
-                    // Cached-map lookup only (500ms poll),
-                    // hidden when 0. stripNowPlayingLive95
-                    // leaves it in place, so it is structural:
-                    // a count change pours once like the tick
-                    // landing, steady polls never churn.
                     String progMark = "";
                     if (currentIndex >= 0 && currentIndex < talks.size()
-                            && !isDownloadedFile(talks.get(currentIndex).url)) {
-                        Integer pct = dlProgress.get(talks.get(currentIndex).url);
-                        if (pct != null) progMark = "⏳ "; // v17.26 cleanup: download % removed
-                        else if (queuedDownloads.contains(talks.get(currentIndex).url)) progMark = "⏳ ";
-                    }
+                            && !isDownloadedFile(talks.get(currentIndex).url)
+                            && queuedDownloads.contains(talks.get(currentIndex).url)) progMark = "⏳ ";
                     // v4.29: a finished talk used to read exactly
                     // like a paused one on this line (▶ + title) —
                     // the listener back in the Room could not tell
@@ -7829,8 +7725,8 @@ if (snd65 >= 0) currentIndex = snd65;
             // reset to settled by the completed-close end-action
             // and the pour is the designed entrance. Only the
             // four cached inputs refreshMarkSets rewrites are
-            // diffed (fav/played/queued/durations); dlProgress
-            // is not rewritten by it, and isDownloadedFile is a
+            // diffed (fav/played/queued/durations);
+            // isDownloadedFile is a
             // live filesystem read, so neither can go stale here.
             java.util.Set<String> preFav01 = null;
             java.util.Set<String> prePlayed01 = null;
@@ -12592,15 +12488,7 @@ if (snd61 >= 0) currentIndex = snd61;
             // or mid-download reads ⏳ until the file lands and the
             // ⬇ mark (v3.08 fade) replaces it; never beside ⬇.
             boolean queued = !downloaded && queuedDownloads.contains(t.url);
-            // v4.24: a queued row's ⏳ carries its live percent
-            // ("⏳ 42% ") from the rescan's DownloadManager read,
-            // so a long download reads its progress without opening
-            // the system Downloads app; unknown total stays a bare ⏳.
-            String queueMark = "";
-            if (queued) {
-                Integer pct = dlProgress.get(t.url);
-                queueMark = "⏳ "; // v17.26 cleanup: download % removed
-            }
+            String queueMark = queued ? "⏳ " : "";
             // v4.32: queued rows carry their queue position ("◈1 ")
             // so the hand queue reads in the list itself, not just
             // the header count; the playing row never shows one.
@@ -12666,22 +12554,7 @@ if (snd61 >= 0) currentIndex = snd61;
             // no label fade).
             String newMark41 = (!rowPlaying116 && !played && resumeMark.length() == 0
                     && drawerNewTalkUrls != null && drawerNewTalkUrls.contains(SiteHttp.identityUrl(t.url))) ? "● " : "";
-            // v17.12 (slice 3237, D3): the bookmark count,
-            // after the listened tick and before the new
-            // dot -- the Talks row order. Cached-map lookup
-            // by identity only (the drawer rebinds on the
-            // 500ms poll), hidden when 0.
-            Integer bmN3237 = drawerBmCount3237.get(SiteHttp.identityUrl(t.url));
-            String bmMark3237 = "";
-            // v17.13 (slice 3242, D3): the playlist list
-            // count, after the bookmark count and before
-            // the new dot -- the Talks row order.
-            // Cached-map lookup by identity only (the
-            // drawer rebinds on the 500ms poll), hidden
-            // when 0.
-            Integer plN3242 = drawerPlCount3242.get(SiteHttp.identityUrl(t.url));
-            String plMark3242 = "";
-            if (titleView != null) titleView.setText(Fx.soundingRowMark(rowPlaying116, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + (fav ? "★ " : "") + (downloaded ? "⬇ " : "") + queueMark + (played && !rowPlaying116 ? "✓ " : "") + bmMark3237 + plMark3242 + newMark41 + t.title + resumeMark);
+            if (titleView != null) titleView.setText(Fx.soundingRowMark(rowPlaying116, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + (fav ? "★ " : "") + (downloaded ? "⬇ " : "") + queueMark + (played && !rowPlaying116 ? "✓ " : "") + newMark41 + t.title + resumeMark);
             // v15.30 (slice 1820): the sounding-row title colour melts on the flip instead of snapping — the last snap in the sounding-row transition (card v14.32, hairline v15.26, clock v15.26, held wash v15.29): the 500ms poll rebinds the drawer on a resync, and getView swapped the title colour in one frame (bare setTextColor), so a talk advancing, ending or handing over with the drawer open flashed the gold name in or out while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — its reason was that fading the whole label to ease a 2-char mark would flash the row; here no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▶/★/✓/⬇ marks + title text stay instant; the listened dim (alpha, below) now melts (v15.38, slice 1888).
             if (titleView != null) Fx.crossfadeTextColor(titleView, rowPlaying116
                     ? android.graphics.Color.parseColor("#C9A227")
