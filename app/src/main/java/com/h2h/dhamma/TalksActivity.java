@@ -2071,14 +2071,6 @@ public class TalksActivity extends Activity {
     // Null until onCreate wires them (applyTheme and the first
     // loadList both run before that point, so every painter
     // null-guards).
-    private android.widget.TextView chipTalkAll = null;
-    private android.widget.TextView chipTalkStar = null;
-    private android.widget.TextView chipTalkUnplayed = null;
-    private android.widget.TextView chipTalkDl = null;
-    private android.widget.TextView chipTalkListened = null;
-    private android.widget.TextView chipTalkBm = null; // v17.15 (slice 3252, D1)
-    private android.widget.TextView chipTalkPl = null; // v17.15 (slice 3252, D2)
-    private boolean chipTalkPainted3030 = false; // v16.72 (slice 3030, D1): first chip paint snaps, later count changes melt
 
     // v13.76 (slice 1068): chooser Play All button — null until
     // onCreate wires it (applyTheme and the first load both run
@@ -4064,205 +4056,12 @@ public class TalksActivity extends Activity {
         }
         rebuildVisible();
     }
-    // v13.95 (slice 1090): paint the visible chooser filter chips —
-    // the four filter views (v4.94 + v5.13) lived behind one cycling
-    // button in the search row: undiscoverable, and the active mode
-    // showed only as that button's label. Five direct chips now
-    // (All / ★ / Unplayed / Downloaded / Listened), same modes —
-    // the Listened chip (v16.18, slice 2465) carries the new
-    // filter_btn_listened key; its count is the playedTalks scan
-    // beside chipUnplayedN, so the two counts are exact
-    // complements. The Unplayed
-    // chip carries the new filter_btn_unplayed key (v16.15, slice
-    // 2427), whose 12 values are the shipped filter_btn_new array
-    // with the Burmese rebuilt from shipped fragments (the patch
-    // derives it, never hand-types it); the layout initial text
-    // is that same value, asserted by the patch. Active chip reads
-    // gold + bold, the others muted — the library chips' own
-    // language (DownloadedActivity refreshDlFilterChips); size
-    // follows the font setting on the chooser's old filter step
-    // (12/14/16). Called from applyTheme (create + return), from
-    // the chip wiring below, from clearFilter and from the rotation
-    // restore, so every mode change — chip tap, clear, restore —
-    // repaints the chips with no per-site call. Null-safe: applyTheme
-    // runs before onCreate wires the chips, and the first loadList
-    // runs before them too. No mode guard: a language change must
-    // repaint even when the mode is unchanged, like the old button.
-    // v14.39 (slice 1694): two rhythms, one painter — a chip tap
-    // melts the colours (refreshTalkFilterChipsAnimated, 250ms
-    // Fx.crossfadeTextColor, the v14.34 sleep-text rhythm) and the
-    // weight beside them (v15.38, slice 1894: 90ms dip, swap, 180ms
-    // rise — the weight IS the selection state, so its flip melts
-    // with the colour instead of snapping under the chip's Fx.press
-    // squash), while create / theme / language / rotation /
-    // clearFilter still land instantly through Fx.setTextColorNow,
-    // which cancels any in-flight melt and records the target so
-    // the helper's map can never disagree with the view.
-    private void refreshTalkFilterChips() {
-        paintTalkFilterChips(false);
-    }
 
-    // v14.39 (slice 1694): chip-tap entry — same painter, colours + weight melt.
-    private void refreshTalkFilterChipsAnimated() {
-        paintTalkFilterChips(true);
-    }
 
-    private void paintTalkFilterChips(boolean animate) {
-        if (chipTalkAll == null || chipTalkStar == null || chipTalkUnplayed == null || chipTalkDl == null || chipTalkListened == null || chipTalkBm == null || chipTalkPl == null) return; // v17.15 (slice 3252, D1+D2)
-        int f = Prefs.fontSize(TalksActivity.this);
-        float sz = f == 0 ? 12 : (f == 1 ? 14 : 16);
-        int gold = android.graphics.Color.parseColor("#C9A227");
-        // v11.53: the inactive filter label kept day muted brown
-        // (#7A6A58) at night too, while every other muted text
-        // on the themed screens switches to #C9BBA3 at night —
-        // same night value, day value exactly the layout colour.
-        int muted = Prefs.isNight(TalksActivity.this)
-                ? android.graphics.Color.parseColor("#C9BBA3")
-                : android.graphics.Color.parseColor("#7A6A58");
-        // v16.00 (slice 2264): chip counts — the filter chips read bare
-        // labels today, so the size of each view is invisible until
-        // tapped, while the header above already counts everything
-        // (star / downloaded / listened / resume / new / remaining).
-        // Same sources as the header's own fresh reads
-        // (refreshFavHeader), over the FULL talks list, never
-        // visibleHits — a search/filter/sort narrowing the shown list
-        // must not shrink the chip counts; the chips describe the
-        // sayadaw's whole list, like the header counts. Zero hides
-        // that chip's count (the header idiom — "zero keeps the plain
-        // counts"); All shows its total whenever the list is loaded.
-        // No new Lang key (the count is ASCII digits in parens), no
-        // Prefs write; sizes/colours/weights untouched — the v14.39
-        // colour melt and v15.38 weight melt ride unchanged, the
-        // count text snaps with the label while only colour/weight
-        // melt. The painter runs on create/theme/language/rotation/
-        // clearFilter + chip tap, never on the 1s tick, so the
-        // per-paint scan costs what the header's own refresh costs.
-        int chipAllN = talks == null ? 0 : talks.size();
-        int chipStarN = 0;
-        try {
-            java.util.Set<String> chipFt = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
-            if (chipFt != null && talks != null) for (Talk t : talks) if (chipFt.contains(SiteHttp.identityUrl(t.url))) chipStarN++;
-        } catch (Exception ignored) {}
-        // v16.15 (slice 2427): the Unplayed count is the filter's own
-        // population — playedTalks fresh from prefs, the same source
-        // rebuildFilter reads, so the count can never disagree with
-        // the list the chip shows. The old new-talk count described
-        // a different set (newTalkUrls) than the filter ever showed.
-        int chipUnplayedN = 0;
-        try {
-            java.util.Set<String> chipPl = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("playedTalks", null);
-            if (talks != null) for (Talk t : talks) if (chipPl == null || !chipPl.contains(SiteHttp.identityUrl(t.url))) chipUnplayedN++;
-        } catch (Exception ignored) {}
-        int chipDlN = 0;
-        if (talks != null) for (Talk t : talks) try { if (isTalkDownloaded(t.url)) chipDlN++; } catch (Exception ignored) {}
-        // v16.18 (slice 2465): the Listened count is the filter's
-        // own population — playedTalks fresh from prefs, the same
-        // source rebuildFilter reads, counted directly (never
-        // talks.size() minus chipUnplayedN), so the count can
-        // never disagree with the list the chip shows — including
-        // the null-set case, where the filter shows nothing.
-        int chipListenedN = 0;
-        try {
-            java.util.Set<String> chipPl2 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("playedTalks", null);
-            if (talks != null) for (Talk t : talks) if (chipPl2 != null && chipPl2.contains(SiteHttp.identityUrl(t.url))) chipListenedN++;
-        } catch (Exception ignored) {}
-        setTalkChipText3030(chipTalkAll, Lang.t(TalksActivity.this, "repeat_all"), chipAllN); // v16.72 (slice 3030, D1)
-        setTalkChipText3030(chipTalkStar, Lang.t(TalksActivity.this, "filter_btn_star"), chipStarN);
-        setTalkChipText3030(chipTalkUnplayed, Lang.t(TalksActivity.this, "filter_btn_unplayed"), chipUnplayedN);
-        setTalkChipText3030(chipTalkDl, Lang.t(TalksActivity.this, "filter_btn_dl"), chipDlN);
-        // v17.15 (slice 3252, D1+D2): the bookmark/playlist
-        // chip counts are the filter population -- talks
-        // with count>0 in the same caches rebuildFilter
-        // tests, never the sum of marks (the header total),
-        // so a chip count always equals its filtered list.
-        int chipBmN = 0;
-        if (talks != null) for (Talk t : talks) { Integer nBm = talkBmCount3237.get(SiteHttp.identityUrl(t.url)); if (nBm != null && nBm.intValue() > 0) chipBmN++; }
-        int chipPlN = 0;
-        if (talks != null) for (Talk t : talks) { Integer nPl = talkPlCount3242.get(SiteHttp.identityUrl(t.url)); if (nPl != null && nPl.intValue() > 0) chipPlN++; }
-        setTalkChipText3030(chipTalkListened, Lang.t(TalksActivity.this, "filter_btn_listened"), chipListenedN);
-        setTalkChipText3030(chipTalkBm, Lang.t(TalksActivity.this, "filter_btn_bm"), chipBmN); // v17.15 (slice 3252, D1)
-        setTalkChipText3030(chipTalkPl, Lang.t(TalksActivity.this, "filter_btn_pl"), chipPlN); // v17.15 (slice 3252, D2)
-        chipTalkPainted3030 = true; // v16.72 (slice 3030, D1)
-        chipTalkAll.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipTalkStar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipTalkUnplayed.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipTalkDl.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipTalkListened.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipTalkBm.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz); // v17.15 (slice 3252, D1)
-        chipTalkPl.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz); // v17.15 (slice 3252, D2)
-        paintChipColor(chipTalkAll, filterMode == 0 ? gold : muted, animate);
-        paintChipColor(chipTalkStar, filterMode == 1 ? gold : muted, animate);
-        paintChipColor(chipTalkUnplayed, filterMode == 2 ? gold : muted, animate);
-        paintChipColor(chipTalkDl, filterMode == 3 ? gold : muted, animate);
-        paintChipColor(chipTalkListened, filterMode == 4 ? gold : muted, animate);
-        paintChipColor(chipTalkBm, filterMode == 5 ? gold : muted, animate); // v17.15 (slice 3252, D1)
-        paintChipColor(chipTalkPl, filterMode == 6 ? gold : muted, animate); // v17.15 (slice 3252, D2)
-        paintChipWeight(chipTalkAll, filterMode == 0, animate);
-        paintChipWeight(chipTalkStar, filterMode == 1, animate);
-        paintChipWeight(chipTalkUnplayed, filterMode == 2, animate);
-        paintChipWeight(chipTalkDl, filterMode == 3, animate);
-        paintChipWeight(chipTalkListened, filterMode == 4, animate);
-        paintChipWeight(chipTalkBm, filterMode == 5, animate); // v17.15 (slice 3252, D1)
-        paintChipWeight(chipTalkPl, filterMode == 6, animate); // v17.15 (slice 3252, D2)
-        // v16.58 (slice 2891, D2): the selected chip wears the
-        // shared pill behind its gold + bold label, melting on
-        // tap and landing instantly elsewhere — the colour and
-        // weight rhythms above, one more channel.
-        paintChipPill(chipTalkAll, filterMode == 0, animate);
-        paintChipPill(chipTalkStar, filterMode == 1, animate);
-        paintChipPill(chipTalkUnplayed, filterMode == 2, animate);
-        paintChipPill(chipTalkDl, filterMode == 3, animate);
-        paintChipPill(chipTalkListened, filterMode == 4, animate);
-        paintChipPill(chipTalkBm, filterMode == 5, animate); // v17.15 (slice 3252, D1)
-        paintChipPill(chipTalkPl, filterMode == 6, animate); // v17.15 (slice 3252, D2)
-    }
 
-    // v16.72 (slice 3030, D1): one writer for a chooser
-    // chip's counted label -- change-only, so a tap or a
-    // search keystroke (counts unchanged) never touches
-    // alpha and the tap's colour/weight/pill melts ride
-    // untouched; a real count change melts like the Room
-    // drawer chips (3011) and the Downloaded chips (3013),
-    // the first paint snaps, cancel-first on the painted
-    // path (the 3004 stale-swap rule), a non-settled chip
-    // adopts instantly.
-    private void setTalkChipText3030(android.widget.TextView chip, String label, int n) {
-        String want3030 = label + (n > 0 ? " (" + n + ")" : "");
-        if (want3030.equals(chip.getText().toString())) return;
-        if (chipTalkPainted3030) {
-            boolean settled3030 = chip.getAlpha() >= 0.999f && chip.getText().length() > 0;
-            Fx.cancelMeltText(chip);
-            if (settled3030) Fx.meltText(chip, want3030);
-            else chip.setText(want3030);
-        } else chip.setText(want3030);
-    }
 
-    // v14.39 (slice 1694): one writer for a chip's colour, in both
-    // rhythms — melt on tap, instant elsewhere (see Fx.setTextColorNow
-    // for why the instant path must go through the helper too).
-    private void paintChipColor(android.widget.TextView chip, int color, boolean animate) {
-        if (animate) Fx.crossfadeTextColor(chip, color);
-        else Fx.setTextColorNow(chip, color);
-    }
 
-    // v15.38 (slice 1894): one writer for a chip's weight, in both
-    // rhythms — melt on tap, instant elsewhere (see
-    // Fx.setChipWeightNow for why the instant path must go through
-    // the helper too). Mirrors paintChipColor (v14.39).
-    private void paintChipWeight(android.widget.TextView chip, boolean bold, boolean animate) {
-        if (animate) Fx.meltChipWeight(chip, bold);
-        else Fx.setChipWeightNow(chip, bold);
-    }
 
-    // v16.58 (slice 2891, D2): one writer for a chip's selected
-    // pill, in both rhythms — melt on tap, instant elsewhere
-    // (see Fx.setChipPillNow for why the instant path must go
-    // through the helper too). Mirrors paintChipColor (v14.39)
-    // and paintChipWeight (v15.38).
-    private void paintChipPill(android.widget.TextView chip, boolean selected, boolean animate) {
-        if (animate) Fx.crossfadeChipPill(chip, selected);
-        else Fx.setChipPillNow(chip, selected);
-    }
 
     // v14.23 (slice 1677): chooser list-change pour — the first
     // grid load pours (v2.07) and Main's search pours on a
@@ -13612,43 +13411,10 @@ public class TalksActivity extends Activity {
         if (!anchorSounds42) openRoom(anchorTi42);
     }
 
-    // v13.95 (slice 1090): one direct-set path for the filter mode —
-    // the cycling button's click body, extracted verbatim (dedent
-    // 20sp -> 8sp) so a chip tap can never disagree with it: same
-    // toast keys, same rebuild + rebind. A tap on the already-active
-    // chip just returns (the caller taps first); the old cycle's
-    // increment could never land on the same mode. The cycling
-    // button itself is gone — the chips are the only filter control.
-    // v14.23 (slice 1677): the old body pinned lastAnimPos to MAX
-    // here, so a chip tap snapped the new rows in; the rows now
-    // pour when the filtered set actually changes (helper above),
-    // the same set-changed rule as Main's search (v2.48).
-    private void setTalkFilterMode(int mode) {
-        if (mode == filterMode) return;
-        filterMode = mode;
-        refreshTalkFilterChipsAnimated(); // v14.39 (slice 1694): chip tap melts the colours + weight — the rows pour below (v14.23) while the tapped chip warms to gold and firms to bold; the instant painter stays for create/theme/restore/clearFilter.
-        // v15.18 (slice 1781): capture BEFORE rebuildFilter + the rebind below move the rows — the posted glide after the notify parks each moved survivor at its old top (see captureTalkSetGlide).
-        final java.util.HashMap<Integer, Integer> tops82 = captureTalkSetGlide();
-        rebuildFilter();
-        maybePourOnListChange();
-        if (adapter != null) adapter.notifyDataSetChanged();
-        postTalkSetGlide(tops82);
-        android.widget.Toast.makeText(TalksActivity.this,
-                filterMode == 1 ? Lang.t(TalksActivity.this, "filter_starred_only")
-                        : (filterMode == 2 ? Lang.t(TalksActivity.this, "filter_unlistened_only")
-                                : (filterMode == 3 ? Lang.t(TalksActivity.this, "filter_downloaded_only")
-                                        : (filterMode == 4 ? Lang.t(TalksActivity.this, "filter_listened_only")
-                                                : (filterMode == 5 ? Lang.t(TalksActivity.this, "filter_bm_only") // v17.15 (slice 3252, D1)
-                                                        : (filterMode == 6 ? Lang.t(TalksActivity.this, "filter_pl_only") // v17.15 (slice 3252, D2)
-                                                                : Lang.t(TalksActivity.this, "filter_talks_all")))))),
-                android.widget.Toast.LENGTH_SHORT).show();
-    }
     private void clearFilter() {
         if (filterMode == 0) return;
         filterMode = 0;
         filterHits = null;
-        refreshTalkFilterChips();
-        // v15.18 (slice 1781): capture BEFORE rebuildVisible + the rebind below move the rows — a widening change moves survivors DOWN and glides them down home (see captureTalkSetGlide).
         final java.util.HashMap<Integer, Integer> tops82 = captureTalkSetGlide();
         rebuildVisible();
         maybePourOnListChange(); // v14.23: same set-changed pour as a chip tap
@@ -16681,52 +16447,11 @@ public class TalksActivity extends Activity {
                 // skips the scroll restore (positions are filtered).
                 // v4.94: restore the filter FIRST, so the search
                 // watcher's rebuild already intersects with it.
-                int savedFilter = savedInstanceState.getInt("talkFilterMode", 0);
-                if (savedFilter != 0) {
-                    // v11.83: restore the filter only when it still
-                    // matches at least one talk — the Room drawer's
-                    // filterOk check (process death + favourites /
-                    // played cleared in Settings left a filter whose
-                    // set was empty; the list itself was right,
-                    // only the mode stuck).
-                    boolean filterOk = false;
-                    try {
-                        android.content.SharedPreferences spf =
-                                getSharedPreferences("dhamma", MODE_PRIVATE);
-                        java.util.Set<String> ft = spf.getStringSet("favTalks", null);
-                        java.util.Set<String> pl = spf.getStringSet("playedTalks", null);
-                        for (int i = 0; i < talks.size(); i++) {
-                            String u = talks.get(i).url;
-                            if (savedFilter == 3) { if (isTalkDownloaded(u)) { filterOk = true; break; } }
-                            else if (savedFilter == 1) { if (ft != null && ft.contains(SiteHttp.identityUrl(u))) { filterOk = true; break; } }
-                            else if (savedFilter == 4) { if (pl != null && pl.contains(SiteHttp.identityUrl(u))) { filterOk = true; break; } }
-                            // v17.15 (slice 3252, D1+D2): modes 5/6
-                            // restore on a bookmarked / playlist
-                            // talk -- the caches were refreshed by
-                            // refreshTalkRowMarks(true) above, and
-                            // the else would misread them as the
-                            // unlistened view.
-                            else if (savedFilter == 5) { Integer nBm = talkBmCount3237.get(SiteHttp.identityUrl(u)); if (nBm != null && nBm.intValue() > 0) { filterOk = true; break; } }
-                            else if (savedFilter == 6) { Integer nPl = talkPlCount3242.get(SiteHttp.identityUrl(u)); if (nPl != null && nPl.intValue() > 0) { filterOk = true; break; } }
-                            else if (pl == null || !pl.contains(SiteHttp.identityUrl(u))) { filterOk = true; break; }
-                        }
-                    } catch (Exception ignored) {}
-                    if (filterOk) {
-                        filterMode = savedFilter;
-                        android.view.View sRowF = findViewById(R.id.talkSearchRow);
-                        if (sRowF != null) sRowF.setVisibility(View.VISIBLE);
-                        android.view.View fRowF = findViewById(R.id.talkFilterRow);
-                        if (fRowF != null) fRowF.setVisibility(View.VISIBLE);
-                        refreshTalkFilterChips();
-                        rebuildFilter();
-                    }
-                }
+                // v17.20 cleanup: filter chips removed — saved filter ignored, all talks show.
                 String savedSearch = savedInstanceState.getString("talkSearch", "");
                 if (savedSearch != null && savedSearch.length() > 0) {
                     android.view.View sRow = findViewById(R.id.talkSearchRow);
                     if (sRow != null) sRow.setVisibility(View.VISIBLE);
-                    android.view.View fRow = findViewById(R.id.talkFilterRow);
-                    if (fRow != null) fRow.setVisibility(View.VISIBLE);
                     // v14.23 (slice 1677): hold the restore flag while
                     // the saved query goes back into the box — the
                     // watcher fires on setText, and without the flag its
@@ -23323,8 +23048,6 @@ public class TalksActivity extends Activity {
             // Same EXISTING keys refreshTalkFilterChips already uses, so
             // Burmese display is byte-identical; the null guard inside
             // makes the pre-wire first-create pass a safe no-op.
-            refreshTalkFilterChips();
-            // v9.97: the search box kept its layout size (16sp) in
             // every font setting -- Main's and Downloaded's search
             // boxes both follow Prefs.fontSize and the Talks rows
             // do, but applyTheme() never sized this row, so a
@@ -26204,81 +25927,6 @@ public class TalksActivity extends Activity {
         if (clear != null) clear.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) { Fx.morph(v); clearSearch(); }
         });
-        // v13.95 (slice 1090): wire the visible filter chips — one
-        // tap sets the mode directly (setTalkFilterMode, the cycle's
-        // own body); the cycling button is gone. The chips paint
-        // from refreshTalkFilterChips below, and setTalkFilterMode
-        // repaints them on every later change. A filtered view
-        // applies to the full list, and the rows pour when the
-        // filtered set actually changes (v14.23, same set-changed
-        // rule as the search watcher).
-        chipTalkAll = findViewById(R.id.chipTalkAll);
-        chipTalkStar = findViewById(R.id.chipTalkStar);
-        chipTalkUnplayed = findViewById(R.id.chipTalkUnplayed);
-        chipTalkDl = findViewById(R.id.chipTalkDl);
-        chipTalkListened = findViewById(R.id.chipTalkListened);
-        chipTalkBm = findViewById(R.id.chipTalkBm); // v17.15 (slice 3252, D1)
-        chipTalkPl = findViewById(R.id.chipTalkPl); // v17.15 (slice 3252, D2)
-        if (chipTalkAll != null) chipTalkAll.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(TalksActivity.this);
-                setTalkFilterMode(0);
-            }
-        });
-        if (chipTalkStar != null) chipTalkStar.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(TalksActivity.this);
-                setTalkFilterMode(1);
-            }
-        });
-        if (chipTalkUnplayed != null) chipTalkUnplayed.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(TalksActivity.this);
-                setTalkFilterMode(2);
-            }
-        });
-        if (chipTalkDl != null) chipTalkDl.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(TalksActivity.this);
-                setTalkFilterMode(3);
-            }
-        });
-        // v16.18 (slice 2465): the Listened chip — one tap shows
-        // just the listened talks (mode 4, the Unplayed chip's
-        // exact complement); same Fx.tap + setTalkFilterMode
-        // shape as its siblings, so the toast, the pour and the
-        // chip melt all ride the same path.
-        if (chipTalkListened != null) chipTalkListened.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(TalksActivity.this);
-                setTalkFilterMode(4);
-            }
-        });
-        // v17.15 (slice 3252, D1+D2): the bookmark/playlist
-        // chips -- same Fx.tap + setTalkFilterMode shape as
-        // their siblings, so toast, pour and chip melt ride
-        // the same path.
-        if (chipTalkBm != null) chipTalkBm.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(TalksActivity.this);
-                setTalkFilterMode(5);
-            }
-        });
-        if (chipTalkPl != null) chipTalkPl.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(TalksActivity.this);
-                setTalkFilterMode(6);
-            }
-        });
-        if (chipTalkAll != null) Fx.press(chipTalkAll);
-        if (chipTalkStar != null) Fx.press(chipTalkStar);
-        if (chipTalkUnplayed != null) Fx.press(chipTalkUnplayed);
-        if (chipTalkDl != null) Fx.press(chipTalkDl);
-        if (chipTalkListened != null) Fx.press(chipTalkListened);
-        if (chipTalkBm != null) Fx.press(chipTalkBm); // v17.15 (slice 3252, D1)
-        if (chipTalkPl != null) Fx.press(chipTalkPl); // v17.15 (slice 3252, D2)
-        refreshTalkFilterChips();
-        // applyTheme() already ran before this wire on first create,
         // so theme the box here too (night would otherwise wait for
         // a return to restyle it).
         boolean night = Prefs.isNight(this);
@@ -27902,20 +27550,6 @@ public class TalksActivity extends Activity {
                                 }
                             } else if (sRow.getVisibility() == android.view.View.VISIBLE) {
                                 Fx.fadeOut(sRow, 200);
-                            }
-                        }
-                        android.view.View fRow = findViewById(R.id.talkFilterRow);
-                        if (fRow != null) {
-                            boolean showRow = !found.isEmpty();
-                            if (showRow) {
-                                if (fRow.getVisibility() != android.view.View.VISIBLE) {
-                                    fRow.setVisibility(android.view.View.VISIBLE);
-                                    Fx.fadeIn(fRow, 250);
-                                } else if (fRow.getAlpha() < 0.999f) {
-                                    Fx.fadeIn(fRow, 250);
-                                }
-                            } else if (fRow.getVisibility() == android.view.View.VISIBLE) {
-                                Fx.fadeOut(fRow, 200);
                             }
                         }
                         refreshTalkPlayAllRow(); // v13.76: Play All lands with the list

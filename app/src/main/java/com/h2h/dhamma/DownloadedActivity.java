@@ -169,17 +169,10 @@ public class DownloadedActivity extends Activity {
     // Null until onCreate wires them (applyTheme and the first
     // loadList both run before that point, so every painter
     // null-guards).
-    private android.widget.TextView chipDlAll = null;
-    private android.widget.TextView chipDlStar = null;
-    private android.widget.TextView chipDlNew = null;
-    private android.widget.TextView chipDlListened = null;
-    private android.widget.TextView chipDlBm = null; // v17.15 (slice 3252, D3)
-    private android.widget.TextView chipDlPl = null; // v17.15 (slice 3252, D4)
     // v16.70 (slice 3013, D4): first-paint gate for the
     // chip count melts -- false until paintDlFilterChips
     // has run once, so the layout's bare labels snap to
     // their counted form on create instead of dipping.
-    private boolean chipDlPainted3013 = false;
 
     // v15.45 (slice 1938): empty-library Browse button — null
     // until onCreate wires it; refreshDlEmptyCta re-finds it
@@ -19244,7 +19237,7 @@ public class DownloadedActivity extends Activity {
             // query (saved above); the first loadList's cache guard
             // clears it again if its set emptied, and its hint
             // refresh follows the flag either way.
-            dlFilterMode = savedInstanceState.getInt("dlFilterMode", 0);
+            dlFilterMode = 0; // v17.20 cleanup: filter chips removed — saved filter ignored, all talks show.
             libQueueOnly = savedInstanceState.getBoolean("libQueueOnly", false);
             String savedQ = savedInstanceState.getString("dlQuery", "");
             dlQuery = savedQ.trim().toLowerCase();
@@ -19394,74 +19387,11 @@ public class DownloadedActivity extends Activity {
                     // v13.75 (slice 1066): the cycle now delegates to
                     // setDlFilterMode — the same body, so a chip tap
                     // and the long-press can never disagree.
-                    setDlFilterMode((dlFilterMode + 1) % 6, v); // v17.15 (slice 3252, D3+D4): cycle covers the bookmark/playlist modes too
+                    // v17.20 cleanup: hidden filter cycle removed — empty-query long-press just blips.
                 }
                 return true;
             }
         });
-        // v13.75 (slice 1066): wire the visible filter chips — one
-        // tap sets the mode directly (setDlFilterMode, the cycle's
-        // own body); the long-press cycle stays as the gesture. The
-        // chips paint from refreshDlFilterChips below, and the
-        // applyDlFilter tail repaints them on every later change.
-        chipDlAll = findViewById(R.id.chipDlAll);
-        chipDlStar = findViewById(R.id.chipDlStar);
-        chipDlNew = findViewById(R.id.chipDlNew);
-        chipDlListened = findViewById(R.id.chipDlListened);
-        chipDlBm = findViewById(R.id.chipDlBm); // v17.15 (slice 3252, D3)
-        chipDlPl = findViewById(R.id.chipDlPl); // v17.15 (slice 3252, D4)
-        if (chipDlAll != null) chipDlAll.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Fx.tap(DownloadedActivity.this);
-                setDlFilterMode(0, v);
-            }
-        });
-        if (chipDlStar != null) chipDlStar.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Fx.tap(DownloadedActivity.this);
-                setDlFilterMode(1, v);
-            }
-        });
-        if (chipDlNew != null) chipDlNew.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Fx.tap(DownloadedActivity.this);
-                setDlFilterMode(2, v);
-            }
-        });
-        // v16.19 (slice 2470): the Listened chip — one tap shows
-        // just the listened talks (mode 3, the New chip's exact
-        // complement); same Fx.tap + setDlFilterMode shape as
-        // its siblings, so the toast, the pour and the chip
-        // melt all ride the same path.
-        if (chipDlListened != null) chipDlListened.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Fx.tap(DownloadedActivity.this);
-                setDlFilterMode(3, v);
-            }
-        });
-        // v17.15 (slice 3252, D3+D4): the bookmark/playlist
-        // chips -- same Fx.tap + setDlFilterMode shape as
-        // their siblings.
-        if (chipDlBm != null) chipDlBm.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Fx.tap(DownloadedActivity.this);
-                setDlFilterMode(4, v);
-            }
-        });
-        if (chipDlPl != null) chipDlPl.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Fx.tap(DownloadedActivity.this);
-                setDlFilterMode(5, v);
-            }
-        });
-        if (chipDlAll != null) Fx.press(chipDlAll);
-        if (chipDlStar != null) Fx.press(chipDlStar);
-        if (chipDlNew != null) Fx.press(chipDlNew);
-        if (chipDlListened != null) Fx.press(chipDlListened);
-        if (chipDlBm != null) Fx.press(chipDlBm); // v17.15 (slice 3252, D3)
-        if (chipDlPl != null) Fx.press(chipDlPl); // v17.15 (slice 3252, D4)
-        refreshDlFilterChips();
-        // v2.11: press feedback on the library header buttons —
         // the last header surface v2.08 missed (rows got it then).
         // Visual only; clicks still work (Fx.press returns false).
         if (sortBtn != null) Fx.press(sortBtn);
@@ -19563,7 +19493,7 @@ public class DownloadedActivity extends Activity {
             Fx.entrance(findViewById(R.id.dlHeader), findViewById(R.id.dlSubtitle),
                     findViewById(R.id.dlBtnRow), findViewById(R.id.btnDlPlayAll),
                     findViewById(R.id.btnDlDeleteAll), findViewById(R.id.dlSearchRow),
-                    findViewById(R.id.dlFilterRow), findViewById(R.id.totalText));
+                    findViewById(R.id.totalText));
         if (dlSearch != null) dlSearch.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
@@ -20752,235 +20682,13 @@ public class DownloadedActivity extends Activity {
         dlDirPendingTicks = 0;
     }
 
-    // v13.75 (slice 1066): paint the visible library filter chips —
-    // the star / unlistened filter views (v4.95) lived behind a
-    // long-press on the search field only: undiscoverable, and the
-    // active mode showed only as a hint prefix. Three direct chips
-    // now (All / star / new), same modes, same Lang keys the
-    // chooser's filter button already uses (repeat_all /
-    // filter_btn_star / filter_btn_new) — no new key, no Burmese
-    // literal in code (the layout initial texts are the same
-    // shipped values, asserted by the patch). Active chip reads
-    // gold + bold, the others muted — the chooser's own
-    // active/inactive language (TalksActivity refreshFilterBtn);
-    // size follows the font setting on the chooser's filter step
-    // (12/14/16). Called from applyTheme (create + return) and
-    // from the tail of applyDlFilter, so every mode change — chip
-    // tap, search long-press cycle, clear-button long-press reset,
-    // loadList guard, rotation restore — repaints the chips with
-    // no per-site call. Null-safe: applyTheme runs before onCreate
-    // wires the chips, and the first loadList runs before them
-    // too. No mode guard: a language change must repaint even
-    // when the mode is unchanged, like the chooser's button.
-    // v14.40 (slice 1695): two rhythms, one painter — a chip tap
-    // (or the search long-press cycle, the same body) melts the
-    // colours (refreshDlFilterChipsAnimated, 250ms
-    // Fx.crossfadeTextColor, the v14.34 sleep-text rhythm, the
-    // chooser chips' v14.39 melt) and the weight beside them
-    // (v15.38, slice 1894: 90ms dip, swap, 180ms rise — the weight
-    // IS the selection state, so its flip melts with the colour
-    // instead of snapping under the chip's Fx.press squash), while
-    // create / theme / language / rotation / clear-button reset
-    // still land instantly through Fx.setTextColorNow, which
-    // cancels any in-flight melt and records the target so the
-    // helper's map can never disagree with the view. The melt is
-    // armed by setDlFilterMode and consumed by the applyDlFilter
-    // tail (dlFilterMelt flag): the tail repaints the chips on
-    // every pass, so the animated entry can only run from there.
-    private void refreshDlFilterChips() {
-        paintDlFilterChips(false);
-    }
 
-    // v14.40 (slice 1695): chip-tap entry — same painter, colours + weight melt.
-    private void refreshDlFilterChipsAnimated() {
-        paintDlFilterChips(true);
-    }
 
-    private void paintDlFilterChips(boolean animate) {
-        if (chipDlAll == null || chipDlStar == null || chipDlNew == null || chipDlListened == null || chipDlBm == null || chipDlPl == null) return; // v17.15 (slice 3252, D3+D4)
-        int f = cachedDlFont;
-        float sz = f == 0 ? 12 : (f == 1 ? 14 : 16);
-        int gold = android.graphics.Color.parseColor("#C9A227");
-        int muted = cachedDlNight ? android.graphics.Color.parseColor("#C9BBA3")
-                : android.graphics.Color.parseColor("#7A6A58");
-        // v16.00 (slice 2265): chip counts — the filter chips read bare
-        // labels today, so the size of each view is invisible until
-        // tapped, while the footer below already counts everything
-        // (count + MB + star + in-progress + queue + listened + resume
-        // + Up Next). Same sources as the footer's own loops
-        // (updateTotal: the fav loop over entries, the played loop
-        // over entries), over the FULL entries list, never shownDl —
-        // a search/filter/sort narrowing the shown list must not
-        // shrink the chip counts; the chips describe the whole shelf,
-        // like the footer counts. New is the filter's own rule
-        // (applyDlFilter: entries NOT in libListenedFiles) — NOT
-        // dlNewFiles, the newly-downloaded-since-last-visit set,
-        // which the New view never shows. Listened (v16.19, slice
-        // 2470) is the direct complement — entries IN
-        // libListenedFiles, the same cache the New arm negates,
-        // so the two counts can never disagree. Zero hides that
-        // chip's
-        // count (the footer idiom — "zero keeps the plain counts");
-        // All shows its total whenever the list is loaded. No new
-        // Lang key (the count is ASCII digits in parens), no Prefs
-        // write; sizes/colours/weights untouched — the v14.40 colour
-        // melt and v15.38 weight melt ride unchanged, the count text
-        // snaps with the label while only colour/weight melt. The
-        // painter runs on create/language/filter-change + chip tap
-        // (the applyDlFilter tail repaints), never on the 1s tick,
-        // so the per-paint scan costs what the footer's own refresh
-        // costs.
-        int chipDlAllN = entries == null ? 0 : entries.size();
-        int chipDlStarN = 0;
-        if (entries != null) for (Entry e : entries) if (libFavFiles.contains(e.file.getName())) chipDlStarN++;
-        int chipDlNewN = 0;
-        if (entries != null) for (Entry e : entries) if (!libListenedFiles.contains(e.file.getName())) chipDlNewN++;
-        // v16.19 (slice 2470): the Listened count is the filter's
-        // own population — entries IN libListenedFiles, the direct
-        // complement of the New count above (same cache, same
-        // loop), so the two counts can never disagree — including
-        // the null-entries case, where both stay 0.
-        int chipDlListenedN = 0;
-        if (entries != null) for (Entry e : entries) if (libListenedFiles.contains(e.file.getName())) chipDlListenedN++;
-        setDlChipText3013(chipDlAll, Lang.t(DownloadedActivity.this, "repeat_all"), chipDlAllN); // v16.70 (slice 3013, D4)
-        setDlChipText3013(chipDlStar, Lang.t(DownloadedActivity.this, "filter_btn_star"), chipDlStarN);
-        setDlChipText3013(chipDlNew, Lang.t(DownloadedActivity.this, "filter_btn_new"), chipDlNewN);
-        // v17.15 (slice 3252, D3+D4): the bookmark/playlist
-        // chip counts are the filter population -- entries
-        // with count>0 in the same filename caches
-        // applyDlFilter tests, never the sum of marks (the
-        // footer total), so a chip count always equals its
-        // filtered list.
-        int chipDlBmN = 0;
-        if (entries != null) for (Entry e : entries) { Integer nBm = libBmCount3237.get(e.file.getName()); if (nBm != null && nBm.intValue() > 0) chipDlBmN++; }
-        int chipDlPlN = 0;
-        if (entries != null) for (Entry e : entries) { Integer nPl = libPlCount3242.get(e.file.getName()); if (nPl != null && nPl.intValue() > 0) chipDlPlN++; }
-        setDlChipText3013(chipDlListened, Lang.t(DownloadedActivity.this, "filter_btn_listened"), chipDlListenedN);
-        setDlChipText3013(chipDlBm, Lang.t(DownloadedActivity.this, "filter_btn_bm"), chipDlBmN); // v17.15 (slice 3252, D3)
-        setDlChipText3013(chipDlPl, Lang.t(DownloadedActivity.this, "filter_btn_pl"), chipDlPlN); // v17.15 (slice 3252, D4)
-        chipDlPainted3013 = true; // v16.70 (slice 3013, D4)
-        chipDlAll.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipDlStar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipDlNew.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipDlListened.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipDlBm.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz); // v17.15 (slice 3252, D3)
-        chipDlPl.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz); // v17.15 (slice 3252, D4)
-        paintDlChipColor(chipDlAll, dlFilterMode == 0 ? gold : muted, animate);
-        paintDlChipColor(chipDlStar, dlFilterMode == 1 ? gold : muted, animate);
-        paintDlChipColor(chipDlNew, dlFilterMode == 2 ? gold : muted, animate);
-        paintDlChipColor(chipDlListened, dlFilterMode == 3 ? gold : muted, animate);
-        paintDlChipColor(chipDlBm, dlFilterMode == 4 ? gold : muted, animate); // v17.15 (slice 3252, D3)
-        paintDlChipColor(chipDlPl, dlFilterMode == 5 ? gold : muted, animate); // v17.15 (slice 3252, D4)
-        paintDlChipWeight(chipDlAll, dlFilterMode == 0, animate);
-        paintDlChipWeight(chipDlStar, dlFilterMode == 1, animate);
-        paintDlChipWeight(chipDlNew, dlFilterMode == 2, animate);
-        paintDlChipWeight(chipDlListened, dlFilterMode == 3, animate);
-        paintDlChipWeight(chipDlBm, dlFilterMode == 4, animate); // v17.15 (slice 3252, D3)
-        paintDlChipWeight(chipDlPl, dlFilterMode == 5, animate); // v17.15 (slice 3252, D4)
-        // v16.58 (slice 2891, D2): the selected chip wears the
-        // shared pill behind its gold + bold label, melting on
-        // tap and landing instantly elsewhere — the colour and
-        // weight rhythms above, one more channel (the chooser
-        // chips' twin).
-        paintDlChipPill(chipDlAll, dlFilterMode == 0, animate);
-        paintDlChipPill(chipDlStar, dlFilterMode == 1, animate);
-        paintDlChipPill(chipDlNew, dlFilterMode == 2, animate);
-        paintDlChipPill(chipDlListened, dlFilterMode == 3, animate);
-        paintDlChipPill(chipDlBm, dlFilterMode == 4, animate); // v17.15 (slice 3252, D3)
-        paintDlChipPill(chipDlPl, dlFilterMode == 5, animate); // v17.15 (slice 3252, D4)
-    }
 
-    // v14.40 (slice 1695): one writer for a library chip's colour,
-    // in both rhythms — melt on tap, instant elsewhere (see
-    // Fx.setTextColorNow for why the instant path must go through
-    // the helper too). Mirrors the chooser's paintChipColor (v14.39).
-    private void paintDlChipColor(android.widget.TextView chip, int color, boolean animate) {
-        if (animate) Fx.crossfadeTextColor(chip, color);
-        else Fx.setTextColorNow(chip, color);
-    }
 
-    // v15.38 (slice 1894): one writer for a library chip's weight,
-    // in both rhythms — melt on tap, instant elsewhere (see
-    // Fx.setChipWeightNow for why the instant path must go through
-    // the helper too). Mirrors the chooser's paintChipWeight.
-    private void paintDlChipWeight(android.widget.TextView chip, boolean bold, boolean animate) {
-        if (animate) Fx.meltChipWeight(chip, bold);
-        else Fx.setChipWeightNow(chip, bold);
-    }
 
-    // v16.58 (slice 2891, D2): one writer for a library chip's
-    // selected pill, in both rhythms — melt on tap, instant
-    // elsewhere (see Fx.setChipPillNow for why the instant path
-    // must go through the helper too). Mirrors the chooser's
-    // paintChipPill.
-    private void paintDlChipPill(android.widget.TextView chip, boolean selected, boolean animate) {
-        if (animate) Fx.crossfadeChipPill(chip, selected);
-        else Fx.setChipPillNow(chip, selected);
-    }
 
-    // v16.70 (slice 3013, D4): one writer for a library
-    // chip's counted label -- change-only, so a tap or a
-    // search keystroke (counts unchanged) never touches
-    // alpha and the tap's weight melt rides untouched; a
-    // real count change melts like the colour/weight/pill
-    // beside it, the first paint snaps, cancel-first on
-    // the painted path (the 3004 stale-swap rule).
-    private void setDlChipText3013(android.widget.TextView chip, String label, int n) {
-        String want3013 = label + (n > 0 ? " (" + n + ")" : "");
-        if (want3013.equals(chip.getText().toString())) return;
-        if (chipDlPainted3013) {
-            boolean settled3013 = chip.getAlpha() >= 0.999f && chip.getText().length() > 0;
-            Fx.cancelMeltText(chip);
-            if (settled3013) Fx.meltText(chip, want3013);
-            else chip.setText(want3013);
-        } else chip.setText(want3013);
-    }
 
-    // v13.75 (slice 1066): one direct-set path for the filter mode —
-    // the search long-press cycle's body, extracted verbatim
-    // (dedent 20sp -> 8sp) so a chip tap and the cycle can never
-    // disagree: same toasts (empty star set / all listened / the
-    // mode word), same queue-only exit (v4.58), same keyboard hide
-    // (v4.22 rule), same filter + hint + footer refresh (v12.37:
-    // the footer follows the filter, so its Up Next line never
-    // names a filtered-out file). A tap on the already-active chip
-    // just returns (the caller taps first); the cycle's increment
-    // can never land on the same mode.
-    private void setDlFilterMode(int mode, android.view.View v) {
-        if (mode == dlFilterMode) return;
-        dlFilterMode = mode;
-        // v14.24 (slice 1678): a real mode change re-filters below —
-        // arm the filter-change pour (consumed in applyDlFilter).
-        dlFilterChange = true;
-        // v14.25 (slice 1679): the same tap may land on an empty
-        // set — arm the empty-view fade with it (consumed in
-        // applyDlFilter's empty-view block; harmless when rows
-        // match, since the else branch ignores the flag).
-        dlFilterEmptyFade = true;
-        // v14.40 (slice 1695): arm the chip-colour melt with it
-        // (consumed by the applyDlFilter tail below).
-        dlFilterMelt = true;
-        // v4.58: the filter view redefines the shown list, so it
-        // exits queue-only first.
-        if (libQueueOnly) libQueueOnly = false;
-        if (dlFilterMode == 1 && libFavFiles.isEmpty()) {
-            Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "no_fav_talk"), Toast.LENGTH_SHORT).show();
-        } else if (dlFilterMode == 2 && allDlListened()) {
-            Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "all_listened"), Toast.LENGTH_SHORT).show();
-        } else if (dlFilterMode == 3 && libListenedFiles.isEmpty()) {
-            Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "empty_no_listened"), Toast.LENGTH_SHORT).show();
-        } else if (dlFilterMode == 4 && libBmCount3237.isEmpty()) { // v17.15 (slice 3252, D3)
-            Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "empty_no_bookmarked"), Toast.LENGTH_SHORT).show();
-        } else if (dlFilterMode == 5 && libPlCount3242.isEmpty()) { // v17.15 (slice 3252, D4)
-            Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "empty_no_playlist"), Toast.LENGTH_SHORT).show();
-        } else {
-            Toast.makeText(DownloadedActivity.this, dlFilterMode == 1 ? Lang.t(DownloadedActivity.this, "filter_fav_only") : dlFilterMode == 2 ? Lang.t(DownloadedActivity.this, "filter_new_only") : dlFilterMode == 3 ? Lang.t(DownloadedActivity.this, "filter_listened_only") : dlFilterMode == 4 ? Lang.t(DownloadedActivity.this, "filter_bm_only") : dlFilterMode == 5 ? Lang.t(DownloadedActivity.this, "filter_pl_only") : Lang.t(DownloadedActivity.this, "filter_all"), Toast.LENGTH_SHORT).show(); // v17.15 (slice 3252, D3+D4)
-        }
-        hideKeyboard(v);
-        applyDlFilter();
-        refreshDlFavHint();
-        updateTotal();
-    }
 
     // v15.21 (slice 1784): capture the visible rows' old tops + display positions for the set-change rank-close glide — the v15.18 chooser shape transposed to the Library: identity-keyed by file path via libEntryAtDisplay while shownDl still holds the OLD list (applyDlFilter rebuilds it right after). Stands down (returns null, arms nothing) on the first load / rotation restore (dlListLoaded false), when the adapter or the list is null, and when a delete or a live arrival already owns this rebind — their maps are armed and their flags still set at capture time, so their own glides own the motion and this one never double-glides.
     private java.util.HashMap<String, Integer> captureDlSetGlide() {
@@ -21575,9 +21283,7 @@ public class DownloadedActivity extends Activity {
         // keeps the instant repaint.
         if (dlFilterMelt) {
             dlFilterMelt = false;
-            refreshDlFilterChipsAnimated();
         } else {
-            refreshDlFilterChips();
         }
         // v15.21 (slice 1784): post the set-change glide after the notify above (and after the search jump-to-top, so the post's window guard sees the post-jump first visible position).
         if (tops84 != null) postDlSetGlide(tops84);
@@ -22457,7 +22163,6 @@ public class DownloadedActivity extends Activity {
         if (sort != null) sort.setText(dlSortLabel());
         applyShuffleMark();
         origEmptyText = Lang.t(this, "dl_empty");
-        refreshDlFilterChips(); // v13.75: chip labels follow the language
         // v16.13 (slice 2398, D2): the Downloading section's rows carry theme colours (title white/ink) — a day/night flip must repaint them, so drop the painted gate and rebuild now (the next tick would do it anyway, but applyTheme repaints everything else at once).
         dlProgJobsPainted98 = null;
         try { refreshDlDownloadingSection98(); } catch (Exception ignored) {}

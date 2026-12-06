@@ -790,13 +790,6 @@ public class RoomActivity extends Activity {
     // refreshDrawerFilterChips. Null until onCreate wires them
     // (applyTheme and the first poll tick both run before that
     // point, so every painter null-guards).
-    private android.widget.TextView chipDrawerAll = null;
-    private android.widget.TextView chipDrawerStar = null;
-    private android.widget.TextView chipDrawerNew = null;
-    private android.widget.TextView chipDrawerDl = null;
-    private android.widget.TextView chipDrawerListened = null; // v17.11 (slice 3232, D3)
-    private android.widget.TextView chipDrawerBm = null; // v17.15 (slice 3252, D5)
-    private android.widget.TextView chipDrawerPl = null; // v17.15 (slice 3252, D6)
     private int talkIndexForUrl(String u) {
         // v13.63 (F-1018-A-01): identity compare — a talk sounding
         // over the http retry form (or a stored http URL) is the
@@ -834,308 +827,14 @@ public class RoomActivity extends Activity {
         } catch (Exception ignored) {}
         return out;
     }
-    // v16.00 (slice 2268): Room drawer filter chips — the v4.96
-    // filter modes (All / starred / unlistened / downloaded)
-    // finally get an entry point: the chooser gained visible
-    // chips in v13.95 and the library in v13.75, but the drawer
-    // — where the queue itself lives — still showed only the
-    // full list or the queue, and the mode machinery
-    // (drawerFilterMode, drawerFilteredIndices, the rotation
-    // save/restore, the empty-filter auto-reset, the
-    // scroll-position mapping) sat dead. The row sits under
-    // the queue bar, inside the 300dp drawer, the chooser's
-    // shape verbatim (four TextViews, 0dp weight 1, 48dp).
-    // Counts are the size of the view each chip selects, over
-    // the FULL talks list — All = talks.size(), star = favSet,
-    // New = absent from playedSet (the mode-2 rule, not
-    // newTalkUrls — the drawer has no new-talk field and the
-    // filter itself is unlistened-only), downloaded =
-    // isDownloadedFile — so a count names exactly what its tap
-    // shows, like the header counts above. Zero hides that
-    // chip's count (the header idiom); All shows its total
-    // whenever the list is loaded. No new Lang key (the four
-    // chooser keys), no Prefs write; the v14.39 colour melt
-    // and v15.38 weight melt ride unchanged — the count text
-    // snaps with the label while only colour/weight melt. The
-    // painter is change-only (a steady tick touches no view)
-    // and drawer-open-only: it runs on the 500ms poll tick
-    // beside the header write, on drawer open, and on chip tap
-    // — never on a scroll, never while the drawer sits closed.
-    // The row hides on an empty list, in queue-only view, and
-    // while searching (the search base already narrows within
-    // the filter, so the chips must not be tappable
-    // mid-search).
-    private void refreshDrawerFilterChips() {
-        if (!isPlayListPanelOpen()) return;
-        paintDrawerFilterChips(false);
-    }
 
-    // v16.00 (slice 2268): chip-tap entry — same painter,
-    // colours + weight melt (the chooser's v14.39 shape).
-    private void refreshDrawerFilterChipsAnimated() {
-        paintDrawerFilterChips(true);
-    }
 
-    private void paintDrawerFilterChips(boolean animate) {
-        if (chipDrawerAll == null || chipDrawerStar == null || chipDrawerNew == null || chipDrawerDl == null || chipDrawerListened == null || chipDrawerBm == null || chipDrawerPl == null) return; // v17.15 (slice 3252, D5+D6)
-        if (talks == null) return;
-        if (playedSet == null || favSet == null) refreshMarkSets();
-        android.view.View row68 = findViewById(R.id.roomDrawerFilterRow);
-        boolean show68 = !talks.isEmpty() && !drawerQueueOnly && !drawerSearching();
-        // v16.70 (slice 3011, D2): was-shown gate for the
-        // chip count melts below -- read on the ROW, since
-        // a chip stays VISIBLE under a GONE row.
-        boolean chipsWereShown3011 = row68 != null
-                && row68.getVisibility() == android.view.View.VISIBLE;
-        if (row68 != null && (row68.getVisibility() == android.view.View.VISIBLE) != show68) {
-            // v16.71 (slice 3020, D1): the row itself fades
-            // on its show/hide edge instead of snapping
-            // VISIBLE/GONE in one frame while every chip
-            // inside it melts; the shared gen-guarded Fx
-            // fades (180ms, the melt rise) restore alpha
-            // and land GONE, so no tick strands the row
-            // half-transparent.
-            if (!show68) { // v16.70 (slice 3011, D2): hide cancels in-flight count melts
-                Fx.cancelMeltText(chipDrawerAll);
-                Fx.cancelMeltText(chipDrawerStar);
-                Fx.cancelMeltText(chipDrawerNew);
-                Fx.cancelMeltText(chipDrawerDl);
-                Fx.cancelMeltText(chipDrawerListened); // v17.11 (slice 3232, D3)
-                Fx.cancelMeltText(chipDrawerBm); // v17.15 (slice 3252, D5)
-                Fx.cancelMeltText(chipDrawerPl); // v17.15 (slice 3252, D6)
-                Fx.fadeOut(row68, 180); // v16.71 (slice 3020, D1)
-            } else {
-                row68.setVisibility(android.view.View.VISIBLE);
-                Fx.fadeIn(row68, 180); // v16.71 (slice 3020, D1)
-            }
-        } else if (row68 != null && show68 && row68.getAlpha() < 0.999f) {
-            // v16.71 (slice 3020, D1): a show returning
-            // mid-fade-out (row still VISIBLE) restarts as
-            // a fade-in; the Fx generation guard stops the
-            // superseded fade-out hiding the live row.
-            Fx.fadeIn(row68, 180);
-        }
-        if (!show68) return;
-        int f = Prefs.fontSize(RoomActivity.this);
-        float sz = f == 0 ? 12 : (f == 1 ? 14 : 16);
-        int gold = android.graphics.Color.parseColor("#C9A227");
-        // v16.60 (slice 2910, D1): the drawer panel is always
-        // dark (drawer_panel_3d), so the unselected chips
-        // answer fixed warm cream in both themes -- day muted
-        // brown read dim on the dark panel beside the gold
-        // selected pill. Same cream as the Room secondaries.
-        int muted = android.graphics.Color.parseColor("#C9BBA3");
-        int chipDrawerAllN = talks.size();
-        int chipDrawerStarN = 0;
-        int chipDrawerNewN = 0;
-        int chipDrawerDlN = 0;
-        int chipDrawerListenedN = 0; // v17.11 (slice 3232, D3)
-        int chipDrawerBmN = 0; // v17.15 (slice 3252, D5)
-        int chipDrawerPlN = 0; // v17.15 (slice 3252, D6)
-        for (int i = 0; i < talks.size(); i++) {
-            Talk t68 = talks.get(i);
-            if (t68 == null || t68.url == null) continue;
-            String id68 = SiteHttp.identityUrl(t68.url);
-            if (favSet != null && favSet.contains(id68)) chipDrawerStarN++;
-            if (playedSet == null || !playedSet.contains(id68)) chipDrawerNewN++;
-            if (playedSet != null && playedSet.contains(id68)) chipDrawerListenedN++; // v17.11 (slice 3232, D3)
-            // v17.15 (slice 3252, D5+D6): filter population
-            // (count>0), never the sum of marks, so the chip
-            // count equals the filtered list size.
-            Integer nBm68 = drawerBmCount3237.get(id68); if (nBm68 != null && nBm68.intValue() > 0) chipDrawerBmN++;
-            Integer nPl68 = drawerPlCount3242.get(id68); if (nPl68 != null && nPl68.intValue() > 0) chipDrawerPlN++;
-            try { if (isDownloadedFile(t68.url)) chipDrawerDlN++; } catch (Exception ignored) {}
-        }
-        setDrawerChipText68(chipDrawerAll, Lang.t(RoomActivity.this, "repeat_all"), chipDrawerAllN, chipsWereShown3011); // v16.70 (slice 3011, D2)
-        setDrawerChipText68(chipDrawerStar, Lang.t(RoomActivity.this, "filter_btn_star"), chipDrawerStarN, chipsWereShown3011);
-        setDrawerChipText68(chipDrawerNew, Lang.t(RoomActivity.this, "filter_btn_new"), chipDrawerNewN, chipsWereShown3011);
-        setDrawerChipText68(chipDrawerDl, Lang.t(RoomActivity.this, "filter_btn_dl"), chipDrawerDlN, chipsWereShown3011);
-        setDrawerChipText68(chipDrawerListened, Lang.t(RoomActivity.this, "filter_btn_listened"), chipDrawerListenedN, chipsWereShown3011); // v17.11 (slice 3232, D3)
-        setDrawerChipText68(chipDrawerBm, Lang.t(RoomActivity.this, "filter_btn_bm"), chipDrawerBmN, chipsWereShown3011); // v17.15 (slice 3252, D5)
-        setDrawerChipText68(chipDrawerPl, Lang.t(RoomActivity.this, "filter_btn_pl"), chipDrawerPlN, chipsWereShown3011); // v17.15 (slice 3252, D6)
-        chipDrawerAll.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipDrawerStar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipDrawerNew.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipDrawerDl.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        chipDrawerListened.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz); // v17.11 (slice 3232, D3)
-        chipDrawerBm.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz); // v17.15 (slice 3252, D5)
-        chipDrawerPl.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz); // v17.15 (slice 3252, D6)
-        paintDrawerChipColor(chipDrawerAll, drawerFilterMode == 0 ? gold : muted, animate);
-        paintDrawerChipColor(chipDrawerStar, drawerFilterMode == 1 ? gold : muted, animate);
-        paintDrawerChipColor(chipDrawerNew, drawerFilterMode == 2 ? gold : muted, animate);
-        paintDrawerChipColor(chipDrawerDl, drawerFilterMode == 3 ? gold : muted, animate);
-        paintDrawerChipColor(chipDrawerListened, drawerFilterMode == 4 ? gold : muted, animate); // v17.11 (slice 3232, D3)
-        paintDrawerChipColor(chipDrawerBm, drawerFilterMode == 5 ? gold : muted, animate); // v17.15 (slice 3252, D5)
-        paintDrawerChipColor(chipDrawerPl, drawerFilterMode == 6 ? gold : muted, animate); // v17.15 (slice 3252, D6)
-        paintDrawerChipWeight(chipDrawerAll, drawerFilterMode == 0, animate);
-        paintDrawerChipWeight(chipDrawerStar, drawerFilterMode == 1, animate);
-        paintDrawerChipWeight(chipDrawerNew, drawerFilterMode == 2, animate);
-        paintDrawerChipWeight(chipDrawerDl, drawerFilterMode == 3, animate);
-        paintDrawerChipWeight(chipDrawerListened, drawerFilterMode == 4, animate); // v17.11 (slice 3232, D3)
-        paintDrawerChipWeight(chipDrawerBm, drawerFilterMode == 5, animate); // v17.15 (slice 3252, D5)
-        paintDrawerChipWeight(chipDrawerPl, drawerFilterMode == 6, animate); // v17.15 (slice 3252, D6)
-        // v16.59 (slice 2903, D4): the selected drawer chip
-        // wears the shared pill behind its gold + bold label,
-        // melting on tap and landing instantly elsewhere --
-        // the Talks/Downloaded v16.58 shape, one more channel
-        // beside colour and weight above.
-        paintDrawerChipPill(chipDrawerAll, drawerFilterMode == 0, animate);
-        paintDrawerChipPill(chipDrawerStar, drawerFilterMode == 1, animate);
-        paintDrawerChipPill(chipDrawerNew, drawerFilterMode == 2, animate);
-        paintDrawerChipPill(chipDrawerDl, drawerFilterMode == 3, animate);
-        paintDrawerChipPill(chipDrawerListened, drawerFilterMode == 4, animate); // v17.11 (slice 3232, D3)
-        paintDrawerChipPill(chipDrawerBm, drawerFilterMode == 5, animate); // v17.15 (slice 3252, D5)
-        paintDrawerChipPill(chipDrawerPl, drawerFilterMode == 6, animate); // v17.15 (slice 3252, D6)
-    }
 
-    // v16.00 (slice 2268): one writer for a chip's text, change-
-    // only — the painter runs on the 500ms poll tick, so an
-    // unconditional setText would re-layout the row twice a
-    // second and cut any colour/weight melt in flight.
-    private void setDrawerChipText68(android.widget.TextView chip, String label, int n, boolean wasShown3011) {
-        String want68 = label + (n > 0 ? " (" + n + ")" : "");
-        if (want68.equals(chip.getText().toString())) return;
-        // v16.70 (slice 3011, D2): the count melts like the
-        // chip's colour/weight/pill beside it instead of
-        // snapping its digit on the poll tick; the row's
-        // show edge and first paint snap, cancel-first on
-        // the was-shown path (the 3004 stale-swap rule).
-        if (wasShown3011) {
-            boolean settled3011 = chip.getAlpha() >= 0.999f && chip.getText().length() > 0;
-            Fx.cancelMeltText(chip);
-            if (settled3011) Fx.meltText(chip, want68);
-            else chip.setText(want68);
-        } else chip.setText(want68);
-    }
 
-    // v16.00 (slice 2268): one writer for a chip's colour, in both
-    // rhythms — melt on tap, instant elsewhere (the chooser's
-    // v14.39 paintChipColor shape, Fx.setTextColorNow for the
-    // instant path).
-    private void paintDrawerChipColor(android.widget.TextView chip, int color, boolean animate) {
-        if (animate) Fx.crossfadeTextColor(chip, color);
-        else Fx.setTextColorNow(chip, color);
-    }
 
-    // v16.00 (slice 2268): one writer for a chip's weight, in both
-    // rhythms — melt on tap, instant elsewhere (the chooser's
-    // v15.38 paintChipWeight shape).
-    private void paintDrawerChipWeight(android.widget.TextView chip, boolean bold, boolean animate) {
-        if (animate) Fx.meltChipWeight(chip, bold);
-        else Fx.setChipWeightNow(chip, bold);
-    }
 
-    // v16.59 (slice 2903, D4): one writer for a drawer chip's
-    // selected pill, in both rhythms -- melt on tap, instant
-    // elsewhere (see Fx.setChipPillNow for why the instant
-    // path must go through the helper too). Mirrors
-    // paintDrawerChipColor and paintDrawerChipWeight above;
-    // the Talks paintChipPill (v16.58) shape verbatim.
-    private void paintDrawerChipPill(android.widget.TextView chip, boolean selected, boolean animate) {
-        if (animate) Fx.crossfadeChipPill(chip, selected);
-        else Fx.setChipPillNow(chip, selected);
-    }
 
-    // v16.00 (slice 2268): set the drawer filter mode from a chip
-    // tap — the chooser's setTalkFilterMode shape: a tap on the
-    // active chip is a no-op; the rows rebind, jump to the
-    // filtered head, and pour (the v14.27 queue-exit stagger,
-    // settled-drawer guard verbatim); the toast names the mode
-    // with the chooser's own keys. The mode machinery itself
-    // is v4.96 (drawerFilteredIndices + the display mapping +
-    // the empty-filter auto-reset); only the entry point is new.
-    private void setDrawerFilterMode(int mode) {
-        if (mode == drawerFilterMode) return;
-        drawerFilterMode = mode;
-        refreshDrawerFilterChipsAnimated();
-        if (adapter != null) adapter.notifyDataSetChanged();
-        if (roomList != null) roomList.setSelection(0);
-        android.view.View panel68 = findViewById(R.id.roomPlayListPanel);
-        if (isPlayListPanelOpen() && panel68 != null && panel68.getTranslationX() == 0f && roomList != null)
-            Fx.staggerChildren(roomList);
-        android.widget.Toast.makeText(RoomActivity.this,
-                Lang.t(RoomActivity.this,
-                        drawerFilterMode == 1 ? "filter_starred_only"
-                                : (drawerFilterMode == 2 ? "filter_unlistened_only"
-                                        : (drawerFilterMode == 3 ? "filter_downloaded_only"
-                                                : (drawerFilterMode == 4 ? "filter_listened_only" // v17.11 (slice 3232, D3)
-                                                        : (drawerFilterMode == 5 ? "filter_bm_only" // v17.15 (slice 3252, D5)
-                                                                : (drawerFilterMode == 6 ? "filter_pl_only" // v17.15 (slice 3252, D6)
-                                                                        : "filter_talks_all")))))),
-                android.widget.Toast.LENGTH_SHORT).show();
-    }
 
-    // v16.00 (slice 2268): wire the visible filter chips — one
-    // tap sets the mode directly (setDrawerFilterMode); the
-    // cycling button the v4.96 era never built is not built
-    // now either. The chips paint from refreshDrawerFilterChips
-    // below, and setDrawerFilterMode repaints them on every
-    // later change. A filtered view applies to the full list,
-    // and the rows pour when the filtered set actually changes
-    // (the v14.27 stagger, same set-changed rule as the
-    // queue-only toggle exit).
-    private void wireDrawerFilterChips() {
-        chipDrawerAll = findViewById(R.id.chipDrawerAll);
-        chipDrawerStar = findViewById(R.id.chipDrawerStar);
-        chipDrawerNew = findViewById(R.id.chipDrawerNew);
-        chipDrawerDl = findViewById(R.id.chipDrawerDl);
-        chipDrawerListened = findViewById(R.id.chipDrawerListened); // v17.11 (slice 3232, D3)
-        chipDrawerBm = findViewById(R.id.chipDrawerBm); // v17.15 (slice 3252, D5)
-        chipDrawerPl = findViewById(R.id.chipDrawerPl); // v17.15 (slice 3252, D6)
-        if (chipDrawerAll != null) chipDrawerAll.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(RoomActivity.this);
-                setDrawerFilterMode(0);
-            }
-        });
-        if (chipDrawerStar != null) chipDrawerStar.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(RoomActivity.this);
-                setDrawerFilterMode(1);
-            }
-        });
-        if (chipDrawerNew != null) chipDrawerNew.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(RoomActivity.this);
-                setDrawerFilterMode(2);
-            }
-        });
-        if (chipDrawerDl != null) chipDrawerDl.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(RoomActivity.this);
-                setDrawerFilterMode(3);
-            }
-        });
-        if (chipDrawerAll != null) Fx.press(chipDrawerAll);
-        if (chipDrawerStar != null) Fx.press(chipDrawerStar);
-        if (chipDrawerNew != null) Fx.press(chipDrawerNew);
-        if (chipDrawerListened != null) chipDrawerListened.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(RoomActivity.this);
-                setDrawerFilterMode(4); // v17.11 (slice 3232, D3)
-            }
-        });
-        // v17.15 (slice 3252, D5+D6): the bookmark/playlist
-        // chips -- same Fx.tap + setDrawerFilterMode shape
-        // as their siblings.
-        if (chipDrawerBm != null) chipDrawerBm.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(RoomActivity.this);
-                setDrawerFilterMode(5);
-            }
-        });
-        if (chipDrawerPl != null) chipDrawerPl.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(RoomActivity.this);
-                setDrawerFilterMode(6);
-            }
-        });
-        if (chipDrawerDl != null) Fx.press(chipDrawerDl);
-        if (chipDrawerListened != null) Fx.press(chipDrawerListened); // v17.11 (slice 3232, D3)
-        if (chipDrawerBm != null) Fx.press(chipDrawerBm); // v17.15 (slice 3252, D5)
-        if (chipDrawerPl != null) Fx.press(chipDrawerPl); // v17.15 (slice 3252, D6)
-        refreshDrawerFilterChips();
-    }
 
     // v7.12: queue-only display lines — the drawer rows in queue
     // order, parsed, not raw. Before this, every queue-only map
@@ -9382,7 +9081,6 @@ int nxIdx = peekNextIndex(); // v4.32: Up Next names the queued head first
                     }
                     if (headerChanged58) Fx.fadeIn(plT, 250);
                     refreshQueueBar72();
-                    refreshDrawerFilterChips(); // v16.00 (slice 2268): the drawer filter chips ride the same 500ms tick as the header counts above, so a favourite / mark / download landed while the drawer sits open repaints the counts within one tick; the painter is drawer-open-only + change-only, so a closed drawer costs nothing.
                     // v14.58 (slice 1715): first-evaluation adopt
                     // for the header arm — a load / rotation restore
                     // never melts the header on top of the entrance
@@ -9849,7 +9547,6 @@ int nxIdx = peekNextIndex(); // v4.32: Up Next names the queued head first
                     && java.util.Objects.equals(preQueued01, queuedDownloads)
                     && java.util.Objects.equals(preDur01, drawerDurCache);
             if (adapter != null && !sameMarks01) adapter.notifyDataSetChanged();
-            refreshDrawerFilterChips(); // v16.00 (slice 2268): first open is exact — the poll tick would repaint within 500ms, but the chips must read right in the first frame of the pour, like the queue-bar labels beside them.
             if (!midClose) {
                 panel.setTranslationX(off);
                 panel.setAlpha(0f);
@@ -11511,7 +11208,6 @@ if (snd67n >= 0) currentIndex = snd67n;
             }
         });
         wireRoomTopBtn();
-        wireDrawerFilterChips(); // v16.00 (slice 2268): the drawer filter chips wire beside the back-to-top button — same drawer, same onCreate.
         if (roomList != null) roomList.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
                 // v7.12: foreign queue row tap — a foreign row has
@@ -14065,37 +13761,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                 // getCount self-heals anyway, this keeps it exact.
                 // Queue-only wins when both somehow saved, since
                 // the two views are exclusive.
-                int savedFilter = savedInstanceState.getInt("drawerFilterMode", 0);
-                if (savedFilter != 0 && !drawerQueueOnly) {
-                    boolean filterOk = false;
-                    try {
-                        java.util.Set<String> ss = getSharedPreferences("dhamma", MODE_PRIVATE)
-                                .getStringSet(savedFilter == 1 ? "favTalks" : "playedTalks", null);
-                        for (int i = 0; i < talks.size(); i++) {
-                            String u = talks.get(i).url;
-                            // v5.14: mode 3 reads the downloaded
-                            // cache, not a prefs set — refresh-
-                            // DownloadedSet ran just above, so
-                            // the cache is current here; the
-                            // set branch below would misread
-                            // it as the unlistened view.
-                            if (savedFilter == 3) { if (isDownloadedFile(u)) { filterOk = true; break; } }
-                            else if (savedFilter == 1) { if (ss != null && ss.contains(SiteHttp.identityUrl(u))) { filterOk = true; break; } }
-                            // v17.11 (slice 3232, D3): mode 4
-                            // restores on a listened talk.
-                            else if (savedFilter == 4) { if (ss != null && ss.contains(SiteHttp.identityUrl(u))) { filterOk = true; break; } }
-                            // v17.15 (slice 3252, D5+D6): modes 5/6
-                            // restore on a bookmarked / playlist
-                            // talk -- refreshMarkSets ran above, so
-                            // the caches are current; the else
-                            // would misread them as unlistened.
-                            else if (savedFilter == 5) { Integer nBm = drawerBmCount3237.get(SiteHttp.identityUrl(u)); if (nBm != null && nBm.intValue() > 0) { filterOk = true; break; } }
-                            else if (savedFilter == 6) { Integer nPl = drawerPlCount3242.get(SiteHttp.identityUrl(u)); if (nPl != null && nPl.intValue() > 0) { filterOk = true; break; } }
-                            else if (ss == null || !ss.contains(SiteHttp.identityUrl(u))) { filterOk = true; break; }
-                        }
-                    } catch (Exception ignored) {}
-                    if (filterOk) drawerFilterMode = savedFilter;
-                }
+                // v17.20 cleanup: drawer filter chips removed — saved filter ignored, all talks show.
                 // v4.98: restore the drawer search with the list —
                 // the box is wired earlier in onCreate, so setting
                 // its text fires the watcher (rebuild + rebind);
