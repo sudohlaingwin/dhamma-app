@@ -84,23 +84,6 @@ public class DownloadedActivity extends Activity {
     // overwrites it, and it must come back when the filter clears.
     private String origEmptyText = null;
     private ListView dlListView;
-    // v15.47 (slice 1950): Downloaded row swipe — the live drag
-    // state. The card is what translates (cardInner); the row is
-    // what getView must not reset mid-drag; the entry/path are the
-    // DOWN-time row (a rebind can move rows under a held finger,
-    // the commit acts on the DOWN row, never a re-resolved one).
-    private android.view.View dlSwipeCard50 = null;
-    private android.view.View dlSwipeRow50 = null;
-    private float dlSwipeDownX50 = 0f;
-    private float dlSwipeDownY50 = 0f;
-    private boolean dlSwipeArmed50 = false;
-    private int dlSwipeDir50 = 0;
-    private Entry dlSwipeEntry50 = null;
-    private String dlSwipePath50 = null;
-    private boolean dlSwipeLeftOk50 = false;
-    private boolean dlSwipeRightOk50 = false;
-    private int dlSwipeSlop50 = -1;
-    private android.animation.ValueAnimator dlSwipeSettle50 = null;
     // v16.51 (slice 2826, D5): pull-to-refresh state -- the Talks
     // v15.34 header twin for the library, the last list without
     // the gesture (Main v16.13, Talks v15.34). The header views,
@@ -6015,7 +5998,7 @@ public class DownloadedActivity extends Activity {
         // on the downloaded list (Fx.goldEdge2851).
         Fx.goldEdge2851(dlListView);
         if (dlListView != null) dlListView.setAdapter(adapter);
-        wireDlSwipe50(); // v15.47 (slice 1950): Downloaded row swipe
+        wireDlPull2826(); // v17.44 cleanup: row swipe removed, pull-to-refresh only
         wireDlStrip(); // v4.40: real mini-player on the library
         if (dlListView != null) dlListView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
@@ -8260,43 +8243,11 @@ public class DownloadedActivity extends Activity {
     }
 
 
-    // v15.47 (slice 1950): "Swipe a Downloaded row" — the first
-    // gesture on the library shelf: a row dragged left marks (or
-    // un-marks) that one file listened, a row dragged right queues
-    // it next, with the gold underlay + action label revealed
-    // under the card as it travels. The shelf is a ListView, so
-    // there is no ItemTouchHelper — the gesture lives on the
-    // ListView's own touch stream (the Talks pull-refresh idiom,
-    // v15.34): DOWN records the row + both offers, MOVE arms only
-    // once the drag is horizontally dominant past touch slop (a
-    // vertical scroll never arms, a diagonal never arms), and from
-    // the arm on the listener consumes the stream so the list
-    // cannot scroll under the finger. The card (cardInner) is what
-    // translates — the root keeps its press squash, its pour and
-    // its rank-close glide, all on other properties/views — and a
-    // tick rebind landing mid-drag never snaps it (getView skips
-    // the translation reset on the live swipe card). The commit
-    // threshold is a third of the row, never less than 96dp; below
-    // it the card glides home over 200ms Decelerate (the app's
-    // melt rhythm), above it the action fires on animation end
-    // (a cancelled settle never fires — the cancel flag). LEFT
-    // reuses the 1949 mark toggle (DlMark + the same prefs /
-    // snapshot / toast sequence — the 1949 branches are frozen by
-    // sim1949, so the swipe has its own apply method mirroring
-    // them); RIGHT reuses the play-next branch the same way
-    // (queue copy + saveLibQueue + updateTotal + the
-    // queue_next_prefix toast). No new Lang key: the underlay
-    // paints the existing menu_play_next_short / dl_menu_mark_one
-    // / dl_menu_unmark_one words. Never arms while a pick-up/drop
-    // move is held, never on the playing row (both verbs exclude
-    // it), never right on an already-queued row, never left on a
-    // file with no dlMap link.
-    private void wireDlSwipe50() {
+    private void wireDlPull2826() {
         if (dlListView == null) return;
         // v16.51 (slice 2826, D5): the pull header views + label
         // (Lang "retry", the Talks pull label's own word -- no new
-        // key); wired here because the pull chains into this
-        // listener below, the Talks v15.96 shape.
+        // key).
         dlPullHeader2826 = findViewById(R.id.dlPullHeader2826);
         dlPullSpinner2826 = findViewById(R.id.dlPullSpinner2826);
         dlPullLabel2826 = findViewById(R.id.dlPullLabel2826);
@@ -8304,105 +8255,11 @@ public class DownloadedActivity extends Activity {
             dlPullLabel2826.setText(Lang.t(this, "retry"));
         dlListView.setOnTouchListener(new android.view.View.OnTouchListener() {
             @Override public boolean onTouch(android.view.View v, android.view.MotionEvent ev) {
-                // v16.51 (slice 2826, D5): the swipe claims
-                // horizontal-dominant drags first, the pull claims
-                // the rest -- one listener owns the list (the Talks
-                // v15.96 chain). A swipe DOWN returns false, so the
-                // pull still tracks; a swipe that arms stands the
-                // pull down first and consumes the gesture, so the
-                // pull never sees it.
-                return dlSwipeOnTouch50(ev) || dlPullOnTouch2826(ev);
+                return dlPullOnTouch2826(ev);
             }
         });
     }
 
-    private boolean dlSwipeOnTouch50(android.view.MotionEvent ev) {
-        if (dlListView == null) return false;
-        int action = ev.getActionMasked();
-        if (action == android.view.MotionEvent.ACTION_DOWN) {
-            dlSwipeReset50();
-            if (moveHeldPath != null) return false;
-            int pos = dlListView.pointToPosition((int) ev.getX(), (int) ev.getY());
-            if (pos == android.widget.AdapterView.INVALID_POSITION) return false;
-            Entry e = libEntryAtDisplay(pos);
-            if (e == null) return false;
-            String path = e.file.getAbsolutePath();
-            boolean playing = path.equals(soundingLibPath());
-            boolean queued = !playing && libQueueCache.contains(path);
-            boolean leftOk = DlMark.canOffer(dlSwipeUrl50(e.file.getName()), playing);
-            boolean rightOk = DlSwipe.offerRight(playing, queued);
-            if (!leftOk && !rightOk) return false;
-            if (dlSwipeSlop50 < 0) dlSwipeSlop50 = android.view.ViewConfiguration.get(DownloadedActivity.this).getScaledTouchSlop();
-            dlSwipeEntry50 = e;
-            dlSwipePath50 = path;
-            dlSwipeLeftOk50 = leftOk;
-            dlSwipeRightOk50 = rightOk;
-            dlSwipeDownX50 = ev.getX();
-            dlSwipeDownY50 = ev.getY();
-            return false;
-        }
-        if (dlSwipeEntry50 == null) return false;
-        if (action == android.view.MotionEvent.ACTION_MOVE) {
-            float dx = ev.getX() - dlSwipeDownX50;
-            float dy = ev.getY() - dlSwipeDownY50;
-            if (!dlSwipeArmed50) {
-                if (!DlSwipe.dominant(dx, dy, dlSwipeSlop50)) return false;
-                int dir = DlSwipe.direction(dx);
-                if (dir == DlSwipe.LEFT && !dlSwipeLeftOk50) { dlSwipeReset50(); return false; }
-                if (dir == DlSwipe.RIGHT && !dlSwipeRightOk50) { dlSwipeReset50(); return false; }
-                if (dir == DlSwipe.NONE) return false;
-                int pos = dlListView.pointToPosition((int) dlSwipeDownX50, (int) dlSwipeDownY50);
-                if (pos == android.widget.AdapterView.INVALID_POSITION) { dlSwipeReset50(); return false; }
-                android.view.View row = dlListView.getChildAt(pos - dlListView.getFirstVisiblePosition());
-                if (row == null) { dlSwipeReset50(); return false; }
-                android.view.View card = row.findViewById(R.id.cardInner);
-                if (card == null) { dlSwipeReset50(); return false; }
-                dlSwipeArmed50 = true;
-                dlSwipeDir50 = dir;
-                dlSwipeRow50 = row;
-                dlSwipeCard50 = card;
-                // v16.51 (slice 2826, D5): the pull stands down
-                // first -- a swipe that arms owns the gesture from
-                // here, so the pull header collapses and its
-                // tracking stops instead of growing under the
-                // travelling card (the Talks v15.96 stand-down).
-                dlPullTracking2826 = false;
-                dlPullSetHeight2826(0);
-                dlPullSetArmed2826(false);
-                // The DOWN already started the row's press squash
-                // (Fx.press, v2.08); the swipe takes over from here
-                // and the row never sees UP, so release the squash
-                // now (the v3.48 hygiene lines) instead of leaving
-                // the row stuck at 0.96 until its next rebind.
-                row.animate().cancel();
-                Fx.cancelPress(row);
-                row.setScaleX(1f);
-                row.setScaleY(1f);
-                dlListView.requestDisallowInterceptTouchEvent(true);
-            }
-            if (dlSwipeCard50 != null) {
-                dlSwipeCard50.setTranslationX(DlSwipe.clampDir(ev.getX() - dlSwipeDownX50, dlSwipeDir50, dlSwipeCard50.getWidth()));
-            }
-            return true;
-        }
-        if (action == android.view.MotionEvent.ACTION_UP) {
-            if (!dlSwipeArmed50) { dlSwipeReset50(); return false; }
-            final android.view.View card = dlSwipeCard50;
-            final Entry e = dlSwipeEntry50;
-            final int dir = dlSwipeDir50;
-            float dx = card == null ? 0f : card.getTranslationX();
-            boolean fire = card != null && DlSwipe.commit(dx, card.getWidth(), dlSwipeMinCommit50());
-            dlSwipeSettle50(card, dir, e, fire);
-            return true;
-        }
-        if (action == android.view.MotionEvent.ACTION_CANCEL
-                || action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
-            if (!dlSwipeArmed50) { dlSwipeReset50(); return false; }
-            dlSwipeSettle50(dlSwipeCard50, dlSwipeDir50, null, false);
-            return true;
-        }
-        return false;
-    }
 
     // v16.51 (slice 2826, D5): pull-to-refresh -- the Talks
     // v15.34 header, restated for the library: a downward drag
@@ -8570,168 +8427,11 @@ public class DownloadedActivity extends Activity {
         return false;
     }
 
-    // The 96dp commit floor in px — DlSwipe.commit takes the floor
-    // as an argument so the pure core never reads a resource.
-    private float dlSwipeMinCommit50() {
-        return 96f * getResources().getDisplayMetrics().density;
-    }
 
-    // Glide the card home over 200ms Decelerate (the app's melt
-    // rhythm), then fire the verb — the glide is the feedback, the
-    // toast follows it. A cancelled settle never fires: the cancel
-    // flag is checked on animation end, so a fresh DOWN that cuts
-    // a settle short cannot queue a stale verb. The swipe fields
-    // stay set until the animation ends, so a tick rebind landing
-    // mid-glide never snaps the card (getView's guard).
-    private void dlSwipeSettle50(final android.view.View card, final int dir, final Entry e, final boolean fire) {
-        if (dlSwipeSettle50 != null) dlSwipeSettle50.cancel();
-        dlSwipeSettle50 = null;
-        if (card == null) { dlSwipeReset50(); return; }
-        final float start = card.getTranslationX();
-        if (start == 0f) { dlSwipeReset50(); return; }
-        android.animation.ValueAnimator anim = android.animation.ValueAnimator.ofFloat(start, 0f);
-        dlSwipeSettle50 = anim;
-        anim.setDuration(200);
-        anim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                card.setTranslationX((Float) a.getAnimatedValue());
-            }
-        });
-        final boolean[] cancelled50 = new boolean[1];
-        anim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationCancel(android.animation.Animator a) {
-                cancelled50[0] = true;
-            }
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                if (dlSwipeSettle50 == anim) dlSwipeSettle50 = null;
-                if (!cancelled50[0] && fire && e != null && dir == DlSwipe.LEFT) applySwipeMark50(e);
-                else if (!cancelled50[0] && fire && e != null && dir == DlSwipe.RIGHT) applySwipeQueueNext50(e);
-                dlSwipeReset50();
-            }
-        });
-        anim.start();
-    }
 
-    private void dlSwipeReset50() {
-        if (dlSwipeSettle50 != null) {
-            android.animation.ValueAnimator a = dlSwipeSettle50;
-            dlSwipeSettle50 = null;
-            a.cancel();
-        }
-        dlSwipeCard50 = null;
-        dlSwipeRow50 = null;
-        dlSwipeArmed50 = false;
-        dlSwipeDir50 = 0;
-        dlSwipeEntry50 = null;
-        dlSwipePath50 = null;
-        dlSwipeLeftOk50 = false;
-        dlSwipeRightOk50 = false;
-        dlSwipeDownX50 = 0f;
-        dlSwipeDownY50 = 0f;
-    }
 
-    // This file's original link for the swipe-left mark — the v6.53
-    // dlMap reverse lookup, exactly-one match (the v8.42 rule),
-    // duplicated here rather than extracted from showLibQueueMenu:
-    // that method's finals are frozen by sim1949's offer-line
-    // checks, and a shared helper would rewire the 1949 mark
-    // branch's inputs. A dual-claimed file resolves to null (no
-    // offer, never a wrong link), like the menu.
-    private String dlSwipeUrl50(String fileName) {
-        if (fileName == null || fileName.length() == 0) return null;
-        try {
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            org.json.JSONObject map =
-                    new org.json.JSONObject(sp.getString("dlMap", "{}"));
-            java.util.Iterator<String> keys = map.keys();
-            String hit = null;
-            int matches = 0;
-            while (keys.hasNext()) {
-                String k = keys.next();
-                if (fileName.equals(map.optString(k, ""))) { hit = k; matches++; }
-            }
-            return matches == 1 ? hit : null;
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
 
-    // The swipe-left commit — the 1949 single-file mark toggle,
-    // fired by the gesture instead of the row menu: same DlMark
-    // call, same prefs write, same libListenedFiles step, same
-    // applyDlFilter re-pour, same menuMarkFadePath76 melt, same
-    // v14.76 snapshot adopt, same verb toast. The 1949 branches
-    // stay byte-identical (sim1949 freezes them); this method is
-    // their gesture twin, not a refactor of them.
-    private void applySwipeMark50(Entry t) {
-        if (t == null || t.file == null) return;
-        String path = t.file.getAbsolutePath();
-        String cur = soundingLibPath();
-        if (path.equals(cur)) {
-            android.widget.Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "queue_changed"), android.widget.Toast.LENGTH_SHORT).show();
-            return;
-        }
-        String url = dlSwipeUrl50(t.file.getName());
-        if (url == null) return;
-        boolean listened = libListenedFiles.contains(t.file.getName());
-        DlMark.Result r50 = null;
-        try {
-            android.content.SharedPreferences sp50 =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            java.util.Set<String> cur50 = sp50.getStringSet("playedTalks", new java.util.HashSet<String>());
-            r50 = listened
-                    ? DlMark.unmark(cur50, SiteHttp.identityUrl(url), url)
-                    : DlMark.mark(cur50, SiteHttp.identityUrl(url));
-            sp50.edit().putStringSet("playedTalks", r50.set).apply();
-        } catch (Exception ignored) {}
-        if (r50 != null && r50.changed) {
-            if (listened) libListenedFiles.remove(t.file.getName());
-            else libListenedFiles.add(t.file.getName());
-        }
-        applyDlFilter();
-        if (path != null) menuMarkFadePath76 = path;
-        try {
-            android.content.SharedPreferences pp50 =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            java.util.Set<String> played50 = pp50.getStringSet("playedTalks", null);
-            dlMarkPlayed45 = played50 == null
-                    ? new java.util.HashSet<String>()
-                    : new java.util.HashSet<String>(played50);
-        } catch (Exception ignored) {}
-        android.widget.Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this,
-                (r50 != null && r50.changed)
-                        ? (listened ? "dl_menu_unmark_one" : "dl_menu_mark_one")
-                        : (listened ? "nothing_to_unmark" : "already_listened")),
-                android.widget.Toast.LENGTH_SHORT).show();
-    }
 
-    // The swipe-right commit — the play-next branch fired by the
-    // gesture: same sounding re-check, same head insert, same
-    // saveLibQueue funnel (the just-added path is the keep, so the
-    // v12.08 drop step can never eat it), same updateTotal, same
-    // queue_next_prefix toast with the sayadaw suffix.
-    private void applySwipeQueueNext50(Entry t) {
-        if (t == null || t.file == null) return;
-        String path = t.file.getAbsolutePath();
-        String cur = soundingLibPath();
-        if (path.equals(cur)) {
-            android.widget.Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "queue_changed"), android.widget.Toast.LENGTH_SHORT).show();
-            return;
-        }
-        refreshLibQueueCache();
-        java.util.ArrayList<String> q50 = new java.util.ArrayList<String>(libQueueCache);
-        q50.remove(path);
-        q50.add(0, path);
-        java.util.Set<String> keep50 = new java.util.HashSet<String>();
-        keep50.add(path);
-        saveLibQueue(q50, keep50, true);
-        updateTotal();
-        String sd50 = libSayadawMap.get(t.file.getName());
-        String suffix50 = (sd50 != null && sd50.length() > 0) ? " · " + sd50 : "";
-        android.widget.Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "queue_next_prefix") + t.title + suffix50, android.widget.Toast.LENGTH_SHORT).show();
-    }
 
     private void showLibQueueMenu(final int shownPos) {
         if (shownPos < 0 || shownPos >= libDisplayCount()) return;
@@ -9727,16 +9427,6 @@ public class DownloadedActivity extends Activity {
             Fx.cancelPress(v); // v3.90: press squash is an ObjectAnimator now — the cancel above cannot stop it.
             v.setScaleX(1f);
             v.setScaleY(1f);
-            // v15.47 (slice 1950): a rebind landing mid-swipe must
-            // not snap the dragged card home — the swipe owns its
-            // card's translationX until the settle ends, and the
-            // settle clears the swipe fields itself. Every other
-            // row (including a recycled mid-swipe view rebound to
-            // a new file) resets to 0 here, so a stale offset can
-            // never leak onto the next file.
-            android.view.View swipeCard50 = v.findViewById(R.id.cardInner);
-            if (swipeCard50 != null && v != dlSwipeRow50) swipeCard50.setTranslationX(0f);
-            // v14.49 (slice 1706): row-alpha hygiene, the Talks chooser v14.47 mirror — the sounding-row fade above runs on the row view itself, so a rebind landing mid-fade (tick percent rebind, return theme-dip swap, user filter/search change) used to cancel the animator and strand the row half-transparent: this getView never touched row alpha (its v3.48 hygiene restores scale only). A rebind now restores alpha 1 with the scale, so a cut-short fade just ends fully visible. The pour (v2.12/v2.57) is a view Animation and the press squash (v2.08/v3.90) is scale-only, so neither reads this property; the listened title dim lives on titleView, untouched; the delete fade is an ObjectAnimator on alpha (a different channel from the ViewPropertyAnimator getView cancels) whose finish already restores 1 before deleting, and a rebind landing inside its 200ms only ever touches a row about to be deleted while the running animator keeps writing its own interpolated alpha each frame, so the fade still ends and the row still deletes.
             v.setAlpha(1f);
             // v4.58: queue-only mapping — a stale queue slot binds
             // nothing rather than crashing on a shelf lookup.
@@ -9776,20 +9466,6 @@ public class DownloadedActivity extends Activity {
                 android.view.View card73 = v.findViewById(R.id.cardInner);
                 // v15.24 (slice 1787): the clear goes through the same helper — crossfadeCardTile is the card's sole writer now, so the recorded target must follow the paint: a bare setBackgroundResource here would leave the map recording gold while the view shows plain, and the next gold bind would no-op and strand the row plain while sounding.
                 if (card73 != null) Fx.crossfadeCardTile(card73, cachedDlNight ? R.drawable.card_bg_night : R.drawable.card_bg);
-                // v15.47 (slice 1950): the swipe offset is row
-                // STATE too — a recycled mid-swipe view rebound
-                // to a stale slot kept its card translated on an
-                // empty row until the next tick prune dropped the
-                // slot. The live swipe row can never be stale
-                // (its entry is on screen), so no guard is needed
-                // here, unlike the normal bind above. Labels
-                // cleared with the rest of the content.
-                if (card73 != null) card73.setTranslationX(0f);
-                android.widget.TextView swL73 = v.findViewById(R.id.dlSwipeLeft);
-                if (swL73 != null) swL73.setText("");
-                android.widget.TextView swR73 = v.findViewById(R.id.dlSwipeRight);
-                if (swR73 != null) swR73.setText("");
-                // v15.36 (slice 1861): the clear goes through the same helper — crossfadeTitleDim is the title's sole writer now, so the recorded target must follow the paint (see the card clear above, v15.24).
                 if (t73 != null) Fx.setTitleDimNow(t73, false);
                 // v16.56 (slice 2874, D5): the held wash clears
                 // through the same melt helper, so the recorded
@@ -9944,20 +9620,6 @@ public class DownloadedActivity extends Activity {
             if (card != null) Fx.crossfadeCardTile(card, rowPlaying
                     ? R.drawable.dl_row_playing
                     : (night ? R.drawable.card_bg_night : R.drawable.card_bg));
-            // v15.47 (slice 1950): the swipe underlay labels — the
-            // words the gold underlay shows as the card travels:
-            // queue-next on the left (revealed by a right drag),
-            // mark/un-mark on the right (revealed by a left drag,
-            // flipping with the row's own listened state, the same
-            // cache the check renders from). Painted on every bind
-            // so a recycled row can never keep the previous file's
-            // verb; the labels are invisible at rest (the opaque
-            // card covers them) and the swipe gates at touch time
-            // decide whether a drag ever starts.
-            android.widget.TextView swLeft50 = v.findViewById(R.id.dlSwipeLeft);
-            if (swLeft50 != null) swLeft50.setText(Lang.t(DownloadedActivity.this, "menu_play_next_short"));
-            android.widget.TextView swRight50 = v.findViewById(R.id.dlSwipeRight);
-            if (swRight50 != null) swRight50.setText(Lang.t(DownloadedActivity.this, DlSwipe.labelKey(DlSwipe.LEFT, rowListened)));
             int f = cachedDlFont;
             if (title != null) title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, f == 0 ? 14 : (f == 1 ? 16 : 20));
             double mb = e.len / 1048576.0;

@@ -152,7 +152,7 @@
         android:orientation="vertical"
         android:padding="12dp"
         android:visibility="gone" />
-    <!-- v16.51 (slice 2826, D5): pull-to-refresh header — 0dp + GONE until a downward pull at the top of the list grows it (see DownloadedActivity dlPullOnTouch2826, the Talks v15.34 shape); the label reuses Lang "retry" (set in wireDlSwipe50), no new strings; the small spinner is gold like the strip progress. -->
+    <!-- v16.51 (slice 2826, D5): pull-to-refresh header — 0dp + GONE until a downward pull at the top of the list grows it (see DownloadedActivity dlPullOnTouch2826, the Talks v15.34 shape); the label reuses Lang "retry" (set in wireDlPull2826), no new strings; the small spinner is gold like the strip progress. -->
     <LinearLayout
         android:id="@+id/dlPullHeader2826"
         android:layout_width="match_parent"
