@@ -173,6 +173,8 @@ public class DownloadedActivity extends Activity {
     private android.widget.TextView chipDlStar = null;
     private android.widget.TextView chipDlNew = null;
     private android.widget.TextView chipDlListened = null;
+    private android.widget.TextView chipDlBm = null; // v17.15 (slice 3252, D3)
+    private android.widget.TextView chipDlPl = null; // v17.15 (slice 3252, D4)
     // v16.70 (slice 3013, D4): first-paint gate for the
     // chip count melts -- false until paintDlFilterChips
     // has run once, so the layout's bare labels snap to
@@ -19372,7 +19374,7 @@ public class DownloadedActivity extends Activity {
                     // v13.75 (slice 1066): the cycle now delegates to
                     // setDlFilterMode — the same body, so a chip tap
                     // and the long-press can never disagree.
-                    setDlFilterMode((dlFilterMode + 1) % 4, v);
+                    setDlFilterMode((dlFilterMode + 1) % 6, v); // v17.15 (slice 3252, D3+D4): cycle covers the bookmark/playlist modes too
                 }
                 return true;
             }
@@ -19386,6 +19388,8 @@ public class DownloadedActivity extends Activity {
         chipDlStar = findViewById(R.id.chipDlStar);
         chipDlNew = findViewById(R.id.chipDlNew);
         chipDlListened = findViewById(R.id.chipDlListened);
+        chipDlBm = findViewById(R.id.chipDlBm); // v17.15 (slice 3252, D3)
+        chipDlPl = findViewById(R.id.chipDlPl); // v17.15 (slice 3252, D4)
         if (chipDlAll != null) chipDlAll.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(DownloadedActivity.this);
@@ -19415,10 +19419,27 @@ public class DownloadedActivity extends Activity {
                 setDlFilterMode(3, v);
             }
         });
+        // v17.15 (slice 3252, D3+D4): the bookmark/playlist
+        // chips -- same Fx.tap + setDlFilterMode shape as
+        // their siblings.
+        if (chipDlBm != null) chipDlBm.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(DownloadedActivity.this);
+                setDlFilterMode(4, v);
+            }
+        });
+        if (chipDlPl != null) chipDlPl.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Fx.tap(DownloadedActivity.this);
+                setDlFilterMode(5, v);
+            }
+        });
         if (chipDlAll != null) Fx.press(chipDlAll);
         if (chipDlStar != null) Fx.press(chipDlStar);
         if (chipDlNew != null) Fx.press(chipDlNew);
         if (chipDlListened != null) Fx.press(chipDlListened);
+        if (chipDlBm != null) Fx.press(chipDlBm); // v17.15 (slice 3252, D3)
+        if (chipDlPl != null) Fx.press(chipDlPl); // v17.15 (slice 3252, D4)
         refreshDlFilterChips();
         // v2.11: press feedback on the library header buttons —
         // the last header surface v2.08 missed (rows got it then).
@@ -20630,6 +20651,11 @@ public class DownloadedActivity extends Activity {
             dlFilterGuardDone73 = true;
             if (dlFilterMode == 1 && libFavFiles.isEmpty()) dlFilterMode = 0;
             if (dlFilterMode == 2 && allDlListened()) dlFilterMode = 0;
+            // v17.15 (slice 3252, D3+D4): a restored
+            // bookmark/playlist view whose cache emptied
+            // while this screen was dead falls back too.
+            if (dlFilterMode == 4 && libBmCount3237.isEmpty()) dlFilterMode = 0;
+            if (dlFilterMode == 5 && libPlCount3242.isEmpty()) dlFilterMode = 0;
         }
         refreshDlFavHint();
         // v11.89: refresh the in-progress count on this load, not only on the
@@ -20746,7 +20772,7 @@ public class DownloadedActivity extends Activity {
     }
 
     private void paintDlFilterChips(boolean animate) {
-        if (chipDlAll == null || chipDlStar == null || chipDlNew == null || chipDlListened == null) return;
+        if (chipDlAll == null || chipDlStar == null || chipDlNew == null || chipDlListened == null || chipDlBm == null || chipDlPl == null) return; // v17.15 (slice 3252, D3+D4)
         int f = cachedDlFont;
         float sz = f == 0 ? 12 : (f == 1 ? 14 : 16);
         int gold = android.graphics.Color.parseColor("#C9A227");
@@ -20794,20 +20820,38 @@ public class DownloadedActivity extends Activity {
         setDlChipText3013(chipDlAll, Lang.t(DownloadedActivity.this, "repeat_all"), chipDlAllN); // v16.70 (slice 3013, D4)
         setDlChipText3013(chipDlStar, Lang.t(DownloadedActivity.this, "filter_btn_star"), chipDlStarN);
         setDlChipText3013(chipDlNew, Lang.t(DownloadedActivity.this, "filter_btn_new"), chipDlNewN);
+        // v17.15 (slice 3252, D3+D4): the bookmark/playlist
+        // chip counts are the filter population -- entries
+        // with count>0 in the same filename caches
+        // applyDlFilter tests, never the sum of marks (the
+        // footer total), so a chip count always equals its
+        // filtered list.
+        int chipDlBmN = 0;
+        if (entries != null) for (Entry e : entries) { Integer nBm = libBmCount3237.get(e.file.getName()); if (nBm != null && nBm.intValue() > 0) chipDlBmN++; }
+        int chipDlPlN = 0;
+        if (entries != null) for (Entry e : entries) { Integer nPl = libPlCount3242.get(e.file.getName()); if (nPl != null && nPl.intValue() > 0) chipDlPlN++; }
         setDlChipText3013(chipDlListened, Lang.t(DownloadedActivity.this, "filter_btn_listened"), chipDlListenedN);
+        setDlChipText3013(chipDlBm, Lang.t(DownloadedActivity.this, "filter_btn_bm"), chipDlBmN); // v17.15 (slice 3252, D3)
+        setDlChipText3013(chipDlPl, Lang.t(DownloadedActivity.this, "filter_btn_pl"), chipDlPlN); // v17.15 (slice 3252, D4)
         chipDlPainted3013 = true; // v16.70 (slice 3013, D4)
         chipDlAll.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipDlStar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipDlNew.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipDlListened.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
+        chipDlBm.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz); // v17.15 (slice 3252, D3)
+        chipDlPl.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz); // v17.15 (slice 3252, D4)
         paintDlChipColor(chipDlAll, dlFilterMode == 0 ? gold : muted, animate);
         paintDlChipColor(chipDlStar, dlFilterMode == 1 ? gold : muted, animate);
         paintDlChipColor(chipDlNew, dlFilterMode == 2 ? gold : muted, animate);
         paintDlChipColor(chipDlListened, dlFilterMode == 3 ? gold : muted, animate);
+        paintDlChipColor(chipDlBm, dlFilterMode == 4 ? gold : muted, animate); // v17.15 (slice 3252, D3)
+        paintDlChipColor(chipDlPl, dlFilterMode == 5 ? gold : muted, animate); // v17.15 (slice 3252, D4)
         paintDlChipWeight(chipDlAll, dlFilterMode == 0, animate);
         paintDlChipWeight(chipDlStar, dlFilterMode == 1, animate);
         paintDlChipWeight(chipDlNew, dlFilterMode == 2, animate);
         paintDlChipWeight(chipDlListened, dlFilterMode == 3, animate);
+        paintDlChipWeight(chipDlBm, dlFilterMode == 4, animate); // v17.15 (slice 3252, D3)
+        paintDlChipWeight(chipDlPl, dlFilterMode == 5, animate); // v17.15 (slice 3252, D4)
         // v16.58 (slice 2891, D2): the selected chip wears the
         // shared pill behind its gold + bold label, melting on
         // tap and landing instantly elsewhere — the colour and
@@ -20817,6 +20861,8 @@ public class DownloadedActivity extends Activity {
         paintDlChipPill(chipDlStar, dlFilterMode == 1, animate);
         paintDlChipPill(chipDlNew, dlFilterMode == 2, animate);
         paintDlChipPill(chipDlListened, dlFilterMode == 3, animate);
+        paintDlChipPill(chipDlBm, dlFilterMode == 4, animate); // v17.15 (slice 3252, D3)
+        paintDlChipPill(chipDlPl, dlFilterMode == 5, animate); // v17.15 (slice 3252, D4)
     }
 
     // v14.40 (slice 1695): one writer for a library chip's colour,
@@ -20898,8 +20944,12 @@ public class DownloadedActivity extends Activity {
             Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "all_listened"), Toast.LENGTH_SHORT).show();
         } else if (dlFilterMode == 3 && libListenedFiles.isEmpty()) {
             Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "empty_no_listened"), Toast.LENGTH_SHORT).show();
+        } else if (dlFilterMode == 4 && libBmCount3237.isEmpty()) { // v17.15 (slice 3252, D3)
+            Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "empty_no_bookmarked"), Toast.LENGTH_SHORT).show();
+        } else if (dlFilterMode == 5 && libPlCount3242.isEmpty()) { // v17.15 (slice 3252, D4)
+            Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "empty_no_playlist"), Toast.LENGTH_SHORT).show();
         } else {
-            Toast.makeText(DownloadedActivity.this, dlFilterMode == 1 ? Lang.t(DownloadedActivity.this, "filter_fav_only") : dlFilterMode == 2 ? Lang.t(DownloadedActivity.this, "filter_new_only") : dlFilterMode == 3 ? Lang.t(DownloadedActivity.this, "filter_listened_only") : Lang.t(DownloadedActivity.this, "filter_all"), Toast.LENGTH_SHORT).show();
+            Toast.makeText(DownloadedActivity.this, dlFilterMode == 1 ? Lang.t(DownloadedActivity.this, "filter_fav_only") : dlFilterMode == 2 ? Lang.t(DownloadedActivity.this, "filter_new_only") : dlFilterMode == 3 ? Lang.t(DownloadedActivity.this, "filter_listened_only") : dlFilterMode == 4 ? Lang.t(DownloadedActivity.this, "filter_bm_only") : dlFilterMode == 5 ? Lang.t(DownloadedActivity.this, "filter_pl_only") : Lang.t(DownloadedActivity.this, "filter_all"), Toast.LENGTH_SHORT).show(); // v17.15 (slice 3252, D3+D4)
         }
         hideKeyboard(v);
         applyDlFilter();
@@ -21020,6 +21070,12 @@ public class DownloadedActivity extends Activity {
             // v16.19 (slice 2470): mode 3 is the exact complement
             // of mode 2 over libListenedFiles — listened only.
             if (dlFilterMode == 3 && !libListenedFiles.contains(e.file.getName())) continue;
+            // v17.15 (slice 3252, D3+D4): modes 4/5 keep only
+            // bookmarked / in-playlists files -- the filename
+            // caches hold count>0 entries only, so containsKey
+            // is the filter population the chip counts name.
+            if (dlFilterMode == 4 && !libBmCount3237.containsKey(e.file.getName())) continue;
+            if (dlFilterMode == 5 && !libPlCount3242.containsKey(e.file.getName())) continue;
             // v8.04: search also matches the sayadaw name — every
             // row visibly shows it in its subtitle (libSayadawMap,
             // built per load by refreshLibMarkCache before this
@@ -21370,6 +21426,10 @@ public class DownloadedActivity extends Activity {
                         ? Lang.t(DownloadedActivity.this, "all_listened")
                         : dlFilterMode == 3 && dlQuery.length() == 0
                         ? Lang.t(DownloadedActivity.this, "empty_no_listened")
+                        : dlFilterMode == 4 && dlQuery.length() == 0
+                        ? Lang.t(DownloadedActivity.this, "empty_no_bookmarked") // v17.15 (slice 3252, D3)
+                        : dlFilterMode == 5 && dlQuery.length() == 0
+                        ? Lang.t(DownloadedActivity.this, "empty_no_playlist") // v17.15 (slice 3252, D4)
                         : Lang.t(DownloadedActivity.this, "no_search_match"));
                 if (wasGone && (dlSearchKeystroke || fadeEmpty || filterEmptyFade) && dlListLoaded) {
                     empty.setVisibility(android.view.View.VISIBLE);

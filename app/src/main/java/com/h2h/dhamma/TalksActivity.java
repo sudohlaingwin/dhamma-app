@@ -2076,6 +2076,8 @@ public class TalksActivity extends Activity {
     private android.widget.TextView chipTalkUnplayed = null;
     private android.widget.TextView chipTalkDl = null;
     private android.widget.TextView chipTalkListened = null;
+    private android.widget.TextView chipTalkBm = null; // v17.15 (slice 3252, D1)
+    private android.widget.TextView chipTalkPl = null; // v17.15 (slice 3252, D2)
     private boolean chipTalkPainted3030 = false; // v16.72 (slice 3030, D1): first chip paint snaps, later count changes melt
 
     // v13.76 (slice 1068): chooser Play All button — null until
@@ -3904,7 +3906,11 @@ public class TalksActivity extends Activity {
                                                 ? Lang.t(TalksActivity.this, "empty_no_downloaded")
                                                 : (filterMode == 4
                                                         ? Lang.t(TalksActivity.this, "empty_no_listened")
-                                                        : Lang.t(TalksActivity.this, "all_listened"))))));
+                                                        : (filterMode == 5
+                                                                ? Lang.t(TalksActivity.this, "empty_no_bookmarked") // v17.15 (slice 3252, D1)
+                                                                : (filterMode == 6
+                                                                        ? Lang.t(TalksActivity.this, "empty_no_playlist") // v17.15 (slice 3252, D2)
+                                                                        : Lang.t(TalksActivity.this, "all_listened"))))))));
             }
             // v14.44 (slice 1699): the empty line fades in/out instead
             // of snapping — the chooser's last un-choreographed
@@ -4036,6 +4042,20 @@ public class TalksActivity extends Activity {
                     // MUST sit before the else: the else is the
                     // unplayed pick, and it swallows any other mode.
                     if (pl != null && pl.contains(SiteHttp.identityUrl(u))) hits.add(i);
+                } else if (filterMode == 5) {
+                    // v17.15 (slice 3252, D1): bookmarked only --
+                    // the talkBmCount3237 cache the rows and
+                    // header already read (tick-refreshed), so
+                    // the chip count and this list can never
+                    // disagree. Before the else: the else is
+                    // the unplayed pick and swallows any mode.
+                    Integer nBm3252 = talkBmCount3237.get(SiteHttp.identityUrl(u));
+                    if (nBm3252 != null && nBm3252.intValue() > 0) hits.add(i);
+                } else if (filterMode == 6) {
+                    // v17.15 (slice 3252, D2): in-playlists
+                    // only -- the talkPlCount3242 twin.
+                    Integer nPl3252 = talkPlCount3242.get(SiteHttp.identityUrl(u));
+                    if (nPl3252 != null && nPl3252.intValue() > 0) hits.add(i);
                 } else {
                     if (pl == null || !pl.contains(SiteHttp.identityUrl(u))) hits.add(i);
                 }
@@ -4088,7 +4108,7 @@ public class TalksActivity extends Activity {
     }
 
     private void paintTalkFilterChips(boolean animate) {
-        if (chipTalkAll == null || chipTalkStar == null || chipTalkUnplayed == null || chipTalkDl == null || chipTalkListened == null) return;
+        if (chipTalkAll == null || chipTalkStar == null || chipTalkUnplayed == null || chipTalkDl == null || chipTalkListened == null || chipTalkBm == null || chipTalkPl == null) return; // v17.15 (slice 3252, D1+D2)
         int f = Prefs.fontSize(TalksActivity.this);
         float sz = f == 0 ? 12 : (f == 1 ? 14 : 16);
         int gold = android.graphics.Color.parseColor("#C9A227");
@@ -4150,23 +4170,40 @@ public class TalksActivity extends Activity {
         setTalkChipText3030(chipTalkStar, Lang.t(TalksActivity.this, "filter_btn_star"), chipStarN);
         setTalkChipText3030(chipTalkUnplayed, Lang.t(TalksActivity.this, "filter_btn_unplayed"), chipUnplayedN);
         setTalkChipText3030(chipTalkDl, Lang.t(TalksActivity.this, "filter_btn_dl"), chipDlN);
+        // v17.15 (slice 3252, D1+D2): the bookmark/playlist
+        // chip counts are the filter population -- talks
+        // with count>0 in the same caches rebuildFilter
+        // tests, never the sum of marks (the header total),
+        // so a chip count always equals its filtered list.
+        int chipBmN = 0;
+        if (talks != null) for (Talk t : talks) { Integer nBm = talkBmCount3237.get(SiteHttp.identityUrl(t.url)); if (nBm != null && nBm.intValue() > 0) chipBmN++; }
+        int chipPlN = 0;
+        if (talks != null) for (Talk t : talks) { Integer nPl = talkPlCount3242.get(SiteHttp.identityUrl(t.url)); if (nPl != null && nPl.intValue() > 0) chipPlN++; }
         setTalkChipText3030(chipTalkListened, Lang.t(TalksActivity.this, "filter_btn_listened"), chipListenedN);
+        setTalkChipText3030(chipTalkBm, Lang.t(TalksActivity.this, "filter_btn_bm"), chipBmN); // v17.15 (slice 3252, D1)
+        setTalkChipText3030(chipTalkPl, Lang.t(TalksActivity.this, "filter_btn_pl"), chipPlN); // v17.15 (slice 3252, D2)
         chipTalkPainted3030 = true; // v16.72 (slice 3030, D1)
         chipTalkAll.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipTalkStar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipTalkUnplayed.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipTalkDl.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipTalkListened.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
+        chipTalkBm.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz); // v17.15 (slice 3252, D1)
+        chipTalkPl.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz); // v17.15 (slice 3252, D2)
         paintChipColor(chipTalkAll, filterMode == 0 ? gold : muted, animate);
         paintChipColor(chipTalkStar, filterMode == 1 ? gold : muted, animate);
         paintChipColor(chipTalkUnplayed, filterMode == 2 ? gold : muted, animate);
         paintChipColor(chipTalkDl, filterMode == 3 ? gold : muted, animate);
         paintChipColor(chipTalkListened, filterMode == 4 ? gold : muted, animate);
+        paintChipColor(chipTalkBm, filterMode == 5 ? gold : muted, animate); // v17.15 (slice 3252, D1)
+        paintChipColor(chipTalkPl, filterMode == 6 ? gold : muted, animate); // v17.15 (slice 3252, D2)
         paintChipWeight(chipTalkAll, filterMode == 0, animate);
         paintChipWeight(chipTalkStar, filterMode == 1, animate);
         paintChipWeight(chipTalkUnplayed, filterMode == 2, animate);
         paintChipWeight(chipTalkDl, filterMode == 3, animate);
         paintChipWeight(chipTalkListened, filterMode == 4, animate);
+        paintChipWeight(chipTalkBm, filterMode == 5, animate); // v17.15 (slice 3252, D1)
+        paintChipWeight(chipTalkPl, filterMode == 6, animate); // v17.15 (slice 3252, D2)
         // v16.58 (slice 2891, D2): the selected chip wears the
         // shared pill behind its gold + bold label, melting on
         // tap and landing instantly elsewhere — the colour and
@@ -4176,6 +4213,8 @@ public class TalksActivity extends Activity {
         paintChipPill(chipTalkUnplayed, filterMode == 2, animate);
         paintChipPill(chipTalkDl, filterMode == 3, animate);
         paintChipPill(chipTalkListened, filterMode == 4, animate);
+        paintChipPill(chipTalkBm, filterMode == 5, animate); // v17.15 (slice 3252, D1)
+        paintChipPill(chipTalkPl, filterMode == 6, animate); // v17.15 (slice 3252, D2)
     }
 
     // v16.72 (slice 3030, D1): one writer for a chooser
@@ -13578,7 +13617,9 @@ public class TalksActivity extends Activity {
                         : (filterMode == 2 ? Lang.t(TalksActivity.this, "filter_unlistened_only")
                                 : (filterMode == 3 ? Lang.t(TalksActivity.this, "filter_downloaded_only")
                                         : (filterMode == 4 ? Lang.t(TalksActivity.this, "filter_listened_only")
-                                                : Lang.t(TalksActivity.this, "filter_talks_all")))),
+                                                : (filterMode == 5 ? Lang.t(TalksActivity.this, "filter_bm_only") // v17.15 (slice 3252, D1)
+                                                        : (filterMode == 6 ? Lang.t(TalksActivity.this, "filter_pl_only") // v17.15 (slice 3252, D2)
+                                                                : Lang.t(TalksActivity.this, "filter_talks_all")))))),
                 android.widget.Toast.LENGTH_SHORT).show();
     }
     private void clearFilter() {
@@ -16638,6 +16679,14 @@ public class TalksActivity extends Activity {
                             if (savedFilter == 3) { if (isTalkDownloaded(u)) { filterOk = true; break; } }
                             else if (savedFilter == 1) { if (ft != null && ft.contains(SiteHttp.identityUrl(u))) { filterOk = true; break; } }
                             else if (savedFilter == 4) { if (pl != null && pl.contains(SiteHttp.identityUrl(u))) { filterOk = true; break; } }
+                            // v17.15 (slice 3252, D1+D2): modes 5/6
+                            // restore on a bookmarked / playlist
+                            // talk -- the caches were refreshed by
+                            // refreshTalkRowMarks(true) above, and
+                            // the else would misread them as the
+                            // unlistened view.
+                            else if (savedFilter == 5) { Integer nBm = talkBmCount3237.get(SiteHttp.identityUrl(u)); if (nBm != null && nBm.intValue() > 0) { filterOk = true; break; } }
+                            else if (savedFilter == 6) { Integer nPl = talkPlCount3242.get(SiteHttp.identityUrl(u)); if (nPl != null && nPl.intValue() > 0) { filterOk = true; break; } }
                             else if (pl == null || !pl.contains(SiteHttp.identityUrl(u))) { filterOk = true; break; }
                         }
                     } catch (Exception ignored) {}
@@ -26133,6 +26182,8 @@ public class TalksActivity extends Activity {
         chipTalkUnplayed = findViewById(R.id.chipTalkUnplayed);
         chipTalkDl = findViewById(R.id.chipTalkDl);
         chipTalkListened = findViewById(R.id.chipTalkListened);
+        chipTalkBm = findViewById(R.id.chipTalkBm); // v17.15 (slice 3252, D1)
+        chipTalkPl = findViewById(R.id.chipTalkPl); // v17.15 (slice 3252, D2)
         if (chipTalkAll != null) chipTalkAll.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
                 Fx.tap(TalksActivity.this);
@@ -26168,11 +26219,29 @@ public class TalksActivity extends Activity {
                 setTalkFilterMode(4);
             }
         });
+        // v17.15 (slice 3252, D1+D2): the bookmark/playlist
+        // chips -- same Fx.tap + setTalkFilterMode shape as
+        // their siblings, so toast, pour and chip melt ride
+        // the same path.
+        if (chipTalkBm != null) chipTalkBm.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override public void onClick(android.view.View v) {
+                Fx.tap(TalksActivity.this);
+                setTalkFilterMode(5);
+            }
+        });
+        if (chipTalkPl != null) chipTalkPl.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override public void onClick(android.view.View v) {
+                Fx.tap(TalksActivity.this);
+                setTalkFilterMode(6);
+            }
+        });
         if (chipTalkAll != null) Fx.press(chipTalkAll);
         if (chipTalkStar != null) Fx.press(chipTalkStar);
         if (chipTalkUnplayed != null) Fx.press(chipTalkUnplayed);
         if (chipTalkDl != null) Fx.press(chipTalkDl);
         if (chipTalkListened != null) Fx.press(chipTalkListened);
+        if (chipTalkBm != null) Fx.press(chipTalkBm); // v17.15 (slice 3252, D1)
+        if (chipTalkPl != null) Fx.press(chipTalkPl); // v17.15 (slice 3252, D2)
         refreshTalkFilterChips();
         // applyTheme() already ran before this wire on first create,
         // so theme the box here too (night would otherwise wait for

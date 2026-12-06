@@ -396,62 +396,103 @@
              visibility (GONE on an empty list, in queue-only
              view, or while searching). -->
         <!-- v16.84 (slice 3097, D3) activity_room.xml: drawer filter-chip row clipChildren=false so the selected pill lift shadow shows; visual only. -->
-        <LinearLayout
+        <!-- v17.15 (slice 3252): chip row scrolls sideways (Spotify pattern): two more chips would squeeze the long labels at equal weight; wrap_content chips, pill hugs the label, row id stays on the scroll view. -->
+        <HorizontalScrollView
             android:id="@+id/roomDrawerFilterRow"
             android:clipChildren="false"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:layout_marginBottom="2dp"
-            android:orientation="horizontal"
-            android:visibility="gone">
-            <TextView
-                android:id="@+id/chipDrawerAll"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="အားလုံး"
-                android:textColor="@color/muted"
-                android:textSize="14sp" />
-            <TextView
-                android:id="@+id/chipDrawerStar"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="★ သာ"
-                android:textColor="@color/muted"
-                android:textSize="14sp" />
-            <TextView
-                android:id="@+id/chipDrawerNew"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="အသစ်သာ"
-                android:textColor="@color/muted"
-                android:textSize="14sp" />
-            <TextView
-                android:id="@+id/chipDrawerDl"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="⬇ သာ"
-                android:textColor="@color/muted"
-                android:textSize="14sp" />
-            <!-- v17.11 (slice 3232, D3): Listened chip, the Talks fifth filter; painter owns label+count. -->
-            <TextView
-                android:id="@+id/chipDrawerListened"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="✓"
-                android:textColor="@color/muted"
-                android:textSize="14sp" />
-        </LinearLayout>
+            android:visibility="gone"
+            android:scrollbars="none">
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/chipDrawerAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:text="အားလုံး"
+                    android:textColor="@color/muted"
+                    android:textSize="14sp" />
+                <TextView
+                    android:id="@+id/chipDrawerStar"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:text="★ သာ"
+                    android:textColor="@color/muted"
+                    android:textSize="14sp" />
+                <TextView
+                    android:id="@+id/chipDrawerNew"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:text="အသစ်သာ"
+                    android:textColor="@color/muted"
+                    android:textSize="14sp" />
+                <TextView
+                    android:id="@+id/chipDrawerDl"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:text="⬇ သာ"
+                    android:textColor="@color/muted"
+                    android:textSize="14sp" />
+                <!-- v17.11 (slice 3232, D3): Listened chip, the Talks fifth filter; painter owns label+count. -->
+                <TextView
+                    android:id="@+id/chipDrawerListened"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:text="✓"
+                    android:textColor="@color/muted"
+                    android:textSize="14sp" />
+                <!-- v17.15 (slice 3252): filter-chip parity; painter owns label+count. -->
+                <TextView
+                    android:id="@+id/chipDrawerBm"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:text="🔖 သာ"
+                    android:textColor="@color/muted"
+                    android:textSize="14sp" />
+                <!-- v17.15 (slice 3252): filter-chip parity; painter owns label+count. -->
+                <TextView
+                    android:id="@+id/chipDrawerPl"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:text="📋 သာ"
+                    android:textColor="@color/muted"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </HorizontalScrollView>
         
         <!-- v15.99 (slice 2259): back-to-top button — the floating gold up-arrow at the drawer's bottom-end corner (the Talks 1940 / Downloaded 2003 / Bookmarks 2110 shape verbatim: same 56dp oval, same maroon glyph, 16dp off the corner): the header tap (v4.13) already jumps to the top, but v12.93 removed it — an accidental tap must never change state — and the header is off-screen exactly when the jump is needed. GONE until the list has scrolled past eight rows. -->
         <FrameLayout
