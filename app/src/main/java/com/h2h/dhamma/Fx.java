@@ -383,120 +383,37 @@ public class Fx {
                 }).start();
     }
 
-    // v15.03 (slice 1761): premium rank-close glide — the trailing
-    // sibling of a removed view used to jump one slot in a single
-    // frame when the removal landed. Park it one slot right of its
-    // new layout position (translationX += shiftPx, so its visual
-    // position never moves) and animate translationX to 0 over
-    // durationMs (DecelerateInterpolator, the fade rhythm), so it
-    // glides home instead of jumping. A second removal landing
-    // while a glide is still in flight cancels ONLY the recorded
-    // glide animator and re-parks from the sibling's current
-    // position, so the sibling keeps gliding from where it
-    // visually is — and an alpha fade on the same view (the
-    // v15.02 parked chip's delayed melt-in) is never touched,
-    // because this helper never calls animate().cancel().
-    // Visual only.
-    private static java.util.WeakHashMap<View, android.animation.ObjectAnimator> glideAnims =
-            new java.util.WeakHashMap<View, android.animation.ObjectAnimator>();
+    // Rank-close glides and the strip slide land instantly
+    // (cleanup v17.93, user order 2026-12-06): the loop-added
+    // 250ms glide-home choreography (v15.03/v15.14, wired
+    // v15.16-v15.21) and the mini-player strip slide/fade
+    // (v14.14) are removed. Rows already sit at their new
+    // layout position when glideHome/glideHomeY are called, so
+    // they simply stay there; the strip shows/hides at once.
+    // Signatures preserved so call sites are untouched.
+    // Elderly listeners get a calm screen.
     public static void glideHome(final View v, float shiftPx, long durationMs) {
-        if (v == null) return;
-        android.animation.ObjectAnimator prev = glideAnims.get(v);
-        if (prev != null) prev.cancel();
-        v.setTranslationX(v.getTranslationX() + shiftPx);
-        android.animation.ObjectAnimator glide =
-                android.animation.ObjectAnimator.ofFloat(v, "translationX", 0f);
-        glide.setDuration(durationMs);
-        glide.setInterpolator(new DecelerateInterpolator());
-        glideAnims.put(v, glide);
-        glide.start();
     }
 
-    // v15.14 (slice 1773): premium rank-close glide, vertical —
-    // the v15.03 (slice 1761) shelf shape transposed to the
-    // Library queue-preview box. A preview row leaving the box
-    // used to make every trailing row jump one slot up in a
-    // single frame when the removal landed; park each trailing
-    // row one slot down (translationY += shiftPx, so its visual
-    // position never moves) and animate translationY to 0 over
-    // durationMs (DecelerateInterpolator, the fade rhythm), so it
-    // glides home instead of jumping. Recorded in its own
-    // WeakHashMap (glideAnimsY), never the shelf's glideAnims:
-    // a second removal landing while a glide is still in flight
-    // cancels ONLY the recorded Y glide and re-parks from the
-    // sibling's current position, so the sibling keeps gliding
-    // from where it visually is — and an alpha fade on the same
-    // view (the v15.12 diff-melt) is never touched, because this
-    // helper never calls animate().cancel(). No glideHomeYFrom /
-    // cancelGlideY: the box rebuilds on the 1s tick and a 250ms
-    // glide always completes between ticks, so no carry case can
-    // land (the shelf's v15.05/v15.08 cases cannot land here).
-    // Visual only.
-    private static java.util.WeakHashMap<View, android.animation.ObjectAnimator> glideAnimsY =
-            new java.util.WeakHashMap<View, android.animation.ObjectAnimator>();
     public static void glideHomeY(final View v, float shiftPx, long durationMs) {
-        if (v == null) return;
-        android.animation.ObjectAnimator prev = glideAnimsY.get(v);
-        if (prev != null) prev.cancel();
-        v.setTranslationY(v.getTranslationY() + shiftPx);
-        android.animation.ObjectAnimator glide =
-                android.animation.ObjectAnimator.ofFloat(v, "translationY", 0f);
-        glide.setDuration(durationMs);
-        glide.setInterpolator(new DecelerateInterpolator());
-        glideAnimsY.put(v, glide);
-        glide.start();
     }
 
-    // v14.14 (slice 1668): mini-player strip slide — the strip on Main /
-    // Talks / Settings / Downloaded / History / Playlist used to pop in
-    // and out instantly on every sync-tick visibility edge. It now
-    // slides up from below + fades in on show, and slides down + fades
-    // out on hide. Edge-only: a call matching the current settled
-    // visibility is a no-op, so the 1s sync tick never re-animates a
-    // settled strip. A direction flip cancels the in-flight animation
-    // and bumps the fade gen, so a stale hide end-action can never GONE
-    // a strip a show just brought back (same gen-guard family as
-    // fadeOut). Visual only; conditions at every call site untouched.
     public static void showStrip(final View strip) {
         if (strip == null) return;
-        if (strip.getVisibility() == View.VISIBLE && strip.getAlpha() >= 0.999f
-                && Math.abs(strip.getTranslationY()) <= 0.5f) return;
-        final boolean wasGone = strip.getVisibility() != View.VISIBLE;
         bumpFadeGen(strip);
         strip.animate().cancel();
         strip.setVisibility(View.VISIBLE);
-        strip.post(new Runnable() {
-            @Override public void run() {
-                float h = strip.getHeight() > 0 ? strip.getHeight()
-                        : 72f * strip.getResources().getDisplayMetrics().density;
-                if (wasGone) {
-                    strip.setAlpha(0f);
-                    strip.setTranslationY(h);
-                }
-                strip.animate().alpha(1f).translationY(0f).setDuration(280)
-                        .setInterpolator(new DecelerateInterpolator()).start();
-            }
-        });
+        strip.setAlpha(1f);
+        strip.setTranslationY(0f);
     }
 
     public static void hideStrip(final View strip) {
         if (strip == null) return;
-        if (strip.getVisibility() != View.VISIBLE) return;
-        final int gen = bumpFadeGen(strip);
+        bumpFadeGen(strip);
         strip.animate().cancel();
-        float h = strip.getHeight() > 0 ? strip.getHeight()
-                : 72f * strip.getResources().getDisplayMetrics().density;
-        strip.animate().alpha(0f).translationY(h).setDuration(240)
-                .setInterpolator(new DecelerateInterpolator())
-                .withEndAction(new Runnable() {
-                    @Override public void run() {
-                        Integer now = fadeGens.get(strip);
-                        if (now == null || now != gen) return;
-                        strip.setVisibility(View.GONE);
-                        strip.setAlpha(1f);
-                        strip.setTranslationY(0f);
-                    }
-                }).start();
+        strip.setVisibility(View.GONE);
+        strip.setAlpha(1f);
+        strip.setTranslationY(0f);
     }
 
     // State changes land instantly (cleanup v17.91, user order
