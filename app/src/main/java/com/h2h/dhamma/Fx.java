@@ -499,28 +499,11 @@ public class Fx {
                 }).start();
     }
 
-    // v14.16 (slice 1670): the sounding rings used to snap on/off —
-    // every ring site swapped its background instantly
-    // (setBackgroundResource / setBackground(null)), so a tap, a
-    // natural end or a failed stream flashed the gold (or red) ring
-    // in or out in one frame while everything around it moves
-    // (v14.14 strip slide, v14.15 shelf pour). The ring now
-    // crossfades instead: a TransitionDrawable blends the old ring
-    // out and the new one in over 250ms (crossFade on, so gold ->
-    // red melts instead of double-painting). The recorded target
-    // lives in a WeakHashMap (same model as fadeGens/morphGens),
-    // so a repeated call for the state already showing — the 1s
-    // tick re-entering a settled ring — is a no-op and never
-    // restarts the fade; a mid-fade re-target starts from the
-    // recorded state. 0 means "no ring" (transparent layer). The
-    // photo inside the frame is untouched — only the frame's
-    // background crossfades, so the portrait never blinks. The
-    // ▶/⚠ marks stay instant text swaps by design: they are a
-    // 2-char prefix inside the row label, and fading the whole
-    // label to ease them would flash the row; the ring carries
-    // the motion. Widget (RemoteViews) and shelf chips (fresh
-    // views each pour) have no previous state to fade from and
-    // keep their instant set.
+    // State changes land instantly (cleanup v17.91, user order
+    // 2026-12-06): the loop-added 250ms crossfade/melt choreography
+    // (v14.16-v15.36) is removed; each helper keeps its signature and
+    // recorded-target map so steady ticks stay no-ops, and paints the
+    // exact end state at once. Elderly listeners get a calm screen.
     private static java.util.WeakHashMap<View, Integer> ringRes =
             new java.util.WeakHashMap<View, Integer>();
     public static void crossfadeRing(final View frame, int newRes) {
@@ -529,570 +512,101 @@ public class Fx {
         int curRes = cur == null ? 0 : cur.intValue();
         if (curRes == newRes) return;
         ringRes.put(frame, newRes);
-        android.content.res.Resources res = frame.getResources();
-        android.graphics.drawable.Drawable from = curRes == 0
-                ? new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
-                : res.getDrawable(curRes, null);
-        android.graphics.drawable.Drawable to = newRes == 0
-                ? new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
-                : res.getDrawable(newRes, null);
-        android.graphics.drawable.TransitionDrawable td =
-                new android.graphics.drawable.TransitionDrawable(
-                        new android.graphics.drawable.Drawable[]{from, to});
-        td.setCrossFadeEnabled(true);
-        frame.setBackground(td);
-        td.startTransition(250);
+        if (newRes == 0) frame.setBackground(null);
+        else frame.setBackgroundResource(newRes);
     }
 
-    // v14.31 (slice 1686): the sounding card's gold tile used to snap
-    // on/off — the 1s tick rebinds the grid exactly when the sounding
-    // name / ended / failed / buffering flips (v11.15/v12.38/v14.05/
-    // v14.06), and getView swapped the card background in one frame
-    // (setBackgroundResource: card_bg <-> main_card_playing), so a
-    // talk ending, stopping or switching sayadaw while Main sat on
-    // top flashed the gold tile in or out while everything around it
-    // moves (name breath, strip crossfades, shelf re-pour). The tile
-    // now crossfades the same way crossfadeRing does above: a
-    // TransitionDrawable blends the old tile out and the new one in
-    // over 250ms (crossFade on, so gold -> plain melts instead of
-    // double-painting), with the recorded target in a WeakHashMap, so
-    // a repeated call for the state already showing is a no-op and
-    // never restarts the fade, and a mid-fade re-target starts from
-    // the recorded state. One difference from the ring: a card has
-    // NO "no tile" state — a view with no recorded res is seeded
-    // instantly (setBackgroundResource, no fade), so a fresh inflate
-    // and a scroll recycle never melt in from transparent; only a
-    // real change of a known tile crossfades. The ▶ prefix + gold
-    // name stay instant text swaps by the v14.16 settled decision:
-    // they are a 2-char prefix inside the label, and fading the
-    // whole label to ease them would flash the row; the tile carries
-    // the motion. The press squash (scale), entrance pour (alpha +
-    // scale view Animation) and breath (name view) all live on other
-    // views/channels — the tile is the card root's background alone,
-    // and a TransitionDrawable is not a ViewPropertyAnimator, so
-    // getView's animate().cancel() never kills a tile fade in flight.
     private static java.util.WeakHashMap<View, Integer> tileRes =
             new java.util.WeakHashMap<View, Integer>();
     public static void crossfadeCardTile(final View card, int newRes) {
         if (card == null) return;
         Integer cur = tileRes.get(card);
-        if (cur == null) {
-            tileRes.put(card, newRes);
-            card.setBackgroundResource(newRes);
-            return;
-        }
-        int curRes = cur.intValue();
-        if (curRes == newRes) return;
+        if (cur != null && cur.intValue() == newRes) return;
         tileRes.put(card, newRes);
-        android.content.res.Resources res = card.getResources();
-        android.graphics.drawable.Drawable from = res.getDrawable(curRes, null);
-        android.graphics.drawable.Drawable to = res.getDrawable(newRes, null);
-        android.graphics.drawable.TransitionDrawable td =
-                new android.graphics.drawable.TransitionDrawable(
-                        new android.graphics.drawable.Drawable[]{from, to});
-        td.setCrossFadeEnabled(true);
-        card.setBackground(td);
-        td.startTransition(250);
+        card.setBackgroundResource(newRes);
     }
 
-    // v15.26 (slice 1790): the duration clock melts in/out instead
-    // of popping — the v15.24 card-crossfade / v15.25 hairline fix,
-    // now on the clock beside them: the 1s tick rebinds the chooser
-    // rows exactly when a duration lands in the cache (a talk played
-    // or downloaded stores its length, v13.96) and the 500ms poll
-    // rebinds the drawer, and both paints swapped the talkDur label
-    // in one frame (setVisibility), so a fresh length flashed onto
-    // its row while the gold card beside it crossfades (v15.24) and
-    // the hairline melts (v15.25). Fx.crossfadeClock (250ms,
-    // DecelerateInterpolator, recorded shown state, instant seed on a
-    // fresh view) owns the label from here; the clock text/size/colour
-    // reset on every bind, instantly, at the call sites — the helper
-    // owns visibility + alpha only, never the text. A repeated call
-    // for the state already showing is a no-op and never restarts
-    // the fade (a duration-text-only rebind never re-melts), and a
-    // mid-fade re-target starts from the alpha the view actually has.
     private static java.util.WeakHashMap<View, Boolean> clockShown =
             new java.util.WeakHashMap<View, Boolean>();
     public static void crossfadeClock(final View clock, boolean show) {
         if (clock == null) return;
         Boolean cur = clockShown.get(clock);
-        if (cur == null) {
-            clockShown.put(clock, Boolean.valueOf(show));
-            clock.setVisibility(show ? View.VISIBLE : View.GONE);
-            clock.setAlpha(1f);
-            return;
-        }
-        if (cur.booleanValue() == show) return;
+        if (cur != null && cur.booleanValue() == show) return;
         clockShown.put(clock, Boolean.valueOf(show));
-        if (show) {
-            clock.setVisibility(View.VISIBLE);
-            fadeIn(clock, 250);
-        } else {
-            fadeOut(clock, 250);
-        }
+        cancelFade(clock);
+        clock.setVisibility(show ? View.VISIBLE : View.GONE);
+        clock.setAlpha(1f);
     }
 
-    // v15.26 (slice 1791): the strip Next/Prev buttons melt in/out instead
-    // of popping on the resume <-> live mode flip — the v14.70/71/72
-    // title melt, now on the transport pair: the 1s tick sync flips
-    // the strip between live and resume mode, and both branches
-    // swapped Next + Prev in one frame (setVisibility) while the
-    // resume title beside them melts in (v14.70) and the strip itself
-    // slides (v14.14). Fx.crossfadeStripBtn (250ms,
-    // DecelerateInterpolator, recorded shown state, instant seed on a
-    // fresh view) owns both buttons from here; the toggle glyph
-    // ▶/⏸ + title/sub text stay instant on every sync (values, not
-    // appearance changes, per the v14.16 settled decision). A
-    // repeated call for the state already showing is a no-op and
-    // never restarts the fade, and a mid-fade re-target starts from
-    // the alpha the view actually has. Next and Prev are independent
-    // map entries — one button's melt never touches the other's
-    // record. No top-of-bind reset exists on these buttons (no other
-    // writer), so there is no strand to move — unlike the drawer
-    // clock (slice 1790).
     private static java.util.WeakHashMap<View, Boolean> stripBtnShown =
             new java.util.WeakHashMap<View, Boolean>();
     public static void crossfadeStripBtn(final View btn, boolean show) {
         if (btn == null) return;
         Boolean cur = stripBtnShown.get(btn);
-        if (cur == null) {
-            stripBtnShown.put(btn, Boolean.valueOf(show));
-            btn.setVisibility(show ? View.VISIBLE : View.GONE);
-            btn.setAlpha(1f);
-            return;
-        }
-        if (cur.booleanValue() == show) return;
+        if (cur != null && cur.booleanValue() == show) return;
         stripBtnShown.put(btn, Boolean.valueOf(show));
-        if (show) {
-            btn.setVisibility(View.VISIBLE);
-            fadeIn(btn, 250);
-        } else {
-            fadeOut(btn, 250);
-        }
+        cancelFade(btn);
+        btn.setVisibility(show ? View.VISIBLE : View.GONE);
+        btn.setAlpha(1f);
     }
 
-    // v15.29 (slice 1808): the held-row gold wash melts in/out
-    // instead of snapping — the last still state arrival in the
-    // Room drawer: arming a pick-up/drop move (grip tap, dialog
-    // "move") rebinds and the picked-up row's wash (v4.92, the
-    // ✋ mark + 0x33C9A227 gold wash) used to land in one frame,
-    // while every surface beside it already melts (tile v14.32,
-    // hairline v15.25, clock v15.26, grip v15.26) and the drop
-    // landing fades (v14.46). Fx.crossfadeHeldWash (250ms,
-    // DecelerateInterpolator, recorded target, instant seed on a
-    // fresh view) owns the row root's background from here; the
-    // ✋ prefix + ◈/★/⬇/✓ marks stay instant per the v14.16
-    // settled decision. Same WeakHashMap discipline as
-    // crossfadeImageTint: a recorded target per row view makes
-    // the 500ms poll's rebind a repaint, not a re-melt; a
-    // mid-melt re-target cancels the in-flight animator and melts
-    // from the last painted alpha; the end stamps the exact
-    // target only while its animator is still current. Two
-    // differences from the tint helper, both forced by the wash
-    // living on the row root's background: the top-of-bind reset
-    // (RoomActivity, TRANSPARENT at the top of every bind) wipes
-    // the background before this call, so the steady-state branch
-    // must RE-PAINT — the target colour when no melt runs, the
-    // current interpolated colour while one does (no flicker, no
-    // restart) — and only the alpha animates (ofInt 0<->51, RGB
-    // fixed C9A227), so a half-melted wash is the same gold at
-    // half strength, never a darkened blend. The drop fade
-    // (v14.46, row alpha) and the rank-close glide (v15.20,
-    // translationY) live on other channels, so a wash melting out
-    // on the dropped row never fights either. No new view, no
-    // layout change, no speed-row touch.
     private static java.util.WeakHashMap<View, Integer> washTarget =
-            new java.util.WeakHashMap<View, Integer>();
-    private static java.util.WeakHashMap<View, android.animation.ValueAnimator> washAnim =
-            new java.util.WeakHashMap<View, android.animation.ValueAnimator>();
-    private static java.util.WeakHashMap<View, Integer> washCurrent =
             new java.util.WeakHashMap<View, Integer>();
     private static final int WASH_HELD = 0x33C9A227;
     public static void crossfadeHeldWash(final View row, final boolean held) {
         if (row == null) return;
         final int toColor = held ? WASH_HELD : android.graphics.Color.TRANSPARENT;
-        Integer cur = washTarget.get(row);
-        if (cur != null && cur.intValue() == toColor) {
-            // Steady state — but the top-of-bind reset just wiped
-            // the background, so re-paint: the target colour when
-            // no melt runs, the current interpolated colour while
-            // one does (the animator repaints on its next frame;
-            // this keeps the frame between reset and frame
-            // continuous). Never restarts the melt.
-            android.animation.ValueAnimator live = washAnim.get(row);
-            if (live != null) {
-                Integer now = washCurrent.get(row);
-                if (now != null) row.setBackgroundColor(now.intValue());
-            } else {
-                row.setBackgroundColor(toColor);
-            }
-            return;
-        }
+        // Always repaint: the top-of-bind reset wipes the background.
         washTarget.put(row, toColor);
-        android.animation.ValueAnimator old = washAnim.get(row);
-        washAnim.remove(row);
-        if (old != null) old.cancel();
-        Integer fromBox = washCurrent.get(row);
-        if (fromBox == null) {
-            // Fresh view: instant seed, like the other helpers —
-            // a first bind (or a rotation's new views) paints the
-            // final wash at once, never melts in from nothing.
-            washCurrent.put(row, toColor);
-            row.setBackgroundColor(toColor);
-            return;
-        }
-        final int fromAlpha = android.graphics.Color.alpha(fromBox.intValue());
-        final int toAlpha = android.graphics.Color.alpha(toColor);
-        if (fromAlpha == toAlpha) {
-            washCurrent.put(row, toColor);
-            row.setBackgroundColor(toColor);
-            return;
-        }
-        final android.animation.ValueAnimator anim =
-                android.animation.ValueAnimator.ofInt(fromAlpha, toAlpha);
-        anim.setDuration(250);
-        anim.setInterpolator(new DecelerateInterpolator());
-        washAnim.put(row, anim);
-        anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                int al = ((Integer) a.getAnimatedValue()).intValue();
-                int c = android.graphics.Color.argb(al, 0xC9, 0xA2, 0x27);
-                washCurrent.put(row, c);
-                row.setBackgroundColor(c);
-            }
-        });
-        anim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                // cancel() fires onAnimationEnd too: only the
-                // still-current animator may stamp the exact target —
-                // a superseded one must never paint its stale wash
-                // over a newer melt.
-                if (washAnim.get(row) == anim) {
-                    washCurrent.put(row, toColor);
-                    row.setBackgroundColor(toColor);
-                    washAnim.remove(row);
-                }
-            }
-        });
-        // Paint the starting alpha at once: the top-of-bind reset
-        // just wiped the background, so without this the row shows
-        // no wash until the animator's first frame (~16ms) — a
-        // one-frame blink on every re-target.
-        row.setBackgroundColor(fromBox.intValue());
-        anim.start();
+        row.setBackgroundColor(toColor);
     }
 
-    // v15.27 (slice 1794): the Settings Wi-Fi auto-download "check
-    // now" gold action line melts in/out instead of popping when
-    // the toggle flips — the Settings notes all melt already (size
-    // note v14.66, auto-download note v14.67, data-saver note
-    // v14.68, notification-blocked note v14.69), but this line was
-    // the last raw visibility flip in refresh(): the toggle tap
-    // morphs the switch and dips the root (themeDip: root -> 0.55,
-    // swap at the dip bottom, root back over 260ms), and refresh()
-    // runs as that swap, so the line used to appear/vanish in one
-    // frame at 55% brightness directly under the tapped toggle
-    // while the screen rose back. Fx.crossfadeCheckNow (250ms,
-    // DecelerateInterpolator, recorded shown state, instant seed on
-    // a fresh view) owns the line from here; the text / colour /
-    // size stay instant at the call site (values, not appearance
-    // changes, per the v14.16 settled decision). A repeated call
-    // for the state already showing is a no-op and never restarts
-    // the fade (refresh() runs on every onResume and every toggle
-    // tap, so a steady line must never re-melt), and a mid-fade
-    // re-target starts from the alpha the view actually has. One
-    // view, one map entry — a refresh() from any other toggle is a
-    // no-op for the line. The tap routing, the toggle morph/dip
-    // and the note above are untouched — the melt changes
-    // appearance only.
     private static java.util.WeakHashMap<View, Boolean> checkNowShown =
             new java.util.WeakHashMap<View, Boolean>();
     public static void crossfadeCheckNow(final View line, boolean show) {
         if (line == null) return;
         Boolean cur = checkNowShown.get(line);
-        if (cur == null) {
-            checkNowShown.put(line, Boolean.valueOf(show));
-            line.setVisibility(show ? View.VISIBLE : View.GONE);
-            line.setAlpha(1f);
-            return;
-        }
-        if (cur.booleanValue() == show) return;
+        if (cur != null && cur.booleanValue() == show) return;
         checkNowShown.put(line, Boolean.valueOf(show));
-        if (show) {
-            line.setVisibility(View.VISIBLE);
-            fadeIn(line, 250);
-        } else {
-            fadeOut(line, 250);
-        }
+        cancelFade(line);
+        line.setVisibility(show ? View.VISIBLE : View.GONE);
+        line.setAlpha(1f);
     }
 
-    // v14.34 (slice 1689): the Room sleep countdown's under-a-minute
-    // gold flip used to snap — the 500ms poll swapped the text
-    // colour in one frame (setTextColor: grey #AAAAAA <-> gold
-    // #C9A227) the moment the remainder crossed 60s, while
-    // everything around the line already moves (its own fade-in/out,
-    // the ring/tile crossfades). The colour now melts over 250ms,
-    // the same duration as the ring/tile crossfades, via a
-    // ValueAnimator.ofArgb from the current colour to the target.
-    // The v14.16 settled decision does NOT bar this: its reason was
-    // that fading the whole label to ease a 2-char mark would flash
-    // the row — here no label is faded, only the text colour is
-    // interpolated (alpha stays 1, text unchanged), so the row
-    // cannot flash. Recorded target per view (a steady tick is a
-    // no-op, like the ring/tile maps); already-at-target records
-    // with no animator; a superseded animator is cancelled BEFORE
-    // the new one is recorded — the map entry is removed first, so
-    // the old one's end (cancel() fires it) sees it is superseded
-    // and never stamps its stale colour — and the same cancel runs
-    // before the from==to fast path below (v14.42: the 1694 caveat —
-    // a call landing on an already-correct colour used to return
-    // without cancelling, so the superseded melt's end could stamp
-    // its stale colour; crossfadeImageTint closes the same hole by
-    // construction, v14.41). The end stamps the exact target only
-    // while this animator is still current. The helper owns the
-    // colour: no other writer touches this view's text colour.
     private static java.util.WeakHashMap<View, Integer> textColorTarget =
             new java.util.WeakHashMap<View, Integer>();
-    private static java.util.WeakHashMap<View, android.animation.ValueAnimator> textColorAnim =
-            new java.util.WeakHashMap<View, android.animation.ValueAnimator>();
     public static void crossfadeTextColor(final android.widget.TextView v, final int toColor) {
-        if (v == null) return;
-        Integer cur = textColorTarget.get(v);
-        if (cur != null && cur.intValue() == toColor) return;
-        // v14.42 (slice 1697): close the 1694 from==to fast-path
-        // caveat — record the target and cancel any in-flight melt
-        // (map entry removed BEFORE the cancel, so the cancelled
-        // animator's end listener skips its stale stamp) BEFORE
-        // reading the painted colour, mirroring crossfadeImageTint
-        // (v14.41): a call landing on an already-correct colour now
-        // cancels the superseded melt first instead of returning
-        // with it still running behind it.
-        textColorTarget.put(v, toColor);
-        android.animation.ValueAnimator old = textColorAnim.get(v);
-        textColorAnim.remove(v);
-        if (old != null) old.cancel();
-        int from = v.getCurrentTextColor();
-        if (from == toColor) return;
-        final android.animation.ValueAnimator anim =
-                android.animation.ValueAnimator.ofArgb(from, toColor);
-        anim.setDuration(250);
-        textColorAnim.put(v, anim);
-        anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                v.setTextColor((Integer) a.getAnimatedValue());
-            }
-        });
-        anim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                // cancel() fires onAnimationEnd too: only the
-                // still-current animator may stamp the exact target —
-                // a superseded one must never paint its stale colour
-                // over a newer melt.
-                if (textColorAnim.get(v) == anim) {
-                    v.setTextColor(toColor);
-                    textColorAnim.remove(v);
-                }
-            }
-        });
-        anim.start();
+        setTextColorNow(v, toColor);
     }
 
-    // v14.39 (slice 1694): the instant writer for a view whose
-    // colour crossfadeTextColor owns — the Talks chooser chips melt
-    // on tap through the helper, but create / theme / language /
-    // rotation / clearFilter repaints must land instantly, and a
-    // bare setTextColor there would desync the helper's recorded
-    // target (map says gold while the view is muted, so a later
-    // melt to gold no-ops and the chip strands muted). This stamps
-    // the colour at once AND records it as the target, cancelling
-    // any in-flight melt first: the map entry is removed BEFORE
-    // the cancel, so the cancelled animator's end listener — which
-    // stamps only while still current — skips its stale colour.
-    // Same WeakHashMap discipline as the melt.
     public static void setTextColorNow(final android.widget.TextView v, final int color) {
         if (v == null) return;
         textColorTarget.put(v, color);
-        android.animation.ValueAnimator old = textColorAnim.get(v);
-        textColorAnim.remove(v);
-        if (old != null) old.cancel();
         v.setTextColor(color);
     }
 
-
-
-
-
-    // v15.36 (slice 1861): the listened title dim melts instead of
-    // snapping — the last snap in the listened-flip transition on
-    // the Talks chooser and Library rows (colour v15.30, hairline
-    // v15.25, clock v15.26 all melt beside it): when a talk
-    // finishes, the 1s tick rebinds and the title's gold melted to
-    // base over 250ms while its alpha snapped 1.0 -> 0.6 in the
-    // same frame. Fx.crossfadeTitleDim (250ms, DecelerateInterpolator,
-    // recorded target, instant seed on a fresh view) owns the alpha
-    // from here; the ✓ mark stays instant and the text is untouched,
-    // so the dim IS the state change — the v14.16 settled decision
-    // does NOT bar this (its reason was fading a whole label to ease
-    // a 2-char mark; here no label is faded to mask anything, the
-    // same distinction v15.30 drew for the colour melt). A repeated
-    // call for the state already showing is a no-op and never
-    // restarts the melt; a mid-melt re-target cancels the in-flight
-    // animator and melts from the alpha the view actually has; the
-    // end stamps the exact target only while its animator is still
-    // current (the v14.42 cancel-then-end order, map entry removed
-    // BEFORE the cancel). v15.38 (slice 1888): the Room drawer rows
-    // melt through this helper too now — the v14.16 decision, read
-    // through its own reason (fading a label to ease a mark), never
-    // barred the dim itself, and the drawer was left instant in
-    // 1861 only because its bind stamped alpha 1.0 unconditionally
-    // before the dim line, which would restart a melt on every
-    // rebind. Those stamps are gone (RoomActivity: the foreign top
-    // reset, the pulse-recycle stamp, the v3.46 hygiene stamp); the
-    // dim line is the drawer's title-alpha sole writer, and the Up
-    // Next ▸ row goes through setTitleDimNow below.
     private static java.util.WeakHashMap<View, Float> titleDimTarget =
             new java.util.WeakHashMap<View, Float>();
-    private static java.util.WeakHashMap<View, android.animation.ValueAnimator> titleDimAnim =
-            new java.util.WeakHashMap<View, android.animation.ValueAnimator>();
     public static void crossfadeTitleDim(final android.widget.TextView v, boolean listened) {
-        if (v == null) return;
-        float to = listened ? 0.6f : 1.0f;
-        Float cur = titleDimTarget.get(v);
-        if (cur == null) {
-            titleDimTarget.put(v, Float.valueOf(to));
-            v.setAlpha(to);
-            return;
-        }
-        if (cur.floatValue() == to) return;
-        titleDimTarget.put(v, Float.valueOf(to));
-        android.animation.ValueAnimator old = titleDimAnim.get(v);
-        titleDimAnim.remove(v);
-        if (old != null) old.cancel();
-        float from = v.getAlpha();
-        if (from == to) return;
-        final android.animation.ValueAnimator anim =
-                android.animation.ValueAnimator.ofFloat(from, to);
-        anim.setDuration(250);
-        anim.setInterpolator(new DecelerateInterpolator());
-        titleDimAnim.put(v, anim);
-        anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                v.setAlpha(((Float) a.getAnimatedValue()).floatValue());
-            }
-        });
-        anim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                if (titleDimAnim.get(v) == anim) {
-                    v.setAlpha(to);
-                    titleDimAnim.remove(v);
-                }
-            }
-        });
-        anim.start();
+        setTitleDimNow(v, listened);
     }
 
-    // v15.36 (slice 1861): the instant writer for a view whose
-    // alpha crossfadeTitleDim owns — the Library stale-slot clear
-    // must land at once (an empty row has no content to melt), and
-    // a bare setAlpha there would desync the helper's recorded
-    // target (map says 0.6 while the view is 1.0, so a later melt
-    // to 0.6 no-ops and the row strands undimmed while listened).
-    // This stamps the alpha at once AND records it as the target,
-    // cancelling any in-flight melt first — the v14.39
-    // setTextColorNow shape.
     public static void setTitleDimNow(final android.widget.TextView v, boolean listened) {
         if (v == null) return;
         float to = listened ? 0.6f : 1.0f;
         titleDimTarget.put(v, Float.valueOf(to));
-        android.animation.ValueAnimator old = titleDimAnim.get(v);
-        titleDimAnim.remove(v);
-        if (old != null) old.cancel();
         v.setAlpha(to);
     }
 
-    // v14.41 (slice 1696): the Room shuffle glyph melts gold<->grey
-    // on tap instead of snapping — applyShuffleGlyph set the
-    // ImageButton's colour filter in one frame, so the shuffle icon
-    // jumped gold/grey while the button itself morphs (Fx.morph)
-    // and presses (Fx.press) under the finger: the state change
-    // was the one un-choreographed part of the tap. Same 250ms
-    // melt rhythm as the chips (v14.39/v14.40) and the sleep text
-    // (v14.34), same WeakHashMap discipline as crossfadeTextColor:
-    // a recorded target per view makes the 500ms poll's re-apply a
-    // no-op (the poll repaints the same target every tick), a
-    // mid-melt re-target cancels the in-flight animator and melts
-    // from the last painted frame, and the end stamps the exact
-    // target only while its animator is still current. One
-    // difference from crossfadeTextColor, closing its 1694 caveat
-    // by construction: the from==to fast path cancels the in-flight
-    // animator BEFORE returning, so a tap landing on an already-
-    // correct colour can never let a superseded melt's end stamp
-    // a stale tint. A view reads its tint only through these two
-    // helpers — the current painted tint lives in tintCurrent,
-    // updated on every animation frame, because ImageView exposes
-    // no getColorFilter to read the "from" back. Visual only.
     private static java.util.WeakHashMap<View, Integer> tintTarget =
             new java.util.WeakHashMap<View, Integer>();
-    private static java.util.WeakHashMap<View, android.animation.ValueAnimator> tintAnim =
-            new java.util.WeakHashMap<View, android.animation.ValueAnimator>();
-    private static java.util.WeakHashMap<View, Integer> tintCurrent =
-            new java.util.WeakHashMap<View, Integer>();
     public static void crossfadeImageTint(final android.widget.ImageView v, final int toColor) {
-        if (v == null) return;
-        Integer cur = tintTarget.get(v);
-        if (cur != null && cur.intValue() == toColor) return;
-        tintTarget.put(v, toColor);
-        android.animation.ValueAnimator old = tintAnim.get(v);
-        tintAnim.remove(v);
-        if (old != null) old.cancel();
-        Integer fromBox = tintCurrent.get(v);
-        if (fromBox == null) { setImageTintNow(v, toColor); return; }
-        final int from = fromBox.intValue();
-        if (from == toColor) { tintCurrent.put(v, toColor); return; }
-        final android.animation.ValueAnimator anim =
-                android.animation.ValueAnimator.ofArgb(from, toColor);
-        anim.setDuration(250);
-        anim.setInterpolator(new DecelerateInterpolator());
-        tintAnim.put(v, anim);
-        anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                int c = ((Integer) a.getAnimatedValue()).intValue();
-                v.setColorFilter(c, android.graphics.PorterDuff.Mode.SRC_IN);
-                tintCurrent.put(v, c);
-            }
-        });
-        anim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                // cancel() fires onAnimationEnd too: only the
-                // still-current animator may stamp the exact target —
-                // a superseded one must never paint its stale tint
-                // over a newer melt.
-                if (tintAnim.get(v) == anim) {
-                    v.setColorFilter(toColor, android.graphics.PorterDuff.Mode.SRC_IN);
-                    tintCurrent.put(v, toColor);
-                    tintAnim.remove(v);
-                }
-            }
-        });
-        anim.start();
+        setImageTintNow(v, toColor);
     }
 
-    // v14.41 (slice 1696): the instant writer for a view whose
-    // tint crossfadeImageTint owns — the Room shuffle glyph melts
-    // on tap, but the onCreate first paint has no previous tint to
-    // melt from and must land instantly. Stamps the filter at once
-    // AND records it as target + current, cancelling any in-flight
-    // melt first: the map entry is removed BEFORE the cancel, so
-    // the cancelled animator's end listener — which stamps only
-    // while still current — skips its stale tint. Same discipline
-    // as setTextColorNow (v14.39).
     public static void setImageTintNow(final android.widget.ImageView v, final int color) {
         if (v == null) return;
         tintTarget.put(v, color);
-        tintCurrent.put(v, color);
-        android.animation.ValueAnimator old = tintAnim.get(v);
-        tintAnim.remove(v);
-        if (old != null) old.cancel();
         v.setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN);
     }
 
