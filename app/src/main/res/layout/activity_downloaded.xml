@@ -191,17 +191,6 @@
             android:fastScrollThumbDrawable="@drawable/fastscroll_thumb_gold"
             android:scrollbarThumbVertical="@drawable/scrollbar_thumb_gold" />
     </FrameLayout>
-    <!-- v4.86: queue preview above the strip — the library mirror
-         of the Room's v4.83 preview: up to 3 following talks plus
-         a gold count header, built by refreshLibQueuePreview on
-         the 1s tick. GONE takes no space. -->
-    <LinearLayout
-        android:id="@+id/dlQueuePreview"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:orientation="vertical"
-        android:visibility="gone" />
     <!-- v4.40: real mini-player, the same strip as Main (v4.15/v4.30)
          and Talks (v4.31) — the library was the last playback
          surface without one, so a listener browsing downloads had

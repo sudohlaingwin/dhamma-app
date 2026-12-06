@@ -1770,7 +1770,7 @@ public class DownloadedActivity extends Activity {
     // file (saved spot over 5s, not finished, not the sounding
     // file), the Downloaded mirror of the Talks chooser's
     // talkContinueRow (v15.43, slice 1932). Rides the 1s tick
-    // beside refreshLibQueuePreview (load / return / tick), after
+    // beside refreshLibPlayingPath (load / return / tick), after
     // it — libRowPlayingPath is fresh for the tick by then — and
     // after refreshLibMarkCache, so libResumeMap + libListenedFiles
     // + libUrlToPath are fresh. Hidden while a search or filter
@@ -2376,31 +2376,6 @@ public class DownloadedActivity extends Activity {
             return null;
         } catch (Exception ignored) { return null; }
     }
-    private java.util.ArrayList<Entry> libRedoPreviewEntries17(String cur) {
-        java.util.ArrayList<Entry> out = new java.util.ArrayList<Entry>();
-        try {
-            if (cur == null || cur.length() == 0) return out;
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            String next = sp.getString("libTrailNext", "");
-            if (next == null || !next.equals(cur)) return out;
-            java.util.ArrayList<String> stack = loadLibRedo17();
-            boolean firstLive = true;
-            for (int i = stack.size() - 1; i >= 0; i--) {
-                String p = stack.get(i);
-                Entry found = null;
-                for (Entry e : entries)
-                    if (e.file.getAbsolutePath().equals(p)) { found = e; break; }
-                if (found == null) continue;
-                if (firstLive) {
-                    if (p.equals(cur)) return new java.util.ArrayList<Entry>();
-                    firstLive = false;
-                }
-                out.add(found);
-            }
-        } catch (Exception ignored) {}
-        return out;
-    }
     // v11.17: poll auto-advance redo play — the same redo target
     // handleLibNext plays, for a file that ends naturally after a
     // back-step (Room parity: its background advance consults
@@ -2709,7 +2684,7 @@ public class DownloadedActivity extends Activity {
     // condition never refreshed the row after that tap.
     private boolean lastDlActive = false;
     private String lastDlTrack = null;
-    // v14.49 (slice 1706): the newly-sounding shelf row's melt — the Talks chooser's v14.48 twin, restated for the library. dlSoundPrevPath is the sounding shelf path the rows were last bound against (libRowPlayingPath, set by refreshLibQueuePreview earlier in the same tick); dlSoundFadePath is the armed path the helper below fades in; dlSoundPrimed stays false until the first tick evaluation adopts the tracker, so a load or rotation restore never arms a fade on top of the list pour (v2.12). Consumed by fadeSoundingDlRow, which nulls it — a second tick without a new sounding change is a no-op — and the download-landing / delete arms are separate, so the melts never overwrite each other.
+    // v14.49 (slice 1706): the newly-sounding shelf row's melt — the Talks chooser's v14.48 twin, restated for the library. dlSoundPrevPath is the sounding shelf path the rows were last bound against (libRowPlayingPath, set by refreshLibPlayingPath earlier in the same tick); dlSoundFadePath is the armed path the helper below fades in; dlSoundPrimed stays false until the first tick evaluation adopts the tracker, so a load or rotation restore never arms a fade on top of the list pour (v2.12). Consumed by fadeSoundingDlRow, which nulls it — a second tick without a new sounding change is a no-op — and the download-landing / delete arms are separate, so the melts never overwrite each other.
     private String dlSoundFadePath = null;
     private String dlSoundPrevPath = null;
     private boolean dlSoundPrimed = false;
@@ -3367,639 +3342,43 @@ public class DownloadedActivity extends Activity {
         Fx.showStrip(strip);
     }
 
-    // v4.86: queue preview above the library strip — the mirror of
-    // the Room's v4.83 preview + v4.84 row menu + v4.85 header.
-    // The library footer already names a single next file
-    // ("နောက်: …") but it is text only: no tap to play, no queue
-    // menu, no count, and a hand queue reads only as ◈ marks
-    // scattered through the shelf. Now up to 3 following talks
-    // sit between the list and the strip, in true play order:
-    // the pruned hand queue first (queue order, like Next's
-    // queued-head-first rule, v4.57), else shelf order after the
-    // playing file with wrap (shownDl first, entries fallback —
-    // exactly Next's list pick, so the preview can never promise
-    // a different next talk than the ▶ button plays). Hidden
-    // for Room sessions (the Room itself owns that queue's
-    // preview), while shuffle is on with no hand queue (the
-    // order is unknowable — the Room's v4.83 rule), and whenever
-    // nothing follows. Rows mirror the Room preview's marks
-    // (★, ◈N) and gestures (tap plays like a row tap, with the
-    // same queue-ahead trim + saved-spot resume; long-press
-    // opens that file's own ⋮ queue menu via its display
-    // position, so a filtered-out file simply gets no menu
-    // instead of a wrong one). The gold header counts the whole
-    // upcoming set and opens the queue-only view for a hand
-    // queue, or glides the list to the next file in list mode.
-    // The queue is pruned in memory only — the 1s tick must
-    // never write prefs — and a signature owns rebuilds, so
-    // steady rows are never rewritten on the tick.
-    private String libQueuePreviewSig = null;
-    // v15.13 (slice 1772): the file paths the preview box was last
-    // built with (rows only, in slot order) — the departure capture
-    // below identifies a removed row by path, not by slot text, so
-    // a mark change on the same file never departs it. Cleared
-    // when the box empties, so the v15.11 stale rest still attached
-    // to the GONE box can never gate a departure; a re-appear
-    // melts every child as an entrance, the v15.10 rule. Set at the
-    // end of every non-empty rebuild below.
-    private java.util.ArrayList<String> qpPrevPaths72 = null;
-    // v4.90: the library row's now-playing path, set by the queue
-    // preview refresh below (same tick, same gate) so getView
-    // never reads prefs per row (the v2.03 cost class).
+    // v17.43 (cleanup, user order 2026-12-06): the queue-preview
+    // box above the strip is gone (the Talks preview went by his
+    // order in v7.32; this was the last preview surface). What
+    // remains is only the playing-row mark computation the
+    // preview refresh used to carry: libRowPlayingPath, set on
+    // the same tick so getView never reads prefs per row.
     private String libRowPlayingPath = null;
-    private void refreshLibQueuePreview() {
-        android.widget.LinearLayout box = findViewById(R.id.dlQueuePreview);
+    private void refreshLibPlayingPath() {
         libRowPlayingPath = null;
-        if (box == null) return;
-        java.util.ArrayList<Entry> rows = new java.util.ArrayList<Entry>();
-        java.util.ArrayList<Integer> shownPoss = new java.util.ArrayList<Integer>();
-        int upcoming = 0;
-        boolean hasHandQueue = false;
-        // v10.43: bound-trackless stop — liveSession stays true but the mirror is false, so the service-death fallback never marks a stopped file as playing (bound path was already null-safe via getCurrentUrl).
-        if (dlListLoaded && AudioService.liveSession && AudioService.liveHasTrack) {
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            if ("lib".equals(sp.getString("lastKind", ""))) {
-                String cur = service != null ? service.getCurrentUrl()
-                        : sp.getString("lastLibPath", "");
-                if (cur != null && cur.length() > 0) {
-                    // v4.90: the sounding file for the row mark —
-                    // same gate as this preview (live lib session),
-                    // so a streamed talk can never match a shelf
-                    // path and a dead session clears the mark.
-                    libRowPlayingPath = cur;
-                    java.util.Set<String> live = new java.util.HashSet<String>();
-                    for (Entry e : entries) live.add(e.file.getAbsolutePath());
-                    java.util.ArrayList<String> q = new java.util.ArrayList<String>();
-                    String saved = Prefs.savedQueueLib(DownloadedActivity.this);
-                    if (saved != null) {
-                        for (String u : saved.split("\n")) {
-                            if (u.length() == 0 || q.contains(u)) continue;
-                            if (live.contains(u) && !u.equals(cur)) q.add(u);
-                        }
-                    }
-                    // v11.17: redo rows are computed before the pick
-                    // so the chain below can outrank list order (and
-                    // shuffle) while still losing to the hand queue.
-                    java.util.ArrayList<Entry> redoRows17 = libRedoPreviewEntries17(cur);
-                    if (!q.isEmpty()) {
-                        hasHandQueue = true;
-                        upcoming = q.size();
-                        for (int qi = 0; qi < q.size() && rows.size() < 3; qi++) {
-                            String p = q.get(qi);
-                            for (Entry e : entries) {
-                                if (e.file.getAbsolutePath().equals(p)) {
-                                    rows.add(e);
-                                    int spos = -1;
-                                    if (libQueueOnly) spos = qi;
-                                    else for (int si = 0; si < shownDl.size(); si++)
-                                        if (shownDl.get(si).file.getAbsolutePath().equals(p)) { spos = si; break; }
-                                    shownPoss.add(spos);
-                                    break;
-                                }
-                            }
-                        }
-                    } else if (!redoRows17.isEmpty()) {
-                        // v11.17: redo outranks list order and shuffle
-                        // (Room's forward-before-shuffle rule), so the
-                        // rows name exactly what the ▶ button plays;
-                        // upcoming counts the whole redo chain, like
-                        // the hand queue counts its whole queue above.
-                        upcoming = redoRows17.size();
-                        for (int ri = 0; ri < redoRows17.size() && rows.size() < 3; ri++) {
-                            Entry e = redoRows17.get(ri);
-                            rows.add(e);
-                            int spos = -1;
-                            // v12.89: the long-press position is a
-                            // DISPLAY position (sim1310 B) — the queue
-                            // index in queue-only view, -1 when the
-                            // row is not queued, mirroring the hand
-                            // branch above.
-                            if (libQueueOnly) spos = libQueueCache.indexOf(e.file.getAbsolutePath());
-                            else for (int si = 0; si < shownDl.size(); si++)
-                                if (shownDl.get(si).file.getAbsolutePath().equals(e.file.getAbsolutePath())) { spos = si; break; }
-                            shownPoss.add(spos);
-                        }
-                    // v12.24: same effective-shuffle fix as the footer Up Next line
-                    // below — this branch read only the session-only dlShuffle, so a
-                    // GLOBAL shuffle (Room button / Settings, Prefs.shuffleOn) left
-                    // the preview showing deterministic list-next rows (and an
-                    // "upcoming N" count) while Next and auto-advance played random
-                    // (v7.33 poll / v10.90 Next: either flag shuffles). A live queued
-                    // head or a redo still outranks shuffle above, exactly as today.
-                    } else if (!(dlShuffle || Prefs.shuffleOn(DownloadedActivity.this))) {
-                        java.util.List<Entry> list = shownDl;
-                        int idx = -1;
-                        for (int i = 0; i < list.size(); i++)
-                            if (list.get(i).file.getAbsolutePath().equals(cur)) { idx = i; break; }
-                        if (idx < 0) {
-                            list = entries;
-                            for (int i = 0; i < list.size(); i++)
-                                if (list.get(i).file.getAbsolutePath().equals(cur)) { idx = i; break; }
-                        }
-                        if (idx >= 0 && list.size() > 1) {
-                            upcoming = list.size() - 1;
-                            for (int step = 1; step < list.size() && rows.size() < 3; step++) {
-                                Entry e = list.get((idx + step) % list.size());
-                                if (e.file.getAbsolutePath().equals(cur)) continue;
-                                rows.add(e);
-                                    int spos = -1;
-                                // v12.89: display position, as in the
-                                // redo branch above (sim1310 B).
-                                if (libQueueOnly) spos = libQueueCache.indexOf(e.file.getAbsolutePath());
-                                else for (int si = 0; si < shownDl.size(); si++)
-                                    if (shownDl.get(si).file.getAbsolutePath().equals(e.file.getAbsolutePath())) { spos = si; break; }
-                                shownPoss.add(spos);
-                            }
-                        }
-                    }
+        if (!dlListLoaded || !AudioService.liveSession
+                || !AudioService.liveHasTrack) return;
+        android.content.SharedPreferences sp =
+                getSharedPreferences("dhamma", MODE_PRIVATE);
+        if ("lib".equals(sp.getString("lastKind", ""))) {
+            String cur = service != null ? service.getCurrentUrl()
+                    : sp.getString("lastLibPath", "");
+            if (cur != null && cur.length() > 0) {
+                libRowPlayingPath = cur;
+                return;
+            }
+        }
+        // A Room session playing a downloaded file marks its
+        // shelf row too: the service URL is the shelf path
+        // itself, so an exact path match against entries (a
+        // stream URL can never equal a path). soundingLibPath()
+        // covers the unbound window via the persisted anchors.
+        String svcCur = soundingLibPath();
+        if (svcCur != null && svcCur.startsWith("/")) {
+            for (Entry e : entries) {
+                if (e.file.getAbsolutePath().equals(svcCur)) {
+                    libRowPlayingPath = svcCur;
+                    break;
                 }
             }
         }
-        // v11.09: a Room session playing a downloaded file marks
-        // its shelf row too — the v11.07 chooser mirror. The mark
-        // above only covers lib sessions (lastKind lib), so a
-        // talk sounding from its Room while the shelf sat open
-        // read as an ordinary row here even though the strip
-        // named it and the row's own live clock (v3.93) already
-        // followed it by path. The Room plays the offline file
-        // when one exists, so the service URL is the shelf path
-        // itself: an exact path match against entries, never a
-        // stream URL (which can never equal a path) and never a
-        // dlMap guess, so no dual-claim ambiguity exists on this
-        // side. Preview rows/upcoming stay lib-gated above —
-        // only the row mark extends, and the 1s tick's
-        // track-change rebind moves it at once on advance or
-        // stop. A paused Room session keeps the mark, like a
-        // paused lib session; a stopped/dead session clears it
-        // through the liveHasTrack guard, like the lib path.
-        if (libRowPlayingPath == null && dlListLoaded
-                && AudioService.liveSession && AudioService.liveHasTrack) {
-            // v13.17: unbound-window mirror — soundingLibPath() is the bound
-            // currentUrl when bound and the persisted Room anchors (lastUrl ->
-            // dlMap -> shelf entry) when unbound, so a Room session playing a
-            // downloaded file marks its shelf row before onServiceConnected too.
-            String svcCur = soundingLibPath();
-            if (svcCur != null && svcCur.startsWith("/")) {
-                for (Entry e : entries) {
-                    if (e.file.getAbsolutePath().equals(svcCur)) {
-                        libRowPlayingPath = svcCur;
-                        break;
-                    }
-                }
-            }
-        }
-        String headerText = Lang.t(DownloadedActivity.this, "dl_queue_head_prefix") + upcoming + Lang.t(DownloadedActivity.this, "dl_queue_head_suffix");
-        StringBuilder sig = new StringBuilder();
-        java.util.ArrayList<String> texts = new java.util.ArrayList<String>();
-        // v5.48: preview rows name their sayadaw like the shelf rows
-        // since v5.47 — the preview mixes talks from many sayadaws,
-        // so a title-only row read anonymously when two sayadaws
-        // share a talk title. The recorded name comes from the
-        // per-load libSayadawMap (no JSON per row, the v1.57/v2.03
-        // cost class); a file with no record keeps today's row
-        // exactly, never a guessed name. The signature below
-        // already covers the row text, so a name appearing after
-        // a fresh loadList rebuilds the preview on the next tick.
-        // v5.50: preview rows gain the ✓ finished mark the shelf
-        // rows carry since v4.24 — an upcoming file already heard
-        // to the end read exactly like an unheard one here, even
-        // though the shelf below it carried ✓. From the per-load
-        // libListenedFiles cache (the shelf's own check, no new
-        // read), placed ★ ✓ ◈ in the shelf's order ahead of the
-        // sayadaw name, so a finished upcoming file gains ✓ at
-        // exactly the same moment its shelf row does. Preview rows
-        // never carry the playing file (hand queue filters it,
-        // list mode skips it), so no playing exclusion is needed,
-        // and the signature below already covers the row text.
-        for (int k = 0; k < rows.size(); k++) {
-            Entry e = rows.get(k);
-            String sd = libSayadawMap.get(e.file.getName());
-            // v5.60: preview rows gain the ↺ resume mark the shelf
-            // rows carry since v5.35 — an upcoming half-heard file
-            // read exactly like a fresh one here, even though its
-            // preview tap resumes from the saved spot (the click
-            // handler below plays with savedPosForFile) and its
-            // shelf row below says "· mm:ss မှ ဆက်". From the
-            // per-load libResumeMap (the shelf's own cache, no
-            // new read, same >5s rule by construction), placed
-            // after the title like the Talks/Room title marks.
-            // Preview rows never carry the playing file, so no
-            // playing exclusion is needed, and the signature
-            // below already covers the row text, so a spot
-            // appearing after a fresh load rebuilds the preview
-            // on the next tick.
-            Integer rp = libResumeMap.get(e.file.getAbsolutePath());
-            String resumeMark = rp != null ? " ↺ " + fmtDlTime(rp) : "";
-            String row = "▸ " + (libFavFiles.contains(e.file.getName()) ? "★ " : "")
-                    + (libListenedFiles.contains(e.file.getName()) ? "✓ " : "")
-                    + (sd != null && sd.length() > 0 ? sd + " · " : "") + e.title + resumeMark;
-            texts.add(row);
-            sig.append(e.file.getAbsolutePath()).append('|').append(row).append('\n');
-        }
-        sig.append("H:").append(headerText).append('\n');
-        String sigStr = sig.toString();
-        if (sigStr.equals(libQueuePreviewSig == null ? "" : libQueuePreviewSig)
-                && box.getChildCount() == rows.size() + 1) {
-            int wantVis = rows.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE;
-            // v15.11 (slice 1770): the empty-box early return used
-            // to snap the box to GONE in one frame — the v14.38
-            // empty-shelf shape restated for the box (see the
-            // rebuild-path branch below): fade out 200ms instead,
-            // so a box emptying on this path melts away with its
-            // children instead of vanishing. This site is the
-            // steady-state guard and only fires when the box still
-            // holds exactly the empty content; the live emptying
-            // lands in the branch below.
-            if (wantVis == android.view.View.GONE) {
-                if (box.getVisibility() != android.view.View.GONE) Fx.fadeOut(box, 200);
-            } else if (box.getVisibility() != wantVis) box.setVisibility(wantVis);
-            return;
-        }
-        libQueuePreviewSig = sigStr;
-        if (rows.isEmpty()) {
-            // v15.13 (slice 1772): the box is emptying — clear the
-            // last build's row paths, so a re-appear never treats
-            // the v15.11 stale rest still attached to the GONE box
-            // as departures (a re-appear melts every child as an
-            // entrance, the v15.10 rule).
-            qpPrevPaths72 = null;
-            // v15.11 (slice 1770): the box fades out instead of
-            // vanishing — the v14.38 empty-shelf shape (Main
-            // refreshFavShelf) restated for the preview box: the
-            // session stopping / the queue draining (rows -> empty)
-            // used to removeAllViews + GONE the whole gold "Up
-            // Next" box in one frame, while its appearance melts
-            // in (v15.10) and the shelf rows below melt (v14.49 /
-            // v14.61 / v14.76). Fx.fadeOut (200ms, the v14.33
-            // sleep-line rhythm), GONE at the end, gen-guarded
-            // (v3.62) so a re-appear landing mid-fade never
-            // strands it hidden. The children stay attached
-            // during the fade — the box itself carries no
-            // background (activity_downloaded.xml), so fading an
-            // emptied box would fade nothing; the gold header +
-            // rows melt away together. The stale children stay
-            // attached to the GONE box meanwhile (invisible, no
-            // space taken) and the next non-empty rebuild's
-            // removeAllViews clears them before fresh children
-            // are built. The steady-empty case is unchanged
-            // (already GONE skips the fade).
-            if (box.getVisibility() != android.view.View.GONE) Fx.fadeOut(box, 200);
-            return;
-        }
-        // v15.12 (slice 1771): snapshot the live slot texts
-        // before the wholesale rebuild below, so the melt at the
-        // end of this method can fade only the changed child: the
-        // v15.10 melt faded EVERY fresh child on every content
-        // change, so a star landing on one preview row re-melted
-        // the gold header and the two untouched rows with it,
-        // while the shelf below already melts only the changed
-        // row (v14.49 sounding, v14.61 departing, v14.76
-        // menu-marked). Only when the box is VISIBLE: a GONE box
-        // holds the v15.11 stale rest, which must never gate a
-        // melt — a re-appear melts every child as an entrance,
-        // the v15.10 rule.
-        java.util.ArrayList<String> qpOldTexts71 = null;
-        if (box.getVisibility() == android.view.View.VISIBLE) {
-            qpOldTexts71 = new java.util.ArrayList<String>();
-            for (int i71 = 0; i71 < box.getChildCount(); i71++) {
-                android.view.View c71 = box.getChildAt(i71);
-                qpOldTexts71.add(c71 instanceof android.widget.TextView
-                        ? ((android.widget.TextView) c71).getText().toString() : "");
-            }
-        }
-        // v15.13 (slice 1772): capture the departing rows' views
-        // before the wholesale rebuild below destroys them — the
-        // v15.00 (slice 1758) shelf shape restated for the box: a
-        // row leaving the preview used to vanish in one frame with
-        // removeAllViews, while the surviving rows re-melt (v15.12)
-        // and the shelf fades a removed chip out in its old slot.
-        // A row departs only when it is visibly gone: its path is
-        // not among the new rows' paths AND its text is not among
-        // the new rows' texts — the path half keeps a mark change
-        // on the same file from departing (the file is still there,
-        // it melts in place per v15.12), and the text half keeps a
-        // same-text different-file swap from fading out a visually
-        // identical row beside its identical fresh twin (v15.12
-        // B8: nothing visibly changed). Only on a VISIBLE box (a
-        // GONE box holds the v15.11 stale rest) and only while no
-        // search is active — a keystroke-driven rebuild never fades
-        // anything while typing, the v15.12 guard. The rebuild
-        // rides the 1s tick, the sole call site, so a 250ms fade
-        // always completes between ticks: no carry is needed (the
-        // shelf's v15.05 case cannot land here) and the record is
-        // local to this rebuild. The old slot texts come from the
-        // v15.12 snapshot above (header at 0, rows at 1..n); the
-        // paths come from qpPrevPaths72, and the two must align
-        // with the live children or no departure is captured.
-        java.util.ArrayList<android.view.View> qpDeparting72 = null;
-        java.util.ArrayList<Integer> qpDepartingIdx72 = null;
-        if (box.getVisibility() == android.view.View.VISIBLE
-                && dlQuery.length() == 0 && qpPrevPaths72 != null
-                && qpOldTexts71 != null
-                && qpPrevPaths72.size() == box.getChildCount() - 1
-                && qpOldTexts71.size() == box.getChildCount()) {
-            java.util.HashSet<String> newPaths72 = new java.util.HashSet<String>();
-            java.util.HashSet<String> newTexts72 = new java.util.HashSet<String>(texts);
-            for (int k72 = 0; k72 < rows.size(); k72++)
-                newPaths72.add(rows.get(k72).file.getAbsolutePath());
-            for (int j72 = 0; j72 < qpPrevPaths72.size(); j72++) {
-                String p72 = qpPrevPaths72.get(j72);
-                String t72 = qpOldTexts71.get(j72 + 1);
-                if (newPaths72.contains(p72) || newTexts72.contains(t72)) continue;
-                android.view.View dv72 = box.getChildAt(j72 + 1);
-                if (dv72 == null) continue;
-                if (qpDeparting72 == null) {
-                    qpDeparting72 = new java.util.ArrayList<android.view.View>();
-                    qpDepartingIdx72 = new java.util.ArrayList<Integer>();
-                }
-                qpDeparting72.add(dv72);
-                qpDepartingIdx72.add(j72 + 1);
-            }
-        }
-        box.removeAllViews();
-        if (box.getVisibility() != android.view.View.VISIBLE) box.setVisibility(android.view.View.VISIBLE);
-        // v15.11 (slice 1770): re-arm — a re-appear landing
-        // mid-fade-out rides back to full instead of letting a
-        // stale fadeOut end action GONE the box: Fx.fadeIn bumps
-        // the fade gen (v3.62), so the stale end action is
-        // suppressed and the box rides back to full over 250ms
-        // (the v14.38 re-arm shape, Main refreshFavShelf). A
-        // steady VISIBLE box (alpha 1) never re-fades.
-        if (box.getAlpha() < 0.999f) Fx.fadeIn(box, 250);
-        float dens = getResources().getDisplayMetrics().density;
-        int pad = (int) (10 * dens + 0.5f);
-        int gap = (int) (4 * dens + 0.5f);
-        int f = Prefs.fontSize(this);
-        float sz = f == 0 ? 13 : (f == 1 ? 15 : 17);
-        boolean night = cachedDlNight;
-        int rowText = night ? android.graphics.Color.parseColor("#FFF6E0")
-                : android.graphics.Color.parseColor("#3B2314");
-        final boolean handQueue = hasHandQueue;
-        android.widget.TextView header = new android.widget.TextView(this);
-        header.setText(headerText);
-        header.setTextColor(android.graphics.Color.parseColor("#C9A227"));
-        header.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-        header.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        header.setMaxLines(1);
-        header.setPadding(pad, 0, pad, pad);
-        header.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
-        header.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(DownloadedActivity.this);
-                if (handQueue) openLibQueueView();
-                else if (!rows.isEmpty()) glideToDlPath(rows.get(0).file.getAbsolutePath());
-            }
-        });
-        Fx.press(header);
-        box.addView(header);
-        for (int k = 0; k < rows.size(); k++) {
-            final Entry e = rows.get(k);
-            final int shownPos = shownPoss.get(k);
-            android.widget.TextView row = new android.widget.TextView(this);
-            row.setText(texts.get(k));
-            row.setTextColor(rowText);
-            row.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
-            row.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            row.setMaxLines(1);
-            row.setBackgroundResource(night ? R.drawable.glass_btn_dark : R.drawable.glass_btn);
-            row.setPadding(pad, pad, pad, pad);
-            android.widget.LinearLayout.LayoutParams lp =
-                    new android.widget.LinearLayout.LayoutParams(
-                            android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-            if (k > 0) lp.topMargin = gap;
-            row.setLayoutParams(lp);
-            row.setOnClickListener(new android.view.View.OnClickListener() {
-                @Override public void onClick(android.view.View v) {
-                    Fx.tap(DownloadedActivity.this);
-                    Fx.morph(v);
-                    String path = e.file.getAbsolutePath();
-                    // v12.34: same deleted-after-scan guard as the
-                    // shelf row tap (v11.65) — a file deleted after
-                    // the scan (Files app, cleanup) used to reach
-                    // service.play here with the generic "check
-                    // internet" toast, leave the dead file as the
-                    // last-library anchor, and trim the queue ahead
-                    // of a file that would never play. Bound taps
-                    // only, like v11.65: the pre-bind queue keeps
-                    // its own flush check (v1.92). Toast the
-                    // accurate line and rescan so the stale row
-                    // disappears.
-                    // v13.71 (audit-1369 F4): 0-byte file is not a playable download - length gate.
-                    if (service != null && (!e.file.exists() || e.file.length() <= 0)) {
-                        Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "dl_file_gone"), Toast.LENGTH_SHORT).show();
-                        loadList();
-                        return;
-                    }
-                    if (service == null || !path.equals(service.getCurrentUrl()))
-                        trimLibQueueAhead(path);
-                    if (service == null) {
-                        pendingDlPath = path;
-                        pendingDlTitle = e.title;
-                        pendingDlRestart = false;
-                        return;
-                    }
-                    if (path.equals(service.getCurrentUrl())) {
-                        service.toggle();
-                        saveLastLibrary(path, e.title);
-                    } else {
-                        saveLastLibrary(path, e.title);
-                        clearLibTrail13(); // v8.13
-                        service.play(path, e.title, savedPosForFile(path));
-                    }
-                    if (adapter != null) adapter.notifyDataSetChanged();
-                    glideToDlPath(path);
-                }
-            });
-            if (shownPos >= 0) {
-                row.setOnLongClickListener(new android.view.View.OnLongClickListener() {
-                    @Override public boolean onLongClick(android.view.View v) {
-                        showLibQueueMenu(shownPos);
-                        return true;
-                    }
-                });
-            }
-            Fx.press(row);
-            box.addView(row);
-        }
-        // v15.12 (slice 1771): melt only the changed child — the
-        // wholesale rebuild above still rebuilds every child fresh
-        // (fresh listeners, so a same-text row keeps the right
-        // file), but the v15.10 (slice 1769) melt faded EVERY child
-        // on every content change: a star landing on one preview
-        // row re-melted the gold header and the two untouched rows
-        // with it, while the shelf below melts only the changed
-        // row (v14.49 sounding, v14.61 departing, v14.76
-        // menu-marked). Each slot's new text (header at 0, rows at
-        // 1..n) is compared against the snapshot taken before the
-        // rebuild: an unchanged slot stays at alpha 1 — visually
-        // identical, it was already there — a changed slot melts
-        // 250ms (the v14.48 rhythm), and a brand-new slot (no old
-        // text at that index) melts as an entrance. A GONE box
-        // snapshots nothing, so a first appearance / re-appear
-        // still melts every child. Skipped while a search is
-        // active (dlQuery non-empty), as before: a keystroke-driven
-        // rebuild never re-melts anything while typing. A removed
-        // row no longer vanishes with its slot — the v15.13
-        // (slice 1772) departure block below fades it out in its
-        // old slot, the shelf's v15.00 shape for the box.
-        if (dlQuery.length() == 0) {
-            for (int i69 = 0; i69 < box.getChildCount(); i69++) {
-                String newText71 = i69 == 0 ? headerText : texts.get(i69 - 1);
-                boolean same71 = qpOldTexts71 != null && i69 < qpOldTexts71.size()
-                        && newText71.equals(qpOldTexts71.get(i69));
-                if (!same71) Fx.fadeIn(box.getChildAt(i69), 250);
-            }
-        }
-        // v15.13 (slice 1772): melt a removed row out — the
-        // mirror of the v15.12 melt-in above. Each departing row
-        // captured before the rebuild is re-seated here in its old
-        // slot AFTER the melt loop (so the melt indices above
-        // still resolve the fresh children) and fades out 250ms
-        // (the v14.48 rhythm) through Fx.fadeOutAndRemove, which
-        // removes it from the box at the end and restores its
-        // alpha. The box shows N+1 children for the 250ms — the
-        // fading row beside the rebuilt ones — then the siblings
-        // glide up one slot when it leaves (v15.14, slice 1773:
-        // the shelf's v15.03 rank-close shape for the box, below).
-        // Inserting in ascending old-index order keeps several
-        // departures in their old relative order; the clamp covers
-        // a departure past the new end (the removed last row). The
-        // fade is gen-guarded (v3.62): a rebuild landing mid-fade
-        // detaches the row first and the stale end action is a
-        // no-op — unreachable on the 1s tick, but the guard holds
-        // anyway. No translation reset on re-seat: a departing row
-        // can never be mid-glide — a glide starts only at a
-        // departure's own end action, and a departure is captured
-        // from the settled previous build, 1s after the last
-        // rebuild, so every glide finished >=750ms before capture
-        // (and a still-fading departure is never glided, v15.09
-        // below) — its translationY is 0 when it is re-seated.
-        final java.util.ArrayList<android.view.View> dep73 = qpDeparting72;
-        if (dep73 != null) {
-            for (int i72 = 0; i72 < dep73.size(); i72++) {
-                android.view.View dv72 = dep73.get(i72);
-                int at72 = qpDepartingIdx72.get(i72);
-                if (at72 > box.getChildCount()) at72 = box.getChildCount();
-                box.addView(dv72, at72);
-                // v15.14 (slice 1773): rank-close glide — the
-                // shelf's v15.03 (slice 1761) shape transposed to
-                // vertical. The shift is the distance every
-                // trailing row travels when the rank closes: this
-                // row's height plus its own top margin (the gap
-                // the next row carries — a first row carries none,
-                // so its shift is the height alone), measured, so
-                // a density rounding quirk can never leave a 1px
-                // step at the end of the glide. The design-value
-                // fallback covers a row that has not been laid out
-                // yet (one text line + 20dp padding + 4dp gap). The top is
-                // the row's old-layout top, read here at re-seat:
-                // it equals the settled top, because every row is
-                // one line at the same text size with the same
-                // padding and the header never changes height, so
-                // the prefix above this slot totals the same in
-                // the old and the new layout.
-                final float shift73;
-                {
-                    float s73 = 0f;
-                    if (dv72.getHeight() > 0) {
-                        s73 = dv72.getHeight();
-                        android.view.ViewGroup.LayoutParams lp73 =
-                                dv72.getLayoutParams();
-                        if (lp73 instanceof android.widget.LinearLayout.LayoutParams)
-                            s73 += ((android.widget.LinearLayout.LayoutParams) lp73).topMargin;
-                    }
-                    if (s73 <= 0f) s73 = (int) ((sz * 1.2f + 24) * dens + 0.5f);
-                    shift73 = s73;
-                }
-                final int top73 = dv72.getTop();
-                Fx.fadeOutAndRemove(dv72, 250, new Runnable() {
-                    @Override public void run() {
-                        // v15.14 (slice 1773): glide the trailing
-                        // rows home — each child still sitting
-                        // BELOW the departed row (its layout top
-                        // is greater than the departed top — the
-                        // layout pass for this removal has not run
-                        // yet, so the tops are the pre-removal
-                        // ones) is parked one slot down of its new
-                        // layout position and animated to 0 over
-                        // 250ms, so the rank-close reads as one
-                        // motion with the fade-out instead of a
-                        // single-frame jump. The top comparison —
-                        // not the shelf's captured slot index —
-                        // keeps this correct when two departures
-                        // share one rebuild: the second departure's
-                        // end action still finds the trailing row
-                        // below its top even though the first
-                        // departure already left, and the glide
-                        // accumulates from the row's current visual
-                        // position (glideHomeY cancels only the
-                        // recorded Y glide). No trailing row (the
-                        // removed last row) glides nothing; the
-                        // header (top 0) never qualifies.
-                        for (int c73 = 0; c73 < box.getChildCount(); c73++) {
-                            android.view.View ch73 = box.getChildAt(c73);
-                            if (ch73 == null || ch73.getTop() <= top73) continue;
-                            // v15.09 (slice 1768) for the box:
-                            // never glide a still-fading departure
-                            // — a second departure re-seated below
-                            // this one is still fading out in its
-                            // own slot, and this loop used to park
-                            // it one slot down and slide it home
-                            // while it faded. A departure's own end
-                            // action closes its rank when it leaves,
-                            // so skipping it here loses nothing.
-                            if (dep73.contains(ch73)) continue;
-                            Fx.glideHomeY(ch73, shift73, 250);
-                        }
-                    }
-                });
-            }
-        }
-        // v15.15 (slice 1774): park the promoted stack (scout
-        // 1773-NEW-1) — when the first row departed (a departure
-        // re-seated at old child index 1), the fresh first row took
-        // its new k (0, no top margin) while the departed row still
-        // occupies its slot, so the whole fresh stack sits one gap
-        // above its settled tops for the 250ms fade. Every
-        // persisting fresh
-        // row (its path was in the old build) is parked down by the
-        // gap at rebuild time, so it holds its old top through the
-        // fade; the v15.14 glide parks from the current visual
-        // position (translationY += shift), so the handoff at the
-        // removal is continuous and the row glides the full
-        // old-to-new distance. A brand-new row has no old top and
-        // stays unparked — it melts in at its layout slot. A
-        // middle/last departure changes no margin anywhere, so
-        // nothing is parked. The park is a translationY, never a
-        // layout change, so the LinearLayout stack and the v15.14
-        // getTop() comparison are untouched, and the melt (alpha
-        // only) never fights it. qpPrevPaths72 still holds the OLD
-        // build's paths here (the update follows below).
-        if (qpDepartingIdx72 != null && qpDepartingIdx72.contains(Integer.valueOf(1))) {
-            int fresh74 = 0;
-            for (int c74 = 0; c74 < box.getChildCount(); c74++) {
-                android.view.View ch74 = box.getChildAt(c74);
-                if (ch74 == null || dep73.contains(ch74)) continue;
-                if (c74 == 0) continue; // the header has no row path
-                if (!qpPrevPaths72.contains(rows.get(fresh74).file.getAbsolutePath())) {
-                    fresh74++;
-                    continue;
-                }
-                ch74.setTranslationY(gap);
-                fresh74++;
-            }
-        }
-        // v15.13 (slice 1772): record this build's row paths for
-        // the next rebuild's departure capture above — the rows
-        // the box was just built with, in slot order.
-        qpPrevPaths72 = new java.util.ArrayList<String>();
-        for (int k72 = 0; k72 < rows.size(); k72++)
-            qpPrevPaths72.add(rows.get(k72).file.getAbsolutePath());
     }
+
 
     // v14.49 (slice 1706): melt the newly-sounding shelf row in at
     // its display position — the Talks chooser's v14.48 shape (post
@@ -4588,7 +3967,7 @@ public class DownloadedActivity extends Activity {
     private final Runnable refreshRunnable = new Runnable() {
         @Override public void run() {
             // v14.03: re-post in finally — a throw inside syncDlStrip,
-            // refreshLibQueuePreview or the service-end block below used
+            // refreshLibPlayingPath or the service-end block below used
             // to kill the 1s tick outright, freezing strip title/clock/
             // progress/glyph plus the footer and queue preview until the
             // next onPause/onResume cycle. Main got the same guard in
@@ -4673,7 +4052,7 @@ public class DownloadedActivity extends Activity {
                 }
             } catch (Exception ignored) {}
             syncDlStrip(); // v4.40: mini-player rides the existing 1s tick (no new tick)
-            refreshLibQueuePreview(); // v4.86: queue preview rides the same tick
+            refreshLibPlayingPath(); // playing-row mark rides the same tick
             refreshDlContinueRow(); // v16.00 (slice 2266): the Continue row rides the same tick, after the queue preview — libRowPlayingPath is fresh by then
             // v1.40: offline continuous play — when a downloaded file
             // ends, move to the next file in the shown list.
@@ -5110,7 +4489,7 @@ public class DownloadedActivity extends Activity {
             // the file to libListenedFiles before the arm, the v7.45
             // block refreshes the mark cache on the tick path, and
             // the arm fires on the tick AFTER the advance
-            // (refreshLibQueuePreview runs before the end block, so
+            // (refreshLibPlayingPath runs before the end block, so
             // the advance tick still reads the old path) — no
             // residual race like the chooser's v14.60 one. A stop
             // arms too (fresh path null — the old row still loses
@@ -5137,7 +4516,7 @@ public class DownloadedActivity extends Activity {
                     && !dlSoundPrevPath.equals(libRowPlayingPath)) {
                 prevSoundTarget61 = dlSoundPrevPath;
             }
-            // v14.49 (slice 1706): arm the newly-sounding shelf row's melt — the Talks chooser's v14.48 arm, restated for the library. libRowPlayingPath is fresh for this tick (refreshLibQueuePreview above set it from the live lib session, or the v13.17 Room-session mirror, before the end block), so a change to a NEW non-empty shelf path arms it: auto-advance while browsing, Next from the strip or the notification, a library advance. A play/pause flip (same path), a mark-only change (the v7.45 block above rebinds the same rows with no new sounding file), an end / failure / buffering flip (same path, the ▶ leaves with the rebind) and a path changing to empty (stopped — no row to melt) never arm. dlSoundPrimed stays false until the first tick evaluation adopts the tracker, so a load or rotation restore never melts on top of the list pour (v2.12); a change discovered on a back-stack return (primed, same instance) melts the row as the return beat. The tracker adopts every tick, so the arm can never go stale: a sounding change implies a track change, one of the v1.47 conditions below, so the rebind below always fires on an armed tick.
+            // v14.49 (slice 1706): arm the newly-sounding shelf row's melt — the Talks chooser's v14.48 arm, restated for the library. libRowPlayingPath is fresh for this tick (refreshLibPlayingPath above set it from the live lib session, or the v13.17 Room-session mirror, before the end block), so a change to a NEW non-empty shelf path arms it: auto-advance while browsing, Next from the strip or the notification, a library advance. A play/pause flip (same path), a mark-only change (the v7.45 block above rebinds the same rows with no new sounding file), an end / failure / buffering flip (same path, the ▶ leaves with the rebind) and a path changing to empty (stopped — no row to melt) never arm. dlSoundPrimed stays false until the first tick evaluation adopts the tracker, so a load or rotation restore never melts on top of the list pour (v2.12); a change discovered on a back-stack return (primed, same instance) melts the row as the return beat. The tracker adopts every tick, so the arm can never go stale: a sounding change implies a track change, one of the v1.47 conditions below, so the rebind below always fires on an armed tick.
             String soundTarget49 = "";
             if (!dlSoundPrimed) {
                 dlSoundPrimed = true;
