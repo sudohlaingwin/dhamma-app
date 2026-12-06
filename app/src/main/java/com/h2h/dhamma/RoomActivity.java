@@ -55,11 +55,7 @@ public class RoomActivity extends Activity {
     // the same field, and onPause must not GONE a button that
     // was gliding back to visible (Talks mirror of this fix).
     private boolean retryFadeHiding = false;
-    private TextView nowPlaying, elapsedText, totalText, sleepText, roomUpNext, remainText;
-    // v16.69 (slice 3004, D5): the URL identity of the talk
-    // the main Up Next line currently names -- a change of
-    // identity melts the line, a tick change snaps it.
-    private String roomUpNextUrl3004 = null;
+    private TextView nowPlaying, elapsedText, totalText, sleepText, remainText;
     // v4.12: clock display mode — false shows the talk length in the
     // total slot (as always), true shows the time left ("-mm:ss",
     // Spotify-style tap-to-toggle on the clock itself). No new view:
@@ -1110,110 +1106,6 @@ public class RoomActivity extends Activity {
     private void cancelSleepTextMelt() {
         sleepTextMeltGen++;
         if (sleepTextMelt != null) { sleepTextMelt.cancel(); sleepTextMelt = null; }
-    }
-    // v15.99 (slice 2260): the main-screen Up Next line — the drawer
-    // header's Up Next (second line of roomPlayListTitle) restated
-    // under the now-playing title: the listener sees what plays next
-    // without opening the drawer. Same resolution as the drawer
-    // header (foreign queue head first, else peekNextIndex — queued
-    // head, forward top, shuffle pick, list-next), same gate (a valid
-    // current talk + more than one talk), same prefix (next_prefix);
-    // v16.03 (slice 2289): the line now carries the drawer header's
-    // full mark set (◈/⬇/⏳/★/✓/↺, same sources, same order) after
-    // the title — foreign branch: title + " · sayadaw" + marks;
-    // in-list branch: title + marks. The drawer line sits one tap
-    // away, invisible from the main screen, and every sibling Up
-    // Next line (drawer header, chooser header, Downloaded footer,
-    // Next toasts) already carries them.
-    // Change-only: a steady tick never rewrites the line. The text
-    // snapped until v16.69 (slice 3004, D5): a structural change
-    // (a different next talk) now melts, tick changes still snap
-    // (the 2257 count rule — the title pour above it owns the
-    // motion). Display-only: ⏭ is the skip, the line never taps.
-    private void refreshRoomUpNext() {
-        if (roomUpNext == null) return;
-        String want = null;
-        String wantUrl3004 = null;
-        if (talks != null && talks.size() > 1 && currentIndex >= 0 && currentIndex < talks.size()) {
-            if (playedSet == null || favSet == null) refreshMarkSets();
-            String playingUrl = soundingUrlForQueue();
-            QueueEntry fxUp = firstWaitingForeignEntry();
-            if (fxUp != null) {
-                String fxMark = "";
-                if (isDownloadedFile(fxUp.url)) fxMark += " ⬇";
-                else if (dlProgress.containsKey(fxUp.url)) fxMark += " ⏳"; // v17.26 cleanup: download % removed
-                if (favSet.contains(SiteHttp.identityUrl(fxUp.url))) fxMark += " ★";
-                if (playedSet.contains(SiteHttp.identityUrl(fxUp.url))) fxMark += " ✓";
-                // v17.16 (slice 3257, D1): the main Up Next line
-                // names the imminent talk's bookmark/playlist
-                // counts too -- the drawer rows carry them
-                // (v17.12/v17.13) but this line stopped at the
-                // check. Existing drawer caches by identity,
-                // hidden when 0, before the resume mark.
-                int fxRp = Prefs.talkPosGet(RoomActivity.this, fxUp.url);
-                if (fxRp <= 5000 && isDownloadedFile(fxUp.url)) {
-                    String fxDlName = downloadedFileName(fxUp.url);
-                    if (fxDlName != null)
-                        fxRp = Prefs.talkPosGet(RoomActivity.this,
-                                downloadsFile(fxDlName).getAbsolutePath());
-                }
-                if (fxRp > 5000) fxMark += " ↺ " + formatTime(fxRp);
-                want = Lang.t(RoomActivity.this, "next_prefix") + (fxUp.title.length() > 0 ? fxUp.title : fxUp.url) + " · " + fxUp.sayadaw + fxMark; // v17.39 cleanup: next-talk duration suffix removed
-                wantUrl3004 = fxUp.url;
-            } else {
-                int nx = peekNextIndex();
-                if (nx >= 0 && nx < talks.size()) {
-                    Talk nxTalk = talks.get(nx);
-                    String nxMark = "";
-                    if (isDownloadedFile(nxTalk.url)) nxMark += " ⬇";
-                    else if (dlProgress.containsKey(nxTalk.url)) nxMark += " ⏳"; // v17.26 cleanup: download % removed
-                    if (favSet.contains(SiteHttp.identityUrl(nxTalk.url))) nxMark += " ★";
-                    if (playedSet.contains(SiteHttp.identityUrl(nxTalk.url))) nxMark += " ✓";
-                    // v17.16 (slice 3257, D1): in-list twin of
-                    // the foreign branch above -- same caches,
-                    // same order, hidden when 0.
-                    int nxRp = Prefs.talkPosGet(RoomActivity.this, nxTalk.url);
-                    if (nxRp <= 5000 && isDownloadedFile(nxTalk.url)) {
-                        String nxDlName = downloadedFileName(nxTalk.url);
-                        if (nxDlName != null)
-                            nxRp = Prefs.talkPosGet(RoomActivity.this,
-                                    downloadsFile(nxDlName).getAbsolutePath());
-                    }
-                    if (nxRp > 5000) nxMark += " ↺ " + formatTime(nxRp);
-                    want = Lang.t(RoomActivity.this, "next_prefix") + nxTalk.title + nxMark; // v17.39 cleanup: next-talk duration suffix removed
-                    wantUrl3004 = nxTalk.url;
-                }
-            }
-        }
-        // v17.39 cleanup: queue-total suffix removed from the Up Next line (elderly-first).
-        // v16.69 (slice 3004, D5): structural melt -- when the
-        // next talk itself changes while the line is visible
-        // with settled text, the new line melts in (dip 90ms,
-        // swap at the bottom, rise 180ms; the drawer-header /
-        // sort-label shape) instead of snapping in one frame.
-        // Tick changes (download %, queue totals, resume spot)
-        // keep the same identity and snap, per the meltText
-        // tick rule; hide and first show snap too. Cancel-first
-        // on every path: a tick snap inside the dip can never
-        // be overwritten by the melt's stale swap, and a melt
-        // after a cancelled melt starts from alpha 1.
-        if (want == null) {
-            Fx.cancelMeltText(roomUpNext);
-            roomUpNextUrl3004 = null;
-            if (roomUpNext.getVisibility() != android.view.View.GONE) roomUpNext.setVisibility(android.view.View.GONE);
-        } else {
-            boolean structural3004 = roomUpNextUrl3004 != null
-                    && !roomUpNextUrl3004.equals(wantUrl3004)
-                    && roomUpNext.getVisibility() == android.view.View.VISIBLE
-                    && roomUpNext.getText().length() > 0;
-            roomUpNextUrl3004 = wantUrl3004;
-            if (roomUpNext.getVisibility() != android.view.View.VISIBLE) roomUpNext.setVisibility(android.view.View.VISIBLE);
-            if (!want.equals(roomUpNext.getText().toString())) {
-                Fx.cancelMeltText(roomUpNext);
-                if (structural3004) Fx.meltText(roomUpNext, want);
-                else roomUpNext.setText(want);
-            }
-        }
     }
     // v14.57 (slice 1714): melt the new Up Next row in at its display
     // position — the fadeDroppedQueueRow shape above, restated for
@@ -6420,11 +6312,6 @@ if (snd65 >= 0) currentIndex = snd65;
                         }
                     } catch (Exception ignored) {}
                 }
-                // v15.99 (slice 2260): the main-screen Up Next line follows
-                // the poll, like the sleep line above — a talk change, queue
-                // change or shuffle pick lands within one 500ms tick; steady
-                // ticks no-op inside the helper's change-only guard.
-                refreshRoomUpNext();
                 // v5.18: the Room speed label follows the live default
                 // speed pref on this same 500ms poll, change-only, so
                 // a speed change made in Settings or on a strip lands
@@ -9005,7 +8892,6 @@ if (snd68 >= 0) currentIndex = snd68;
         if (sdName != null) sdName.setText(roomHeaderLine2780());
         refreshSayadawPhoto(); // v5.38: portrait beside the name
         nowPlaying = findViewById(R.id.roomNowPlaying);
-        roomUpNext = findViewById(R.id.roomUpNext);
         // v2.15: premium panel entrance — the bottom panel's rows
         // fade + rise in order on a fresh open only; a rotation
         // restores the panel as-is and never replays it.

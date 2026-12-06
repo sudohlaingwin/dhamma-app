@@ -85,24 +85,6 @@
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
-            <!-- v15.99 (slice 2260): Up Next line — the next talk's title under
-                 the now-playing line, the drawer header's Up Next (second line of
-                 roomPlayListTitle) restated on the main screen: the listener sees
-                 what plays next without opening the drawer. GONE until a next talk
-                 resolves (single-talk list, no current talk, empty list); one line,
-                 ellipsised, same secondary treatment as the sleep line (13sp
-                 #C9BBA3 warm cream, slice 2892).
-                 Display-only — ⏭ is the skip. -->
-            <TextView
-                android:id="@+id/roomUpNext"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="#C9BBA3"
-                android:textSize="13sp"
-                android:visibility="gone" />
             <!-- v1.42: retry, shown only when the talk list fails to load -->
             <Button
                 android:id="@+id/roomRetry"
