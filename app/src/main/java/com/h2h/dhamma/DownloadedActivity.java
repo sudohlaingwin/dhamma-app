@@ -88,39 +88,7 @@ public class DownloadedActivity extends Activity {
     // search text survived since v1.51, the scroll did not).
     private int savedDlScroll = -1;
     private DlAdapter adapter;
-    // v4.28: favourites-only shelf filter — the mirror of Main's
-    // v4.19 grid filter. The library gained ★ row marks in v4.24
-    // but no way to view only ★ talks, so a listener with many
-    // downloads scrolled the whole shelf to find them. v13.75:
-    // the chips below (dlFilterRow) now show the same three modes
-    // directly; the search long-press cycle stays as the gesture.
-    // v4.95: library filter views — the chooser gained filter
-    // views in v4.94 (★ only / unlistened only) but the library
-    // still had only its ★ toggle (v4.28), so a listener working
-    // through downloads had no way to view just the talks not
-    // heard yet. dlFilterMode 0 = all, 1 = ★ only, 2 =
-    // unlistened only (a file whose name is not in the v4.24
-    // libListenedFiles cache, i.e. its URL is not in
-    // playedTalks — the same rule the chooser's mode 2 uses).
-    // v16.19 (slice 2470) adds 3 = listened only — the exact
-    // complement of mode 2 over the same libListenedFiles cache,
-    // so the chip count can never disagree with the New chip.
-    // The long-press gesture cycles 0 -> 1 -> 2 -> 3 -> 0; every other
-    // consumer (search, sort, Play All, Random, Next/Prev) reads
-    // shownDl, so they follow the filter with no further change.
-    private int dlFilterMode = 0;
 
-    // v13.75 (slice 1066): visible library filter chips — the four
-    // TextViews of dlFilterRow, painted by refreshDlFilterChips.
-    // v16.19 (slice 2470): the fourth chip is the Listened filter
-    // (mode 3) — same shape as its siblings, wired below.
-    // Null until onCreate wires them (applyTheme and the first
-    // loadList both run before that point, so every painter
-    // null-guards).
-    // v16.70 (slice 3013, D4): first-paint gate for the
-    // chip count melts -- false until paintDlFilterChips
-    // has run once, so the layout's bare labels snap to
-    // their counted form on create instead of dipping.
 
     // v15.45 (slice 1938): empty-library Browse button — null
     // until onCreate wires it; refreshDlEmptyCta re-finds it
@@ -130,18 +98,6 @@ public class DownloadedActivity extends Activity {
     private android.widget.Button dlBrowseBtn = null;
     private boolean dlBrowseShown = false;
 
-    // v4.95: true when every shelf file is fully listened — the
-    // loadList guard and the cycle toast share it, so a mode-2
-    // view with nothing to show falls back / says so instead of
-    // sitting on a blank shelf. Files with no dlMap entry are in
-    // neither mark set and count as unlistened, like a chooser
-    // URL absent from playedTalks.
-    private boolean allDlListened() {
-        if (entries.isEmpty()) return false;
-        for (Entry e : entries)
-            if (!libListenedFiles.contains(e.file.getName())) return false;
-        return true;
-    }
     // v4.24: per-load mark cache for the library rows — the filenames
     // whose talk is a favourite (★) or fully listened (✓), plus the
     // one file carrying a saved resume position. Built once per
@@ -256,7 +212,7 @@ public class DownloadedActivity extends Activity {
     private java.util.Map<String, String> libSayadawMap =
             new java.util.HashMap<String, String>();
 
-    // v4.28: search-hint star prefix while the favourites-only
+    // Search hint, read fresh from Lang on every call so a
     // v9.91: the filter-prefix hint used to replay a base text
     // captured ONCE on first use (stripping a stale prefix if a
     // previous call already set one) — so a language picked in
@@ -272,10 +228,7 @@ public class DownloadedActivity extends Activity {
     // own guard in loadList runs after the field exists.
     private void refreshDlFavHint() {
         if (dlSearchField == null) return;
-        String base = Lang.t(DownloadedActivity.this, "dl_search_hint");
-        dlSearchField.setHint(dlFilterMode == 1 ? "★ " + base
-                : dlFilterMode == 2 ? Lang.t(DownloadedActivity.this, "dl_hint_new_prefix") + base
-                : dlFilterMode == 3 ? "✓ " + base : base);
+        dlSearchField.setHint(Lang.t(DownloadedActivity.this, "dl_search_hint"));
     }
 
     private void refreshLibMarkCache() {
@@ -1289,9 +1242,6 @@ public class DownloadedActivity extends Activity {
     // recreates the screen, so the flag is armed only when there
     // is no saved state and consumed by the first loadList() call
     // (a permission-pending open keeps it until the granted load).
-    // v11.73: first-load-only flag for the filter-restore guard in loadList below —
-    // no saved state), so this per-instance flag is consumed by the first loadList.
-    private boolean dlFilterGuardDone73 = false;
     // v2.49: library filter-change entrance guard — starts at MAX so
     // the first load's own cascade (v2.12 staggerChildren) is never
     // doubled by the per-bind animation below; only a real search
@@ -1299,49 +1249,6 @@ public class DownloadedActivity extends Activity {
     private String lastDlShownKey = null;
     private boolean dlSearchKeystroke = false;
     private boolean dlSearchJumpTop = false; // v4.21: set below, consumed after notify
-    // v14.24 (slice 1678): filter-change entrance flag — armed by
-    // setDlFilterMode (chip tap + search long-press cycle) and by
-    // the clear-button long-press reset below; consumed by the
-    // v14.24 block in applyDlFilter. A tap on the already-active
-    // chip returns in setDlFilterMode before arming, so it never
-    // pours; rotations restore dlFilterMode by direct field
-    // assignment and never call setDlFilterMode, so they never
-    // pour either.
-    private boolean dlFilterChange = false;
-    // v14.25 (slice 1679): filter-change empty-state fade flag —
-    // armed only by setDlFilterMode (chip tap + search long-press
-    // cycle), consumed by applyDlFilter's empty-view block below.
-    // A chip tap to an empty ★ / New set used to snap the empty
-    // word in instantly: the two show branches gate the fade on
-    // (dlSearchKeystroke || fadeEmpty), and neither is set on a
-    // mode change (the watcher sets the first, delete handlers
-    // arm the second). The flag rides the same arm point as
-    // dlFilterChange (v14.24), so a tap on the already-active chip
-    // returns before arming and never fades; rotations restore
-    // dlFilterMode by direct field assignment and never call
-    // setDlFilterMode, so they never fade either. The clear-button
-    // long-press reset needs no arm: it returns to mode 0 (all),
-    // so the shown set only grows and the empty word can never
-    // newly appear there.
-    private boolean dlFilterEmptyFade = false;
-    // v14.40 (slice 1695): filter-chip colour melt flag — armed
-    // only by setDlFilterMode (chip tap + search long-press
-    // cycle), consumed by applyDlFilter's tail below. The tail
-    // repaints the chips on every pass, so a melt called in
-    // setDlFilterMode would be cancelled at once by the tail's
-    // instant repaint (setTextColorNow cancels in-flight melts);
-    // the flag rides the same arm point as dlFilterChange
-    // (v14.24) / dlFilterEmptyFade (v14.25), so a tap on the
-    // already-active chip returns before arming and never melts,
-    // and rotations restore dlFilterMode by direct field
-    // assignment and never call setDlFilterMode, so they never
-    // melt either. The long-press cycle melts too: it is a
-    // deliberate user gesture, and the rows pour with it
-    // (v14.24) — the same rhythm as a chip tap. A reload landing
-    // inside the 250ms melt just stamps the final colour early
-    // via the tail's instant path; the end state is always
-    // right, the melt is only shortened.
-    private boolean dlFilterMelt = false;
     // v2.55: delete-change entrance flag — set only by a confirmed
     // single-row delete below (delete-all never sets it: an emptied
     // list has no rows to pour; its empty view fades via dlEmptyFade
@@ -3711,33 +3618,7 @@ public class DownloadedActivity extends Activity {
                         dlMarkFav45 = favCopy45;
                         dlMarkPlayed45 = playedCopy45;
                         refreshLibMarkCache();
-                        // v7.56: filter membership follows the same
-                        // external mark change — the v7.45 rebind
-                        // above fixed the row marks but never
-                        // re-ran the filter, so a starred-only
-                        // shelf kept an unfavourited file and a
-                        // new-only shelf kept a finished one (and
-                        // a landed download stayed out of the
-                        // starred view) until the next load, sort
-                        // or search. The Talks chooser closed this
-                        // same gap in v7.55; here, only while a
-                        // filter view is active (mode 0 membership
-                        // is unchanged by a mark), re-run
-                        // applyDlFilter on the freshly rebuilt
-                        // mark caches instead of a bare notify —
-                        // it notifies itself, keeps the current
-                        // search narrowing, shows the existing
-                        // empty word when the view empties, and
-                        // never re-pours (no pour flag is armed
-                        // on this path) or jumps scroll (no jump
-                        // flag set). The mode itself is kept, so
-                        // the filter button and hint stay true.
-                        if (dlFilterMode != 0) {
-                            try { applyDlFilter(); }
-                            catch (Exception ignored2) { adapter.notifyDataSetChanged(); }
-                        } else {
-                            adapter.notifyDataSetChanged();
-                        }
+                        adapter.notifyDataSetChanged();
                         // v7.50: the footer reads the same caches
                         // (libFavFiles/libListenedFiles/libResumeMap)
                         // the rows just rebound from, but nothing
@@ -4817,12 +4698,6 @@ public class DownloadedActivity extends Activity {
         super.onSaveInstanceState(outState);
         outState.putString("dlQuery",
                 dlSearchField != null ? dlSearchField.getText().toString() : dlQuery);
-        // v4.95: the library filter mode survives rotation — the
-        // mirror of Main's v4.26 favOnly save. The loadList
-        // guard clears it again if its set emptied, and its hint
-        // refresh follows the flag either way. The old boolean
-        // key is honoured once for a restore saved by v4.94.
-        outState.putInt("dlFilterMode", dlFilterMode);
         // v4.58: queue-only view survives rotation like the
         // chooser's flag (v4.56); the first loadList's queue
         // prune + the adapter's getCount heal drop it again if
@@ -5320,11 +5195,6 @@ public class DownloadedActivity extends Activity {
         // v1.51: restore the pre-rotation search text (see
         // onSaveInstanceState) — its listener re-runs the filter.
         if (savedInstanceState != null) {
-            // v4.95: restore the library filter mode beside the
-            // query (saved above); the first loadList's cache guard
-            // clears it again if its set emptied, and its hint
-            // refresh follows the flag either way.
-            dlFilterMode = 0; // v17.20 cleanup: filter chips removed — saved filter ignored, all talks show.
             libQueueOnly = savedInstanceState.getBoolean("libQueueOnly", false);
             String savedQ = savedInstanceState.getString("dlQuery", "");
             dlQuery = savedQ.trim().toLowerCase();
@@ -6508,32 +6378,6 @@ public class DownloadedActivity extends Activity {
                     : new java.util.HashSet<String>(played45);
         } catch (Exception ignored) {}
         refreshLibQueueCache(); // v4.57: prune the hand queue against the fresh shelf, same load point as the ★/✓ marks.
-        // v4.95: rotation-restore guard for the library filter
-        // view — the mirror of Main's v4.26 guard. The mode is
-        // restored in onCreate before the cache exists, so the
-        // check belongs here, on the first rebuilt cache: a
-        // restored mode whose set emptied (favourites cleared,
-        // everything listened, or files deleted while this screen
-        // was dead) falls back to the full shelf instead of a
-        // blank filtered one, and the hint follows the mode
-        // either way.
-        // v11.73: first load only — this guard used to run on EVERY loadList, so a
-        // star-only / unlistened-only filter the listener deliberately engaged on an
-        // empty set (see the cycle handler: "the filter still engages") was silently
-        // cleared by the next sort/delete/return/rotation reload. The guard's own
-        // purpose is the restore case (a set emptied while this screen was dead), which
-        // only the first loadList of this instance can see; later loads leave the
-        // listener's choice alone.
-        if (!dlFilterGuardDone73) {
-            dlFilterGuardDone73 = true;
-            if (dlFilterMode == 1 && libFavFiles.isEmpty()) dlFilterMode = 0;
-            if (dlFilterMode == 2 && allDlListened()) dlFilterMode = 0;
-            // v17.16 (slice 3257, FIX): the listened-only
-            // restore arm the guard never had -- a restored
-            // mode-3 view whose listened set emptied while
-            // this screen was dead falls back like the rest.
-            if (dlFilterMode == 3 && libListenedFiles.isEmpty()) dlFilterMode = 0;
-        }
         refreshDlFavHint();
         // v11.89: refresh the in-progress count on this load, not only on the
         // 1s tick — the empty view below reads dlProgCount, so a fresh open
@@ -6705,21 +6549,6 @@ public class DownloadedActivity extends Activity {
         String q = Fx.foldDigits(java.text.Normalizer.normalize(dlQuery,
                 java.text.Normalizer.Form.NFC).toLowerCase());
         for (Entry e : entries) {
-            // v4.95: library filter views — mode 1 keeps only ★
-            // files, mode 2 keeps only unlistened files, mode 3
-            // (v16.19, slice 2470) keeps only listened files,
-            // all from the v4.24 per-load mark cache instead of
-            // re-parsing prefs per row. A typed query still
-            // narrows within
-            // the view, exactly like Main's v4.19 filter; sort,
-            // Play All, Random and the Next/Prev stepping all read
-            // shownDl, so they follow the filter with no further
-            // change.
-            if (dlFilterMode == 1 && !libFavFiles.contains(e.file.getName())) continue;
-            if (dlFilterMode == 2 && libListenedFiles.contains(e.file.getName())) continue;
-            // v16.19 (slice 2470): mode 3 is the exact complement
-            // of mode 2 over libListenedFiles — listened only.
-            if (dlFilterMode == 3 && !libListenedFiles.contains(e.file.getName())) continue;
             // v8.04: search also matches the sayadaw name — every
             // row visibly shows it in its subtitle (libSayadawMap,
             // built per load by refreshLibMarkCache before this
@@ -6855,43 +6684,6 @@ public class DownloadedActivity extends Activity {
                 }
             }
         }
-        // v14.24 (slice 1678): premium filter-change entrance —
-        // search (v2.49), sort (v2.54), delete (v2.55), return
-        // (v2.57) and live-arrival (v4.00) pours closed their
-        // gaps, but a filter-chip tap (or the search long-press
-        // cycle, or the clear-button long-press reset — all three
-        // change dlFilterMode and re-filter through applyDlFilter)
-        // still snapped the new rows in in one frame: none of
-        // the five pour blocks arms on a mode change
-        // (dlSearchKeystroke is set only by the search watcher).
-        // A mode change that actually changes the shown set now
-        // resets the same per-bind guard, so the new rows pour
-        // in with the library cascade's own fade + rise (45ms
-        // steps, 300ms, decelerate, via the getView guard below).
-        // The key is size + first 3 titles, the same shape as
-        // the four sibling blocks, so a mode change that leaves
-        // the shown set alone (every file already starred) never
-        // replays; the flag is consumed on this pass either way,
-        // so a later reload can never inherit it, and an emptied
-        // list never leaves the guard armed for a later bind.
-        // Known narrow limit, shared with the siblings: a
-        // tail-only swap between the star and new views with
-        // identical size and first 3 titles still snaps —
-        // upgrading all five blocks to the chooser's full key
-        // (v14.23) is a separate sweep, not this piece.
-        // Visual only.
-        if (dlFilterChange) {
-            dlFilterChange = false;
-            if (dlListLoaded && adapter != null && !shownDl.isEmpty()) {
-                StringBuilder kb = new StringBuilder();
-                kb.append(shownDl.size());
-                for (int i = 0; i < shownDl.size() && i < 3; i++) kb.append('|').append(shownDl.get(i).title);
-                String key = kb.toString();
-                if (!key.equals(lastDlShownKey)) {
-                    lastDlShownKey = key;
-                }
-            }
-        }
         // v1.55: CRASH FIX — restoring a saved search in onCreate fires
         // this filter before the adapter exists (it is created later in
         // onCreate), so rotating with a library search typed crashed on
@@ -6932,14 +6724,6 @@ public class DownloadedActivity extends Activity {
             // unchanged reloads never set it and stay instant.
             boolean fadeEmpty = dlEmptyFade;
             dlEmptyFade = false;
-            // v14.25 (slice 1679): filter-change empty-state fade —
-            // consumed on every pass, so a later reload can never
-            // inherit it; a chip tap that lands on rows consumes it
-            // harmlessly in the else branch below, and a chip tap
-            // from one empty set to another swaps the already-visible
-            // text with no fade (v2.51 rule), since wasGone is false.
-            boolean filterEmptyFade = dlFilterEmptyFade;
-            dlFilterEmptyFade = false;
             if (origEmptyText == null) origEmptyText = Lang.t(DownloadedActivity.this, "dl_empty");
             // v2.51: premium empty-state fade — v2.49 made the rows
             // pour in on a filter change, but the empty word that
@@ -6985,8 +6769,8 @@ public class DownloadedActivity extends Activity {
                 // when nothing is downloading and the permission
                 // is held; the fade rides the empty word's own.
                 wantBrowse38 = DlEmptyCta.visible(entries.isEmpty(), hasReadPermission(), dlProgCount > 0);
-                fadeBrowse38 = wasGone && (dlSearchKeystroke || fadeEmpty || filterEmptyFade) && dlListLoaded;
-                if (wasGone && (dlSearchKeystroke || fadeEmpty || filterEmptyFade) && dlListLoaded) {
+                fadeBrowse38 = wasGone && (dlSearchKeystroke || fadeEmpty) && dlListLoaded;
+                if (wasGone && (dlSearchKeystroke || fadeEmpty) && dlListLoaded) {
                     empty.setVisibility(android.view.View.VISIBLE);
                     Fx.fadeIn(empty, 250);
                 } else if (empty.getAlpha() >= 0.999f) {
@@ -7022,21 +6806,8 @@ public class DownloadedActivity extends Activity {
                     empty.setVisibility(android.view.View.VISIBLE);
                 }
             } else if (shownDl.isEmpty()) {
-                // v4.95: a filtered shelf with no file in its set
-                // says so in its own word, not the search no-match
-                // word — a typed query still earns the no-match
-                // word, since the query (not the filter) is what
-                // failed then. The truly-empty library branch above
-                // keeps its own text; this branch only runs with
-                // files on the shelf but none shown.
-                empty.setText(dlFilterMode == 1 && dlQuery.length() == 0
-                        ? Lang.t(DownloadedActivity.this, "no_fav_talk")
-                        : dlFilterMode == 2 && dlQuery.length() == 0
-                        ? Lang.t(DownloadedActivity.this, "all_listened")
-                        : dlFilterMode == 3 && dlQuery.length() == 0
-                        ? Lang.t(DownloadedActivity.this, "empty_no_listened")
-                        : Lang.t(DownloadedActivity.this, "no_search_match"));
-                if (wasGone && (dlSearchKeystroke || fadeEmpty || filterEmptyFade) && dlListLoaded) {
+                empty.setText(Lang.t(DownloadedActivity.this, "no_search_match"));
+                if (wasGone && (dlSearchKeystroke || fadeEmpty) && dlListLoaded) {
                     empty.setVisibility(android.view.View.VISIBLE);
                     Fx.fadeIn(empty, 250);
                 } else if (empty.getAlpha() >= 0.999f) {
@@ -7094,18 +6865,6 @@ public class DownloadedActivity extends Activity {
             // branches (want/fade set above; false/false unless
             // the truly-empty branch armed them).
             refreshDlEmptyCta(wantBrowse38, fadeBrowse38);
-        }
-        // v14.40 (slice 1695): consume the chip-melt flag here —
-        // the tail is the only repaint on the setDlFilterMode path
-        // (the mode change runs through applyDlFilter), so a melt
-        // armed by a chip tap or the long-press cycle must land
-        // here, after the rows pour. Consumed on every pass, so a
-        // later reload can never inherit it; every other caller
-        // (search keystroke, sort, loadList, rotation, theme)
-        // keeps the instant repaint.
-        if (dlFilterMelt) {
-            dlFilterMelt = false;
-        } else {
         }
         // v15.21 (slice 1784): post the set-change glide after the notify above (and after the search jump-to-top, so the post's window guard sees the post-jump first visible position).
         if (tops84 != null) postDlSetGlide(tops84);
@@ -8170,7 +7929,6 @@ public class DownloadedActivity extends Activity {
                             }
                             if (added90) libFavFiles.add(t.file.getName());
                             else libFavFiles.remove(t.file.getName());
-                            if (!added90 && dlFilterMode == 1) applyDlFilter();
                             if (path != null) { menuMarkFadePath76 = path; menuMarkBurstFav41 = Boolean.valueOf(added90); }
                             // v14.76 (slice 1734): adopt the v7.45 tick
                             // snapshots synchronously — the Talks v10.88

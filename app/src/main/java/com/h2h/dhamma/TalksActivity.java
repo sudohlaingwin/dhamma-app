@@ -1775,36 +1775,11 @@ public class TalksActivity extends Activity {
     private String searchQuery = "";
     private java.util.ArrayList<Integer> searchHits = null;
     private android.widget.EditText searchBox = null;
-    // v4.94: chooser filter views — the chooser gained search
-    // (v4.93) but no way to view just ★ talks or just the
-    // unlistened ones, while the library has a ★-only filter
-    // (v4.28) and the chooser already queues both subsets
-    // (v4.49/v4.50). filterMode 0 = all, 1 = ★ only, 2 =
-    // unlistened only; v5.13 adds 3 = downloaded only, so an
-    // offline listener can view just the saved talks for this
-    // sayadaw without opening the global library. v16.18 (slice
-    // 2465) adds 4 = listened only — the exact complement of mode
-    // 2 over playedTalks, so the chip count can never disagree with
-    // the Unplayed chip. The else arm below is the mode-2 pick, so
-    // mode 4 needs its own explicit branch before it (and in the
-    // rotation filterOk check). filterHits holds the mode's talk
-    // indices
-    // (null when mode 0), and visibleHits is the single display
-    // list every consumer reads — search ∩ filter when both are
-    // on, else whichever one is on, else null for the full list.
-    // A filter tap applies to the full list like typing does,
-    // and row numbers stay full-list numbers like
-    // search rows, so every verb still acts on the right talk.
-    private int filterMode = 0;
-    private java.util.ArrayList<Integer> filterHits = null;
+    // visibleHits is the single display list every consumer
+    // reads — the search hits when a search is on, else null
+    // for the full list. Row numbers stay full-list numbers,
+    // so every verb still acts on the right talk.
     private java.util.ArrayList<Integer> visibleHits = null;
-    // v13.95 (slice 1090): visible chooser filter chips — the five
-    // TextViews of talkFilterRow, painted by refreshTalkFilterChips.
-    // v16.18 (slice 2465): the fifth chip is the Listened filter
-    // (mode 4) — same shape as its siblings, wired below.
-    // Null until onCreate wires them (applyTheme and the first
-    // loadList both run before that point, so every painter
-    // null-guards).
 
     // v13.76 (slice 1068): chooser Play All button — null until
     // onCreate wires it (applyTheme and the first load both run
@@ -1819,13 +1794,7 @@ public class TalksActivity extends Activity {
     // never sets it, so the list landing fades.
     private boolean talkPlayRowSkipFirstFade = false;
     private void rebuildVisible() {
-        if (searchHits != null && filterHits != null) {
-            java.util.ArrayList<Integer> both = new java.util.ArrayList<Integer>();
-            for (Integer i : searchHits) if (filterHits.contains(i)) both.add(i);
-            visibleHits = both;
-        } else if (searchHits != null) visibleHits = searchHits;
-        else if (filterHits != null) visibleHits = filterHits;
-        else visibleHits = null;
+        visibleHits = searchHits;
         android.view.View empty = findViewById(R.id.talkSearchEmpty);
         if (empty != null) {
             // v9.98: the empty line kept its layout 15sp in every
@@ -1862,17 +1831,7 @@ public class TalksActivity extends Activity {
                         cleanEmpty ? Lang.t(TalksActivity.this, "talks_none_for_sayadaw")
                         : (searchQuery != null && searchQuery.length() > 0
                                 ? Lang.t(TalksActivity.this, "empty_no_search")
-                                : (filterMode == 1
-                                        ? Lang.t(TalksActivity.this, "empty_no_fav")
-                                        : (filterMode == 3
-                                                ? Lang.t(TalksActivity.this, "empty_no_downloaded")
-                                                : (filterMode == 4
-                                                        ? Lang.t(TalksActivity.this, "empty_no_listened")
-                                                        : (filterMode == 5
-                                                                ? Lang.t(TalksActivity.this, "empty_no_bookmarked") // v17.15 (slice 3252, D1)
-                                                                : (filterMode == 6
-                                                                        ? Lang.t(TalksActivity.this, "empty_no_playlist") // v17.15 (slice 3252, D2)
-                                                                        : Lang.t(TalksActivity.this, "all_listened"))))))));
+                                : Lang.t(TalksActivity.this, "all_listened")));
             }
             // v14.44 (slice 1699): the empty line fades in/out instead
             // of snapping — the chooser's last un-choreographed
@@ -1916,45 +1875,6 @@ public class TalksActivity extends Activity {
         // the count would go stale after a keystroke until the next
         // return. Null-safe before onCreate wires the button.
         if (btnTalkPlayAll != null) btnTalkPlayAll.setText(Lang.t(TalksActivity.this, "pl_play_all"));
-    }
-    private void rebuildFilter() {
-        if (filterMode == 0) {
-            filterHits = null;
-        } else {
-            java.util.ArrayList<Integer> hits = new java.util.ArrayList<Integer>();
-            java.util.Set<String> ft = null;
-            java.util.Set<String> pl = null;
-            try {
-                android.content.SharedPreferences sp =
-                        getSharedPreferences("dhamma", MODE_PRIVATE);
-                ft = sp.getStringSet("favTalks", null);
-                pl = sp.getStringSet("playedTalks", null);
-            } catch (Exception ignored) {}
-            for (int i = 0; i < talks.size(); i++) {
-                String u = talks.get(i).url;
-                if (filterMode == 1) {
-                    if (ft != null && ft.contains(SiteHttp.identityUrl(u))) hits.add(i);
-                } else if (filterMode == 3) {
-                    // v5.13: downloaded only — reuses the chooser
-                    // header's isTalkDownloaded (dlMap + candidates
-                    // + claim guard), so a download landed from the
-                    // Room is picked up by the on-return rebuild.
-                    if (isTalkDownloaded(u)) hits.add(i);
-                } else if (filterMode == 4) {
-                    // v16.18 (slice 2465): listened only — the exact
-                    // complement of the mode-2 pick over playedTalks
-                    // (same set, same source), so the chip count can
-                    // never disagree with the Unplayed chip. This arm
-                    // MUST sit before the else: the else is the
-                    // unplayed pick, and it swallows any other mode.
-                    if (pl != null && pl.contains(SiteHttp.identityUrl(u))) hits.add(i);
-                } else {
-                    if (pl == null || !pl.contains(SiteHttp.identityUrl(u))) hits.add(i);
-                }
-            }
-            filterHits = hits;
-        }
-        rebuildVisible();
     }
 
 
@@ -2152,15 +2072,6 @@ public class TalksActivity extends Activity {
         if (!anchorSounds42) openRoom(anchorTi42);
     }
 
-    private void clearFilter() {
-        if (filterMode == 0) return;
-        filterMode = 0;
-        filterHits = null;
-        final java.util.HashMap<Integer, Integer> tops82 = captureTalkSetGlide();
-        rebuildVisible();
-        if (adapter != null) adapter.notifyDataSetChanged();
-        postTalkSetGlide(tops82);
-    }
     private void rebuildSearch() {
         if (searchQuery == null || searchQuery.length() == 0) {
             searchHits = null;
@@ -2807,21 +2718,6 @@ public class TalksActivity extends Activity {
                                         } catch (Exception ignored) {}
                                         refreshTalkRowMarks(true);
                                         if (!talks.isEmpty() && sayadawName != null) refreshFavHeader();
-                                        // v10.88: the menu's own mark refresh above reloads
-                                        // talkFavCache synchronously, so the 1s tick's
-                                        // change detector (v7.55) snapshots the NEW cache
-                                        // and sees no change — an unstarred talk stayed
-                                        // visible in the ★-only view (mark gone, row kept)
-                                        // until a return, a filter tap or a load, while
-                                        // a notification-card flip heals via that same
-                                        // tick because Talks never refreshed its cache
-                                        // first. Rebuild the cached filter here, before
-                                        // the notify, so the row leaves the view at once
-                                        // (and a filter emptied this way shows the existing
-                                        // empty word, exactly as the tick rebuild does);
-                                        // mode 0 is a no-op rebuild, and the Room drawer's
-                                        // live filter needs no such call.
-                                        if (filterMode != 0) rebuildFilter();
                                         if (adapter != null) adapter.notifyDataSetChanged();
                                         if (dt != null && dt.url != null) { menuMarkFadeUrl75 = dt.url; menuMarkBurstFav41 = Boolean.valueOf(added88); fadeMenuMarkedTalkRow(); }
                                         android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, added88 ? "fav_added" : "fav_removed"), android.widget.Toast.LENGTH_SHORT).show();
@@ -3316,11 +3212,10 @@ public class TalksActivity extends Activity {
                 int scrollLimit = talks.size();
                 // v4.93: a restored search starts at the top of its
                 // results — the saved position means the full list.
-                // v4.94: same rule for a restored filter view.
                 // v14.09 (Talks L1, sim1478): the same `list` local
                 // the v13.36 T5 guard protects at setAdapter — the
                 // restore-branch setSelection below it was bare.
-                if (list != null && searchQuery.length() == 0 && filterMode == 0 && scrollPos > 0 && scrollPos < scrollLimit) list.setSelection(scrollPos);
+                if (list != null && searchQuery.length() == 0 && scrollPos > 0 && scrollPos < scrollLimit) list.setSelection(scrollPos);
                 restored = true;
                 // v12.54: restore the return-scroll anchor saved above,
                 // so a rotation does not re-glide to the same talk.
@@ -3394,8 +3289,6 @@ public class TalksActivity extends Activity {
         outState.putBoolean("talkLoadCached", talkLoadCached);
         // v4.93: keep the search query across rotation.
         outState.putString("talkSearch", searchQuery);
-        // v4.94: keep the filter mode across rotation.
-        outState.putInt("talkFilterMode", filterMode);
         // v12.54: keep the return-scroll anchor too — without it a
         // rotation reset lastSeenPlayingUrl to null and the next
         // return re-glided to the same talk (v3.94 anchor rule).
@@ -3965,7 +3858,7 @@ public class TalksActivity extends Activity {
                     retPlayedBefore98, talkPlayedCache,
                     retQueuedBefore98, talkDlQueuedCache);
             if (retChanged98 != null && !retChanged98.isEmpty()) {
-                if (filterMode == 0 && adapter != null) adapter.notifyDataSetChanged();
+                if (adapter != null) adapter.notifyDataSetChanged();
                 syncMarksFadeUrls97 = retChanged98;
                 fadeSyncMarkedTalkRows97();
             }
@@ -3989,14 +3882,7 @@ public class TalksActivity extends Activity {
                 startService(rsv1033);
             }
         } catch (Exception ignored) {}
-        // v4.94: a return from the Room can change ★ / ✓ sets
-        // (favourited or finished there); v5.13: a download landed
-        // there changes the downloaded set the same way, so a live
-        // filter view
-        // re-indexes against the current sets instead of showing
-        // stale rows; mode 0 is a no-op rebuild.
-        rebuildFilter();
-        if (filterMode != 0 && adapter != null) adapter.notifyDataSetChanged();
+        rebuildVisible();
         startTalksStripTick(); // v4.31: mini-player live state
         // v10.07: listen for download completions while foreground —
         // the rescan below flips this list's rows ⏳→⬇ (or drops a dead
@@ -4355,7 +4241,6 @@ public class TalksActivity extends Activity {
                 int disp = visibleHits.indexOf(Integer.valueOf(idx));
                 if (disp < 0) {
                     clearSearch(); // v4.93: the glide target is a full-list index
-                    clearFilter(); // v4.94: same rule for the filter view
                     target = idx;
                 } else {
                     target = disp;
@@ -4650,30 +4535,6 @@ public class TalksActivity extends Activity {
             talkRowFailed = AudioService.liveTrackError;
             talkRowBuffering = AudioService.liveBuffering;
             talkRowPlaying = AudioService.livePlaying;
-            // v7.55: the filter view follows the same mark change
-            // -- v7.44 rebinds the rows and v7.51 refreshes the
-            // header when a mark changes under the chooser, but
-            // filterHits is built only on load, return, a filter
-            // tap or a fresh list (rebuildFilter call sites), so
-            // a filtered view kept its old membership: a talk
-            // unfavourited on the notification card stayed
-            // visible in the ★-only view (mark gone, row kept),
-            // a talk that finished stayed in the unlistened view
-            // (✓ mark, wrong view), and a download that landed
-            // stayed out of the downloaded-only view. Rebuild
-            // the filter here, before the single notify, only
-            // on a real mark change and only while a filter is
-            // active (mode 0 is a no-op rebuild anyway); steady
-            // ticks and playing-only changes never touch it, the
-            // search intersection survives through rebuild-
-            // Visible, and a filter emptied this way shows the
-            // existing empty word instead of stale rows. The
-            // downloaded scan's 30s throttle still applies, so a
-            // landing download surfaces at most one scan late,
-            // exactly like its row mark in v7.44.
-            if (marksChanged44 && filterMode != 0) {
-                try { rebuildFilter(); } catch (Exception ignored) {}
-            }
             // v7.51: the header counts follow the same change --
             // v7.44 rebinds the rows when a mark changes under
             // the chooser, but the header (refreshFavHeader:
@@ -6369,10 +6230,6 @@ public class TalksActivity extends Activity {
                         }
                         refreshTalkPlayAllRow(); // v13.76: Play All lands with the list
                         rebuildSearch();
-                        // v4.94: a fresh list re-indexes the filter
-                        // too — old indices would mis-map onto the
-                        // new list; the mode itself is preserved.
-                        rebuildFilter();
                         adapter.notifyDataSetChanged();
                         // v4.24: the sayadaw title carries the talk
                         // count ("name (24)") once a list lands, so

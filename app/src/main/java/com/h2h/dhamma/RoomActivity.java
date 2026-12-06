@@ -663,30 +663,6 @@ public class RoomActivity extends Activity {
     // (v14.56 shape): the first poll evaluation adopts silently,
     // never melting on top of the drawer-open pour (v2.10).
     private boolean drawerHeaderFadePrimed58 = false;
-    // v4.96: filter views on the Room drawer — the chooser gained
-    // ★-only / unlistened-only views (v4.94) and the library
-    // gained them (v4.95), but the Room drawer, where the queue
-    // itself lives, still showed only the full list or the queue:
-    // a listener in the Room who wanted just their ★ talks, or
-    // just the talks not heard yet, had to leave the Room. Mode
-    // 0 = all, 1 = ★ only, 2 = unlistened only; v5.14 adds
-    // 3 = downloaded only, mirroring the chooser's v5.13 fourth
-    // step, so an offline listener in the Room can view just the
-    // saved talks for this sayadaw without leaving the player.
-    // In-memory + rotation state only. The filtered indices are
-    // recomputed on demand from the same favTalks / playedTalks
-    // sets the drawer marks already read, so a return from
-    // Settings or the chooser never shows stale ★/✓ membership;
-    // mode 3 reads the cached downloadedFiles set through
-    // isDownloadedFile instead, so the poll stays cheap and a
-    // download landed from the Room appears on the next rebind
-    // after the rescan, with no new pref or set.
-    private int drawerFilterMode = 0;
-    // v16.00 (slice 2268): visible drawer filter chips — the four
-    // TextViews of roomDrawerFilterRow, painted by
-    // refreshDrawerFilterChips. Null until onCreate wires them
-    // (applyTheme and the first poll tick both run before that
-    // point, so every painter null-guards).
     private int talkIndexForUrl(String u) {
         // v13.63 (F-1018-A-01): identity compare — a talk sounding
         // over the http retry form (or a stored http URL) is the
@@ -694,24 +670,6 @@ public class RoomActivity extends Activity {
         // where the old .equals was not.
         for (int i = 0; i < talks.size(); i++) if (SiteHttp.sameTalk(talks.get(i).url, u)) return i;
         return -1;
-    }
-    private java.util.ArrayList<Integer> drawerFilteredIndices() {
-        java.util.ArrayList<Integer> out = new java.util.ArrayList<Integer>();
-        try {
-            java.util.Set<String> s = getSharedPreferences("dhamma", MODE_PRIVATE)
-                    .getStringSet(drawerFilterMode == 1 ? "favTalks" : "playedTalks", null);
-            for (int i = 0; i < talks.size(); i++) {
-                String u = talks.get(i).url;
-                if (drawerFilterMode == 3) { if (isDownloadedFile(u)) out.add(i); }
-                else if (drawerFilterMode == 1) { if (s != null && s.contains(SiteHttp.identityUrl(u))) out.add(i); }
-                // v17.11 (slice 3232, D3): mode 4 = listened
-                // only -- playedTalks membership, the exact
-                // complement of mode 2's unlistened rule.
-                else if (drawerFilterMode == 4) { if (s != null && s.contains(SiteHttp.identityUrl(u))) out.add(i); }
-                else if (s == null || !s.contains(SiteHttp.identityUrl(u))) out.add(i);
-            }
-        } catch (Exception ignored) {}
-        return out;
     }
 
 
@@ -724,7 +682,6 @@ public class RoomActivity extends Activity {
 
     private int drawerDisplayCount() {
         if (drawerSearching()) return drawerSearchSeq().size();
-        if (drawerFilterMode != 0) return drawerFilteredIndices().size();
         return talks.size();
     }
     private int drawerTalkIndex(int displayPos) {
@@ -733,17 +690,11 @@ public class RoomActivity extends Activity {
             if (displayPos < 0 || displayPos >= seq.size()) return -1;
             return seq.get(displayPos);
         }
-        if (drawerFilterMode != 0) {
-            java.util.ArrayList<Integer> f = drawerFilteredIndices();
-            if (displayPos < 0 || displayPos >= f.size()) return -1;
-            return f.get(displayPos);
-        }
         return displayPos;
     }
     private int drawerPosOfTalk(int talkIdx) {
         if (talkIdx < 0) return -1;
         if (drawerSearching()) return drawerSearchSeq().indexOf(talkIdx);
-        if (drawerFilterMode != 0) return drawerFilteredIndices().indexOf(talkIdx);
         return talkIdx;
     }
     // Display position to scroll to for a talk: its own row when
@@ -761,7 +712,7 @@ public class RoomActivity extends Activity {
         // filtered list, so a search miss scrolls nowhere (every
         // caller already guards sp >= 0).
         if (drawerSearchQuery != null && drawerSearchQuery.length() > 0) return dp >= 0 ? dp : -1;
-        return dp >= 0 ? dp : (drawerFilterMode != 0 ? 0 : talkIdx);
+        return dp >= 0 ? dp : talkIdx;
     }
     private int drawerPosOfQueueUrl(String url) {
         int ti = talkIndexForUrl(url);
@@ -1294,11 +1245,7 @@ public class RoomActivity extends Activity {
     private android.widget.EditText drawerSearchBox = null;
     private java.util.ArrayList<Integer> drawerBaseIndices() {
         java.util.ArrayList<Integer> base = new java.util.ArrayList<Integer>();
-        if (drawerFilterMode != 0) {
-            base = drawerFilteredIndices();
-        } else {
-            for (int i = 0; i < talks.size(); i++) base.add(i);
-        }
+        for (int i = 0; i < talks.size(); i++) base.add(i);
         return base;
     }
     private java.util.ArrayList<Integer> drawerSearchSeq() {
@@ -2795,7 +2742,6 @@ public class RoomActivity extends Activity {
         // v11.81: same drawer reset as the onNewIntent switch — a search/filter for the
         // OLD sayadaw must not follow the handover into the new sayadaw's list.
         clearDrawerSearch();
-        drawerFilterMode = 0;
         if (adapter != null) adapter.notifyDataSetChanged();
         android.widget.TextView header =
                 findViewById(R.id.roomSayadaw);
@@ -8079,7 +8025,6 @@ if (snd68 >= 0) currentIndex = snd68;
         outState.putStringArrayList("prevHistory", new java.util.ArrayList<String>(prevHistory)); // v5.16
         outState.putStringArrayList("forwardHistory", new java.util.ArrayList<String>(forwardHistory)); // v8.26
         outState.putLong("seenHistoryClearGen36", seenHistoryClearGen36); // v8.36
-        outState.putInt("drawerFilterMode", drawerFilterMode); // v4.96
         outState.putString("drawerSearch", drawerSearchQuery); // v4.98
         // v2.03: keep the list's scroll position too — a rotation
         // with the list open but nothing playing dropped back to
@@ -9890,7 +9835,6 @@ if (snd61 >= 0) currentIndex = snd61;
                     } else {
                         String sq26 = savedInstanceState.getString("drawerSearch", "");
                         if (sp > 0 && sp < drawerDisplayCount()
-                                && savedInstanceState.getInt("drawerFilterMode", 0) == drawerFilterMode
                                 && sq26 != null && sq26.equals(drawerSearchQuery))
                             roomList.setSelection(sp);
                     }
@@ -10177,7 +10121,6 @@ if (snd61 >= 0) currentIndex = snd61;
             // survived, so the new list opened filtered by it and the playing talk could
             // have no visible row.
             clearDrawerSearch();
-            drawerFilterMode = 0;
             if (adapter != null) adapter.notifyDataSetChanged();
             android.widget.TextView sdNameSwitch = findViewById(R.id.roomSayadaw);
             if (sdNameSwitch != null) sdNameSwitch.setText(roomHeaderLine2780());
@@ -12322,10 +12265,6 @@ if (snd61 >= 0) currentIndex = snd61;
 
     private class TalkAdapter extends BaseAdapter {
         @Override public int getCount() {
-            // v4.96: a filtered view emptied by any path (last ★
-            // unstarred elsewhere, last unlistened finished) never
-            // leaves an empty drawer behind — the full list returns.
-            if (drawerFilterMode != 0 && drawerFilteredIndices().isEmpty()) drawerFilterMode = 0;
             return drawerDisplayCount();
         }
         // v11.63: getItem/getItemId honour the display mapping —
