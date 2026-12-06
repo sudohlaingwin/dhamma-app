@@ -7967,22 +7967,6 @@ public class DownloadedActivity extends Activity {
                 : Lang.t(DownloadedActivity.this, "menu_fav_add")); itemKeys.add(libFavFiles.contains(t.file.getName())
                 ? "menu_fav_remove"
                 : "menu_fav_add"); }
-        // v15.47 (slice 1949): mark this one file listened /
-        // un-mark it — the library mirror of the v7.90 per-row
-        // favourite toggle, and the last mirror surface those runs
-        // flagged: the library had shown-set mark/un-mark verbs
-        // (v6.44/v6.45, narrowed views only) but no per-row toggle,
-        // so a listener who wanted just this file marked had to
-        // play it to the end or narrow the library down to it
-        // first. Offered right after the star, like the chooser/
-        // drawer dialogs, and gated on DlMark.canOffer — the same
-        // shareUrl653 final as share/fav/copy, plus !playing (the
-        // bulk rule: the sounding file earns its mark by
-        // finishing). The label reads libListenedFiles, the same
-        // cache the row's own mark renders from, so it can never
-        // disagree with the visible mark; a file with no dlMap
-        // entry simply shows no entry, never a guessed link.
-        if (DlMark.canOffer(shareUrl653, playing)) { String markKey49 = DlMark.labelKey(libListenedFiles.contains(t.file.getName())); items.add(Lang.t(DownloadedActivity.this, markKey49)); itemKeys.add(markKey49); }
         // v15.73 (slice 2097): "Add to playlist" — the library row menu's playlist verb
         // (the Room's showPlaylistAddDialog, v12.65–v12.80, on this screen's menu):
         // a downloaded talk is the listener's own kept copy, so filing it in one of
@@ -8326,106 +8310,6 @@ public class DownloadedActivity extends Activity {
                             android.widget.Toast.makeText(DownloadedActivity.this,
                                     Lang.t(DownloadedActivity.this, added90 ? "fav_added" : "fav_removed"),
                                     android.widget.Toast.LENGTH_SHORT).show();
-                        } else if ("dl_menu_mark_one".equals(choiceKey)) {
-                            // v15.47 (slice 1949): mark this one file
-                            // listened, by its dlMap source URL (the
-                            // v6.53 shareUrl653 final, canonicalised
-                            // the v14.85 way — a raw add plants an
-                            // http twin the row cache misses on the
-                            // next loadList, so the mark would
-                            // evaporate on reload). The tap-time
-                            // sounding re-check (the v11.12/v11.14
-                            // rule): the dialog can sit open across
-                            // an auto-advance, so this file can BE
-                            // sounding by tap time — it earns its
-                            // mark by finishing, never by this verb.
-                            // libListenedFiles grows in step so the
-                            // row rebinds with its mark at once,
-                            // and applyDlFilter re-pours before the
-                            // toast, so an unlistened-only view
-                            // drops the marked row at once (and the
-                            // new-talk dot clears with it — the
-                            // 1923 gate needs !rowListened). Neither
-                            // the queue, the shelf order nor any
-                            // saved resume position is mutated. The
-                            // toast is the verb (the 1946 idiom);
-                            // an already-marked tap toasts
-                            // already_listened, never a false count.
-                            if (path.equals(cur)) {
-                                Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                return;
-                            }
-                            DlMark.Result marked49 = null;
-                            try {
-                                android.content.SharedPreferences sp49 =
-                                        getSharedPreferences("dhamma", MODE_PRIVATE);
-                                java.util.Set<String> cur49 = sp49.getStringSet("playedTalks", new java.util.HashSet<String>());
-                                marked49 = DlMark.mark(cur49, SiteHttp.identityUrl(shareUrl653));
-                                sp49.edit().putStringSet("playedTalks", marked49.set).apply();
-                            } catch (Exception ignored) {}
-                            if (marked49 != null && marked49.changed) libListenedFiles.add(t.file.getName());
-                            applyDlFilter();
-                            if (path != null) menuMarkFadePath76 = path;
-                            // v14.76 (slice 1734): adopt the v7.45 tick
-                            // snapshots synchronously — the mark just
-                            // rewrote playedTalks in prefs, so the
-                            // next tick would read a changed set and
-                            // rebind the rows once more, up to a
-                            // second after the melt. Adopting here
-                            // means the tick snapshots the new state
-                            // and sees no change.
-                            try {
-                                android.content.SharedPreferences pp49 =
-                                        getSharedPreferences("dhamma", MODE_PRIVATE);
-                                java.util.Set<String> played49 = pp49.getStringSet("playedTalks", null);
-                                dlMarkPlayed45 = played49 == null
-                                        ? new java.util.HashSet<String>()
-                                        : new java.util.HashSet<String>(played49);
-                            } catch (Exception ignored) {}
-                            Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, (marked49 != null && marked49.changed) ? "dl_menu_mark_one" : "already_listened"), Toast.LENGTH_SHORT).show();
-                        } else if ("dl_menu_unmark_one".equals(choiceKey)) {
-                            // v15.47 (slice 1949): un-mark this one
-                            // file listened — the mark leg's mirror:
-                            // the same shareUrl653 final, the same
-                            // tap-time sounding re-check (a sounding
-                            // file keeps its mark while it plays),
-                            // and the v14.85 both-forms removal, so
-                            // a legacy http twin banked by the old
-                            // raw verb goes too. libListenedFiles
-                            // drops in step so the row rebinds
-                            // without its mark at once, and
-                            // applyDlFilter re-pours before the
-                            // toast, so the row returns to an
-                            // unlistened-only view at once. Neither
-                            // the queue, the shelf order nor any
-                            // saved resume position is mutated. The
-                            // toast is the verb (the 1946 idiom); a
-                            // not-marked tap toasts
-                            // nothing_to_unmark, never a false count.
-                            if (path.equals(cur)) {
-                                Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                return;
-                            }
-                            DlMark.Result unmarked49 = null;
-                            try {
-                                android.content.SharedPreferences sp49 =
-                                        getSharedPreferences("dhamma", MODE_PRIVATE);
-                                java.util.Set<String> cur49 = sp49.getStringSet("playedTalks", new java.util.HashSet<String>());
-                                unmarked49 = DlMark.unmark(cur49, SiteHttp.identityUrl(shareUrl653), shareUrl653);
-                                sp49.edit().putStringSet("playedTalks", unmarked49.set).apply();
-                            } catch (Exception ignored) {}
-                            if (unmarked49 != null && unmarked49.changed) libListenedFiles.remove(t.file.getName());
-                            applyDlFilter();
-                            if (path != null) menuMarkFadePath76 = path;
-                            try {
-                                android.content.SharedPreferences pp49 =
-                                        getSharedPreferences("dhamma", MODE_PRIVATE);
-                                java.util.Set<String> played49 = pp49.getStringSet("playedTalks", null);
-                                dlMarkPlayed45 = played49 == null
-                                        ? new java.util.HashSet<String>()
-                                        : new java.util.HashSet<String>(played49);
-                            } catch (Exception ignored) {}
-                            Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, (unmarked49 != null && unmarked49.changed) ? "dl_menu_unmark_one" : "nothing_to_unmark"), Toast.LENGTH_SHORT).show();
                         } else if ("pl_add".equals(choiceKey)) {
                             // v15.73 (slice 2097): file this one
                             // downloaded talk in one of the

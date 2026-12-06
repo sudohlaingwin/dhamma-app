@@ -9434,8 +9434,6 @@ if (snd61 >= 0) currentIndex = snd61;
                     } catch (Exception ignored) {}
                     dOpts.add(dFav89 ? Lang.t(RoomActivity.this, "menu_fav_remove") : Lang.t(RoomActivity.this, "menu_fav_add"));
                     dKeys.add(dFav89 ? "menu_fav_remove" : "menu_fav_add");
-                    // v15.52 (slice 1979): mark this one talk listened / unlistened — the drawer in-list dialog's first mark verb: the queue dialog gained it in slice 1978 and the foreign dialog in this slice, but a talk in this sayadaw's own list shown in the drawer could only earn its listened mark by playing to the end, and a talk heard elsewhere could not be cleared from the drawer's unlistened view without opening the library. The verb sits in the existing dialog (no new view, no row menu resurrected), right after the favourite toggle — the other per-talk state toggle — and reuses the 1949 pure core (DlMark) and its keys (dl_menu_mark_one / dl_menu_unmark_one), so 0 new Lang keys. The label reads playedSet (the same cache the in-list rows render their tick from), so it can never disagree with the visible mark; the dialog gate already excludes the sounding talk, and the offer keeps the isSoundingTalk mirror for the auto-advance window while the dialog sits open.
-                    if (DlMark.canOffer(dt.url, isSoundingTalk(dt.url))) { String markKey79 = DlMark.labelKey(DlMark.isMarked(playedSet, SiteHttp.identityUrl(dt.url))); dOpts.add(Lang.t(RoomActivity.this, markKey79)); dKeys.add(markKey79); }
                     // v15.82 (slice 2152): "Add to playlist" — the in-list dialog's playlist verb (ChooserPlAdd, the Room's showPlaylistAddDialog shape, v12.65–v12.80): the same talk URL (dt.url — the stream URL, no resolve, the v5.69 cost rule) offers filing the talk in one of the listener's own lists, so a listener in the Room drawer never has to leave the Room to file a talk from this sayadaw's own list. The gate is the same non-blank URL the share reads (ChooserPlAdd.canOffer), so a streamed-only talk still offers it (filing is not a file); only a blank URL hides it. The key composes right after the mark toggle (above), so the collect verbs — favourite, mark, playlist — sit together, and the share trio, the queue verbs and the navigation are never split by it. The owner is sayadawName — the in-list dialog opens only over `talks`, this sayadaw's list by construction (the queue dialog's owner rule, 2150). Add to playlist landed in slice 2152.
                     if (ChooserPlAdd.canOffer(dt.url)) { dOpts.add(Lang.t(RoomActivity.this, "pl_add")); dKeys.add("pl_add"); }
                     final boolean dQueued = queueLineIndexForUrl(dt.url) >= 0;
@@ -9527,40 +9525,6 @@ if (snd61 >= 0) currentIndex = snd61;
                                                     }
                                                 })
                                                 .setNegativeButton(Lang.t(RoomActivity.this, "del_btn_no"), null));
-                                    } else if ("dl_menu_mark_one".equals(dKeyArr[which])) {
-                                        // v15.52 (slice 1979): mark this one in-list talk listened — the drawer in-list dialog's first mark verb, reusing the 1949 pure core (DlMark) and the library's playedTalks key, so the mark lands in the same set the library, the rails, the chooser and the drawer rows all read. The tap-time sounding re-check (the v11.22 class): the dialog gate excludes the sounding talk at open, but the dialog can sit open across an auto-advance, so this talk can BE sounding by tap time — it earns its mark by finishing, never by this verb. refreshMarkSets reloads the drawer caches synchronously (the v10.88/v14.75 idiom, so the 1s tick snapshots the new state and sees no change), the row melts in through the v15.41 menu fade (burst null — no star burst, just the fade), and the drawer needs no filter rebuild (the sync path rebinds played changes the same way). Neither the queue, the shelf order nor any saved resume position is mutated. The toast is the verb (the 1946 idiom); an already-marked tap toasts already_listened, never a false count.
-                                        if (isSoundingTalk(dt.url)) {
-                                            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), android.widget.Toast.LENGTH_SHORT).show();
-                                            return;
-                                        }
-                                        DlMark.Result marked79 = null;
-                                        try {
-                                            android.content.SharedPreferences sp79 = getSharedPreferences("dhamma", MODE_PRIVATE);
-                                            java.util.Set<String> cur79 = sp79.getStringSet("playedTalks", new java.util.HashSet<String>());
-                                            marked79 = DlMark.mark(cur79, SiteHttp.identityUrl(dt.url));
-                                            sp79.edit().putStringSet("playedTalks", marked79.set).apply();
-                                        } catch (Exception ignored) {}
-                                        refreshMarkSets();
-                                        if (adapter != null) adapter.notifyDataSetChanged();
-                                        if (dt != null && dt.url != null) { menuMarkFadeUrl77 = dt.url; menuMarkBurstFav41 = null; fadeMenuMarkedDrawerRow77(); }
-                                        android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, (marked79 != null && marked79.changed) ? "dl_menu_mark_one" : "already_listened"), android.widget.Toast.LENGTH_SHORT).show();
-                                    } else if ("dl_menu_unmark_one".equals(dKeyArr[which])) {
-                                        // v15.52 (slice 1979): un-mark this one in-list talk listened — the mark leg's mirror: the same identityUrl, the same tap-time sounding re-check (a sounding talk keeps its mark while it plays), and the v14.85 both-forms removal, so a legacy http twin banked by the old raw verb goes too. refreshMarkSets reloads the drawer caches in step so the row rebinds without its tick at once, and the v15.41 menu fade melts it in. The toast is the verb; a not-marked tap toasts nothing_to_unmark, never a false count.
-                                        if (isSoundingTalk(dt.url)) {
-                                            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), android.widget.Toast.LENGTH_SHORT).show();
-                                            return;
-                                        }
-                                        DlMark.Result unmarked79 = null;
-                                        try {
-                                            android.content.SharedPreferences sp79 = getSharedPreferences("dhamma", MODE_PRIVATE);
-                                            java.util.Set<String> cur79 = sp79.getStringSet("playedTalks", new java.util.HashSet<String>());
-                                            unmarked79 = DlMark.unmark(cur79, SiteHttp.identityUrl(dt.url), dt.url);
-                                            sp79.edit().putStringSet("playedTalks", unmarked79.set).apply();
-                                        } catch (Exception ignored) {}
-                                        refreshMarkSets();
-                                        if (adapter != null) adapter.notifyDataSetChanged();
-                                        if (dt != null && dt.url != null) { menuMarkFadeUrl77 = dt.url; menuMarkBurstFav41 = null; fadeMenuMarkedDrawerRow77(); }
-                                        android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, (unmarked79 != null && unmarked79.changed) ? "dl_menu_unmark_one" : "nothing_to_unmark"), android.widget.Toast.LENGTH_SHORT).show();
                                     } else if ("pl_add".equals(dKeyArr[which])) {
                                         // v15.82 (slice 2152): "Add to playlist" — the in-list dialog's playlist verb (see the offer above for the rule): the dialog's own choose-list + new-list flow (addToPlaylistDrawer), the Room's showPlaylistAddDialog shape on the drawer. The dialog gate already excludes the sounding talk at open, and a talk that becomes sounding by tap time is still fileable — the same verb the queue-bar button (2096) already offers for the sounding talk — so no sounding re-check is needed; the tap-time canOffer re-check inside addToPlaylistDrawer guards the window anyway. An add mutates no favourite, queue or resume state. Add to playlist landed in slice 2152.
                                         addToPlaylistDrawer(dt.url, dt.title, sayadawName);
