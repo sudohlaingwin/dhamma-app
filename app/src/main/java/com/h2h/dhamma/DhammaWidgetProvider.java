@@ -605,7 +605,7 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         // same refreshes as the clock. No new Lang key, no
         // layout change.
         if (wgPermille2226 >= 0 && sayadaw.length() > 0) {
-            views.setTextViewText(R.id.wg_sayadaw, wgSayadaw2299 + Fx.stripClockSuffix(hasTrack ? AudioService.livePositionMs : bankedPos2226, hasTrack ? AudioService.liveDurationMs : bankedDur2226, Prefs.stripClockRemaining(context)));
+            views.setTextViewText(R.id.wg_sayadaw, wgSayadaw2299 + Fx.stripClockSuffix(hasTrack ? AudioService.livePositionMs : bankedPos2226, hasTrack ? AudioService.liveDurationMs : bankedDur2226));
         }
 
         String icon = widgetPlayIconPure(playing);
@@ -695,7 +695,7 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
 
     private static PendingIntent openPendingIntent(Context context, SharedPreferences sp) {
         String lastPage = sp.getString("lastPage", "");
-        boolean resumeOk = widgetResumeOk(context, sp);
+        boolean resumeOk = widgetResumeOk(sp);
         String liveUrl = AudioService.liveUrl;
         boolean currentIsFile = false;
         try {
@@ -745,7 +745,7 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
 
     // Glue for widgetResumeOkPure: the liveUrl / file / basename
     // inputs the pure rule needs.
-    static boolean widgetResumeOk(Context context, SharedPreferences sp) {
+    static boolean widgetResumeOk(SharedPreferences sp) {
         try {
             if (!AudioService.liveHasTrack) return true;
             String liveUrl = AudioService.liveUrl;

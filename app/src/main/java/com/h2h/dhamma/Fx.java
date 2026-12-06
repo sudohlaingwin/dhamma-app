@@ -2453,7 +2453,7 @@ public class Fx {
     // see the time left. Remaining mode mirrors the Room exactly:
     // " · -mm:ss" (the Room's minus + time-left, no total), same
     // unknown-duration rule (empty, never a stale fraction).
-    public static String stripClockSuffix(int posMs, int durMs, boolean remaining) {
+    public static String stripClockSuffix(int posMs, int durMs) {
         if (durMs <= 0 || posMs < 0) return "";
         // v17.27 cleanup: remaining-time mode removed (elderly-first) — clock is always elapsed / total.
         // v13.51: clamp the elapsed position to the duration — no
@@ -2476,13 +2476,13 @@ public class Fx {
     // clears the mark on the same tick's bar write, so clock and
     // bar agree again at once. The bar's own max is the scale,
     // never a hardcoded 1000, so a layout max change cannot skew it.
-    public static String stripClockSuffixForStrip(android.widget.ProgressBar pb, int posMs, int durMs, boolean remaining) {
+    public static String stripClockSuffixForStrip(android.widget.ProgressBar pb, int posMs, int durMs) {
         if (pb != null && Boolean.TRUE.equals(pb.getTag(R.id.nowStripProgress))
                 && AudioService.liveSession && durMs > 0 && pb.getMax() > 0) {
             int previewMs = (int) ((long) pb.getProgress() * durMs / pb.getMax());
-            return stripClockSuffix(previewMs, durMs, remaining);
+            return stripClockSuffix(previewMs, durMs);
         }
-        return stripClockSuffix(posMs, durMs, remaining);
+        return stripClockSuffix(posMs, durMs);
     }
 
     // v14.03 (slice 1098): resume-strip duration — the ↺ strip is the
@@ -2845,7 +2845,7 @@ public class Fx {
     // URL whose dlMap entry names the last library file, and a
     // library file with no dlMap entry resolves to null (never a
     // guessed URL, so the star hides instead of favouring wrong).
-    public static String stripFavUrl(Context ctx, android.content.SharedPreferences sp) {
+    public static String stripFavUrl(android.content.SharedPreferences sp) {
         if (sp == null) return null;
         try {
             if ("lib".equals(sp.getString("lastKind", ""))) {
@@ -2903,7 +2903,7 @@ public class Fx {
     public static String stripListenedTick(Context ctx, android.content.SharedPreferences sp) {
         if (sp == null) return "";
         try {
-            String url = stripFavUrl(ctx, sp);
+            String url = stripFavUrl(sp);
             if (url == null) return "";
             java.util.Set<String> played = sp.getStringSet("playedTalks", null);
             if (played == null) return "";
@@ -2933,7 +2933,7 @@ public class Fx {
     public static String stripLibSayadaw(Context ctx, android.content.SharedPreferences sp) {
         if (sp == null || !"lib".equals(sp.getString("lastKind", ""))) return null;
         try {
-            String url = stripFavUrl(ctx, sp);
+            String url = stripFavUrl(sp);
             if (url == null) return null;
             org.json.JSONObject m = new org.json.JSONObject(sp.getString("dlSayadaw", "{}"));
             String n = m.optString(url, "");
@@ -3157,7 +3157,7 @@ public class Fx {
         if (sp == null) return STRIP_DL_HIDDEN;
         try {
             if (!"room".equals(sp.getString("lastKind", ""))) return STRIP_DL_HIDDEN;
-            String url = stripFavUrl(ctx, sp);
+            String url = stripFavUrl(sp);
             if (url == null) return STRIP_DL_HIDDEN;
             if (sp.getString("lastTitle", "").length() == 0) return STRIP_DL_HIDDEN;
             org.json.JSONObject map = new org.json.JSONObject(sp.getString("dlMap", "{}"));

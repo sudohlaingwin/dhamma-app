@@ -3346,7 +3346,7 @@ if (snd65 >= 0) currentIndex = snd65;
                     getSharedPreferences("dhamma", MODE_PRIVATE);
             if (currentIndex >= 0 && currentIndex < talks.size()) {
                 String cur = talks.get(currentIndex).url;
-                String sess = Fx.stripFavUrl(RoomActivity.this, sp);
+                String sess = Fx.stripFavUrl(sp);
                 if (cur != null && cur.equals(sess))
                     state = Fx.stripDownloadState(RoomActivity.this, sp);
             }
@@ -3377,7 +3377,7 @@ if (snd65 >= 0) currentIndex = snd65;
                     getSharedPreferences("dhamma", MODE_PRIVATE);
             if (currentIndex >= 0 && currentIndex < talks.size()) {
                 String cur = talks.get(currentIndex).url;
-                String sess = Fx.stripFavUrl(RoomActivity.this, sp);
+                String sess = Fx.stripFavUrl(sp);
                 if (cur != null && cur.equals(sess)) url = cur;
             }
         } catch (Exception ignored) {}
@@ -3413,7 +3413,7 @@ if (snd65 >= 0) currentIndex = snd65;
                     getSharedPreferences("dhamma", MODE_PRIVATE);
             if (currentIndex >= 0 && currentIndex < talks.size()) {
                 String cur = talks.get(currentIndex).url;
-                String sess = Fx.stripFavUrl(RoomActivity.this, sp);
+                String sess = Fx.stripFavUrl(sp);
                 live = cur != null && cur.equals(sess);
             }
         } catch (Exception ignored) {}
@@ -11101,7 +11101,7 @@ if (snd61 >= 0) currentIndex = snd61;
                 String title = t.title == null ? "" : t.title.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ');
                 sb.append(t.url).append('\t').append(title);
             }
-            Prefs.savePlayList(this, sb.toString(), currentIndex);
+            Prefs.savePlayList(this, sb.toString());
         } catch (Exception ignored) {}
     }
 

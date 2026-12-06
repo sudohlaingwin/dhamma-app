@@ -605,7 +605,6 @@ public class SettingsActivity extends Activity {
                                         || !Prefs.autoDlEnabled(SettingsActivity.this)
                                         || Prefs.notiPermAsked(SettingsActivity.this)
                                         || !"my".equals(Prefs.lang(SettingsActivity.this))
-                                        || Prefs.stripClockRemaining(SettingsActivity.this)
                                         || (storedChan88 != null && !"playback_media".equals(storedChan88));
                                 Prefs.setNight(SettingsActivity.this, false);
                                 Prefs.setFontSize(SettingsActivity.this, 1);
@@ -653,11 +652,6 @@ public class SettingsActivity extends Activity {
                                 // choice was never reset, so "reset all" left a
                                 // non-Burmese UI behind while claiming defaults.
                                 Prefs.setLang(SettingsActivity.this, "my");
-                                // v5.33: same left-behind class — the
-                                // strip clock mode must return to
-                                // elapsed/total on reset-all, not stay
-                                // on remaining while claiming defaults.
-                                Prefs.setStripClockRemaining(SettingsActivity.this, false);
                                 // v11.83: same left-behind class — the
                                 // notification channel migration
                                 // (AudioService.resolveChannelId) only
@@ -2450,7 +2444,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 // single-claimant stream URL (a file downloaded after the
                 // listen has no path-form duration yet).
                 int lDur = Fx.stripResumeDuration(SettingsActivity.this, sp, rSavedUrl, lPath);
-                String lClock = Fx.stripClockSuffix(rPos, lDur, Prefs.stripClockRemaining(SettingsActivity.this));
+                String lClock = Fx.stripClockSuffix(rPos, lDur);
                 String lClockTxt = lClock.length() > 0 ? lClock : " · " + lTime;
                 // v8.52: Main's v7.94 resume mark, mirrored — the proven file is offline, like Main's lib branch.
                 // v16.55 (slice 2863, D4): both resume branches
@@ -2529,7 +2523,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
             // own clock rule) and fills the bar; unknown duration keeps
             // today's exact line and empty bar.
             int rDur = Fx.stripResumeDuration(SettingsActivity.this, sp, rUrl, null);
-            String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(SettingsActivity.this));
+            String rClock = Fx.stripClockSuffix(rPos, rDur);
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
             String want73 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(SettingsActivity.this, sp, rUrl) + (rListened ? " ✓" : "");
             meltResumeStripTitle73(tx, want73);
@@ -2698,7 +2692,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // and sleep pickers already do via the 2804 helper; the
         // strips showed the clock only. Self-gating: paused /
         // no-track / unknown length appends nothing.
-        if (subText != null) subText += Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs, Prefs.stripClockRemaining(SettingsActivity.this));
+        if (subText != null) subText += Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs);
         if (sb != null && subText != null) Fx.fadeStripText(sb, subText, stripTalkId);
         Fx.syncStripProgress(pb); // v7.93: skips while a mini-seek drag is in flight
         if (tg != null) Fx.flipStripGlyph(tg, AudioService.livePlaying);

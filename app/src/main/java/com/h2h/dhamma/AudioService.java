@@ -4192,7 +4192,7 @@ public class AudioService extends Service {
                             }
                             sp.edit().putString("forwardHistoryRaw", fSb.toString()).apply();
                             sp.edit().putString("lastUrl", SiteHttp.identityUrl(fUrl)).putString("lastTitle", fTitle).apply();
-                            Prefs.savePlayList(this, raw, fIdx);
+                            Prefs.savePlayList(this, raw);
                             if (!manual) armAutoAdvanceN1(1);
                             play(fLocal != null ? fLocal.getAbsolutePath() : fUrl, fTitle, savedSeekFor(fUrl));
                             // v13.54 (audit-1372 F2): the popped stack was written above
@@ -4264,7 +4264,7 @@ public class AudioService extends Service {
                         return;
                     }
                     sp.edit().putString("lastUrl", SiteHttp.identityUrl(pUrl)).putString("lastTitle", pTitle).apply();
-                    Prefs.savePlayList(this, raw, pick);
+                    Prefs.savePlayList(this, raw);
                     // v11.84: a single-talk pick (pick == idx, pool empty) is a replay — restart from
                     // 0 like the foreground does; savedSeekFor used to resume it from the last
                     // checkpoint, so a headset/car Next mid-talk replayed the last seconds and
@@ -4344,7 +4344,7 @@ public class AudioService extends Service {
                 return;
             }
             sp.edit().putString("lastUrl", SiteHttp.identityUrl(nUrl)).putString("lastTitle", nTitle).apply();
-            Prefs.savePlayList(this, raw, nx);
+            Prefs.savePlayList(this, raw);
             // v10.51: repeat-one replays from 0, never from a stale
             // per-talk spot — the foreground Room replays with an
             // explicit 0 (playIndex(currentIndex, 0), v4.35) and the
@@ -4438,7 +4438,7 @@ public class AudioService extends Service {
                 return;
             }
             sp.edit().putString("lastUrl", SiteHttp.identityUrl(nUrl)).putString("lastTitle", nTitle).apply();
-            Prefs.savePlayList(this, raw, nx);
+            Prefs.savePlayList(this, raw);
             // A single-talk list (or every other line empty) lands back on the same talk:
             // Previous restarts it, like handlePrev's >3s rule.
             play(nLocal != null ? nLocal.getAbsolutePath() : nUrl, nTitle,
@@ -5266,7 +5266,7 @@ public class AudioService extends Service {
                 ended63 = eTab96 >= 0 ? eLine96.substring(0, eTab96) : eLine96;
             }
             sp.edit().putString("lastUrl", SiteHttp.identityUrl(headUrl)).putString("lastTitle", hTitle).apply();
-            Prefs.savePlayList(this, raw, headIdx);
+            Prefs.savePlayList(this, raw);
             if (!manual) armAutoAdvanceN1(1);
             // v15.66 (slice 2054): a v3 head plays at its mark, not at the saved spot — the minute rides the seek argument only, talkPos is never written.
             play(hLocal != null ? hLocal.getAbsolutePath() : headUrl, hTitle, headPosMs54 > 0 ? headPosMs54 : savedSeekFor(headUrl));
@@ -5576,7 +5576,7 @@ public class AudioService extends Service {
                     if (!SiteHttp.sameTalk(headUrl13, sp.getString("lastUrl", ""))) return;
                     if (raw13.equals(Prefs.playListRaw(AudioService.this))) return;
                     if (Prefs.playListWriteMs(AudioService.this) > fetchStart13) return;
-                    Prefs.savePlayList(AudioService.this, raw13, -1);
+                    Prefs.savePlayList(AudioService.this, raw13);
                 } catch (Exception ignored) {}
             }
         }).start();

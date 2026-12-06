@@ -1374,7 +1374,7 @@ public class MainActivity extends Activity {
                 // single-claimant stream URL (a file downloaded after the
                 // listen has no path-form duration yet).
                 int lDur = Fx.stripResumeDuration(MainActivity.this, sp, rSavedUrl, lPath);
-                String lClock = Fx.stripClockSuffix(rPos, lDur, Prefs.stripClockRemaining(MainActivity.this));
+                String lClock = Fx.stripClockSuffix(rPos, lDur);
                 String lClockTxt = lClock.length() > 0 ? lClock : " · " + lTime;
                 // v16.55 (slice 2863, D4): both resume branches
                 // name the mode the live strip names (2825) --
@@ -1435,7 +1435,7 @@ public class MainActivity extends Activity {
             // own clock rule) and fills the bar; unknown duration keeps
             // today's exact line and empty bar.
             int rDur = Fx.stripResumeDuration(MainActivity.this, sp, rUrl, null);
-            String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(MainActivity.this));
+            String rClock = Fx.stripClockSuffix(rPos, rDur);
             String want70 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(MainActivity.this, sp, rUrl) + (rListened ? " ✓" : "");
             meltResumeStripTitle70(tx, want70);
             if (sb != null) sb.setText(rName + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(MainActivity.this, "resume_from"));
@@ -1629,7 +1629,7 @@ public class MainActivity extends Activity {
         // and sleep pickers already do via the 2804 helper; the
         // strips showed the clock only. Self-gating: paused /
         // no-track / unknown length appends nothing.
-        if (subText != null) subText += Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs, Prefs.stripClockRemaining(MainActivity.this));
+        if (subText != null) subText += Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs);
         if (sb != null && subText != null) Fx.fadeStripText(sb, subText, stripTalkId);
         // v4.30: the progress bar itself — the service's own 1s
         // tick (livePositionMs/liveDurationMs) feeds it, so the

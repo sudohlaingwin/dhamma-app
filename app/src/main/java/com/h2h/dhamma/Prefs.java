@@ -1538,16 +1538,6 @@ public class Prefs {
         sp(c).edit().putBoolean("dataSaver", v).apply();
     }
 
-    // v5.33: strip clock mode — false = elapsed/total, true = remaining.
-    // One shared flag so a flip on any strip carries to the other three.
-    public static boolean stripClockRemaining(Context c) {
-        return sp(c).getBoolean("stripClockRemaining", false);
-    }
-
-    public static void setStripClockRemaining(Context c, boolean v) {
-        sp(c).edit().putBoolean("stripClockRemaining", v).apply();
-    }
-
     // v1.52: sound design + vibration on/off (tap blip, start bell, taps)
     public static boolean fxEnabled(Context c) {
         return sp(c).getBoolean("fxEnabled", true);
@@ -1584,11 +1574,11 @@ public class Prefs {
     // v11.83: the stored index is dead — no reader ever existed
     // (Prefs.playIndex had zero call sites; AudioService re-derives
     // the index by scanning the raw list), so only the list is
-    // persisted now. The idx parameter stays for the callers.
+    // persisted now (idx parameter removed v17.82).
     // v13.78 (audit-1364 content-change race): stamp every list write
     // with its wall time in the SAME apply, so the foreign-refresh
     // worker can tell a fresher write from a stale one.
-    public static void savePlayList(Context c, String raw, int idx) {
+    public static void savePlayList(Context c, String raw) {
         if (raw == null) raw = "";
         sp(c).edit().putString("playList57", raw)
                 .putLong("playListWriteMs", System.currentTimeMillis()).apply();
