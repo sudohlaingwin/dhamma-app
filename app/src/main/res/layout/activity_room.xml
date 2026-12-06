@@ -62,8 +62,7 @@
                     android:id="@+id/roomSayadawPhoto"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:layout_gravity="center"
-                    android:transitionName="roomSayadawPhoto" />
+                    android:layout_gravity="center" />
             </FrameLayout>
                 <TextView
                     android:id="@+id/roomSayadaw"

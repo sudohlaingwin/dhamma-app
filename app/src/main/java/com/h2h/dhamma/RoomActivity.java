@@ -2676,28 +2676,7 @@ public class RoomActivity extends Activity {
     // sayadawName changes while resumed. No activity reference is
     // kept — a name only, so a finished Room leaves nothing behind.
     public static volatile String topRoomSayadaw = null;
-    // v15.29 (slice 1815): how many Room instances are alive in the
-    // back stack right now — onCreate increments, onDestroy
-    // decrements (a second Room can exist: Main/Settings strip taps
-    // carry no CLEAR_TOP flags). The Talks/Main strip taps carry
-    // CLEAR_TOP|SINGLE_TOP (v11.86/v13.72), so a tap while a Room is
-    // alive re-delivers into it via onNewIntent — no transition runs
-    // for a re-delivery, so those taps keep plain Fx.go and only a
-    // tap with no Room alive takes the shared-element open. A stale
-    // true here only ever falls back to the old nav fade, never to
-    // a snap; the counter floors at 0 so a double-destroy cannot
-    // drive it negative.
-    private static volatile int roomInstanceCount = 0;
-    public static boolean roomInStack() { return roomInstanceCount > 0; }
     private boolean roomResumed = false;
-    // v15.29 (slice 1815): this Room was opened with the shared-
-    // element transition (Fx.goShared from a strip tap) — its Back
-    // must finishAfterTransition() so the portrait shrinks back
-    // into the strip, instead of the plain nav fade. Updated in
-    // onNewIntent: a plain re-delivery (CLEAR_TOP tap, notification
-    // tap) clears it, so Back after a re-delivery takes the plain
-    // path again.
-    private boolean sharedPhotoOpen = false;
     // v15.34 (slice 1843): the name this Room's portrait must
     // carry for its own return flight (the strip photo or grid
     // card it grew from) — the opened-with Room name: the
@@ -2712,7 +2691,6 @@ public class RoomActivity extends Activity {
     // opened-with name never changes after onCreate; a plain
     // open keeps the static default below, which is exactly
     // the XML name the portrait already carries.
-    private String roomSharedPhotoName = Fx.SHARED_PHOTO_NAME;
     // v5.38: key of the portrait already bound to roomSayadawPhoto —
     // the header text is set from several paths (create, sayadaw
     // switch, rotation), but the portrait must load only when its
@@ -7634,61 +7612,6 @@ if (snd68 >= 0) currentIndex = snd68;
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_room);
-        roomInstanceCount++;
-        // v15.29 (slice 1815): shared-element open — the strip photo
-        // grows into the header portrait. The window transitions live
-        // only on this instance and only on a shared open: the
-        // shared-element set (ChangeBounds + ChangeTransform +
-        // ChangeImageTransform + ChangeClipBounds, 300ms, the
-        // framework's standard "move") grows the 44dp strip circle
-        // into the 48dp header portrait, while a 250ms Fade owns the
-        // rest of the screen (the Room's own v2.15 entrance still
-        // pours the panel inside it; the portrait itself has no
-        // competing alpha animation on a fresh open — first bind is
-        // excluded from the v14.52 pour and ImageLoader sets the
-        // cached portrait synchronously, so the snapshot hands over
-        // to the real view with no pop). Plain opens keep the stock
-        // nav_in/nav_out: no transitions are set here unless the
-        // intent carries sharedPhoto, and window content transitions
-        // are enabled theme-wide (AppTheme) so the caller's strip
-        // photo hides during the flight.
-        sharedPhotoOpen = getIntent().getBooleanExtra("sharedPhoto", false);
-        if (sharedPhotoOpen) {
-            // v15.30 (slice 1817): a grid open carries its own
-            // per-tap name in the extra — the Room portrait takes
-            // that name so the framework matches it to the tapped
-            // card's photo (the strip pair's name stays unique in
-            // its own window and needs no rename). Set in onCreate,
-            // before the enter transition captures shared elements;
-            // the portrait's image bind below is untouched (a name
-            // is not a bitmap). A strip open carries no extra and
-            // keeps the XML name.
-            String sharedPhotoName = getIntent().getStringExtra(Fx.SHARED_PHOTO_NAME_EXTRA);
-            if (sharedPhotoName != null && sharedPhotoName.length() > 0) {
-                // v15.34 (slice 1843): remember the opened-with
-                // Room name — the Back restore (T4) needs it
-                // after a Talks open overwrites the portrait's
-                // name with the Talks name. A strip open carries
-                // no extra and keeps the field's static default.
-                roomSharedPhotoName = sharedPhotoName;
-                android.view.View sharedPv = findViewById(R.id.roomSayadawPhoto);
-                if (sharedPv != null) sharedPv.setTransitionName(sharedPhotoName);
-            }
-            android.transition.TransitionSet sharedMove =
-                    new android.transition.TransitionSet();
-            sharedMove.addTransition(new android.transition.ChangeBounds());
-            sharedMove.addTransition(new android.transition.ChangeTransform());
-            sharedMove.addTransition(new android.transition.ChangeImageTransform());
-            sharedMove.addTransition(new android.transition.ChangeClipBounds());
-            sharedMove.setDuration(300);
-            sharedMove.setInterpolator(new android.view.animation.DecelerateInterpolator());
-            getWindow().setSharedElementEnterTransition(sharedMove);
-            getWindow().setSharedElementReturnTransition(sharedMove);
-            android.transition.Fade roomFade = new android.transition.Fade();
-            roomFade.setDuration(250);
-            getWindow().setEnterTransition(roomFade);
-            getWindow().setReturnTransition(roomFade);
-        }
         // v13.07: the altar is dark in both themes — dark system bars always.
         Fx.applySystemBars(this, true);
         // v13.03: real liquid glass on the bottom panel — the altar
@@ -8067,32 +7990,7 @@ if (snd68 >= 0) currentIndex = snd68;
                 i.putExtra("group", sayadawGroup);
                 i.putExtra("url", pageUrl);
                 i.putExtra("photo", photoUrl == null ? "" : photoUrl);
-                // v15.34 (slice 1843): shared-element open —
-                // the Room portrait grows into the Talks header
-                // portrait, the symmetric pair of the chooser->
-                // Room flight (v15.34 slice 1842): the same face
-                // used to snap from the Room header to the
-                // chooser header on every header tap (name text
-                // and portrait both funnel through this
-                // listener, the portrait via performClick).
-                // Same photo both ends (same intent "photo"
-                // extra, same ImageLoader memory cache, same
-                // CircleImageView), so the snapshot hands over
-                // with no pop; the Talks header takes this name
-                // from the extra in onCreate and sets up the
-                // Move set + Fade itself (v15.30/1816-1817), so
-                // no Talks change is needed here. Per-tap Talks
-                // name, the v15.30/1817 idiom: the Room portrait
-                // and the Talks header share the TALKS base
-                // while the Room's own return flight keeps the
-                // ROOM base. Fx.goSharedNamed falls back to
-                // plain Fx.go itself when the portrait is hidden
-                // or not laid out, so a shared open can never be
-                // the reason the chooser fails to open. The
-                // no-link toast above still returns first.
-                String sharedTalksName = Fx.sharedPhotoNameFor(Fx.SHARED_TALKS_PHOTO_NAME, sayadawName);
-                i.putExtra(Fx.SHARED_PHOTO_NAME_EXTRA, sharedTalksName);
-                Fx.goSharedNamed(RoomActivity.this, i, RoomActivity.this.findViewById(R.id.roomSayadawPhoto), sharedTalksName);
+                Fx.go(RoomActivity.this, i);
             }
         });
         // v5.38: the new portrait is part of the same header — a tap
@@ -8103,12 +8001,6 @@ if (snd68 >= 0) currentIndex = snd68;
         if (sdPhoto != null && sdHeader != null) sdPhoto.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { sdHeader.performClick(); }
         });
-        // v16.68 (slice 2989, D1): the header name and
-        // portrait consume their tap (chooser, long-press
-        // share) with only a blip -- both answer the
-        // finger now. Press returns false, so the click,
-        // the long-press and the shared-element flight
-        // (snapshot at click) are untouched.
         if (sdHeader != null) Fx.press(sdHeader);
         if (sdPhoto != null) Fx.press(sdPhoto);
         // v13.88 (slice 1080): the ring frame around that photo — its
@@ -9534,10 +9426,6 @@ if (snd61 >= 0) currentIndex = snd61;
         // intent first (no later code re-reads getIntent() today, so this is hygiene).
         if (intent == null) return;
         setIntent(intent);
-        // v15.29 (slice 1815): a re-delivery carries no shared
-        // transition (CLEAR_TOP tap, notification tap) — Back after
-        // it takes the plain nav fade again, not the shared return.
-        sharedPhotoOpen = intent.getBooleanExtra("sharedPhoto", false);
         // v1.70: notification Next while this Room already sits on
         // top — advance in place instead of stacking a second Room.
         // v4.23: Previous takes the same path (same sayadaw-switch
@@ -10298,31 +10186,6 @@ if (snd61 >= 0) currentIndex = snd61;
         // and the drawer close button already do. No transition here:
         // the Room stays put, only the sheet goes away.
         if (isPlayListPanelOpen()) { setPlayListPanel(false); return; }
-        // v15.29 (slice 1815): a shared-element open returns the
-        // same way — the portrait shrinks back into the strip
-        // (finishAfterTransition runs the shared-element return +
-        // the window return Fade). A plain open keeps the stock
-        // nav fade. The drawer branch above already returned.
-        if (sharedPhotoOpen) {
-            // v15.34 (slice 1843): restore the Room name — a
-            // header tap above overwrote the portrait's name
-            // with the Talks name (the chooser flight), so
-            // without this the return flight to the strip /
-            // grid card would find no element under the Room
-            // name and degrade to a bare fade (the same loss
-            // slice 1842 fixed on the Talks side). The
-            // opened-with name lives in the field (T1), not
-            // getIntent() — onNewIntent calls setIntent, so a
-            // re-delivery would hand Back an intent with no
-            // name. Runs only in the shared branch: a plain
-            // open takes the nav fade below and no flight needs
-            // the name. No-op when no Talks open ever happened
-            // (the portrait already carries the Room name); a
-            // missing portrait view is guarded, never a crash.
-            android.view.View roomPv = findViewById(R.id.roomSayadawPhoto);
-            if (roomPv != null && roomSharedPhotoName != null && roomSharedPhotoName.length() > 0) roomPv.setTransitionName(roomSharedPhotoName);
-            finishAfterTransition(); return;
-        }
         super.onBackPressed();
         overridePendingTransition(R.anim.nav_in, R.anim.nav_out);
     }
@@ -13031,9 +12894,6 @@ if (snd61 >= 0) currentIndex = snd61;
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        // v15.29 (slice 1815): this Room leaves the back stack —
-        // see roomInstanceCount.
-        if (roomInstanceCount > 0) roomInstanceCount--;
         // v13.08: detach the liquid-glass panel — the drawable is the
         // view's background and its callback pins the dead view + its
         // destroyed activity in GlassBlur's static map on every

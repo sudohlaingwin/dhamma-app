@@ -113,7 +113,7 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
             <!-- v15.98 (slice 2255): the strip ring is gone on his order — plain 44dp photo. -->
-            <!-- v16.44 (slice 2750, D4): the photo rides a FrameLayout wrap so the strip EQ badge pill can sit bottom|end on it (the v15.33 grid-card twin) — the photo keeps its 44dp + 10dp end margin + transitionName + visibility gone; the badge is a sibling in the wrap, never a child of the photo. -->
+            <!-- v16.44 (slice 2750, D4): the photo rides a FrameLayout wrap so the strip EQ badge pill can sit bottom|end on it (the v15.33 grid-card twin) — the photo keeps its 44dp + 10dp end margin + visibility gone; the badge is a sibling in the wrap, never a child of the photo. -->
             <FrameLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -123,7 +123,6 @@
                     android:layout_width="44dp"
                     android:layout_height="44dp"
                     android:scaleType="centerCrop"
-                    android:transitionName="roomSayadawPhoto"
                     android:visibility="gone" />
             </FrameLayout>
             <LinearLayout

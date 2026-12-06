@@ -1059,14 +1059,6 @@ public class TalksActivity extends Activity {
     // tap-to-top/long-press and the photo's ImageLoader bind are
     // untouched.
     private android.view.View talksHeaderPhotoRing = null;
-    // v15.30 (slice 1816): shared-element open from the Main grid
-    // — the grid photo grows into this chooser's header portrait.
-    // True only when the intent carries sharedPhoto (set by
-    // Fx.goSharedNamed on the grid tap); plain opens keep the
-    // stock nav fade and the header entrance. Read in onCreate;
-    // the window transitions and the entrance skip below both
-    // follow it.
-    private boolean sharedTalksPhotoOpen = false;
     private boolean lastChooserHeaderRing = false;
     // v14.07 (slice 1102): failed state the chooser header ring was
     // last bound against — the ring is three-state now (gold / red /
@@ -2354,55 +2346,6 @@ public class TalksActivity extends Activity {
         // field comment) — background only, set by updateChooserHeaderRing
         // on every header refresh; a missing frame simply never rings.
         talksHeaderPhotoRing = findViewById(R.id.talksHeaderPhotoRing);
-        // v2.16: premium title entrance — the sayadaw-name title used
-        // to appear instantly while its rows poured in below (v2.07
-        // cascade), so the screen opened top-dead. On a fresh open
-        // only, the title now fades + rises in first (same Fx
-        // entrance family as the Room panel since v2.15), ahead of
-        // the row cascade that follows once the list loads.
-        // Rotations (saved state) never replay it, and applyTheme()
-        // below touches only colour/size, never alpha/translation,
-        // so the entrance ends cleanly at full opacity.
-        // v15.30 (slice 1816): shared-element open — the grid photo
-        // grows into the header portrait, so the window takes the
-        // standard Move set (300ms) for the photo and a Fade (250ms)
-        // for the rest of the screen, the Room pattern from slice
-        // 1815. The header-row entrance is SKIPPED on a shared open:
-        // Fx.entrance rises the whole row 24dp + fades it over
-        // 320ms, which would drag the shared photo off its flight
-        // path for the entire 300ms Move — the window Fade owns the
-        // header's arrival instead, and the title still fades in
-        // with it. Plain opens keep the entrance exactly as before.
-        sharedTalksPhotoOpen = getIntent().getBooleanExtra("sharedPhoto", false);
-        if (sharedTalksPhotoOpen) {
-            // v15.30 (slice 1817): the grid tap carries its own
-            // per-tap name in the extra — the header portrait takes
-            // that name so the framework matches it to the tapped
-            // card's photo instead of the last row's (every grid
-            // row shares the XML name). Set in onCreate, before the
-            // enter transition captures shared elements; the photo
-            // bind above is untouched (a name is not a bitmap). A
-            // plain open carries no extra and keeps the XML name.
-            String sharedPhotoName = getIntent().getStringExtra(Fx.SHARED_PHOTO_NAME_EXTRA);
-            if (sharedPhotoName != null && sharedPhotoName.length() > 0) {
-                android.view.View sharedHp = findViewById(R.id.talksHeaderPhoto);
-                if (sharedHp != null) sharedHp.setTransitionName(sharedPhotoName);
-            }
-            android.transition.TransitionSet sharedMove =
-                    new android.transition.TransitionSet();
-            sharedMove.addTransition(new android.transition.ChangeBounds());
-            sharedMove.addTransition(new android.transition.ChangeTransform());
-            sharedMove.addTransition(new android.transition.ChangeImageTransform());
-            sharedMove.addTransition(new android.transition.ChangeClipBounds());
-            sharedMove.setDuration(300);
-            sharedMove.setInterpolator(new android.view.animation.DecelerateInterpolator());
-            getWindow().setSharedElementEnterTransition(sharedMove);
-            getWindow().setSharedElementReturnTransition(sharedMove);
-            android.transition.Fade talksFade = new android.transition.Fade();
-            talksFade.setDuration(250);
-            getWindow().setEnterTransition(talksFade);
-            getWindow().setReturnTransition(talksFade);
-        }
         // v4.12: tap the sayadaw-name title to glide back to the top
         // of a long talk list (same tap-to-top as Main's app name).
         // No new view, no mark, rows stay number + title only; an
@@ -3314,30 +3257,6 @@ public class TalksActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // v15.30 (slice 1816): a shared-element open returns the
-        // same way — the header portrait shrinks back into the
-        // grid photo (finishAfterTransition runs the
-        // shared-element return + the window return Fade). A plain
-        // open keeps the stock nav fade.
-        if (sharedTalksPhotoOpen) {
-            // v15.34 (slice 1842): restore the grid name — a
-            // row tap above overwrote the header portrait's
-            // transition name with the Room name, so the
-            // return flight to the grid would find no element
-            // under the grid name and degrade to a bare fade
-            // (the v15.30 flight lost after any Room visit).
-            // The grid name lives in this intent's own extra
-            // (the name the grid tap carried), so restoring it
-            // here — after every Room return has already
-            // landed, before this finish starts — costs
-            // nothing. A plain open has no grid name and never
-            // reaches this branch; a missing header view is
-            // guarded, never a crash.
-            String gridName = getIntent().getStringExtra(Fx.SHARED_PHOTO_NAME_EXTRA);
-            android.view.View hp = findViewById(R.id.talksHeaderPhoto);
-            if (gridName != null && gridName.length() > 0 && hp != null) hp.setTransitionName(gridName);
-            finishAfterTransition(); return;
-        }
         super.onBackPressed();
         overridePendingTransition(R.anim.nav_in, R.anim.nav_out);
     }
@@ -3481,32 +3400,7 @@ public class TalksActivity extends Activity {
         i.putExtra("url", pageUrl);
         i.putExtra("photo", getIntent().getStringExtra("photo"));
         i.putExtra("autoUrl", t.url);
-        // v15.34 (slice 1842): shared-element open — the
-        // chooser header portrait grows into the Room header
-        // portrait, the Spotify / YouTube Music / Apple Music
-        // now-playing open, on the funnel every Room entry
-        // from this screen already uses (row tap, Play All,
-        // Shuffle, auto-opens). The strip tap beside it
-        // already flies (v15.29/v15.31); the row tap used to
-        // slide plain, so the same face snapped from the
-        // chooser header to the Room header. Same photo both
-        // ends (same intent "photo" extra, same ImageLoader
-        // memory cache, same CircleImageView), so the snapshot
-        // hands over with no pop; the header is fixed above
-        // the list, always laid out. Per-tap unique name, the
-        // v15.30/1817 idiom: the Room renames its portrait
-        // from this extra in onCreate, and the return flight
-        // finds the header under the same name. Fx.
-        // goSharedNamed falls back to plain Fx.go itself when
-        // the header is hidden or not laid out, so a shared
-        // open can never be the reason a Room fails to open.
-        // No CLEAR_TOP flags on this intent, so no roomInStack
-        // guard (that guard is only for the v15.31 CLEAR_TOP
-        // re-delivery paths — a fresh Room stacks and the
-        // flight runs normally even with a Room alive below).
-        String sharedRoomName = Fx.sharedPhotoNameFor(Fx.SHARED_PHOTO_NAME, sayadawName);
-        i.putExtra(Fx.SHARED_PHOTO_NAME_EXTRA, sharedRoomName);
-        Fx.goSharedNamed(TalksActivity.this, i, findViewById(R.id.talksHeaderPhoto), sharedRoomName);
+        Fx.go(TalksActivity.this, i);
     }
 
     private void applyTheme() {
@@ -5060,17 +4954,7 @@ public class TalksActivity extends Activity {
                     i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                     Fx.tap(TalksActivity.this);
                     Fx.morph(v);
-                    // v15.29 (slice 1815): shared-element open — the strip
-                    // photo grows into the Room header portrait, but only
-                    // when no Room is alive in the stack: with CLEAR_TOP
-                    // the tap re-delivers into the existing Room via
-                    // onNewIntent, and no transition runs for a
-                    // re-delivery, so that path keeps the plain nav fade
-                    // (RoomActivity.roomInStack). A fresh Room takes the
-                    // shared open; Fx.goShared falls back to Fx.go
-                    // itself when the photo is hidden or not laid out.
-                    if (RoomActivity.roomInStack()) Fx.go(TalksActivity.this, i);
-                    else Fx.goShared(TalksActivity.this, i, findViewById(R.id.nowStripPhoto));
+                    Fx.go(TalksActivity.this, i);
                 }
             });
         }
@@ -5152,9 +5036,7 @@ public class TalksActivity extends Activity {
                     i.putExtra("url", page);
                     i.putExtra("photo", sp.getString("lastPhoto", ""));
                     i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                    // v15.31 (slice 1823): shared-element open — the strip photo grows into the Room header portrait (v15.29, slice 1815), like the strip tap on this screen: this control used to slide plain while the strip tap beside it grew. Only when no Room is alive in the stack (RoomActivity.roomInStack): with CLEAR_TOP the tap re-delivers into the existing Room via onNewIntent and no transition runs, so that path keeps the plain nav fade; a fresh Room takes the shared open. Fx.goShared falls back to Fx.go itself when the photo is hidden or not laid out. Intent, flags, action and extras untouched.
-                    if (RoomActivity.roomInStack()) Fx.go(TalksActivity.this, i);
-                    else Fx.goShared(TalksActivity.this, i, findViewById(R.id.nowStripPhoto));
+                    Fx.go(TalksActivity.this, i);
                 }
             });
         }
@@ -5201,9 +5083,7 @@ public class TalksActivity extends Activity {
                     i.putExtra("url", page);
                     i.putExtra("photo", sp.getString("lastPhoto", ""));
                     i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                    // v15.31 (slice 1823): shared-element open — the strip photo grows into the Room header portrait (v15.29, slice 1815), like the strip tap on this screen: this control used to slide plain while the strip tap beside it grew. Only when no Room is alive in the stack (RoomActivity.roomInStack): with CLEAR_TOP the tap re-delivers into the existing Room via onNewIntent and no transition runs, so that path keeps the plain nav fade; a fresh Room takes the shared open. Fx.goShared falls back to Fx.go itself when the photo is hidden or not laid out. Intent, flags, action and extras untouched.
-                    if (RoomActivity.roomInStack()) Fx.go(TalksActivity.this, i);
-                    else Fx.goShared(TalksActivity.this, i, findViewById(R.id.nowStripPhoto));
+                    Fx.go(TalksActivity.this, i);
                 }
             });
         }

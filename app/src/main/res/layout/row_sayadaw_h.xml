@@ -16,8 +16,7 @@
             android:id="@+id/photo"
             android:layout_width="68dp"
             android:layout_height="68dp"
-            android:scaleType="centerCrop"
-            android:transitionName="talksSayadawPhoto" />
+            android:scaleType="centerCrop" />
 
 
     </FrameLayout>

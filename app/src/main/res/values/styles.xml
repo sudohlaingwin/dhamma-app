@@ -29,14 +29,6 @@
              the app's own motion (dlg_in/dlg_out) instead of the
              platform snap — see DhammaAlertDialog below. -->
         <item name="android:alertDialogTheme">@style/DhammaAlertDialog</item>
-        <!-- v15.29 (slice 1815): shared-element open — the transition
-             framework needs window content transitions enabled or the
-             strip photo cannot grow into the Room portrait (see
-             Fx.goShared). Flag only: no window enter/exit/shared
-             transitions are set here, so every plain Fx.go/Fx.back
-             navigation keeps its nav_in/nav_out exactly; the Room
-             sets its own window transitions only on a shared open. -->
-        <item name="android:windowContentTransitions">true</item>
     </style>
 
     <!-- v15.29 (slice 1811): the dialog window's enter/exit
