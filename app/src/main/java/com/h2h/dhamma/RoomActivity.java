@@ -7918,7 +7918,6 @@ if (snd65 >= 0) currentIndex = snd65;
                             // honest during the hold, suffix back next poll.
                             String remainWant = (!sleepArmed && dur > 0)
                                     ? "−" + formatTime(Math.max(0, dur - pos))
-                                            + Fx.sleepEndOfTalkSuffix2804(RoomActivity.this)
                                     : null;
                             // v16.65 (slice 2961, D3): the remaining
                             // line melts on its edges instead of

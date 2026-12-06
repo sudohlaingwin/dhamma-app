@@ -7795,7 +7795,6 @@ public class AudioService extends Service {
         // count (v5.43) but never the sounding talk's place in
         // its list, while every in-app now-playing surface does
         // (Room line v4.16, strips v16.01). Same helper the nine
-        // strips use (Fx.stripQueuePosSuffix: room reads
         // lastQueuePos, lib reads lastLibQueuePos — the service
         // writers of 2278/2279 keep both fresh on track start),
         // same " · N / M" shape, same spot: after the sayadaw
@@ -7803,8 +7802,7 @@ public class AudioService extends Service {
         // nothing — the card reads exactly as today. Rides the
         // card's existing rebuilds (15s tick + track start), no
         // new timer. No new Lang key, no layout change.
-        String cardQueuePos81 = Fx.stripQueuePosSuffix(sp, sp.getString("lastKind", ""));
-        String sub = who + cardQueuePos81 + " · " + stateText;
+        String sub = who + " · " + stateText;
         int dur = getDuration();
         int pos = getPosition();
 // v16.09 (slice 2331): the card clock follows the strip remaining mode — the strips already flip on Prefs.stripClockRemaining (tap any strip clock), but the shade/lock-screen card always showed pos/dur, so a listener off the Room could never see the time left there. Remaining mode shows " · −" + fmtTime(dur − pos) (the Room :7902 / Fx.stripClockSuffix idiom, clamped at 0), else today's pos/dur. Rides the card's existing rebuilds — no new timer, no new formatter, no new Lang key, no layout change.
@@ -7821,7 +7819,7 @@ public class AudioService extends Service {
         // fallback card stay plain (v16.45 precedent). Rides
         // the card's existing rebuilds -- no new timer, no new
         // Lang key, plain card only.
-        if (dur > 0 && pos >= 0) sub = who + cardQueuePos81 + (" · " + fmtTime(pos) + " / " + fmtTime(dur)) + Fx.sleepEndOfTalkSuffix2804(this) + " · " + stateText;
+        if (dur > 0 && pos >= 0) sub = who + (" · " + fmtTime(pos) + " / " + fmtTime(dur)) + " · " + stateText;
         // v5.39: sleep countdown on the plain card — the Room line
         // (\"😴 mm:ss\" / \"😴 ⏸ mm:ss\" / end-of-talk) and the strips
         // both show it, but the shade/lock-screen card never did, so
@@ -7839,7 +7837,6 @@ public class AudioService extends Service {
         // widget since v16.71 (3024), but the shade card named
         // the countdown only, so a locked phone never said
         // when playback stops without mental arithmetic.
-        // Fx.sleepEndClockSuffix2786(sleepRem), running branch
         // only: a pause-suspended remainder has no honest
         // wall time (the 2786 rule), the fading branch is
         // firing now, and the one-shot's finish clock already
@@ -7849,72 +7846,9 @@ public class AudioService extends Service {
             long sleepSusp = getSleepSuspendedMs();
             if (isSleepFading()) sub += " · 😴 " + Lang.t(this, "notif_sleep_fading");
             else if (isSleepEndOfTalk()) sub += " · 😴 " + Lang.t(this, "sleep_end");
-            else if (sleepRem > 0) sub += " · 😴 " + sleepClock(sleepRem) + Fx.sleepEndClockSuffix2786(sleepRem);
+            else if (sleepRem > 0) sub += " · 😴 " + sleepClock(sleepRem);
             else if (sleepSusp > 0 && Prefs.sleepMinutes(this) > 0)
                 sub += " · 😴 ⏸ " + sleepClock(sleepSusp);
-        } catch (Exception ignored) {}
-        // v5.40: playback speed on the plain card — the Room's time
-        // row and every mini-player strip show the live speed
-        // button, but the shade/lock-screen card never did, so a
-        // listener at 1.5x with the phone locked could not tell
-        // from the card why the talk sounded fast. Same label as
-        // those buttons (Fx.speedLabel: 1.5x, 2x, 0.75x), shown
-        // only when the live speed differs from 1x, so a default
-        // listener sees no change at all; rides the card's
-        // existing rebuilds like the v5.39 sleep suffix (every 15s
-        // while playing, at once on tap/seek/Forward). The field
-        // is the live one — setSpeed updates it on every strip,
-        // Room and Settings change — never the pref alone.
-        // Plain card only — no MediaStyle, no custom layout.
-        try {
-            if (speed != 1.0f) sub += " · " + Fx.speedLabel(speed);
-        } catch (Exception ignored) {}
-        // v5.41: repeat + shuffle on the plain card — every
-        // mini-player strip (v5.27) and the Room's own secondary
-        // row show the live repeat/shuffle glyphs, but the
-        // shade/lock-screen card never did, so a listener who set
-        // repeat-one or shuffle and locked the phone could not
-        // tell from the card why the same talk replayed or why
-        // the next talk was out of order. Same glyphs as
-        // Fx.stripRepeatGlyph/stripShuffleGlyph (repeat-one
-        // U+1F502, repeat-off U+21BB, shuffle U+1F500), shown
-        // only when they differ from the defaults (repeat-all +
-        // shuffle-off), so a default listener sees no change at
-        // all — the v5.40 speed rule. Read from the
-        // prefs at rebuild time, rides the card's existing
-        // rebuilds like the v5.39/v5.40 suffixes (every 15s while
-        // playing, at once on tap/seek/Forward). Plain card
-        // only — no MediaStyle, no custom layout.
-        // v8.39: library sessions included — the v5.41 "Room
-        // sessions ONLY" guard is stale since v7.33 (library
-        // end-advance honours repeat-one, repeat-off stop and
-        // strip-shuffle), v7.37 (the library strip itself shows
-        // these glyphs for exactly that reason) and v7.79 (the
-        // background library advance honours the same prefs).
-        // A library listener who set repeat-one in the strip
-        // and locked the phone saw no glyph on the card while
-        // the same file replayed — the card lied by omission.
-        // isLibSession() is the same guard the card's own
-        // Next/Prev routing uses for library sessions. One
-        // deliberate under-report remains, unchanged: the
-        // Random button's session-only dlShuffle flag lives in
-        // DownloadedActivity memory the service cannot see
-        // (the v7.79 divergence), so a shuffle that comes
-        // from Random alone still shows no glyph — only a
-        // prefs shuffle, which the library does honour, is
-        // shown, and it is shown truthfully.
-        try {
-            if (isRoomTrack() || isLibSession()) {
-                String modes = "";
-                int rm = Prefs.repeatMode(this);
-                if (rm == 2) modes += "\uD83D\uDD02";
-                else if (rm == 0) modes += "\u21BB";
-                if (Prefs.shuffleOn(this)) {
-                    if (modes.length() > 0) modes += " ";
-                    modes += "\uD83D\uDD00";
-                }
-                if (modes.length() > 0) sub += " · " + modes;
-            }
         } catch (Exception ignored) {}
         // v5.93: offline mark on the plain card — the Room line
         // (⬇/⏳) and the drawer rows carry it, but the shade/

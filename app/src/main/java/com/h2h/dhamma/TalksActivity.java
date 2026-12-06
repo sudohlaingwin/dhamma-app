@@ -6764,11 +6764,10 @@ public class TalksActivity extends Activity {
                 // v8.52: Main's v7.94 resume mark, mirrored — the proven file is offline, like Main's lib branch.
                 // v16.55 (slice 2863, D4): both resume branches
                 // name the mode the live strip names (2825) --
-                // Fx.modeSuffix2822 appended after the listened
                 // tick, empty at defaults, so a dead-session
                 // strip no longer hides a non-default mode.
                 // State text only; no strip button returns.
-                String want71 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(TalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(TalksActivity.this, rsp) + Fx.resumeWaitSuffix2872(TalksActivity.this, rsp, true) + Fx.modeSuffix2822(TalksActivity.this);
+                String want71 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(TalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(TalksActivity.this, rsp);
                 meltResumeStripTitle71(tx, want71);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -6776,7 +6775,7 @@ public class TalksActivity extends Activity {
                 // shape; an unrecorded download keeps today's
                 // generic line, never a guessed name.
                 String libSd = Fx.stripLibSayadaw(TalksActivity.this, rsp);
-                if (sb != null) sb.setText(libSd != null ? libSd + Fx.stripQueuePosSuffix(rsp, rKind) + lClockTxt + Lang.t(TalksActivity.this, "resume_from") : Lang.t(TalksActivity.this, "downloaded_talk") + Fx.stripQueuePosSuffix(rsp, rKind) + lClockTxt + Lang.t(TalksActivity.this, "resume_from"));
+                if (sb != null) sb.setText(libSd != null ? libSd + lClockTxt + Lang.t(TalksActivity.this, "resume_from") : Lang.t(TalksActivity.this, "downloaded_talk") + lClockTxt + Lang.t(TalksActivity.this, "resume_from"));
                 if (tg != null) tg.setText("▶");
                 if (nx != null) Fx.crossfadeStripBtn(nx, false);
                 // v7.31: Previous hides with Next in resume mode
@@ -6824,9 +6823,9 @@ public class TalksActivity extends Activity {
             int rDur = Fx.stripResumeDuration(TalksActivity.this, rsp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(TalksActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            String want71 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(TalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(TalksActivity.this, rsp) + Fx.resumeWaitSuffix2872(TalksActivity.this, rsp, false) + Fx.modeSuffix2822(TalksActivity.this);
+            String want71 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(TalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(TalksActivity.this, rsp);
             meltResumeStripTitle71(tx, want71);
-            if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(rsp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(TalksActivity.this, "resume_from"));
+            if (sb != null) sb.setText(rName + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(TalksActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
             if (nx != null) Fx.crossfadeStripBtn(nx, false);
             // v7.31: same Previous hide as the library resume
@@ -7017,8 +7016,6 @@ public class TalksActivity extends Activity {
         // 1s tick re-reads it. Resume mode is untouched (it returns
         // above, Next hidden there); zero/empty adds nothing.
         if (AudioService.liveEnded) text += " · " + Lang.t(TalksActivity.this, "notif_state_ended");
-        // v16.51 (slice 2825, D4): the strip title gains the speed + repeat/shuffle suffix -- Fx.modeSuffix2822, the D1 widget helper with the notification card's v5.40/v5.41 composition (" · 1.5x · 🔂 🔀"), empty at defaults so a default strip reads exactly as before. State text on the existing title, not a button: the banned strip Speed/Repeat/Shuffle buttons stay out, no new view, no new Lang key. Appended after the liveEnded suffix on the strip's own 1s tick, so a mode change shows within a second on all four strips.
-        text += Fx.modeSuffix2822(TalksActivity.this);
         // v14.21 (slice 1675): the strip title/sub fade on a talk
         // change, keyed on the talk itself (Room URL / library
         // path) — the composed strings tick every second (sleep
@@ -7036,7 +7033,7 @@ public class TalksActivity extends Activity {
         // and sleep pickers already do via the 2804 helper; the
         // strips showed the clock only. Self-gating: paused /
         // no-track / unknown length appends nothing.
-        if (subText != null) subText += Fx.stripQueuePosSuffix(sp, kind) + Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs, Prefs.stripClockRemaining(TalksActivity.this)) + Fx.sleepEndOfTalkSuffix2804(TalksActivity.this);
+        if (subText != null) subText += Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs, Prefs.stripClockRemaining(TalksActivity.this));
         if (sb != null && subText != null) Fx.fadeStripText(sb, subText, stripTalkId);
         Fx.syncStripProgress(pb); // v7.93: skips while a mini-seek drag is in flight
         if (tg != null) Fx.flipStripGlyph(tg, AudioService.livePlaying);

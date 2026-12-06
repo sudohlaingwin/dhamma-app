@@ -3263,14 +3263,14 @@ public class NewTalksActivity extends Activity {
                 String lClock = Fx.stripClockSuffix(rPos, lDur, Prefs.stripClockRemaining(NewTalksActivity.this));
                 String lClockTxt = lClock.length() > 0 ? lClock : " · " + lTime;
                 // v8.52: Main's v7.94 resume mark, mirrored — the proven file is offline, like Main's lib branch.
-                meltResumeStripTitleNew(tx, "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(NewTalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(NewTalksActivity.this, rsp) + Fx.resumeWaitSuffix2872(NewTalksActivity.this, rsp, true) + Fx.modeSuffix2822(NewTalksActivity.this));
+                meltResumeStripTitleNew(tx, "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(NewTalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(NewTalksActivity.this, rsp));
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
                 // Room strip's "name · mm:ss မှ ဆက်နားထောင်ရန်"
                 // shape; an unrecorded download keeps today's
                 // generic line, never a guessed name.
                 String libSd = Fx.stripLibSayadaw(NewTalksActivity.this, rsp);
-                if (sb != null) sb.setText(libSd != null ? libSd + Fx.stripQueuePosSuffix(rsp, rKind) + lClockTxt + Lang.t(NewTalksActivity.this, "resume_from") : Lang.t(NewTalksActivity.this, "downloaded_talk") + Fx.stripQueuePosSuffix(rsp, rKind) + lClockTxt + Lang.t(NewTalksActivity.this, "resume_from"));
+                if (sb != null) sb.setText(libSd != null ? libSd + lClockTxt + Lang.t(NewTalksActivity.this, "resume_from") : Lang.t(NewTalksActivity.this, "downloaded_talk") + lClockTxt + Lang.t(NewTalksActivity.this, "resume_from"));
                 if (tg != null) tg.setText("▶");
                 if (nx != null) Fx.crossfadeStripBtn(nx, false);
                 // v7.31: Previous hides with Next in resume mode
@@ -3315,8 +3315,8 @@ public class NewTalksActivity extends Activity {
             // above -- Main's v14.03 line verbatim.
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(NewTalksActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            meltResumeStripTitleNew(tx, "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(NewTalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(NewTalksActivity.this, rsp) + Fx.resumeWaitSuffix2872(NewTalksActivity.this, rsp, false) + Fx.modeSuffix2822(NewTalksActivity.this));
-            if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(rsp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(NewTalksActivity.this, "resume_from"));
+            meltResumeStripTitleNew(tx, "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(NewTalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(NewTalksActivity.this, rsp));
+            if (sb != null) sb.setText(rName + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(NewTalksActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
             if (nx != null) Fx.crossfadeStripBtn(nx, false);
             // v7.31: same Previous hide as the library resume
@@ -3496,7 +3496,6 @@ public class NewTalksActivity extends Activity {
         // returns. The resume branches above gain the
         // same suffix plus the waiting count (v16.55/
         // v16.56 on the live strips), hidden at zero.
-        text += Fx.modeSuffix2822(NewTalksActivity.this);
         // v14.21 (slice 1675): the strip title/sub fade on a talk
         // change, keyed on the talk itself (Room URL / library
         // path) — the composed strings tick every second (sleep
@@ -3514,7 +3513,7 @@ public class NewTalksActivity extends Activity {
         // and sleep pickers already do via the 2804 helper; the
         // strips showed the clock only. Self-gating: paused /
         // no-track / unknown length appends nothing.
-        if (subText != null) subText += Fx.stripQueuePosSuffix(sp, kind) + Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs, Prefs.stripClockRemaining(NewTalksActivity.this)) + Fx.sleepEndOfTalkSuffix2804(NewTalksActivity.this);
+        if (subText != null) subText += Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs, Prefs.stripClockRemaining(NewTalksActivity.this));
         if (sb != null && subText != null) Fx.fadeStripText(sb, subText, stripTalkId);
         Fx.syncStripProgress(pb); // v7.93: skips while a mini-seek drag is in flight
         if (tg != null) Fx.flipStripGlyph(tg, AudioService.livePlaying);

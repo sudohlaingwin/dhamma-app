@@ -139,20 +139,17 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
     // pickers name theirs, but the home screen named the
     // countdown only, so "14:32 left" never said 23:45
     // without mental arithmetic. endClock is the caller's
-    // Fx.sleepEndClockSuffix2786(remainingMs) (" · HH:MM"
     // or ""); appended in the running branch only -- a
     // pause-suspended remainder has no honest wall time
     // (the Settings 2786 rule), and the one-shot's finish
     // clock already rides the sayadaw line (2804).
     static String widgetSleepSuffixPure(boolean active, boolean endOfTalk, boolean playing,
-                                        long remainingMs, String clockText, String endWord,
-                                        String endClock) {
+                                        long remainingMs, String clockText, String endWord) {
         if (!active) return "";
         String clock = clockText == null ? "" : clockText;
         String word = endWord == null ? "" : endWord;
-        String end = endClock == null ? "" : endClock;
         if (endOfTalk) return playing ? " 😴 " + word : " 😴 ⏸ " + word;
-        if (remainingMs > 0) return playing ? " 😴 " + clock + end : " 😴 ⏸ " + clock;
+        if (remainingMs > 0) return playing ? " 😴 " + clock : " 😴 ⏸ " + clock;
         return " 😴";
     }
 
@@ -352,20 +349,6 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         } catch (Exception ignored) {}
     }
 
-    // v16.55 (slice 2862, D3): the widget sayadaw line names
-    // how many hand-queued talks wait behind -- the card
-    // (v5.43) and every strip (v4.68) carry the count, the
-    // home screen never did. Counted by the strips' own
-    // rule so the three surfaces can never disagree: Room
-    // reads waitingQueueCountPure over the saved queue
-    // skipping lastUrl, library counts savedQueueLib paths
-    // still on disk skipping lastLibPath. Hidden at zero:
-    // nothing queued keeps today's line byte-identical.
-    private static String widgetQueueWaitSuffix2862(Context context,
-            SharedPreferences sp, boolean isLib) {
-        return "";
-    }
-
     private static RemoteViews buildViews(Context context) {
         SharedPreferences sp = context.getSharedPreferences("dhamma", Context.MODE_PRIVATE);
         boolean hasTrack = AudioService.liveHasTrack;
@@ -512,8 +495,7 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
             widgetSleep = widgetSleepSuffixPure(true, AudioService.liveSleepEndOfTalk,
                     AudioService.livePlaying, widgetSleepRem,
                     widgetSleepRem > 0 ? AudioService.sleepClock(widgetSleepRem) : "",
-                    Lang.t(context, "sleep_end"),
-                    Fx.sleepEndClockSuffix2786(widgetSleepRem));
+                    Lang.t(context, "sleep_end"));
         }
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_dhamma);
         views.setTextViewText(R.id.wg_app, Lang.t(context, "wg_app"));
@@ -539,7 +521,6 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         // v16.05 (slice 2299): the widget's sayadaw line carries
         // the queue position too ("· 3/12") — the nine strips have
         // it since v16.01 and the card since 2281, but the home
-        // screen never did. Same helper (Fx.stripQueuePosSuffix:
         // room reads lastQueuePos, lib reads lastLibQueuePos, the
         // 2278/2279 service writers keep both fresh on track
         // start), same " · N / M" shape as the card's sub, same
@@ -554,7 +535,6 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         // leaves 2.14dp, so a new view would break the Large fit;
         // appending to the existing line costs no height.
         // v16.51 (slice 2822, D1): the sayadaw line also names
-        // non-default speed / repeat / shuffle (Fx.modeSuffix2822,
         // the card's own v5.40/v5.41 rule) -- the home screen was
         // the one playing surface that hid them. Appended beside
         // the queue position; the 2776 clock still lands after.
@@ -566,9 +546,7 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         // ellipsizes (maxLines 1), so a long name truncates
         // rather than wraps; the empty-name GONE gate below
         // is untouched.
-        String wgSayadaw2299 = sayadaw + Fx.stripQueuePosSuffix(sp, isLib ? "lib" : "room")
-                + widgetQueueWaitSuffix2862(context, sp, isLib)
-                + (sayadaw.length() > 0 ? Fx.modeSuffix2822(context) : "");
+        String wgSayadaw2299 = sayadaw;
         views.setTextViewText(R.id.wg_sayadaw, wgSayadaw2299);
         views.setViewVisibility(R.id.wg_sayadaw,
                 sayadaw.length() > 0 ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -646,7 +624,7 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         // same refreshes as the clock. No new Lang key, no
         // layout change.
         if (wgPermille2226 >= 0 && sayadaw.length() > 0) {
-            views.setTextViewText(R.id.wg_sayadaw, wgSayadaw2299 + Fx.stripClockSuffix(hasTrack ? AudioService.livePositionMs : bankedPos2226, hasTrack ? AudioService.liveDurationMs : bankedDur2226, Prefs.stripClockRemaining(context)) + Fx.sleepEndOfTalkSuffix2804(context));
+            views.setTextViewText(R.id.wg_sayadaw, wgSayadaw2299 + Fx.stripClockSuffix(hasTrack ? AudioService.livePositionMs : bankedPos2226, hasTrack ? AudioService.liveDurationMs : bankedDur2226, Prefs.stripClockRemaining(context)));
         }
 
         String icon = widgetPlayIconPure(playing);

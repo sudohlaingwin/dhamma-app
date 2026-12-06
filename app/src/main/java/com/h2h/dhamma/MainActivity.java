@@ -1607,11 +1607,10 @@ public class MainActivity extends Activity {
                 String lClockTxt = lClock.length() > 0 ? lClock : " · " + lTime;
                 // v16.55 (slice 2863, D4): both resume branches
                 // name the mode the live strip names (2825) --
-                // Fx.modeSuffix2822 appended after the listened
                 // tick, empty at defaults, so a dead-session
                 // strip no longer hides a non-default mode.
                 // State text only; no strip button returns.
-                String want70 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(MainActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(MainActivity.this, sp) + Fx.resumeWaitSuffix2872(MainActivity.this, sp, true) + Fx.modeSuffix2822(MainActivity.this);
+                String want70 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(MainActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(MainActivity.this, sp);
                 meltResumeStripTitle70(tx, want70);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -1619,7 +1618,7 @@ public class MainActivity extends Activity {
                 // shape; an unrecorded download keeps today's
                 // generic line, never a guessed name.
                 String libSd = Fx.stripLibSayadaw(MainActivity.this, sp);
-                if (sb != null) sb.setText(libSd != null ? libSd + Fx.stripQueuePosSuffix(sp, rKind) + lClockTxt + Lang.t(MainActivity.this, "resume_from") : Lang.t(MainActivity.this, "downloaded_talk") + Fx.stripQueuePosSuffix(sp, rKind) + lClockTxt + Lang.t(MainActivity.this, "resume_from"));
+                if (sb != null) sb.setText(libSd != null ? libSd + lClockTxt + Lang.t(MainActivity.this, "resume_from") : Lang.t(MainActivity.this, "downloaded_talk") + lClockTxt + Lang.t(MainActivity.this, "resume_from"));
                 if (tg != null) tg.setText("▶");
                 if (nx != null) Fx.crossfadeStripBtn(nx, false);
                 // v7.31: Previous hides with Next in resume mode —
@@ -1666,9 +1665,9 @@ public class MainActivity extends Activity {
             // today's exact line and empty bar.
             int rDur = Fx.stripResumeDuration(MainActivity.this, sp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(MainActivity.this));
-            String want70 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(MainActivity.this, sp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(MainActivity.this, sp) + Fx.resumeWaitSuffix2872(MainActivity.this, sp, false) + Fx.modeSuffix2822(MainActivity.this);
+            String want70 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(MainActivity.this, sp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(MainActivity.this, sp);
             meltResumeStripTitle70(tx, want70);
-            if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(sp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(MainActivity.this, "resume_from"));
+            if (sb != null) sb.setText(rName + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(MainActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
             if (nx != null) Fx.crossfadeStripBtn(nx, false);
             // v7.31: same Previous hide as the library resume
@@ -1888,8 +1887,6 @@ public class MainActivity extends Activity {
         // service's liveEnded flag on its own 1s tick. A replay
         // or auto-advance clears the flag before the next tick.
         if (AudioService.liveEnded) text += " · " + Lang.t(MainActivity.this, "notif_state_ended");
-        // v16.51 (slice 2825, D4): the strip title gains the speed + repeat/shuffle suffix -- Fx.modeSuffix2822, the D1 widget helper with the notification card's v5.40/v5.41 composition (" · 1.5x · 🔂 🔀"), empty at defaults so a default strip reads exactly as before. State text on the existing title, not a button: the banned strip Speed/Repeat/Shuffle buttons stay out, no new view, no new Lang key. Appended after the liveEnded suffix on the strip's own 1s tick, so a mode change shows within a second on all four strips.
-        text += Fx.modeSuffix2822(MainActivity.this);
         // v14.21 (slice 1675): the strip title/sub fade on a talk
         // change, keyed on the talk itself (Room URL / library
         // path) — the composed strings tick every second (sleep
@@ -1907,7 +1904,7 @@ public class MainActivity extends Activity {
         // and sleep pickers already do via the 2804 helper; the
         // strips showed the clock only. Self-gating: paused /
         // no-track / unknown length appends nothing.
-        if (subText != null) subText += Fx.stripQueuePosSuffix(sp, kind) + Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs, Prefs.stripClockRemaining(MainActivity.this)) + Fx.sleepEndOfTalkSuffix2804(MainActivity.this);
+        if (subText != null) subText += Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs, Prefs.stripClockRemaining(MainActivity.this));
         if (sb != null && subText != null) Fx.fadeStripText(sb, subText, stripTalkId);
         // v4.30: the progress bar itself — the service's own 1s
         // tick (livePositionMs/liveDurationMs) feeds it, so the

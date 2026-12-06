@@ -3144,14 +3144,14 @@ public class PlaylistActivity extends Activity {
                 String lClock = Fx.stripClockSuffix(rPos, lDur, Prefs.stripClockRemaining(PlaylistActivity.this));
                 String lClockTxt = lClock.length() > 0 ? lClock : " · " + lTime;
                 // v8.52: Main's v7.94 resume mark, mirrored — the proven file is offline, like Main's lib branch.
-                meltResumeStripTitlePl(tx, "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(PlaylistActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(PlaylistActivity.this, rsp) + Fx.resumeWaitSuffix2872(PlaylistActivity.this, rsp, true) + Fx.modeSuffix2822(PlaylistActivity.this));
+                meltResumeStripTitlePl(tx, "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(PlaylistActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(PlaylistActivity.this, rsp));
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
                 // Room strip's "name · mm:ss မှ ဆက်နားထောင်ရန်"
                 // shape; an unrecorded download keeps today's
                 // generic line, never a guessed name.
                 String libSd = Fx.stripLibSayadaw(PlaylistActivity.this, rsp);
-                if (sb != null) sb.setText(libSd != null ? libSd + Fx.stripQueuePosSuffix(rsp, rKind) + lClockTxt + Lang.t(PlaylistActivity.this, "resume_from") : Lang.t(PlaylistActivity.this, "downloaded_talk") + Fx.stripQueuePosSuffix(rsp, rKind) + lClockTxt + Lang.t(PlaylistActivity.this, "resume_from"));
+                if (sb != null) sb.setText(libSd != null ? libSd + lClockTxt + Lang.t(PlaylistActivity.this, "resume_from") : Lang.t(PlaylistActivity.this, "downloaded_talk") + lClockTxt + Lang.t(PlaylistActivity.this, "resume_from"));
                 if (tg != null) tg.setText("▶");
                 if (nx != null) Fx.crossfadeStripBtn(nx, false);
                 // v7.31: Previous hides with Next in resume mode
@@ -3196,8 +3196,8 @@ public class PlaylistActivity extends Activity {
             // above -- Main's v14.03 line verbatim.
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(PlaylistActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            meltResumeStripTitlePl(tx, "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(PlaylistActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(PlaylistActivity.this, rsp) + Fx.resumeWaitSuffix2872(PlaylistActivity.this, rsp, false) + Fx.modeSuffix2822(PlaylistActivity.this));
-            if (sb != null) sb.setText(rName + Fx.stripQueuePosSuffix(rsp, rKind) + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(PlaylistActivity.this, "resume_from"));
+            meltResumeStripTitlePl(tx, "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(PlaylistActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(PlaylistActivity.this, rsp));
+            if (sb != null) sb.setText(rName + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(PlaylistActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
             if (nx != null) Fx.crossfadeStripBtn(nx, false);
             // v7.31: same Previous hide as the library resume
@@ -3377,7 +3377,6 @@ public class PlaylistActivity extends Activity {
         // returns. The resume branches above gain the
         // same suffix plus the waiting count (v16.55/
         // v16.56 on the live strips), hidden at zero.
-        text += Fx.modeSuffix2822(PlaylistActivity.this);
         // v14.21 (slice 1675): the strip title/sub fade on a talk
         // change, keyed on the talk itself (Room URL / library
         // path) — the composed strings tick every second (sleep
@@ -3395,7 +3394,7 @@ public class PlaylistActivity extends Activity {
         // and sleep pickers already do via the 2804 helper; the
         // strips showed the clock only. Self-gating: paused /
         // no-track / unknown length appends nothing.
-        if (subText != null) subText += Fx.stripQueuePosSuffix(sp, kind) + Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs, Prefs.stripClockRemaining(PlaylistActivity.this)) + Fx.sleepEndOfTalkSuffix2804(PlaylistActivity.this);
+        if (subText != null) subText += Fx.stripClockSuffixForStrip(pb, AudioService.livePositionMs, AudioService.liveDurationMs, Prefs.stripClockRemaining(PlaylistActivity.this));
         if (sb != null && subText != null) Fx.fadeStripText(sb, subText, stripTalkId);
         Fx.syncStripProgress(pb); // v7.93: skips while a mini-seek drag is in flight
         if (tg != null) Fx.flipStripGlyph(tg, AudioService.livePlaying);

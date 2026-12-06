@@ -3405,75 +3405,6 @@ public class Fx {
         return stripClockSuffix(posMs, durMs, remaining);
     }
 
-    // v16.01 (slice 2271): strip queue position — " · 3 / 24" after
-    // the sayadaw name on a Room session's strip sub line, before
-    // the clock suffix. The Room poll persists the v4.16 position
-    // string under "lastQueuePos"; the strips read it from the
-    // same "dhamma" prefs they already read for lastKind. A blank
-    // or unknown position appends nothing, never a stale or
-    // guessed one.
-    // v16.02 (slice 2279): the lib branch — a library session's
-    // strips read "lastLibQueuePos" the same way (the service
-    // writes it on lib track start, from the hand queue); the Room
-    // branch is untouched, and any other kind still reads "".
-    public static String stripQueuePosSuffix(android.content.SharedPreferences sp, String kind) {
-        if (sp == null) return "";
-        if ("room".equals(kind)) {
-            String p = sp.getString("lastQueuePos", "");
-            return p.length() > 0 ? " · " + p : "";
-        }
-        if ("lib".equals(kind)) {
-            String p = sp.getString("lastLibQueuePos", "");
-            return p.length() > 0 ? " · " + p : "";
-        }
-        return "";
-    }
-
-    // v16.51 (slice 2822, D1): speed + repeat/shuffle suffix --
-    // the notification sub has named non-default speed (v5.40)
-    // and the repeat/shuffle glyphs (v5.41) for years, but the
-    // widget (this slice) and the mini-player strips (D4) never
-    // did, so a 1.5x / repeat-one / shuffle session read
-    // exactly like default off the Room. One helper composes
-    // the suffix exactly as the card does -- speed only when
-    // != 1x, repeat-one / repeat-off glyphs, shuffle glyph,
-    // each " \u00B7 "-joined -- so widget, strips and card can
-    // never disagree. Default state appends nothing. No new
-    // Lang key (glyph + speedLabel idiom).
-    public static String modeSuffix2822(Context ctx) {
-        if (ctx == null) return "";
-        String out = "";
-        float spd = Prefs.defaultSpeed(ctx);
-        if (spd != 1.0f) out += " \u00B7 " + speedLabel(spd);
-        String modes = "";
-        int rm = Prefs.repeatMode(ctx);
-        if (rm == 2) modes += "\uD83D\uDD02";
-        else if (rm == 0) modes += "\u21BB";
-        if (Prefs.shuffleOn(ctx)) {
-            if (modes.length() > 0) modes += " ";
-            modes += "\uD83D\uDD00";
-        }
-        if (modes.length() > 0) out += " \u00B7 " + modes;
-        return out;
-    }
-
-    // v16.56 (slice 2872, D3): resume-strip waiting count --
-    // the live strips name how many talks wait behind the
-    // sounding one (" \u00B7 \u25C8 N", v4.68), the card does
-    // (v5.43) and the widget learned it in v16.55 (2862),
-    // but the dead-session resume strip never did. Counts
-    // by the widget's own saved-queue rule so resume
-    // strip, live strip, card and widget can never
-    // disagree: Room reads waitingQueueCountPure over
-    // savedQueue(lastName) skipping lastUrl; library
-    // counts savedQueueLib paths still on disk skipping
-    // lastLibPath. Hidden at zero -- nothing queued keeps
-    // today's title byte-identical.
-    public static String resumeWaitSuffix2872(Context ctx,
-            android.content.SharedPreferences sp, boolean isLib) {
-        return "";
-    }
-
     // v14.03 (slice 1098): resume-strip duration — the ↺ strip is the
     // only strip surface that never showed a total: it printed the saved
     // position alone and forced its bar to 0, because "no duration
@@ -4684,34 +4615,6 @@ public class Fx {
     // choice is written to the same pref, so the Room/library sync
     // and the next talk agree with the strip, and the live talk
     // picks it up at once through ACTION_SLEEP with no bind.
-    // v16.47 (slice 2786, D1): the sleep timer's end clock -- " · 23:45", the wall time a timer armed for msFromNow would stop the talk. The pickers named only the duration, so "30 min" at 23:15 never said 23:45 without mental arithmetic; Apple/Spotify timers name the end time outright. Numeric-only suffix (no new Lang key, the slice-2777 idiom), Locale.US digits like AudioService.sleepClock (the v13.51 mixed-digit rule). "" for ms <= 0, so callers append unconditionally inside their own live gate.
-    public static String sleepEndClockSuffix2786(long msFromNow) {
-        if (msFromNow <= 0) return "";
-        java.util.Calendar cal2786 = java.util.Calendar.getInstance();
-        cal2786.add(java.util.Calendar.MILLISECOND, (int) Math.min(msFromNow, Integer.MAX_VALUE));
-        return String.format(java.util.Locale.US, " · %02d:%02d",
-                cal2786.get(java.util.Calendar.HOUR_OF_DAY),
-                cal2786.get(java.util.Calendar.MINUTE));
-    }
-
-    // v16.49 (slice 2804, D1): the end-of-talk row's end clock --
-    // the preset rows gained theirs in v16.47 (2786) but the last
-    // row stayed plain, so "End of talk" never said when the talk
-    // ends. Remaining media time over the playback speed is the
-    // wall time left (Prefs.defaultSpeed is the only speed
-    // source -- every setSpeed caller passes it); the 2786
-    // formatter renders it. Paused / no-track / unknown length
-    // returns "" and the row keeps its plain label, the presets'
-    // honesty gate. No new Lang key.
-    public static String sleepEndOfTalkSuffix2804(Context ctx2804) {
-        if (!AudioService.livePlaying || !AudioService.liveHasTrack) return "";
-        int rem2804 = AudioService.liveDurationMs - AudioService.livePositionMs;
-        if (rem2804 <= 0) return "";
-        float sp2804 = Prefs.defaultSpeed(ctx2804);
-        if (sp2804 <= 0) sp2804 = 1.0f;
-        return sleepEndClockSuffix2786((long) (rem2804 / sp2804));
-    }
-
     public static void stripSleepPick(final android.app.Activity act) {
         if (act == null) return;
         final String off = Lang.t(act, "off");
@@ -4732,8 +4635,8 @@ public class Fx {
         final String[] items = new String[vals.length + 1];
         items[0] = off;
         for (int i2786 = 1; i2786 < vals.length; i2786++)
-            items[i2786] = vals[i2786] + " " + min + (AudioService.livePlaying ? sleepEndClockSuffix2786(vals[i2786] * 60000L) : "");
-        items[vals.length] = endLabel + sleepEndOfTalkSuffix2804(act); // v16.49 (slice 2804, D1): the end-of-talk row names its end clock while a talk plays; plain otherwise
+            items[i2786] = vals[i2786] + " " + min;
+        items[vals.length] = endLabel;
         int cur = Prefs.sleepMinutes(act);
         int checked = AudioService.liveSleepEndOfTalk ? items.length - 1 : 0;
         if (!AudioService.liveSleepEndOfTalk)
