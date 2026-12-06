@@ -36,7 +36,6 @@
         <!-- v16.82 (slice 3087, D3) activity_downloaded.xml: search pill elevation 4dp (row-card parity), row clipChildren=false; visual only. -->
     <!-- v16.84 (slice 3097, D4) activity_downloaded.xml: search-clear glass button elevation 4dp beside the elevated search pill; visual only. -->
     <LinearLayout
-        android:id="@+id/dlSearchRow"
         android:clipChildren="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

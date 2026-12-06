@@ -202,7 +202,6 @@
          the list itself does not move; the button is GONE
          until the list has scrolled past eight rows. -->
     <FrameLayout
-        android:id="@+id/talkListFrame"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="8dp"
