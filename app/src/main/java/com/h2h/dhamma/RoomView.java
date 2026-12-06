@@ -594,7 +594,7 @@ public class RoomView extends View {
         return (fy - 0.12f) / 0.60f * aiDstH;
     }
 
-    private void drawAiScene(Canvas c, float cx, long tt) {
+    private void drawAiScene(Canvas c, long tt) {
         // Crop band [0.12, 0.72] of the image, aspect-preserved,
         // top-aligned: on his phone (w=1080) dstH = 1.2*w = 1296px,
         // so lamp wicks land at ~0.40h, incense tips at ~0.31h,
@@ -839,7 +839,7 @@ public class RoomView extends View {
         }
         return h * 0.52f;
     }
-    private void drawThemeScene(Canvas c, float cx, long tt) {
+    private void drawThemeScene(Canvas c, long tt) {
         int iw = aiImage.getWidth(), ih = aiImage.getHeight();
         float fullH = w * (float) ih / iw;
         float lampFy = 0f;
@@ -1031,7 +1031,7 @@ public class RoomView extends View {
         return Color.rgb(r, g, b);
     }
 
-    private void drawMotif(Canvas c, float cx, float altarY, float headY, long t) {
+    private void drawMotif(Canvas c, float cx) {
         switch (theme.motif) {
             case 1: // pillars
                 paint.setColor(theme.arch);
@@ -1508,8 +1508,8 @@ public class RoomView extends View {
         // rule, photorealistic look.
         loadAiImage();
         if (aiImage != null) {
-            if (aiTheme == 0) drawAiScene(c, cx, t);
-            else drawThemeScene(c, cx, t);
+            if (aiTheme == 0) drawAiScene(c, t);
+            else drawThemeScene(c, t);
             drawXfadeOverlay(c);
             return;
         }
@@ -1522,7 +1522,7 @@ public class RoomView extends View {
         c.drawRect(0, floorY, w, h, paint);
         paint.setColor(shade(theme.floor, 1.15f));
         c.drawRect(0, floorY, w, floorY + 4 * u, paint);
-        drawMotif(c, cx, altarY, headY, t);
+        drawMotif(c, cx);
 
         // soft shadow the altar casts on the floor
         paint.setColor(Color.argb(70, 0, 0, 0));

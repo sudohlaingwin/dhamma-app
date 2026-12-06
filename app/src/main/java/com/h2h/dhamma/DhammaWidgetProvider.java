@@ -619,7 +619,7 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         views.setContentDescription(R.id.wg_prev, Lang.t(context, "wg_prev"));
 
         views.setOnClickPendingIntent(R.id.wg_play,
-                playPendingIntent(context, sp, hasTrack, effLastTitle));
+                playPendingIntent(context, hasTrack, effLastTitle));
         // v13.78 (slice 1070): widget Prev — the transport row's
         // missing control. Same no-UI shape as Next below (service
         // intent, foreground-service form on API 26+ — the v13.46
@@ -660,7 +660,7 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         return views;
     }
 
-    private static PendingIntent playPendingIntent(Context context, SharedPreferences sp,
+    private static PendingIntent playPendingIntent(Context context,
                                                    boolean hasTrack, String lastTitle) {
         String kind = widgetPlayKindPure(hasTrack, lastTitle);
         if ("open".equals(kind)) {

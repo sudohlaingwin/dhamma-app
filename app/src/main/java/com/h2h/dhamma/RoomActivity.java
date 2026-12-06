@@ -1721,7 +1721,7 @@ public class RoomActivity extends Activity {
 
     // v15.33 (slice 1834): the bookmark-list dialog's row-delete landing — the mutation + rebind + pin refresh + toast + dismiss-if-empty that used to run inline in the ✕ tap. Called from the collapse animation's end (the row melts first, the list lands after) and from the defensive immediate path (row unmeasured). Removal is by VALUE (the bookmark's ms): two rows deleting in flight can never shift each other's index, and it matches the Prefs.bookmarkRemoveBoth semantic the tap already uses. The wave pin fades out here via refreshBookmarkTicks (v15.32/1832), timed to the row finishing its leave — not at tap time, so row and pin leave together.
     private void removeBookmarkRowNow(final java.util.ArrayList<Integer> marks,
-            final android.widget.BaseAdapter bmAdapter, final String url, int ms,
+            final android.widget.BaseAdapter bmAdapter, int ms,
             final android.app.AlertDialog[] dlgBox) {
         marks.remove(java.lang.Integer.valueOf(ms));
         bmAdapter.notifyDataSetChanged();
@@ -1798,7 +1798,7 @@ public class RoomActivity extends Activity {
                         // The bookmark is gone the moment the user taps ✕ (the old data semantic) — the 220ms is motion only.
                         Prefs.bookmarkRemoveBoth(RoomActivity.this, url, ms);
                         if (rowView == null || startH <= 0) {
-                            removeBookmarkRowNow(marks, bmAdapterBox[0], url, ms, dlgBox);
+                            removeBookmarkRowNow(marks, bmAdapterBox[0], ms, dlgBox);
                             return;
                         }
                         bmDelBusy[0] = true;
@@ -1820,7 +1820,7 @@ public class RoomActivity extends Activity {
                             @Override public void onAnimationEnd(android.animation.Animator a) {
                                 if (a != collapseAnim) return;
                                 bmDelBusy[0] = false;
-                                removeBookmarkRowNow(marks, bmAdapterBox[0], url, ms, dlgBox);
+                                removeBookmarkRowNow(marks, bmAdapterBox[0], ms, dlgBox);
                             }
                         });
                         collapseAnim.start();
@@ -2942,7 +2942,6 @@ public class RoomActivity extends Activity {
     // handover opens a new session), and the dot itself
     // clears through the live fResume/fPlayed gates, never
     // through this cache.
-    private java.util.Map<String, java.util.Set<String>> foreignNewSetsByName = new java.util.HashMap<String, java.util.Set<String>>();
     // v14.78 (slice 1736): READ the set in canonical form —
     // every write funnel banks the https identity (togglePlayingFav
     // v13.66, Fx.toggleFavTalk v13.65, the v13.66 lazy-once
