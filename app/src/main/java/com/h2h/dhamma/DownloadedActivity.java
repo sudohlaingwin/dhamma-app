@@ -7946,43 +7946,6 @@ public class DownloadedActivity extends Activity {
         // dlMap entry simply shows no share entry, never a
         // title-only share and never a guessed link.
         if (shareUrl653 != null) { items.add(Lang.t(DownloadedActivity.this, "dl_menu_share")); itemKeys.add("dl_menu_share"); }
-        // v15.59 (slice 2012): "Share at this minute" — the
-        // Downloaded library row menu's minute-share verb: the
-        // row renders its saved spot ("↺ 12:34", from
-        // libResumeMap) but the plain share above carries the
-        // bare title, so a friend receiving the share got no
-        // minute at all. Same verb the Bookmarks rail has had
-        // since v15.55 (slice 1993) and the Favourite-talks rail
-        // since slice 2011, through the same
-        // BmShare.shareAtMinuteText core (the row's own
-        // fmtDlTime rendering in the title slot — fmtDlTime and
-        // BmRail.fmtTime are the same M:SS / H:MM:SS shape, so
-        // the friend sees exactly the minute the row shows).
-        // Gated on the link (shareUrl653 != null, like the text
-        // share) + !playing (the sounding file's saved spot is
-        // stale — its live position is on the strip; the DlMark
-        // rule) + a resume spot (libResumeMap.get(path) != null
-        // — the map holds only spots > 5000 ms by construction,
-        // so the verb appears exactly when the row shows a spot
-        // and never offers a dead verb on a fresh file).
-        // Inserted right after the text share, so the share
-        // verbs sit together in the order text, minute, file
-        // (the 1993/2008/2011 rail order). Library-only, not in
-        // RailMenu.keys — the library menu is its own dialog.
-        final Integer rp12 = libResumeMap.get(path);
-        if (shareUrl653 != null && !playing && rp12 != null) { items.add(Lang.t(DownloadedActivity.this, "dl_menu_share_minute")); itemKeys.add("dl_menu_share_minute"); }
-        // v15.48 (slice 1954): share this one FILE itself — right
-        // after the v6.53 text share, so the two share verbs sit
-        // together: the text share sends the talk's title + link,
-        // this one sends the actual downloaded .mp3 through the
-        // TalkFileProvider content:// URI. Gated on the file
-        // existing on disk, NOT on the dlMap link (the v6.53
-        // shareUrl653 gate): the file itself is the shareable
-        // thing, so a file with no dlMap entry still shares, and a
-        // file deleted between scan and menu simply shows no
-        // entry. No narrowed gate, no queue gate — sharing is not
-        // a play order. The v6.53 offer above stays byte-identical.
-        if (t.file != null && t.file.exists()) { items.add(Lang.t(DownloadedActivity.this, "dl_menu_share_file")); itemKeys.add("dl_menu_share_file"); }
         // v7.90: favourite this one file — the library mirror of the
         // Talks chooser's v7.88 and the Room drawer's v7.89 single-talk
         // verbs, and the last mirror surface those runs flagged: the
@@ -8039,26 +8002,6 @@ public class DownloadedActivity extends Activity {
         // copy beside it: filing is not a play order.
         // Playlist-add landed in slice 2097.
         if (DlPlAdd.canOffer(shareUrl653)) { items.add(Lang.t(DownloadedActivity.this, "pl_add")); itemKeys.add("pl_add"); }
-        // v6.56: copy this one file's link — the library mirror
-        // of the chooser's v6.54 and the drawer's v6.55 single-talk
-        // copies, and the last mirror surface those runs flagged:
-        // the library could share one file (v6.53) and copy a
-        // narrowed set's links (v6.49), but a listener who wanted
-        // just this file's link pasted elsewhere (a note, another
-        // app without the share sheet) had to share it through
-        // the sheet and copy from there, or narrow the library
-        // to it — which the shown-set copy never offers for a
-        // lone file at all. Last in the menu after 'မျှဝေမယ်',
-        // so the shown-set copy above stays the set verb and
-        // this one stays the single-file verb; link-gated on
-        // the same shareUrl653 final as the share entry (see
-        // the shareUrl653 block above), so the offer and the
-        // handler below can never disagree — a file with no
-        // dlMap entry simply shows no copy entry, never a bare
-        // title, never a guessed link — and the playing file
-        // is included, like the share beside it: a link is not
-        // a play order.
-        if (shareUrl653 != null) { items.add(Lang.t(DownloadedActivity.this, "dl_menu_copy_link")); itemKeys.add("dl_menu_copy_link"); }
         if (items.isEmpty()) {
             Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "file_playing"), Toast.LENGTH_SHORT).show();
             return;
@@ -8315,55 +8258,6 @@ public class DownloadedActivity extends Activity {
                             // v8.55: share chooser — suppress the background-off pause.
                             suppressDlSharePause = true;
                             startActivity(Intent.createChooser(send653, Lang.t(DownloadedActivity.this, "share_talk")));
-                        } else if ("dl_menu_share_minute".equals(choiceKey)) {
-                            // v15.59 (slice 2012): share at this minute — the minute-share verb (the 1993 Bookmarks-rail shape on the Downloaded library row): the share text is the chooser shape with the row's own "12:34 · title" rendering in the title slot (BmShare.shareAtMinuteText), so the friend sees exactly which minute matters. The link stays the talk's original link (no minute in the URL — the site serves plain .mp3 links, nothing to deep-link into); the minute lives in the text. Chooser title is share_talk, like the plain share. No tap-time re-check: the minute is the row's own captured spot (rp12, > 5000 by the map's construction); the only writer of a non-playing file's spot is that file's own Room session, which cannot start while the modal menu sits open (the sounding file is excluded at offer time), and a stale minute in shared text is harmless. An older download with no recorded sayadaw shares as " — 12:34 · title" — the pinned 1993 core contract, reused verbatim. No pause guard beyond the v8.55 suppressDlSharePause the text share beside it sets.
-                            android.content.Intent send12 = new android.content.Intent(android.content.Intent.ACTION_SEND);
-                            send12.setType("text/plain");
-                            send12.putExtra(android.content.Intent.EXTRA_TEXT, BmShare.shareAtMinuteText(shareSayadaw653, t.title, shareUrl653, rp12.intValue(), Lang.t(DownloadedActivity.this, "share_source")));
-                            // v8.55: share chooser — suppress the background-off pause, like the text share beside it.
-                            suppressDlSharePause = true;
-                            startActivity(android.content.Intent.createChooser(send12, Lang.t(DownloadedActivity.this, "share_talk")));
-                        } else if ("dl_menu_share_file".equals(choiceKey)) {
-                            // v15.48 (slice 1954): share this one
-                            // DOWNLOADED FILE — the v6.53 share above
-                            // sends the talk's text (title + original
-                            // dhammadownload.com link + credit); a
-                            // listener who wanted the actual .mp3 in
-                            // another app (a messenger, a file manager,
-                            // another player) had no way to send it —
-                            // the file sits in Downloads/Dhamma and a
-                            // file:// URI is refused on API 24+. The
-                            // file crosses as a TalkFileProvider
-                            // content:// URI with a one-shot read
-                            // grant, type audio/mpeg, same chooser
-                            // title as every other share. The URI is
-                            // built through the TalkFileShare core
-                            // (name only — the core's canonical-path
-                            // gate is what keeps a crafted URI inside
-                            // Downloads/Dhamma). The offer gate above
-                            // checks the file exists; this branch
-                            // re-checks at tap time (a file deleted
-                            // between menu and tap) and toasts the
-                            // existing talk_no_longer_in_list, never a
-                            // guessed URI. A share mutates nothing, so
-                            // the shared saveLibQueue + updateTotal tail
-                            // below is a no-op rewrite, like v6.35.
-                            // v8.55: share chooser — suppress the
-                            // background-off pause, like the text
-                            // share beside it.
-                            java.io.File f54 = t.file;
-                            String uri54 = (f54 == null || !f54.exists())
-                                    ? null : TalkFileShare.uriStringFor(f54.getName());
-                            if (uri54 == null) {
-                                Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "talk_no_longer_in_list"), Toast.LENGTH_SHORT).show();
-                            } else {
-                                Intent send54 = new Intent(Intent.ACTION_SEND);
-                                send54.setType("audio/mpeg");
-                                send54.putExtra(Intent.EXTRA_STREAM, android.net.Uri.parse(uri54));
-                                send54.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                                suppressDlSharePause = true;
-                                startActivity(Intent.createChooser(send54, Lang.t(DownloadedActivity.this, "share_talk")));
-                            }
                         } else if ("menu_fav_add".equals(choiceKey) || "menu_fav_remove".equals(choiceKey)) {
                             // v7.90: toggle this one file's star by its
                             // dlMap source URL (the v6.53 shareUrl653
@@ -8550,34 +8444,6 @@ public class DownloadedActivity extends Activity {
                             // return from); the sounding row keeps
                             // it (filing never touches playback).
                             addToPlaylistDl(t);
-                        } else if ("dl_menu_copy_link".equals(choiceKey)) {
-                            // v6.56: copy this one file's own
-                            // original link — shareUrl653 verbatim
-                            // (the dlMap reverse lookup, never a
-                            // bare title, never a guessed link),
-                            // with no title and no credit line,
-                            // like the chooser's v6.54 and the
-                            // drawer's v6.55 single copies: a
-                            // clipboard link pastes cleanly into
-                            // a note or another app. No pause
-                            // guard (no sheet is left to return
-                            // from), and the toast names the file
-                            // since Android's own clipboard
-                            // notice may not show the content.
-                            // A copy mutates nothing, so the
-                            // shared saveLibQueue + updateTotal
-                            // tail below is a no-op rewrite,
-                            // like v6.53.
-                            try {
-                                android.content.ClipboardManager cm656 =
-                                        (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                                if (cm656 != null && shareUrl653 != null)
-                                    cm656.setPrimaryClip(android.content.ClipData.newPlainText(
-                                            Lang.t(DownloadedActivity.this, "clip_talk"), shareUrl653));
-                                Toast.makeText(DownloadedActivity.this,
-                                        Lang.t(DownloadedActivity.this, "link_copied_prefix") + t.title,
-                                        Toast.LENGTH_SHORT).show();
-                            } catch (Exception ignored) {}
                         }
                         java.util.Set<String> addedKeep08 = new java.util.HashSet<String>();
                         for (String p08 : q) if (!preQ08.contains(p08)) addedKeep08.add(p08);

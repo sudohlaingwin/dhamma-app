@@ -9344,14 +9344,6 @@ if (snd61 >= 0) currentIndex = snd61;
                     java.util.ArrayList<String> sKeys = new java.util.ArrayList<String>();
                     sOpts.add(Lang.t(RoomActivity.this, "menu_share"));
                     sKeys.add("menu_share");
-                    // v15.60 (slice 2019): "Share at this minute" (dl_menu_share_minute) — the LIVE-minute twin of the 2018 drawer-row verb: the sounding row renders no saved spot (it IS the playing talk — the clock row shows its live position), but the dialog's plain share carried the bare title, so a friend got no minute at all. Right after the plain text share, so the share verbs sit together in the order text, minute, file (the 2013 chooser order). Gated on the service's LIVE position at dialog-build time over 5000 (the family rule — no duration leg: a share needs only the minute, unlike bm_add's offerAdd which needs a real duration for a mark; a failed/idle track reads position 0 through getEffectivePosition, v11.77, so the gate hides by itself; service null hides too, the bm_add guard's mirror). The minute is re-read from the service at TAP time (the handler below) — the friend gets the minute where the user tapped, not where the dialog opened; the captured build-time minute is only the fallback when the tap-time read is stale. A share mutates nothing. No pause guard beyond the suppressBgPause the text share beside it sets.
-                    int sPos19 = service != null ? service.getEffectivePosition() : 0;
-                    final int sMinMs19 = sPos19;
-                    if (sMinMs19 > 5000) { sOpts.add(Lang.t(RoomActivity.this, "dl_menu_share_minute")); sKeys.add("dl_menu_share_minute"); }
-                    // v15.48 (slice 1955): share this one FILE itself — right after the menu_share text share above, so the two share verbs sit together: the text share sends the talk's title + link, this one sends the actual downloaded .mp3 through the TalkFileProvider content:// URI. Gated on the Room's own downloadedFileName (the cache-only dlMap + basename rule the download gates already read, v1.57 — a name outside the set is not downloaded, whatever the disk holds right now), so a streamed-only talk never offers it; the tap-time resolve re-checks the file on disk. The menu_share offer above stays byte-identical.
-                    if (downloadedFileName(st.url) != null) { sOpts.add(Lang.t(RoomActivity.this, "dl_menu_share_file")); sKeys.add("dl_menu_share_file"); }
-                    // v15.52 (slice 1975): "Copy this talk's link" — the clipboard twin of the two share verbs above (see the f-list offer for the rule).
-                    if (RoomCopyLink.canOffer(st.url)) { sOpts.add(Lang.t(RoomActivity.this, "dl_menu_copy_link")); sKeys.add("dl_menu_copy_link"); }
                     boolean sFav71 = false;
                     try {
                         java.util.Set<String> ft71 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
@@ -9381,46 +9373,6 @@ if (snd61 >= 0) currentIndex = snd61;
                                         send.putExtra(Intent.EXTRA_TEXT, (sayadawName == null ? "" : sayadawName) + " — " + st.title
                                                 + "\n" + st.url + Lang.t(RoomActivity.this, "share_source"));
                                         startActivity(Intent.createChooser(send, Lang.t(RoomActivity.this, "share_talk")));
-                                    } else if ("dl_menu_share_minute".equals(sKeyArr[which])) {
-                                        // v15.60 (slice 2019): share the LIVE minute — the minute-share verb (the 1993 Bookmarks-rail shape on the sounding row): the share text is the chooser shape with the talk's own "12:34 · title" rendering in the title slot (BmShare.shareAtMinuteText, the 1993 contract, unchanged), so the friend sees exactly the minute the user was hearing when they tapped. The link stays the talk's original link (no minute in the URL — the site serves plain .mp3 links, nothing to deep-link into); the minute lives in the text. Chooser title is share_talk, like the plain share. The minute is re-read from the service at TAP time (service.getEffectivePosition() — prepared reads the live position, buffering reads the pending seek, failed reads 0, v10.57/v11.77): while the dialog sat open the talk kept playing, so the captured build-time minute (sMinMs19, > 5000 by the offer gate) is stale by the time the finger lands — the tap-time read is the minute that matters. Only when the tap-time read is stale (service gone, or the position back at 0:00 after a restart) does the share fall back to the captured minute; a stale minute in shared text is harmless (the 2012/2013 principle). A share mutates nothing. No pause guard beyond the suppressBgPause the text share beside it sets.
-                                        int sShareMs19 = sMinMs19;
-                                        if (service != null) {
-                                            int sLive19 = service.getEffectivePosition();
-                                            if (sLive19 > 5000) sShareMs19 = sLive19;
-                                        }
-                                        Intent send19 = new Intent(Intent.ACTION_SEND);
-                                        send19.setType("text/plain");
-                                        send19.putExtra(Intent.EXTRA_TEXT, BmShare.shareAtMinuteText(sayadawName, st.title, st.url, sShareMs19, Lang.t(RoomActivity.this, "share_source")));
-                                        suppressBgPause = true;
-                                        startActivity(Intent.createChooser(send19, Lang.t(RoomActivity.this, "share_talk")));
-                                    } else if ("dl_menu_share_file".equals(sKeyArr[which])) {
-                                        // v15.48 (slice 1955): share this one DOWNLOADED FILE — the menu_share branch above sends the talk's text (title + original dhammadownload.com link + credit); a listener who wanted the actual .mp3 in another app had no way to send it from the Room — the file sits in Downloads/Dhamma and a file:// URI is refused on API 24+. The file crosses as a TalkFileProvider content:// URI with a one-shot read grant, type audio/mpeg, same chooser title as every other share. The name comes from the Room's own downloadedFileName (cache-only, v1.57) and the URI is built through TalkFileShare.shareUriFor (resolve + uriStringFor), so a name that no longer resolves to a file on disk toasts the existing talk_no_longer_in_list, never a guessed URI. A share mutates nothing. suppressBgPause only when actually sending, like the text share beside it.
-                                        java.io.File dir55 = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
-                                        String uri55 = TalkFileShare.shareUriFor(dir55, downloadedFileName(st.url));
-                                        if (uri55 == null) {
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "talk_no_longer_in_list"), Toast.LENGTH_SHORT).show();
-                                        } else {
-                                            Intent send55 = new Intent(Intent.ACTION_SEND);
-                                            send55.setType("audio/mpeg");
-                                            send55.putExtra(Intent.EXTRA_STREAM, android.net.Uri.parse(uri55));
-                                            send55.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                                            suppressBgPause = true;
-                                            startActivity(Intent.createChooser(send55, Lang.t(RoomActivity.this, "share_talk")));
-                                        }
-                                    } else if ("dl_menu_copy_link".equals(sKeyArr[which])) {
-                                        // v15.52 (slice 1975): "Copy this talk's link" — the drawer's clipboard verb (see the f-list branch for the rule).
-                                        if (RoomCopyLink.canOffer(st.url)) {
-                                            try {
-                                                android.content.ClipboardManager cm75 =
-                                                        (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                                                if (cm75 != null)
-                                                    cm75.setPrimaryClip(android.content.ClipData.newPlainText(
-                                                            Lang.t(RoomActivity.this, "clip_talk"), RoomCopyLink.clipText(st.url)));
-                                                Toast.makeText(RoomActivity.this,
-                                                        RoomCopyLink.toastText(Lang.t(RoomActivity.this, "link_copied_prefix"), st.title, st.url),
-                                                        Toast.LENGTH_SHORT).show();
-                                            } catch (Exception ignored) {}
-                                        }
                                     } else if ("menu_fav_add".equals(sKeyArr[which]) || "menu_fav_remove".equals(sKeyArr[which])) {
                                         // v7.89 shape: refreshMarkSets reloads favSet
                                         // so the star mark rebinds at once.
@@ -9460,22 +9412,8 @@ if (snd61 >= 0) currentIndex = snd61;
                     java.util.ArrayList<String> dKeys = new java.util.ArrayList<String>();
                     dOpts.add(Lang.t(RoomActivity.this, "menu_share"));
                     dKeys.add("menu_share");
-                    // v15.60 (slice 2018): "Share at this minute" (dl_menu_share_minute) — the minute-share verb the drawer full-list in-list row lacked that the Bookmarks rail has had since v15.55 (slice 1993), the Favourite-talks rail since slice 2011, the Downloaded library row since slice 2012 and the Talks chooser since slice 2013: the row renders its saved spot ("↺ 12:34", the in-list bind's own two-leg spot) but the dialog's plain share carried the bare title, so a friend got no minute at all. Right after the plain text share, so the share verbs sit together in the order text, minute, file (the 2013 chooser order). Gated on the row's own two-leg spot (stream form, then the downloaded-file path form when the stream spot is 5s or less — the in-list bind's rule, mirrored here) over 5000 AND not the sounding talk (the 1979 mark gate's mirror, kept for uniformity — the dialog gate already excludes the sounding talk). The minute is the row's captured spot; no tap-time re-check (the 2012/2013 rule — the only writer of a non-playing talk's spot is that talk's own Room session, which cannot start while the modal dialog sits open, and a stale minute in shared text is harmless). A share mutates nothing. No pause guard beyond the suppressBgPause the text share beside it sets.
-                    int dSpot18 = Prefs.talkPosGet(RoomActivity.this, dt.url);
-                    if (dSpot18 <= 5000 && isDownloadedFile(dt.url)) {
-                        String dDlName18 = downloadedFileName(dt.url);
-                        if (dDlName18 != null)
-                            dSpot18 = Prefs.talkPosGet(RoomActivity.this,
-                                    downloadsFile(dDlName18).getAbsolutePath());
-                    }
-                    final int dMinMs18 = dSpot18;
-                    if (dMinMs18 > 5000 && !isSoundingTalk(dt.url)) { dOpts.add(Lang.t(RoomActivity.this, "dl_menu_share_minute")); dKeys.add("dl_menu_share_minute"); }
-                    // v15.48 (slice 1955): share this one FILE itself — right after the menu_share text share above, so the two share verbs sit together: the text share sends the talk's title + link, this one sends the actual downloaded .mp3 through the TalkFileProvider content:// URI. Gated on the Room's own downloadedFileName (the cache-only dlMap + basename rule the download gates already read, v1.57 — a name outside the set is not downloaded, whatever the disk holds right now), so a streamed-only talk never offers it; the tap-time resolve re-checks the file on disk. The menu_share offer above stays byte-identical.
-                    if (downloadedFileName(dt.url) != null) { dOpts.add(Lang.t(RoomActivity.this, "dl_menu_share_file")); dKeys.add("dl_menu_share_file"); }
                     // v15.54 (slice 1986): "Delete this downloaded file" — the drawer in-list dialog's delete verb (see the f-list offer for the rule): the file verbs sit together, right after the 1955 share. Gated on the Room's own downloadedFileName AND not sounding (the dialog gate already excludes the sounding talk, and the offer keeps the isSoundingTalk mirror for uniformity, the 1979 shape). 0 new Lang keys (the 1984 set).
                     if (DrawerDelete.canOffer(downloadedFileName(dt.url), isSoundingTalk(dt.url))) { dOpts.add(Lang.t(RoomActivity.this, "del_one_btn")); dKeys.add("del_one_btn"); }
-                    // v15.52 (slice 1975): "Copy this talk's link" — the clipboard twin of the two share verbs above (see the f-list offer for the rule).
-                    if (RoomCopyLink.canOffer(dt.url)) { dOpts.add(Lang.t(RoomActivity.this, "dl_menu_copy_link")); dKeys.add("dl_menu_copy_link"); }
                     // v7.89: per-talk favourite from the Room drawer — the
                     // v7.88 chooser verb's Room-side mirror. Before this
                     // the drawer could only toggle a favourite for the
@@ -9541,27 +9479,6 @@ if (snd61 >= 0) currentIndex = snd61;
                                         send.putExtra(Intent.EXTRA_TEXT, (sayadawName == null ? "" : sayadawName) + " — " + dt.title
                                                 + "\n" + dt.url + Lang.t(RoomActivity.this, "share_source"));
                                         startActivity(Intent.createChooser(send, Lang.t(RoomActivity.this, "share_talk")));
-                                    } else if ("dl_menu_share_minute".equals(dKeyArr[which])) {
-                                        // v15.60 (slice 2018): share at this minute — the minute-share verb (the 1993 Bookmarks-rail shape on the drawer full-list in-list row): the share text is the chooser shape with the row's own "12:34 · title" rendering in the title slot (BmShare.shareAtMinuteText, the 1993 contract, unchanged), so the friend sees exactly which minute matters. The link stays the talk's original link (no minute in the URL — the site serves plain .mp3 links, nothing to deep-link into); the minute lives in the text. Chooser title is share_talk, like the plain share. No tap-time re-check: the minute is the row's own captured spot (dMinMs18, > 5000 by the offer gate); the only writer of a non-playing talk's spot is that talk's own Room session, which cannot start while the modal dialog sits open, and a stale minute in shared text is harmless. A share mutates nothing. No pause guard beyond the suppressBgPause the text share beside it sets.
-                                        Intent send18 = new Intent(Intent.ACTION_SEND);
-                                        send18.setType("text/plain");
-                                        send18.putExtra(Intent.EXTRA_TEXT, BmShare.shareAtMinuteText(sayadawName, dt.title, dt.url, dMinMs18, Lang.t(RoomActivity.this, "share_source")));
-                                        suppressBgPause = true;
-                                        startActivity(Intent.createChooser(send18, Lang.t(RoomActivity.this, "share_talk")));
-                                    } else if ("dl_menu_share_file".equals(dKeyArr[which])) {
-                                        // v15.48 (slice 1955): share this one DOWNLOADED FILE — the menu_share branch above sends the talk's text (title + original dhammadownload.com link + credit); a listener who wanted the actual .mp3 in another app had no way to send it from the Room — the file sits in Downloads/Dhamma and a file:// URI is refused on API 24+. The file crosses as a TalkFileProvider content:// URI with a one-shot read grant, type audio/mpeg, same chooser title as every other share. The name comes from the Room's own downloadedFileName (cache-only, v1.57) and the URI is built through TalkFileShare.shareUriFor (resolve + uriStringFor), so a name that no longer resolves to a file on disk toasts the existing talk_no_longer_in_list, never a guessed URI. A share mutates nothing. suppressBgPause only when actually sending, like the text share beside it.
-                                        java.io.File dir55 = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
-                                        String uri55 = TalkFileShare.shareUriFor(dir55, downloadedFileName(dt.url));
-                                        if (uri55 == null) {
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "talk_no_longer_in_list"), Toast.LENGTH_SHORT).show();
-                                        } else {
-                                            Intent send55 = new Intent(Intent.ACTION_SEND);
-                                            send55.setType("audio/mpeg");
-                                            send55.putExtra(Intent.EXTRA_STREAM, android.net.Uri.parse(uri55));
-                                            send55.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                                            suppressBgPause = true;
-                                            startActivity(Intent.createChooser(send55, Lang.t(RoomActivity.this, "share_talk")));
-                                        }
                                     } else if ("del_one_btn".equals(dKeyArr[which])) {
                                         // v15.54 (slice 1986): delete this downloaded file — the library's single-row delete in drawer form (see the f-list branch for the rule): the confirm is the library's own, the tap-time sounding re-check refuses with queue_changed (the 1979 mark-leg rule), a file deleted externally toasts dl_file_gone, a held arm is cleared (v7.86), the queue line is NOT removed (the URL still streams), the dlMap rows are pruned under DlLock, the downloaded set is rescanned, the row melts and the toast is dl_deleted_done. No pause guard.
                                         Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
@@ -9610,20 +9527,6 @@ if (snd61 >= 0) currentIndex = snd61;
                                                     }
                                                 })
                                                 .setNegativeButton(Lang.t(RoomActivity.this, "del_btn_no"), null));
-                                    } else if ("dl_menu_copy_link".equals(dKeyArr[which])) {
-                                        // v15.52 (slice 1975): "Copy this talk's link" — the drawer's clipboard verb (see the f-list branch for the rule).
-                                        if (RoomCopyLink.canOffer(dt.url)) {
-                                            try {
-                                                android.content.ClipboardManager cm75 =
-                                                        (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                                                if (cm75 != null)
-                                                    cm75.setPrimaryClip(android.content.ClipData.newPlainText(
-                                                            Lang.t(RoomActivity.this, "clip_talk"), RoomCopyLink.clipText(dt.url)));
-                                                Toast.makeText(RoomActivity.this,
-                                                        RoomCopyLink.toastText(Lang.t(RoomActivity.this, "link_copied_prefix"), dt.title, dt.url),
-                                                        Toast.LENGTH_SHORT).show();
-                                            } catch (Exception ignored) {}
-                                        }
                                     } else if ("dl_menu_mark_one".equals(dKeyArr[which])) {
                                         // v15.52 (slice 1979): mark this one in-list talk listened — the drawer in-list dialog's first mark verb, reusing the 1949 pure core (DlMark) and the library's playedTalks key, so the mark lands in the same set the library, the rails, the chooser and the drawer rows all read. The tap-time sounding re-check (the v11.22 class): the dialog gate excludes the sounding talk at open, but the dialog can sit open across an auto-advance, so this talk can BE sounding by tap time — it earns its mark by finishing, never by this verb. refreshMarkSets reloads the drawer caches synchronously (the v10.88/v14.75 idiom, so the 1s tick snapshots the new state and sees no change), the row melts in through the v15.41 menu fade (burst null — no star burst, just the fade), and the drawer needs no filter rebuild (the sync path rebinds played changes the same way). Neither the queue, the shelf order nor any saved resume position is mutated. The toast is the verb (the 1946 idiom); an already-marked tap toasts already_listened, never a false count.
                                         if (isSoundingTalk(dt.url)) {
