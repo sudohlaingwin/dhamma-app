@@ -5025,10 +5025,6 @@ public class DownloadedActivity extends Activity {
         // v1.21: search the offline library by file title
         final android.widget.EditText dlSearch = findViewById(R.id.searchDl);
         dlSearchField = dlSearch;
-        // v16.64 (slice 2950, D2): Downloaded search
-        // answers focus like Main -- gold ring eases
-        // in while typing (Fx.searchFocusRing, D1).
-        if (dlSearch != null) Fx.searchFocusRing(dlSearch);
         // v16.68 (slice 2990, D2): the field answers the
         // finger too, not only focus -- DOWN squash like
         // every other tap target. Press returns false, so

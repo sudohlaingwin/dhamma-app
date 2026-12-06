@@ -2346,11 +2346,6 @@ public class MainActivity extends Activity {
                 .getStringSet("favs", new HashSet<String>()));
 
         searchField = findViewById(R.id.search);
-        // v16.64 (slice 2949, D1): Main search answers
-        // focus -- gold ring eases in while typing
-        // (Fx.searchFocusRing, see D1 Fx).
-        if (searchField != null)
-            Fx.searchFocusRing(searchField);
         // v16.68 (slice 2990, D2): the field answers the
         // finger too, not only focus -- DOWN squash like
         // every other tap target. Press returns false, so

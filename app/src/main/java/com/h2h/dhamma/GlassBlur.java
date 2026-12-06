@@ -293,9 +293,6 @@ public class GlassBlur {
             blurB = null;
             drawable.setBitmap(null, SCALE);
             capturePending = false;
-            // v16.57 (slice 2882, D3): a focus-rim glide must
-            // not outlive its surface.
-            drawable.cancelRimGlide2882();
         }
 
         void refresh() {
@@ -405,16 +402,6 @@ public class GlassBlur {
         float[] radii = new float[8];
         Drawable fallback;
         int alpha = 255;
-        // v16.54 (slice 2850, D1): focus state for the rim --
-        // the search pill answers focus by thickening its
-        // gold rim 1dp -> 2dp (see onStateChange below);
-        // density2850 is banked in setNight so a focus flip
-        // between theme paints still sizes the stroke right.
-        boolean focused2850 = false;
-        float density2850 = 1f;
-        // v16.57 (slice 2882, D3): the running focus-rim
-        // glide, or null at rest (see glideRim2882).
-        android.animation.ValueAnimator rimAnim2882 = null;
         Rect lastBounds = new Rect();
         Shader lastSheen;
 
@@ -434,10 +421,8 @@ public class GlassBlur {
             rimPaint.setColor(night ? 0x66C9A227 : 0x99C9A227);
             View v = owner.view();
             if (v == null) return;
-            density2850 = v.getResources().getDisplayMetrics().density;
-            cancelRimGlide2882();
             rimPaint.setStrokeWidth(
-                    density2850 * (focused2850 ? 2f : 1f));
+                    v.getResources().getDisplayMetrics().density);
             try {
                 fallback = v.getResources().getDrawable(
                         night ? fallbackNightRes : fallbackDayRes, null);
@@ -445,112 +430,6 @@ public class GlassBlur {
                 fallback = null;
             }
             invalidateSelf();
-        }
-
-        // v16.54 (slice 2850, D1): the glass is stateful so a
-        // focused search field thickens its gold rim 1dp ->
-        // 2dp -- tapping search used to give no visible focus
-        // answer (the rim was a fixed 1dp, focused or not),
-        // where Spotify / YouTube Music / Apple Music all
-        // brighten the search pill on focus. Same gold, same
-        // inset rule in draw(), so the full 2dp shows inside
-        // the bounds; unfocus restores 1dp. Non-focusable
-        // glass (nav bar, strips, Room panel) never carries
-        // state_focused and paints exactly as before.
-        @Override
-        public boolean isStateful() {
-            return true;
-        }
-
-        @Override
-        protected boolean onStateChange(int[] state) {
-            boolean f2850 = false;
-            for (int s2850 : state) {
-                if (s2850 == android.R.attr.state_focused) f2850 = true;
-            }
-            if (f2850 == focused2850) return false;
-            focused2850 = f2850;
-            glideRim2882();
-            return true;
-        }
-
-        // v16.57 (slice 2882, D3): the focus rim glides
-        // 1dp <-> 2dp over 200ms (Decelerate) instead of
-        // snapping in one frame -- every other arrival in
-        // the app already melts (wash v15.29, hairlines,
-        // strip), and Spotify / YouTube Music / Apple Music
-        // all ease the search pill's focus answer. The
-        // glide starts from the CURRENT painted width, so
-        // a mid-glide flip re-targets smoothly from the
-        // interpolated width; the end stamps the exact
-        // target only while its animator is still current
-        // (cancel() fires onAnimationEnd too, so a
-        // superseded glide must never stamp its stale
-        // width over a newer one -- the Fx wash guard).
-        void glideRim2882() {
-            final float to2882 = density2850 * (focused2850 ? 2f : 1f);
-            float from2882 = rimPaint.getStrokeWidth();
-            cancelRimGlide2882();
-            if (from2882 <= 0f || from2882 == to2882) {
-                rimPaint.setStrokeWidth(to2882);
-                invalidateSelf();
-                return;
-            }
-            final android.animation.ValueAnimator anim2882 =
-                    android.animation.ValueAnimator.ofFloat(from2882, to2882);
-            anim2882.setDuration(200);
-            anim2882.setInterpolator(
-                    new android.view.animation.DecelerateInterpolator());
-            rimAnim2882 = anim2882;
-            anim2882.addUpdateListener(
-                    new android.animation.ValueAnimator.AnimatorUpdateListener() {
-                        @Override public void onAnimationUpdate(
-                                android.animation.ValueAnimator a) {
-                            rimPaint.setStrokeWidth(
-                                    ((Float) a.getAnimatedValue()).floatValue());
-                            invalidateSelf();
-                        }
-                    });
-            anim2882.addListener(new android.animation.AnimatorListenerAdapter() {
-                @Override public void onAnimationEnd(
-                        android.animation.Animator a) {
-                    if (rimAnim2882 == anim2882) {
-                        rimAnim2882 = null;
-                        rimPaint.setStrokeWidth(to2882);
-                        invalidateSelf();
-                    }
-                }
-            });
-            anim2882.start();
-        }
-
-        // v16.57 (slice 2882, D3): stop a running glide
-        // without stamping its target -- the field is
-        // cleared first so the end listener's currency
-        // guard stands down. Callers that need an exact
-        // width (setNight, a fresh glide) stamp it
-        // themselves.
-        void cancelRimGlide2882() {
-            android.animation.ValueAnimator a2882 = rimAnim2882;
-            rimAnim2882 = null;
-            if (a2882 != null) a2882.cancel();
-        }
-
-        // v16.54 (slice 2850, D1): the focused rim over the
-        // fallback drawable -- the fallback branch returns
-        // before the blur rim is drawn, so without this the
-        // focus answer would vanish until the first blur
-        // capture lands. Same inset path as draw()'s rim.
-        void drawFocusRim2850(Canvas canvas, Rect b) {
-            float half2850 = rimPaint.getStrokeWidth() * 0.5f;
-            rimRect.set(b.left + half2850, b.top + half2850,
-                    b.right - half2850, b.bottom - half2850);
-            for (int i = 0; i < 8; i++)
-                rimRadii[i] = Math.max(0f, radii[i] - half2850);
-            rimPath.reset();
-            rimPath.addRoundRect(rimRect, rimRadii, Path.Direction.CW);
-            rimPaint.setAlpha(alpha);
-            canvas.drawPath(rimPath, rimPaint);
         }
 
         void setBitmap(Bitmap bmp, int scale) {
@@ -606,9 +485,6 @@ public class GlassBlur {
                 fallback.setBounds(b);
                 fallback.setAlpha(alpha);
                 fallback.draw(canvas);
-                if (focused2850
-                        || rimPaint.getStrokeWidth() > density2850 * 1.01f)
-                    drawFocusRim2850(canvas, b);
                 return;
             }
             // Translucent tint over the blur.

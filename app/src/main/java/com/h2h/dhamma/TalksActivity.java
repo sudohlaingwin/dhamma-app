@@ -5220,10 +5220,6 @@ public class TalksActivity extends Activity {
         // v13.35: removed the unused row local (findViewById result never read).
         searchBox = (android.widget.EditText) findViewById(R.id.talkSearch);
         if (searchBox == null) return;
-        // v16.64 (slice 2950, D2): Talks search answers
-        // focus like Main -- gold ring eases in while
-        // typing (Fx.searchFocusRing, see D1 Fx).
-        Fx.searchFocusRing(searchBox);
         // v16.68 (slice 2990, D2): the field answers the
         // finger too, not only focus -- DOWN squash like
         // every other tap target. Press returns false, so
