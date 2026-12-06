@@ -884,8 +884,10 @@ public class PlaylistActivity extends Activity {
         // v17.09 (slice 3222, D5): the header names
         // its remaining time after the total, before
         // the downloaded share (helper below).
+        // v17.10 (slice 3227, D5): the header counts
+        // its downloading talks after the share.
         meltHeader40(headerTitle, items.isEmpty() ? name
-                : name + " (" + items.size() + ")" + qTotalHeaderSuf3187() + plRemainHeaderSuf3222() + plDlHeaderSuf3217());
+                : name + " (" + items.size() + ")" + qTotalHeaderSuf3187() + plRemainHeaderSuf3222() + plDlHeaderSuf3217() + plDlProgHeaderSuf3227());
         meltHeader40(headerBtn, Lang.t(this, "back"));
         // v17.04 (slice 3197, D5): the Play-all
         // button names its run -- Talks and
@@ -2115,6 +2117,39 @@ public class PlaylistActivity extends Activity {
         return "";
     }
 
+    // v17.10 (slice 3227, D5): header downloading
+    // count -- the Talks header counts its
+    // downloading talks after the downloaded
+    // share, as do the Room drawer header and
+    // the Downloaded footer; this header named
+    // count + total + remaining + downloaded
+    // share while its rows mark a downloading
+    // talk (3207), so how many of the list are
+    // still downloading needed a row-by-row
+    // count. Same population the header
+    // count/total read, counting rows whose row
+    // mark shows the hourglass -- not downloaded
+    // (the badge predicate) and queued (the
+    // adopted 3207 snapshot, identity-resolved
+    // through the row stream resolver) -- so
+    // header and row marks can never disagree;
+    // duplicates count per row, like the header
+    // (N); zero keeps today's header exactly,
+    // never a guessed count.
+    private String plDlProgHeaderSuf3227() {
+        if (items == null || items.isEmpty()) return "";
+        if (plDlQueued3207 == null || plDlQueued3207.isEmpty()) return "";
+        int n3227 = 0;
+        for (QueueEntry r3227 : items) {
+            if (r3227 == null || plRowDl(r3227)) continue;
+            String stream3227 = plShareUrlFor(r3227);
+            if (stream3227 == null || stream3227.length() == 0) continue;
+            if (plDlQueued3207.contains(SiteHttp.identityUrl(stream3227))) n3227++;
+        }
+        if (n3227 > 0) return " \u00B7 \u23F3 " + n3227;
+        return "";
+    }
+
     private boolean plRowDl(QueueEntry qe) {
         if (qe == null) return false;
         String stream97 = plShareUrlFor(qe);
@@ -2928,9 +2963,12 @@ public class PlaylistActivity extends Activity {
             // v17.09 (slice 3222, D5): remaining
             // repaints with it -- a spot moving under
             // the open list moves the sum.
+            // v17.10 (slice 3227, D5): the downloading
+            // count repaints with it -- a download
+            // starting or landing moves it.
             if (curList != null && headerTitle != null && items != null)
                 headerTitle.setText(items.isEmpty() ? curList
-                        : curList + " (" + items.size() + ")" + qTotalHeaderSuf3187() + plRemainHeaderSuf3222() + plDlHeaderSuf3217());
+                        : curList + " (" + items.size() + ")" + qTotalHeaderSuf3187() + plRemainHeaderSuf3222() + plDlHeaderSuf3217() + plDlProgHeaderSuf3227());
             // v15.74 (slice 2103): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.
             refreshPlJumpTarget();
             paintPlJumpBtnFromList();

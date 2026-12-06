@@ -446,8 +446,10 @@ public class FavouritesActivity extends Activity {
         // v17.09 (slice 3222, D2): the header names
         // its remaining time after the total, before
         // the downloaded share (helper below).
+        // v17.10 (slice 3227, D2): the header counts
+        // its downloading talks after the share.
         // (helper below), zero keeps today's line.
-            headerTitle.setText(favTotal36 >= 1 ? Lang.t(this, "hs_fav_talks") + " (" + favTotal36 + ")" + qTotalHeaderSuf2306() + favRemainHeaderSuf3222() + favDlHeaderSuf3217() : Lang.t(this, "hs_fav_talks"));
+            headerTitle.setText(favTotal36 >= 1 ? Lang.t(this, "hs_fav_talks") + " (" + favTotal36 + ")" + qTotalHeaderSuf2306() + favRemainHeaderSuf3222() + favDlHeaderSuf3217() + favDlProgHeaderSuf3227() : Lang.t(this, "hs_fav_talks"));
         applyFavSearch();
     }
 
@@ -2696,6 +2698,39 @@ public class FavouritesActivity extends Activity {
         return "";
     }
 
+    // v17.10 (slice 3227, D2): header downloading
+    // count -- the Talks header counts its
+    // downloading talks after the downloaded
+    // share, as do the Room drawer header and
+    // the Downloaded footer; this header named
+    // count + total + remaining + downloaded
+    // share while its rows mark a downloading
+    // talk (3207), so how many of the list are
+    // still downloading needed a row-by-row
+    // count. Same population the header
+    // count/total read, counting rows whose row
+    // mark shows the hourglass -- not downloaded
+    // (the badge predicate) and queued (the
+    // adopted 3207 snapshot, identity-resolved
+    // through the row stream resolver) -- so
+    // header and row marks can never disagree;
+    // duplicates count per row, like the header
+    // (N); zero keeps today's header exactly,
+    // never a guessed count.
+    private String favDlProgHeaderSuf3227() {
+        if (favAllItems == null || favAllItems.isEmpty()) return "";
+        if (favDlQueued3207 == null || favDlQueued3207.isEmpty()) return "";
+        int n3227 = 0;
+        for (FavTalkRail.Card r3227 : favAllItems) {
+            if (r3227 == null || favRowDl(r3227.e)) continue;
+            String stream3227 = favStreamUrlFor(r3227.e);
+            if (stream3227 == null || stream3227.length() == 0) continue;
+            if (favDlQueued3207.contains(SiteHttp.identityUrl(stream3227))) n3227++;
+        }
+        if (n3227 > 0) return " \u00B7 \u23F3 " + n3227;
+        return "";
+    }
+
     private boolean favRowDl(Prefs.HistEntry e) {
         if (e == null) return false;
         String stream95 = favStreamUrlFor(e);
@@ -3291,8 +3326,11 @@ public class FavouritesActivity extends Activity {
             // v17.09 (slice 3222, D2): remaining
             // repaints with it -- a spot moving under
             // the open list moves the sum.
+            // v17.10 (slice 3227, D2): the downloading
+            // count repaints with it -- a download
+            // starting or landing moves it.
             if (headerTitle != null)
-                headerTitle.setText(favTotal36 >= 1 ? Lang.t(this, "hs_fav_talks") + " (" + favTotal36 + ")" + qTotalHeaderSuf2306() + favRemainHeaderSuf3222() + favDlHeaderSuf3217() : Lang.t(this, "hs_fav_talks"));
+                headerTitle.setText(favTotal36 >= 1 ? Lang.t(this, "hs_fav_talks") + " (" + favTotal36 + ")" + qTotalHeaderSuf2306() + favRemainHeaderSuf3222() + favDlHeaderSuf3217() + favDlProgHeaderSuf3227() : Lang.t(this, "hs_fav_talks"));
             // v15.67 (slice 2060): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.
             refreshFavJumpTarget();
             paintFavJumpBtnFromList();

@@ -818,8 +818,10 @@ public class HistoryActivity extends Activity {
         // v17.09 (slice 3222, D3): the header names
         // its remaining time after the total, before
         // the downloaded share (helper below).
+        // v17.10 (slice 3227, D3): the header counts
+        // its downloading talks after the share.
         // (helper below), zero keeps today's line.
-            headerTitle.setText(hsTotal34 >= 1 ? Lang.t(this, "hs_title") + " (" + hsTotal34 + ")" + qTotalHeaderSuf2304() + hsRemainHeaderSuf3222() + hsDlHeaderSuf3217() : Lang.t(this, "hs_title"));
+            headerTitle.setText(hsTotal34 >= 1 ? Lang.t(this, "hs_title") + " (" + hsTotal34 + ")" + qTotalHeaderSuf2304() + hsRemainHeaderSuf3222() + hsDlHeaderSuf3217() + hsDlProgHeaderSuf3227() : Lang.t(this, "hs_title"));
         hsStatsKnown40 = true;
         refreshHistoryPlayingMarks(); // v13.55: mark right on first paint, not one tick late
         applyHsSearch();
@@ -2446,6 +2448,39 @@ public class HistoryActivity extends Activity {
         return "";
     }
 
+    // v17.10 (slice 3227, D3): header downloading
+    // count -- the Talks header counts its
+    // downloading talks after the downloaded
+    // share, as do the Room drawer header and
+    // the Downloaded footer; this header named
+    // count + total + remaining + downloaded
+    // share while its rows mark a downloading
+    // talk (3207), so how many of the list are
+    // still downloading needed a row-by-row
+    // count. Same population the header
+    // count/total read, counting rows whose row
+    // mark shows the hourglass -- not downloaded
+    // (the badge predicate) and queued (the
+    // adopted 3207 snapshot, identity-resolved
+    // through the row stream resolver) -- so
+    // header and row marks can never disagree;
+    // duplicates count per row, like the header
+    // (N); zero keeps today's header exactly,
+    // never a guessed count.
+    private String hsDlProgHeaderSuf3227() {
+        if (hsAllItems == null || hsAllItems.isEmpty()) return "";
+        if (hsDlQueued3207 == null || hsDlQueued3207.isEmpty()) return "";
+        int n3227 = 0;
+        for (Prefs.HistEntry r3227 : hsAllItems) {
+            if (r3227 == null || histRowDl(r3227)) continue;
+            String stream3227 = histStreamUrlFor(r3227);
+            if (stream3227 == null || stream3227.length() == 0) continue;
+            if (hsDlQueued3207.contains(SiteHttp.identityUrl(stream3227))) n3227++;
+        }
+        if (n3227 > 0) return " \u00B7 \u23F3 " + n3227;
+        return "";
+    }
+
     private boolean histRowDl(Prefs.HistEntry e) {
         if (e == null) return false;
         String stream93 = histStreamUrlFor(e);
@@ -3408,8 +3443,11 @@ public class HistoryActivity extends Activity {
             // v17.09 (slice 3222, D3): remaining
             // repaints with it -- a spot moving under
             // the open list moves the sum.
+            // v17.10 (slice 3227, D3): the downloading
+            // count repaints with it -- a download
+            // starting or landing moves it.
             if (headerTitle != null)
-                headerTitle.setText(hsTotal34 >= 1 ? Lang.t(this, "hs_title") + " (" + hsTotal34 + ")" + qTotalHeaderSuf2304() + hsRemainHeaderSuf3222() + hsDlHeaderSuf3217() : Lang.t(this, "hs_title"));
+                headerTitle.setText(hsTotal34 >= 1 ? Lang.t(this, "hs_title") + " (" + hsTotal34 + ")" + qTotalHeaderSuf2304() + hsRemainHeaderSuf3222() + hsDlHeaderSuf3217() + hsDlProgHeaderSuf3227() : Lang.t(this, "hs_title"));
             // v15.67 (slice 2063): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.
             refreshHsJumpTarget();
             paintHsJumpBtnFromList();
