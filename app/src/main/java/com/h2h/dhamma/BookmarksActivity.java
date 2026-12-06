@@ -485,7 +485,7 @@ public class BookmarksActivity extends Activity {
         // v17.10 (slice 3227, D1): the header counts
         // its downloading talks after the share.
         // (helper below), zero keeps today's line.
-            headerTitle.setText(bmTotal35 >= 1 ? Lang.t(this, "bm_title") + " (" + bmTotal35 + ")" + qTotalHeaderSuf2305() + bmRemainHeaderSuf3222() + bmDlHeaderSuf3217() + bmDlProgHeaderSuf3227() : Lang.t(this, "bm_title"));
+            headerTitle.setText(Lang.t(this, "bm_title"));
         applyBmSearch();
     }
 
@@ -517,9 +517,7 @@ public class BookmarksActivity extends Activity {
         // Talks/Downloaded v16.04 shape; rides
         // this pass so a keystroke never leaves
         // a stale number on the button.
-        if (btnBmPlayAll != null) btnBmPlayAll.setText(Lang.t(this, "pl_play_all")
-                + " (" + (items == null ? 0 : items.size()) + ")"
-                + qTotalPlayAllSuf3197()); // v15.66 (slice 2055): Play-all follows the FILTERED list — the shown run is the run. First paint here (refresh() calls applyBmSearch), and every keystroke re-syncs it with the shown run; instant, never faded, the clear-X silent-pass rule.
+        if (btnBmPlayAll != null) btnBmPlayAll.setText(Lang.t(this, "pl_play_all"));
         // v15.67 (slice 2062): a search / sort / refresh re-shows the list — the jump button's cached target moves with it (new list, new filter), so refresh the target and repaint from the new position.
         refreshBmJumpTarget();
         paintBmJumpBtnFromList();
@@ -3453,7 +3451,7 @@ public class BookmarksActivity extends Activity {
             // count repaints with it -- a download
             // starting or landing moves it.
             if (headerTitle != null)
-                headerTitle.setText(bmTotal35 >= 1 ? Lang.t(this, "bm_title") + " (" + bmTotal35 + ")" + qTotalHeaderSuf2305() + bmRemainHeaderSuf3222() + bmDlHeaderSuf3217() + bmDlProgHeaderSuf3227() : Lang.t(this, "bm_title"));
+                headerTitle.setText(Lang.t(this, "bm_title"));
             // v15.67 (slice 2062): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.
             refreshBmJumpTarget();
             paintBmJumpBtnFromList();

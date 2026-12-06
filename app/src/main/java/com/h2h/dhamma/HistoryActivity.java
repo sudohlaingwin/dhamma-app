@@ -39,13 +39,6 @@ import android.widget.Toast;
 public class HistoryActivity extends Activity {
     private TextView headerTitle;
     private Button clearBtn;
-    private TextView totalValue;
-    private TextView totalLabel;
-    private TextView streakValue;
-    private TextView streakLabel;
-    private TextView topValue;
-    private TextView topSub;
-    private TextView topLabel;
     private TextView recentLabel;
     private ListView listView;
     private TextView emptyText;
@@ -205,13 +198,6 @@ public class HistoryActivity extends Activity {
                     : R.drawable.bg_gradient_day);
         headerTitle = findViewById(R.id.hsTitle);
         clearBtn = findViewById(R.id.hsClearBtn);
-        totalValue = findViewById(R.id.hsTotalValue);
-        totalLabel = findViewById(R.id.hsTotalLabel);
-        streakValue = findViewById(R.id.hsStreakValue);
-        streakLabel = findViewById(R.id.hsStreakLabel);
-        topValue = findViewById(R.id.hsTopValue);
-        topSub = findViewById(R.id.hsTopSub);
-        topLabel = findViewById(R.id.hsTopLabel);
         recentLabel = findViewById(R.id.hsRecentLabel);
         listView = findViewById(R.id.hsList);
         // v16.76 (slice 3059, D3): the History list gets
@@ -247,9 +233,6 @@ public class HistoryActivity extends Activity {
                 @Override public void onClick(View v) { confirmClear(); }
             });
         }
-        if (totalLabel != null) totalLabel.setText(Lang.t(this, "hs_total_label"));
-        if (streakLabel != null) streakLabel.setText(Lang.t(this, "hs_streak_label"));
-        if (topLabel != null) topLabel.setText(Lang.t(this, "hs_top_label"));
         if (recentLabel != null) recentLabel.setText(Lang.t(this, "hs_recent"));
         adapter = new BaseAdapter() {
             @Override public int getCount() { return hsDisplay.size(); }
@@ -369,10 +352,6 @@ public class HistoryActivity extends Activity {
         // v15.40 (slice 1908): cancel in-flight stats melts so a
         // destroy mid-melt never touches a detached card (the
         // update-gate dismissBlock hygiene, 1906).
-        Fx.cancelMeltText(totalValue);
-        Fx.cancelMeltText(streakValue);
-        Fx.cancelMeltText(topValue);
-        Fx.cancelMeltText(topSub);
     }
 
     // v15.68 (slice 2068): sort on this screen — the Downloaded
@@ -780,13 +759,6 @@ public class HistoryActivity extends Activity {
 
 
     private void refresh() {
-        long total = Prefs.statsTotal(this);
-        int streak = Prefs.statsStreak(this);
-        String[] top = Prefs.statsTopSayadaw(this);
-        // v15.65 (slice 2050): the search keeps its own copy of the
-        // unfiltered pick — a keystroke re-filters in memory (the
-        // Downloaded applyDlFilter shape), never re-reading the
-        // stats store per keystroke.
         hsAllItems = Prefs.statsRecent(this);
         // v15.96 (slice 2234): the total captured beside the pick — one parse per refresh, the search never re-reads the store per keystroke, so the total stays the unfiltered pick's size.
         hsTotal34 = hsAllItems == null ? 0 : hsAllItems.size();
@@ -795,22 +767,6 @@ public class HistoryActivity extends Activity {
         refreshHistDurCache(); // v15.86 (slice 2178): the duration snapshot fresh on first paint, beside the tick snapshot — the clocks read the snapshot, never a per-row parse
         refreshHistDlSet(); // v15.89 (slice 2193): the badge snapshot fresh on first paint, beside the duration snapshot — the rows read the snapshot, never a per-row store test
         refreshHistPosCache(); // v15.91 (slice 2204): the pos snapshot fresh on first paint, beside the badge snapshot
-        if (totalValue != null) {
-            meltStat40(totalValue, fmtDur(total));
-            totalValue.setTextColor(goldColor());
-        }
-        if (streakValue != null) {
-            meltStat40(streakValue, num(streak) + " " + Lang.t(this, "hs_days"));
-            streakValue.setTextColor(goldColor());
-        }
-        if (topValue != null) {
-            meltStat40(topValue, top == null ? "—" : top[0]);
-            topValue.setTextColor(goldColor());
-        }
-        if (topSub != null) {
-            meltStat40(topSub, top == null ? "" : fmtDur(Long.parseLong(top[1])));
-            topSub.setTextColor(subColor());
-        }
         // v15.96 (slice 2234): the header carries its total — the drawer header's own idiom, now on the full-list screen: the count sits beside the title in parens, ASCII digits; an empty list keeps the bare title, so the count never shows (0).
         if (headerTitle != null)
         // v17.08 (slice 3217, D3): the header counts
@@ -821,8 +777,7 @@ public class HistoryActivity extends Activity {
         // v17.10 (slice 3227, D3): the header counts
         // its downloading talks after the share.
         // (helper below), zero keeps today's line.
-            headerTitle.setText(hsTotal34 >= 1 ? Lang.t(this, "hs_title") + " (" + hsTotal34 + ")" + qTotalHeaderSuf2304() + hsRemainHeaderSuf3222() + hsDlHeaderSuf3217() + hsDlProgHeaderSuf3227() : Lang.t(this, "hs_title"));
-        hsStatsKnown40 = true;
+            headerTitle.setText(Lang.t(this, "hs_title"));
         refreshHistoryPlayingMarks(); // v13.55: mark right on first paint, not one tick late
         applyHsSearch();
     }
@@ -888,9 +843,7 @@ public class HistoryActivity extends Activity {
         // Talks/Downloaded v16.04 shape; rides
         // this pass so a keystroke never leaves
         // a stale number on the button.
-        if (btnHsPlayAll != null) btnHsPlayAll.setText(Lang.t(this, "pl_play_all")
-                + " (" + (items == null ? 0 : items.size()) + ")"
-                + qTotalPlayAllSuf3197());
+        if (btnHsPlayAll != null) btnHsPlayAll.setText(Lang.t(this, "pl_play_all"));
     }
 
     // v16.13 (slice 2397, D1): day-group headers over the shown
@@ -3367,26 +3320,6 @@ public class HistoryActivity extends Activity {
         if (tx.getVisibility() == android.view.View.VISIBLE && tx.getAlpha() >= 0.999f) Fx.fadeIn(tx, 250);
     }
 
-    // v15.40 (slice 1908): the stats cards melt on a value change
-    // instead of snapping — total hours, day streak, top sayadaw
-    // (+ its hours) are re-read on every refresh() (onCreate,
-    // onResume, clear-confirm, row-menu remove), and a return from
-    // the Room after listening flipped all three values in one
-    // frame. Same rhythm as the update-gate phase melt (1906):
-    // Fx.meltText dips 90ms, swaps at the bottom, rises 180ms
-    // (Decelerate); same-text is a no-op inside meltText, and a
-    // hidden/unsettled view adopts at once. The first refresh
-    // adopts (hsStatsKnown40) so the cards never melt under their
-    // own entrance; later refreshes melt only what changed. The
-    // gold/sub colour stamps stay bare — they re-stamp the same
-    // value every refresh, so there is nothing to melt.
-    private boolean hsStatsKnown40 = false;
-    private void meltStat40(android.widget.TextView tv, String want) {
-        if (tv == null || want == null) return;
-        if (!hsStatsKnown40) { tv.setText(want); return; }
-        Fx.meltText(tv, want);
-    }
-
     private void syncHistoryStrip() {
         // v13.55: playing-row mark — rebind once when the sounding talk changes under the list
         // (Talks v4.89/v11.15, same change-only rule): auto-advance, a Next from the strip, a
@@ -3455,7 +3388,7 @@ public class HistoryActivity extends Activity {
             // count repaints with it -- a download
             // starting or landing moves it.
             if (headerTitle != null)
-                headerTitle.setText(hsTotal34 >= 1 ? Lang.t(this, "hs_title") + " (" + hsTotal34 + ")" + qTotalHeaderSuf2304() + hsRemainHeaderSuf3222() + hsDlHeaderSuf3217() + hsDlProgHeaderSuf3227() : Lang.t(this, "hs_title"));
+                headerTitle.setText(Lang.t(this, "hs_title"));
             // v15.67 (slice 2063): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.
             refreshHsJumpTarget();
             paintHsJumpBtnFromList();

@@ -5302,8 +5302,7 @@ if (snd65 >= 0) currentIndex = snd65;
             String np = nowPlaying.getText().toString();
             if (!np.startsWith("\u25B6 ") && !np.startsWith("\u23F8") && !np.startsWith("\u26A0 ")
                     && !np.startsWith(Lang.t(this, "notif_state_buffering"))) {
-                nowPlaying.setText(talks.isEmpty() ? Lang.t(this, "choose_talk")
-                        : Lang.t(this, "room_count_prefix") + talks.size() + Lang.t(this, "room_count_suffix"));
+                nowPlaying.setText(Lang.t(this, "choose_talk"));
             }
         }
         cachedLang = Prefs.lang(this);
@@ -7484,7 +7483,7 @@ if (snd65 >= 0) currentIndex = snd65;
                     } else {
                     currentIndex = -1;
                     if (nowPlaying != null) {
-                        nowPlaying.setText(Lang.t(RoomActivity.this, "room_count_prefix") + talks.size() + Lang.t(RoomActivity.this, "room_count_suffix"));
+                        nowPlaying.setText(Lang.t(RoomActivity.this, "choose_talk"));
                         // v2.69: premium poll return-to-count pour — the
                         // mirror of the v2.66 load-complete count pour.
                         // A stale row used to snap the status line back
@@ -7538,7 +7537,7 @@ if (snd65 >= 0) currentIndex = snd65;
                         // to hide how many talks this sayadaw has
                         // until the list was reopened.
                         nowPlaying.setText(talks.isEmpty() ? Lang.t(RoomActivity.this, "choose_talk")
-                                : Lang.t(RoomActivity.this, "room_count_prefix") + talks.size() + Lang.t(RoomActivity.this, "room_count_suffix"));
+                                : Lang.t(RoomActivity.this, "choose_talk"));
                         // v2.69: same pour as the stale branch above —
                         // a notification stop used to snap the status
                         // line back to this count line in one frame.
@@ -8633,458 +8632,19 @@ if (snd65 >= 0) currentIndex = snd65;
             // only, and the header's own change-only guard
             // still owns every write below.
             syncOpenDrawerMarks46();
-            // v4.12: the drawer header counts its queue — "Play List
-            // (24)" — so the queue's size reads without counting
-            // rows. Language-neutral digits in parentheses, so no
-            // Lang key is needed; change-only, so a steady list
-            // never rewrites the header, and applyLangLabels still
-            // owns the base label on a language swap (the next tick
-            // re-adds the count, within 500ms).
             try {
                 android.widget.TextView plT = findViewById(R.id.roomPlayListTitle);
-                if (plT != null && talks != null && !talks.isEmpty()) {
-                    String want = Lang.t(RoomActivity.this, "playlist")
-                            + " (" + talks.size() + ")";
-                    // v4.24: the header also counts how many of this
-                    // list are already offline ("· ⬇ M"), so the
-                    // queue's offline share reads without counting
-                    // ⬇ marks. Zero keeps the plain count, like the
-                    // library footer's favourite count (v4.24).
-                    int dlCount = 0;
-                    for (int i = 0; i < talks.size(); i++)
-                        if (isDownloadedFile(talks.get(i).url)) dlCount++;
-                    if (dlCount > 0) want += " · ⬇ " + dlCount;
-                    // v4.26: the header also counts favourites
-                    // ("· ★ M"), mirroring the v4.24 offline
-                    // count beside it - the queue's favourite share
-                    // reads without counting stars. Zero keeps the
-                    // plain count, like the offline count does.
-                    int favCount = 0;
-                    for (int i = 0; i < talks.size(); i++)
-                        if (favSet.contains(SiteHttp.identityUrl(talks.get(i).url))) favCount++;
-                    if (favCount > 0) want += " · ★ " + favCount;
-                    // v4.27: the header also counts downloads
-                    // still queued ("· ⏳ N") — the rows already
-                    // carry their own ⏳ marks (v4.01/v4.24),
-                    // but the queue's pending share never read
-                    // in the header beside ⬇/★. Queued here
-                    // means waiting for Wi-Fi or mid-download,
-                    // never an already-saved talk.
-                    int queueCount = 0;
-                    for (int i = 0; i < talks.size(); i++)
-                        if (!isDownloadedFile(talks.get(i).url)
-                                && queuedDownloads.contains(talks.get(i).url)) queueCount++;
-                    if (queueCount > 0) want += " · ⏳ " + queueCount;
-                    // v4.32: the hand queue reads in the header too
-                    // ("· ◈ N") — distinct from the ⏳ download
-                    // queue above, so a listener sees at a glance
-                    // that Next will not follow the list order.
-                    // v11.04: the playing identity is the
-                    // scan-proven sounding talk
-                    // (soundingUrlForQueue), not the session
-                    // lastUrl alone — in the background-advance
-                    // window the service already sounds the next
-                    // talk while lastUrl still names the finished
-                    // one, so this header counted the sounding
-                    // talk as waiting (one too many) while the
-                    // clear dialog (v10.92) and the queue-only
-                    // gate counted it as playing. The scan
-                    // falls back to the indexed talk, then to
-                    // this sayadaw's session lastUrl, exactly
-                    // like those two sites — and like the row
-                    // marks (soundingIndexForBind) — so header,
-                    // rows, dialog and gate now agree in every
-                    // window, and a normal play (already popped)
-                    // still changes nothing.
-                    String playingUrl = soundingUrlForQueue();
-                    // v7.13: the hand-queue count is parse-aware —
-                    // the old loop walked this list's talks with a
-                    // raw contains, so a queue holding only foreign
-                    // (other-sayadaw v2) lines read as NO queue here
-                    // ("· ◈" missing) while the queue-only drawer
-                    // showed ◈ rows and Next handed over to them —
-                    // the widening v7.08/v7.12 gave the rows never
-                    // reached this header. Count the displayable
-                    // queue lines instead (drawerQueueDisplayLines:
-                    // in-list lines plus foreign v2 lines, stale
-                    // lines already skipped), still skipping the
-                    // talk now playing under the v5.81 rule, and
-                    // deduped by URL so a repeated line counts
-                    // once, exactly as the old talk loop did.
-                    int handQ = 0;
-                    java.util.ArrayList<String> handSeen =
-                            new java.util.ArrayList<String>();
-                    for (String handLine : drawerQueueDisplayLines()) {
-                        String handUrl = queueLineUrl(handLine);
-                        // v14.93 (slice 1751): dedup + sounding-skip read
-                        // the scheme-twin rule (the waitingQueueCountPure
-                        // shape) — a legacy http queue line for the
-                        // sounding talk counted as waiting, so the header
-                        // read "· ◈ N" one too many and twin lines
-                        // counted twice. Paths pass through identityUrl
-                        // unchanged, so a downloaded-file line dedups
-                        // exactly as before.
-                        if (handUrl.length() == 0 || handSeen.contains(SiteHttp.identityUrl(handUrl))) continue;
-                        handSeen.add(SiteHttp.identityUrl(handUrl));
-                        if (!SiteHttp.sameTalk(handUrl, playingUrl)) handQ++;
-                    }
-                    if (handQ > 0) want += " · ◈ " + handQ;
-                    // v5.64: the header also counts finished talks
-                    // ("· ✓ M") — the one share the count line never
-                    // carried: total, offline, favourites, pending
-                    // downloads and the hand queue all read here
-                    // (v4.12/v4.24/v4.26/v4.27/v4.32), but a listener
-                    // working through a sayadaw's list could not see
-                    // how many talks they had already heard without
-                    // counting ✓ marks down the rows. Same pattern
-                    // as the ★ count beside it: playedSet membership
-                    // (refreshed on finish, like the Up Next line's
-                    // ✓), zero keeps the plain line, and the
-                    // change-only guard still owns the write, so the
-                    // count steps within one 500ms tick of a finish.
-                    // Membership, not the row's playing exclusion:
-                    // a finished talk being replayed still counts
-                    // as heard, like ★ counts a favourited talk
-                    // while it plays.
-                    int playedCount = 0;
-                    for (int i = 0; i < talks.size(); i++)
-                        if (playedSet.contains(SiteHttp.identityUrl(talks.get(i).url))) playedCount++;
-                    if (playedCount > 0) want += " · ✓ " + playedCount;
-                    // v5.69: the header also counts half-heard talks
-                    // ("· ↺ M") — the one share the count line never
-                    // carried: total, offline, favourites, pending
-                    // downloads, hand queue and finished talks all
-                    // read here (v4.12/v4.24/v4.26/v4.27/v4.32/v5.64),
-                    // but a listener with several talks stopped
-                    // mid-way could not see how many without
-                    // counting ↺ marks down the rows. Same rule as
-                    // the row marks (v5.34/v5.59): saved spot over
-                    // 5s under the stream URL, or under the
-                    // downloaded-file path when already offline;
-                    // the playing row is excluded, so the count
-                    // always agrees with the ↺ marks on the rows.
-                    // One parse via talkPosKeysOver, not a
-                    // talkPosGet per talk per poll tick (v1.57
-                    // jank class); downloadedFileName comes from
-                    // the cache alone, no filesystem work.
-                    int resumeCount = 0;
-                    java.util.Set<String> resumeKeys =
-                            Prefs.talkPosKeysOver(RoomActivity.this, 5000);
-                    if (!resumeKeys.isEmpty()) {
-                        for (int i = 0; i < talks.size(); i++) {
-                            if (i == currentIndex) continue;
-                            String u = talks.get(i).url;
-                            if (resumeKeys.contains(u)) { resumeCount++; continue; }
-                            if (isDownloadedFile(u)) {
-                                String dlName = downloadedFileName(u);
-                                if (dlName != null && resumeKeys.contains(
-                                        downloadsFile(dlName).getAbsolutePath()))
-                                    resumeCount++;
-                            }
-                        }
-                    }
-                    if (resumeCount > 0) want += " · ↺ " + resumeCount;
-                    // v16.45 (slice 2761, D3): the drawer header also counts newly-added talks (" · ● M") — the drawer rows mark new talks with ● (v15.42) but the header counted everything else and never new. Same gap class as the v16.44 D5 Talks header count. Population follows the DRAWER dot verbatim over this list: drawerNewTalkUrls membership AND NOT played (playedSet) AND no resume spot over 5s (the resumeKeys set from talkPosKeysOver(ctx, 5000), stream URL plus the downloaded-path leg, exactly like the ↺ count above — the row's resumeMark gate) AND NOT the playing talk (skip i == currentIndex, the ↺ count's own exclusion). Foreign rows are NOT counted: their set is per-sayadaw (foreignNewSetForSayadaw), not this list's. Zero keeps the plain line, like every sibling guard; it sits after ↺ (last among the counts) before the Up Next line. No new read: the set is the per-load field, null-safe ⇒ 0.
-                    int newCount = 0;
-                    if (drawerNewTalkUrls != null) {
-                        for (int i = 0; i < talks.size(); i++) {
-                            if (i == currentIndex) continue;
-                            String uNew = talks.get(i).url;
-                            if (!drawerNewTalkUrls.contains(SiteHttp.identityUrl(uNew))) continue;
-                            if (playedSet.contains(SiteHttp.identityUrl(uNew))) continue;
-                            if (resumeKeys.contains(uNew)) continue;
-                            if (isDownloadedFile(uNew)) {
-                                String dlNameNew = downloadedFileName(uNew);
-                                if (dlNameNew != null && resumeKeys.contains(downloadsFile(dlNameNew).getAbsolutePath())) continue;
-                            }
-                            newCount++;
-                        }
-                    }
-                    if (newCount > 0) want += " · ● " + newCount;
-                    // v17.14 (slice 3247, D5+D6): the drawer
-                    // header also totals the bookmark and
-                    // playlist marks -- the drawer rows name
-                    // them per talk (v17.12/v17.13) but this
-                    // header counted every other state and
-                    // never these two. Sums of the row marks
-                    // over the list (the Main card semantics),
-                    // from the drawerBmCount3237/
-                    // drawerPlCount3242 cached maps only, so
-                    // the 500ms poll does map lookups, never a
-                    // prefs parse; the want.equals guard below
-                    // keeps a steady list from repainting.
-                    // After the new dot, before the Up Next
-                    // line and the sleep suffix, so
-                    // stripDrawerHeaderLive58 keeps them
-                    // structural. Hidden when 0.
-                    int bmTotal3247 = 0, plTotal3247 = 0;
-                    for (int i3247 = 0; i3247 < talks.size(); i3247++) {
-                        String id3247 = SiteHttp.identityUrl(talks.get(i3247).url);
-                        Integer bmN3247 = drawerBmCount3237.get(id3247);
-                        if (bmN3247 != null) bmTotal3247 += bmN3247.intValue();
-                        Integer plN3247 = drawerPlCount3242.get(id3247);
-                        if (plN3247 != null) plTotal3247 += plN3247.intValue();
-                    }
-                    // v4.13: Up Next line — the talk a Next tap would
-                    // jump to (wrapping at the last talk, exactly
-                    // like the tap and the v4.12 long-press preview),
-                    // so the queue's immediate future reads without
-                    // opening anything. Second line of the same
-                    // header view (wrap_content height, no new view);
-                    // count-only while no talk is current, and the
-                    // change-only guard keeps a steady list from
-                    // rewriting the header every tick.
-                    if (currentIndex >= 0 && currentIndex < talks.size() && talks.size() > 1) {
-                        // v4.17: the Up Next line gains a ⬇ when the
-                        // next talk is already saved offline — the
-                        // now-playing title got its offline mark in
-                        // v4.15, but the imminent talk's line never
-                        // said whether tapping Next would stream or
-                        // play offline. Same in-memory downloaded
-                        // set the rows use, so the poll stays cheap.
-                        QueueEntry fxUp = firstWaitingForeignEntry(); // v7.08: a foreign queue head is Up Next, named from its record (it has no row here)
-                        if (fxUp != null) {
-                            // v8.62: the foreign head used to read bare — title + sayadaw
-                            // only — while the in-list next talk below carries its full
-                            // mark set (◈/⬇/⏳/★/✓/↺, v4.17/v4.24/v4.26/v5.62/v5.94).
-                            // A foreign head is still the talk a Next tap will play
-                            // (handover), so it hid exactly the same surprises: a
-                            // downloaded talk read like a stream, a finished or
-                            // half-heard talk read like an unheard one. Same sources
-                            // as the in-list branch (same in-memory sets/maps, same
-                            // >5s stream-form spot + downloaded-file-form fallback),
-                            // same order (◈ first, then ⬇/⏳, ★, ✓, ↺); the ◈ number
-                            // uses the same waiting-ordinal rule (queue index + 1,
-                            // minus one when the playing talk sits earlier). The
-                            // change-only guard above still owns the write, so the
-                            // marks appear within one 500ms tick of landing.
-                            String fxMark = "";
-                            try {
-                                if (queueUrls != null) {
-                                    int fxQpos = queueLineIndexForUrl(fxUp.url);
-                                    if (fxQpos >= 0) {
-                                        int fxShown = fxQpos + 1;
-                                        // v12.26: playingUrl is the
-                                        // scan-proven sounding URL
-                                        // computed in this tick above,
-                                        // not the indexed talk.
-                                        if (playingUrl != null && playingUrl.length() > 0) {
-                                            int fxPlayPos = queueLineIndexForUrl(playingUrl);
-                                            if (fxPlayPos >= 0 && fxPlayPos < fxQpos) fxShown--;
-                                        }
-                                        fxMark = " ◈" + fxShown;
-                                    }
-                                }
-                            } catch (Exception ignored) {}
-                            if (isDownloadedFile(fxUp.url)) fxMark += " ⬇";
-                            else if (dlProgress.containsKey(fxUp.url)) fxMark += " ⏳" + dlProgress.get(fxUp.url) + "%";
-                            if (favSet.contains(SiteHttp.identityUrl(fxUp.url))) fxMark += " ★";
-                            if (playedSet.contains(SiteHttp.identityUrl(fxUp.url))) fxMark += " ✓";
-                            // v17.16 (slice 3257, D2): the drawer
-                            // header Up Next line names the
-                            // bookmark/playlist counts too, in
-                            // lockstep with the main line (D1)
-                            // it restates -- same drawer caches
-                            // by identity, hidden when 0.
-                            Integer fxBm3257 = drawerBmCount3237.get(SiteHttp.identityUrl(fxUp.url));
-                            Integer fxPl3257 = drawerPlCount3242.get(SiteHttp.identityUrl(fxUp.url));
-                            int fxRp = Prefs.talkPosGet(RoomActivity.this, fxUp.url);
-                            if (fxRp <= 5000 && isDownloadedFile(fxUp.url)) {
-                                String fxDlName = downloadedFileName(fxUp.url);
-                                if (fxDlName != null)
-                                    fxRp = Prefs.talkPosGet(RoomActivity.this,
-                                            downloadsFile(fxDlName).getAbsolutePath());
-                            }
-                            if (fxRp > 5000) fxMark += " ↺ " + formatTime(fxRp);
-                            want += "\n" + Lang.t(RoomActivity.this, "next_prefix") + (fxUp.title.length() > 0 ? fxUp.title : fxUp.url) + " · " + fxUp.sayadaw + fxMark + upNextDurSuf2386(fxUp.url);
-                        } else {
-int nxIdx = peekNextIndex(); // v4.32: Up Next names the queued head first
-                        Talk nx = talks.get(nxIdx >= 0 ? nxIdx : (currentIndex + 1) % talks.size());
-                        // v4.24: the Up Next line mirrors the row
-                        // marks — ⬇ when saved, else its live ⏳
-                        // percent while downloading, so tapping Next
-                        // never surprises with a stream it could
-                        // have waited out. Same in-memory maps, so
-                        // the poll stays cheap.
-                        String nxMark = "";
-                        // v5.94: the Up Next line gains its ◈ queue
-                        // position — the imminent talk is the queued
-                        // head whenever a queue exists (peekNextIndex
-                        // v4.32), yet the line named it with ⬇/⏳, ★,
-                        // ✓ and ↺ only, while every row naming that
-                        // talk carries its ◈ waiting number (drawer
-                        // rows v5.82, Room previews v5.92). Same
-                        // waiting-number rule as previewHeadMarks:
-                        // queue index + 1, minus one when the playing
-                        // talk sits earlier in the queue. Shown only
-                        // when the imminent talk is actually queued,
-                        // so an unqueued list-next reads exactly as
-                        // today; first suffix mark, ahead of ⬇/⏳.
-                        try {
-                            if (queueUrls != null) {
-                                // v7.38: line-aware, like previewHeadMarks
-                                // above — a v2-spelled in-list imminent
-                                // talk used to lose its ◈ here too.
-                                int qpos = queueLineIndexForUrl(nx.url);
-                                if (qpos >= 0) {
-                                    int shown = qpos + 1;
-                                    // v12.26: playingUrl is the
-                                    // scan-proven sounding URL
-                                    // computed in this tick above,
-                                    // not the indexed talk.
-                                    if (playingUrl != null && playingUrl.length() > 0) {
-                                        int playPos = queueLineIndexForUrl(playingUrl);
-                                        if (playPos >= 0 && playPos < qpos) shown--;
-                                    }
-                                    nxMark = " ◈" + shown;
-                                }
-                            }
-                        } catch (Exception ignored) {}
-                        if (isDownloadedFile(nx.url)) nxMark += " ⬇";
-                        else if (dlProgress.containsKey(nx.url)) nxMark += " ⏳" + dlProgress.get(nx.url) + "%";
-                        // v4.26: the Up Next line gains its star when
-                        // the imminent talk is a favourite - the
-                        // v4.17/v4.24 marks said saved/downloading
-                        // but never favourited, while the row itself
-                        // (v1.44) always had it.
-                        if (favSet.contains(SiteHttp.identityUrl(nx.url))) nxMark += " ★";
-                        // v5.62: the Up Next line gains the ✓ finished
-                        // and ↺ resume marks every other queue surface
-                        // already carries — the drawer rows (v5.34
-                        // ↺, ✓ since v1.44), the Talks preview (v5.50
-                        // ✓, v5.61 ↺) and the library preview (v5.50
-                        // ✓, v5.60 ↺) — but this header line, the
-                        // first glance at the imminent talk, read a
-                        // finished or half-heard talk exactly like
-                        // an unheard one. Same sources as the row
-                        // bind: playedSet (refreshed on finish) and
-                        // the >5s path-form fallback, so the line
-                        // always agrees with what a Next tap does.
-                        // The change-only guard above still owns
-                        // the write, so the marks appear within one
-                        // 500ms tick of a finish or a spot landing.
-                        if (playedSet.contains(SiteHttp.identityUrl(nx.url))) nxMark += " ✓";
-                        // v17.16 (slice 3257, D2): in-list twin
-                        // of the foreign branch above -- same
-                        // caches, same order, hidden when 0.
-                        Integer nxBm3257 = drawerBmCount3237.get(SiteHttp.identityUrl(nx.url));
-                        Integer nxPl3257 = drawerPlCount3242.get(SiteHttp.identityUrl(nx.url));
-                        int nxRp = Prefs.talkPosGet(RoomActivity.this, nx.url);
-                        if (nxRp <= 5000 && isDownloadedFile(nx.url)) {
-                            String nxDlName = downloadedFileName(nx.url);
-                            if (nxDlName != null)
-                                nxRp = Prefs.talkPosGet(RoomActivity.this,
-                                        downloadsFile(nxDlName).getAbsolutePath());
-                        }
-                        if (nxRp > 5000) nxMark += " ↺ " + formatTime(nxRp);
-                        want += "\n" + Lang.t(RoomActivity.this, "next_prefix") + nx.title + nxMark + upNextDurSuf2386(nx.url);
-                        }
-                    }
-                    // v16.04 (slice 2295): the drawer header also carries
-                    // the queue's total time ("· 2h 15m") — the last queue
-                    // surface without a duration: footer counts, chips
-                    // counts and Up Next marks all exist, but the header
-                    // never said how long the queue is. Sum over the
-                    // drawer list (talks — the same population as the
-                    // counts beside it), stream form first then the
-                    // downloaded path form — the v5.59 two legs, same
-                    // as the hairline — unknown durations skipped.
-                    // Hidden when the sum is 0/unknown: blank appends
-                    // nothing, the 2288 precedent. Rides the same
-                    // 500ms tick + change-only rule + header melt as
-                    // the header counts (the sum is structural, so a
-                    // queue change melts; the strip keeps it, unlike
-                    // the ⏳ percent and the sleep countdown).
-                    long qTotMs2295 = 0;
-                    for (int i = 0; i < talks.size(); i++) {
-                        String qTotUrl2295 = talks.get(i).url;
-                        Integer qTotDur2295 = drawerDurCache == null ? null : drawerDurCache.get(qTotUrl2295);
-                        if (qTotDur2295 == null && drawerDurCache != null && isDownloadedFile(qTotUrl2295)) {
-                            String qTotDl2295 = downloadedFileName(qTotUrl2295);
-                            if (qTotDl2295 != null)
-                                qTotDur2295 = drawerDurCache.get(downloadsFile(qTotDl2295).getAbsolutePath());
-                        }
-                        if (qTotDur2295 != null && qTotDur2295.intValue() > 0) qTotMs2295 += qTotDur2295.intValue();
-                    }
-
-                    // v16.09 (slice 2329): the queue's remaining time — same population as the 2295 total above, remaining = total − resume spot per talk (a spot <= 5000ms counts as unstarted and contributes its full duration, the 2320–2323 row rule; unknown duration skipped, a remaining <= 0 contributes 0); the gate lives in qTotalRemainSuf2329 (0 < remaining < total only).
-                    long qTotRemMs2329 = 0;
-                    for (int i = 0; i < talks.size(); i++) {
-                        String qTotUrl2329 = talks.get(i).url;
-                        Integer qTotDur2329 = drawerDurCache == null ? null : drawerDurCache.get(qTotUrl2329);
-                        if (qTotDur2329 == null && drawerDurCache != null && isDownloadedFile(qTotUrl2329)) {
-                            String qTotDl2329 = downloadedFileName(qTotUrl2329);
-                            if (qTotDl2329 != null)
-                                qTotDur2329 = drawerDurCache.get(downloadsFile(qTotDl2329).getAbsolutePath());
-                        }
-                        if (qTotDur2329 == null || qTotDur2329.intValue() <= 0) continue;
-                        int qTotRp2329 = Prefs.talkPosGet(RoomActivity.this, qTotUrl2329);
-                        if (qTotRp2329 <= 5000 && isDownloadedFile(qTotUrl2329)) {
-                            String qTotDlName2329 = downloadedFileName(qTotUrl2329);
-                            if (qTotDlName2329 != null)
-                                qTotRp2329 = Prefs.talkPosGet(RoomActivity.this,
-                                        downloadsFile(qTotDlName2329).getAbsolutePath());
-                        }
-                        if (qTotRp2329 <= 5000) qTotRemMs2329 += qTotDur2329.intValue();
-                        else if (qTotDur2329.intValue() > qTotRp2329) qTotRemMs2329 += qTotDur2329.intValue() - qTotRp2329;
-                    }
-                    String qTotRemSuf2329 = qTotalRemainSuf2329(qTotRemMs2329, qTotMs2295);
-                    if (qTotMs2295 > 0) want += " · " + qTotalFmtDur2295(qTotMs2295 / 1000) + qTotRemSuf2329;
-                    // v4.25: the drawer header carries the sleep
-                    // countdown too — the clock-row view hides
-                    // behind the open drawer, so a queue glance
-                    // would otherwise lose bedtime entirely. Same
-                    // three states as the clock row (armed, fading,
-                    // pause-suspended with the Settings guard), as
-                    // an in-place suffix on the same header text —
-                    // no new view, and the change-only guard above
-                    // still owns the write, so the header rewrites
-                    // at most once per ticking second.
-                    try {
-                        if (service != null) {
-                            long hRem = service.getSleepRemainingMs();
-                            long hSusp = service.getSleepSuspendedMs();
-                            if (service.isSleepFading()) want += " · 😴 " + Lang.t(RoomActivity.this, "notif_sleep_fading");
-                            else if (hRem > 0) want += " · 😴 " + formatTime((int) hRem);
-                            else if (hSusp > 0 && Prefs.sleepMinutes(RoomActivity.this) > 0)
-                                want += " · 😴 ⏸ " + formatTime((int) hSusp);
-                        }
-                    } catch (Exception ignored) {}
-                    // v14.58 (slice 1715): snapshot the header text
-                    // the rows are currently bound under — BEFORE
-                    // the write below rewrites it, with the live
-                    // parts stripped (see stripDrawerHeaderLive58):
-                    // the same baseline shape as the v14.56 chooser
-                    // header snapshot. A missing title view reads
-                    // "" on both sides, so it can never arm.
-                    String headerBefore58 = stripDrawerHeaderLive58(plT.getText().toString());
-                    if (!want.equals(plT.getText().toString())) plT.setText(want);
-                    // v14.58 (slice 1715): arm the header's melt —
-                    // only a structural change (see
-                    // stripDrawerHeaderLive58), primed only, drawer
-                    // open only, and only while the header sits
-                    // settled — the open pour (280ms) and the close
-                    // dissolve (220ms) both animate this view's
-                    // alpha/translation, and Fx.fadeIn cancels the
-                    // view's animator, so a melt landing mid-pour
-                    // would cut the header's own rise/fall short
-                    // (a missed melt, never a fight). A pure ⏳
-                    // percent tick and a pure sleep-countdown tick
-                    // read equal after the strip and never re-fire.
-                    boolean headerChanged58 = false;
+                if (plT != null) {
+                    String want = Lang.t(RoomActivity.this, "playlist");
+                    String headerBefore58 = plT.getText().toString();
+                    if (!want.equals(headerBefore58)) plT.setText(want);
                     if (drawerHeaderFadePrimed58 && isPlayListPanelOpen()
+                            && !want.equals(headerBefore58)
                             && plT.getAlpha() >= 0.999f
                             && Math.abs(plT.getTranslationX()) <= 0.5f
-                            && Math.abs(plT.getTranslationY()) <= 0.5f) {
-                        String headerAfter58 = stripDrawerHeaderLive58(plT.getText().toString());
-                        headerChanged58 = !headerAfter58.equals(headerBefore58);
-                    }
-                    if (headerChanged58) Fx.fadeIn(plT, 250);
+                            && Math.abs(plT.getTranslationY()) <= 0.5f)
+                        Fx.fadeIn(plT, 250);
                     refreshQueueBar72();
-                    // v14.58 (slice 1715): first-evaluation adopt
-                    // for the header arm — a load / rotation restore
-                    // never melts the header on top of the entrance
-                    // pour (v14.56 shape).
                     drawerHeaderFadePrimed58 = true;
                 }
             } catch (Exception ignored) {}
@@ -13776,7 +13336,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                 }
                 adapter.notifyDataSetChanged();
                 if (btnRetry != null) btnRetry.setVisibility(View.GONE);
-                if (nowPlaying != null) nowPlaying.setText(Lang.t(RoomActivity.this, "room_count_prefix") + talks.size() + Lang.t(RoomActivity.this, "room_count_suffix"));
+                if (nowPlaying != null) nowPlaying.setText(Lang.t(RoomActivity.this, "choose_talk"));
                 // the auto talk was already consumed before rotation (a
                 // restored list only exists after a completed load), so
                 // never let the recreated activity replay it from the
@@ -14773,7 +14333,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             lastQueueOnly30 = drawerQueueOnly;
             String wantTg = drawerQueueOnly
                     ? Lang.t(RoomActivity.this, "dl_menu_show_all_again")
-                    : "\u25C8 " + Lang.t(RoomActivity.this, "queue_clear_only") + (n > 0 ? " \u00B7 " + n : "");
+                    : "\u25C8 " + Lang.t(RoomActivity.this, "queue_clear_only");
             if (!wantTg.equals(tg.getText().toString())) {
                 if (flip30) {
                     // v14.43 (slice 1698): the flip label lands
@@ -14850,7 +14410,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             // paint snap, cancel-first on the was-visible
             // path (the 3004 stale-swap rule).
             if (cl.getVisibility() == android.view.View.VISIBLE) {
-                String wantClear3010 = Lang.t(RoomActivity.this, "queue_clear_yes") + (n > 0 ? " \u00B7 " + n : "");
+                String wantClear3010 = Lang.t(RoomActivity.this, "queue_clear_yes");
                 if (!wantClear3010.equals(cl.getText().toString())) {
                     if (clearWasVis3010) {
                         boolean settled3010 = cl.getAlpha() >= 0.999f && cl.getText().length() > 0;
@@ -14904,7 +14464,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                 // v16.70 (slice 3010, D1): the Clean count
                 // melts on the same gate as Clear above.
                 if (cln46.getVisibility() == android.view.View.VISIBLE) {
-                    String wantClean3010 = Lang.t(RoomActivity.this, "queue_clean_listened") + (listenedWaiting46 > 0 ? " \u00B7 " + listenedWaiting46 : "");
+                    String wantClean3010 = Lang.t(RoomActivity.this, "queue_clean_listened");
                     if (!wantClean3010.equals(cln46.getText().toString())) {
                         if (cleanWasVis3010) {
                             boolean settledClean3010 = cln46.getAlpha() >= 0.999f && cln46.getText().length() > 0;
@@ -18216,7 +17776,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                             }
                         } else {
                             if (nowPlaying != null) {
-                                nowPlaying.setText(Lang.t(RoomActivity.this, "room_count_prefix") + talks.size() + Lang.t(RoomActivity.this, "room_count_suffix"));
+                                nowPlaying.setText(Lang.t(RoomActivity.this, "choose_talk"));
                                 // v2.66: premium load-complete count pour — a
                                 // successful Room load used to swap the
                                 // loading line for this count line in one

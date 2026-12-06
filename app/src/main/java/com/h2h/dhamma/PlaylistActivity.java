@@ -894,8 +894,7 @@ public class PlaylistActivity extends Activity {
         // the downloaded share (helper below).
         // v17.10 (slice 3227, D5): the header counts
         // its downloading talks after the share.
-        meltHeader40(headerTitle, items.isEmpty() ? name
-                : name + " (" + items.size() + ")" + qTotalHeaderSuf3187() + plRemainHeaderSuf3222() + plDlHeaderSuf3217() + plDlProgHeaderSuf3227());
+        meltHeader40(headerTitle, name);
         meltHeader40(headerBtn, Lang.t(this, "back"));
         // v17.04 (slice 3197, D5): the Play-all
         // button names its run -- Talks and
@@ -909,8 +908,7 @@ public class PlaylistActivity extends Activity {
         // and header can never disagree;
         // hidden-when-0. onResume repaints
         // through showDetail, like the header.
-        if (playAllBtn != null) playAllBtn.setText(Lang.t(this, "pl_play_all")
-                + " (" + items.size() + ")" + qTotalHeaderSuf3187());
+        if (playAllBtn != null) playAllBtn.setText(Lang.t(this, "pl_play_all"));
         Fx.crossfadeStripBtn(playAllBtn, !items.isEmpty());
         Fx.crossfadeStripBtn(plShuffleBtn, !items.isEmpty());
         // v15.77 (slice 2120): detail rows are talks, not lists
@@ -2975,8 +2973,7 @@ public class PlaylistActivity extends Activity {
             // count repaints with it -- a download
             // starting or landing moves it.
             if (curList != null && headerTitle != null && items != null)
-                headerTitle.setText(items.isEmpty() ? curList
-                        : curList + " (" + items.size() + ")" + qTotalHeaderSuf3187() + plRemainHeaderSuf3222() + plDlHeaderSuf3217() + plDlProgHeaderSuf3227());
+                headerTitle.setText(curList);
             // v15.74 (slice 2103): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.
             refreshPlJumpTarget();
             paintPlJumpBtnFromList();

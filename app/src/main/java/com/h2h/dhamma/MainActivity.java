@@ -85,7 +85,6 @@ public class MainActivity extends Activity {
     // v16.11 (slice 2353): the global talk search results — today Main search matches sayadaw name + group only (applyFilter), and TalkIndex.search (v15.62) has zero callers; while a query is active and the index returns hits, these hold the hit list and its ListView inside the grid's own FrameLayout (the grid goes GONE, never a new permanent Main rail — Nov 25 cleanup: Main = title + search + grid + strip + nav only). Each hit is a TalkIndex.Entry (talk title + sayadaw name + identity URL); tap jumps to that talk through TalksActivity's existing autoUrl extra, which auto-opens the Room for it after the chooser loads (no new TalksActivity mechanism — autoUrl is the shipped jump-to-talk path). The note line is the TalkIndex.indexedSayadaws honesty note ("indexed N of M"); the sizes follow the font-size setting (the search field's 14/16/20 idiom).
     private android.widget.ListView talkResultsList2353;
     private java.util.List<TalkIndex.Entry> talkHits2353 = new java.util.ArrayList<TalkIndex.Entry>();
-    private android.widget.TextView talkNote2353;
     private android.widget.BaseAdapter talkResultsAdapter2353;
     private float talkTitleSp2353 = 16f;
     private float talkSubSp2353 = 13f;
@@ -2877,10 +2876,6 @@ public class MainActivity extends Activity {
         // on the talk-results list (Fx.goldEdge2851).
         Fx.goldEdge2851(talkResultsList2353);
         if (talkResultsList2353 != null) {
-            talkNote2353 = new android.widget.TextView(this);
-            int pad2353 = (int) (12 * getResources().getDisplayMetrics().density + 0.5f);
-            talkNote2353.setPadding(pad2353, pad2353, pad2353, pad2353 / 2);
-            talkResultsList2353.addHeaderView(talkNote2353, null, false);
             talkResultsAdapter2353 = new TalkResultsAdapter2353();
             talkResultsList2353.setAdapter(talkResultsAdapter2353);
             talkResultsList2353.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
@@ -3802,12 +3797,6 @@ public class MainActivity extends Activity {
                 talkBmCount3262 = new java.util.HashMap<String, Integer>(); // v17.17 (slice 3262, D4)
                 talkPlCount3262 = new java.util.HashMap<String, Integer>();
             }
-        }
-        if (talkNote2353 != null) {
-            int indexed2353 = TalkIndex.indexedSayadaws(Prefs.talkIndexRaw(this)).size();
-            talkNote2353.setText(String.format(Lang.t(this, "talk_search_indexed"), indexed2353, all.size()));
-            talkNote2353.setTextColor(cachedNight ? android.graphics.Color.parseColor("#C9BBA3") : android.graphics.Color.parseColor("#7A6A58"));
-            talkNote2353.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkSubSp2353);
         }
         if (talkResultsAdapter2353 != null) talkResultsAdapter2353.notifyDataSetChanged();
         if (show2353) {

@@ -449,7 +449,7 @@ public class FavouritesActivity extends Activity {
         // v17.10 (slice 3227, D2): the header counts
         // its downloading talks after the share.
         // (helper below), zero keeps today's line.
-            headerTitle.setText(favTotal36 >= 1 ? Lang.t(this, "hs_fav_talks") + " (" + favTotal36 + ")" + qTotalHeaderSuf2306() + favRemainHeaderSuf3222() + favDlHeaderSuf3217() + favDlProgHeaderSuf3227() : Lang.t(this, "hs_fav_talks"));
+            headerTitle.setText(Lang.t(this, "hs_fav_talks"));
         applyFavSearch();
     }
 
@@ -504,9 +504,7 @@ public class FavouritesActivity extends Activity {
         // Talks/Downloaded v16.04 shape; rides
         // this pass so a keystroke never leaves
         // a stale number on the button.
-        if (btnFavPlayAll != null) btnFavPlayAll.setText(Lang.t(this, "pl_play_all")
-                + " (" + (items == null ? 0 : items.size()) + ")"
-                + qTotalPlayAllSuf3197()); // v15.65 (slice 2048): Play-all follows the FILTERED list — the shown run is the run. First paint here (refresh() calls applyFavSearch), and every keystroke re-syncs it with the shown run; instant, never faded, the clear-X silent-pass rule.
+        if (btnFavPlayAll != null) btnFavPlayAll.setText(Lang.t(this, "pl_play_all"));
         // v15.67 (slice 2060): a search / sort / refresh re-shows the list — the jump button's cached target moves with it (new list, new filter), so refresh the target and repaint from the new position.
         refreshFavJumpTarget();
         paintFavJumpBtnFromList();
@@ -3337,7 +3335,7 @@ public class FavouritesActivity extends Activity {
             // count repaints with it -- a download
             // starting or landing moves it.
             if (headerTitle != null)
-                headerTitle.setText(favTotal36 >= 1 ? Lang.t(this, "hs_fav_talks") + " (" + favTotal36 + ")" + qTotalHeaderSuf2306() + favRemainHeaderSuf3222() + favDlHeaderSuf3217() + favDlProgHeaderSuf3227() : Lang.t(this, "hs_fav_talks"));
+                headerTitle.setText(Lang.t(this, "hs_fav_talks"));
             // v15.67 (slice 2060): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.
             refreshFavJumpTarget();
             paintFavJumpBtnFromList();

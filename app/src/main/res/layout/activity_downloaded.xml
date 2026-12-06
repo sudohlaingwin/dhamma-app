@@ -104,50 +104,6 @@
          libListenedFiles scan beside chipDlNewN, so the two
          counts are exact complements. -->
     <!-- v16.84 (slice 3097, D3) activity_downloaded.xml: filter-chip row clipChildren=false so the selected pill lift shadow shows; visual only. -->
-    <!-- v15.99 (slice 2258): search result count — "N / M" under
-         the filter chips while a search or filter narrows the
-         list; GONE while unfiltered, so the chips and the footer
-         never move. -->
-    <TextView
-        android:id="@+id/dlSearchCount"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:gravity="start"
-        android:textColor="@color/muted"
-        android:textSize="13sp"
-        android:visibility="gone" />
-    <TextView
-        android:id="@+id/totalText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textColor="@color/muted"
-        android:textSize="13sp" />
-    <!-- v16.14 (slice 2413, R1): storage-usage bar — the downloaded total (the footer's own sum) against the device's storage capacity (StatFs on the download dir): a thin gold bar (the strip's 4dp shape) + a small muted line "Total X MB / Y GB". GONE unless the library is non-empty and the capacity read succeeds; refreshDlStorageBar13 owns it. -->
-    <LinearLayout
-        android:id="@+id/dlStorageBar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:orientation="vertical"
-        android:visibility="gone">
-        <ProgressBar
-            android:id="@+id/dlStorageBarFill"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="4dp"
-            android:max="1000"
-            android:progress="0"
-            android:progressDrawable="@drawable/progress_pill" />
-        <TextView
-            android:id="@+id/dlStorageBarLabel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="@color/muted"
-            android:textSize="12sp" />
-    </LinearLayout>
     <TextView
         android:id="@+id/emptyText"
         android:layout_width="match_parent"
