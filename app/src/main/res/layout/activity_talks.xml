@@ -141,7 +141,6 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/search_bg"
-            android:elevation="4dp"
             android:drawableStart="@drawable/ic_search"
             android:drawablePadding="8dp"
             android:hint="တရားခေါင်းစဉ် ရှာပါ…"
@@ -157,7 +156,6 @@
              chooser's ✕ was the last ✕ control without a badge. -->
         <TextView
             android:id="@+id/talkSearchClear"
-            android:elevation="4dp"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="@drawable/glass_icon_3d"
@@ -212,7 +210,6 @@
         android:visibility="gone">
         <Button
             android:id="@+id/btnTalkPlayAll"
-            android:elevation="4dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -227,7 +224,6 @@
          are set in code. nav_glass is reused, no new drawable. -->
     <LinearLayout
         android:id="@+id/talkContinueRow"
-        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -306,7 +302,6 @@
     <!-- v16.84 (slice 3097, D5) activity_talks.xml: empty Browse + retry glass CTA buttons elevation 4dp; visual only. -->
     <Button
         android:id="@+id/btnTalkBrowse"
-        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
@@ -321,7 +316,6 @@
         android:layout_marginTop="12dp" />
     <Button
         android:id="@+id/btnRetry"
-        android:elevation="4dp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
@@ -398,7 +392,6 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="160dp"
             android:background="@drawable/top_btn_bg"
-            android:elevation="8dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="↓"
@@ -422,7 +415,6 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="88dp"
             android:background="@drawable/top_btn_bg"
-            android:elevation="8dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="▶"
@@ -437,7 +429,6 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="16dp"
             android:background="@drawable/top_btn_bg"
-            android:elevation="8dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="↑"
@@ -456,7 +447,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:background="@drawable/nav_glass"
-        android:elevation="8dp"
         android:orientation="vertical"
         android:padding="10dp"
         android:visibility="gone">

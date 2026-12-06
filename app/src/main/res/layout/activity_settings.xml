@@ -982,7 +982,6 @@
         android:layout_marginRight="16dp"
         android:layout_marginBottom="16dp"
         android:background="@drawable/nav_glass"
-        android:elevation="8dp"
         android:orientation="vertical"
         android:padding="10dp"
         android:visibility="gone">

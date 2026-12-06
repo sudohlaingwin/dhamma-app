@@ -54,7 +54,6 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/search_bg"
-            android:elevation="4dp"
             android:drawableStart="@drawable/ic_search"
             android:drawablePadding="8dp"
             android:hint="Search..."
@@ -120,7 +119,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:background="@drawable/nav_glass"
-        android:elevation="8dp"
         android:orientation="vertical"
         android:padding="10dp"
         android:visibility="gone">
@@ -244,7 +242,6 @@
         android:background="@drawable/nav_glass"
         android:layout_marginTop="12dp"
         android:layout_marginBottom="4dp"
-        android:elevation="8dp"
         android:orientation="horizontal"
         android:padding="6dp">
         <LinearLayout

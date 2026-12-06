@@ -23,14 +23,12 @@
         android:textColor="@color/muted"
         android:textSize="13sp" />    <Button
         android:id="@+id/btnDlPlayAll"
-        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="▶ အားလုံး ဆက်တိုက် ဖွင့်မယ်" />
     <Button
         android:id="@+id/btnDlDeleteAll"
-        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -46,7 +44,6 @@
         android:orientation="horizontal">
         <EditText
             android:id="@+id/searchDl"
-            android:elevation="4dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -59,7 +56,6 @@
             android:textColorHint="@color/muted" />
         <Button
             android:id="@+id/btnClearDlSearch"
-            android:elevation="4dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginLeft="8dp"
@@ -97,7 +93,6 @@
     <!-- v16.84 (slice 3097, D5) activity_downloaded.xml: empty-library Browse glass CTA button elevation 4dp; visual only. -->
     <Button
         android:id="@+id/btnDlBrowse"
-        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
@@ -115,7 +110,6 @@
          chooser's, so no new Lang key. -->
     <LinearLayout
         android:id="@+id/dlContinueRow"
-        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -177,7 +171,6 @@
     <!-- v16.13 (slice 2398, D2): the "Downloading" section — one row per live download (title + live % + thin gold bar), built in code by refreshDlDownloadingSection98 on the 1s tick. It sits above the list, under the Continue row (the Play-new / Continue slot — the same glass card, the same 8dp step), so it never touches the ListView: display positions stay pure row positions, and the rows are not playable / deletable / swipeable like library rows. GONE unless a download is in progress. -->
     <LinearLayout
         android:id="@+id/dlDownloadingSection"
-        android:elevation="4dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -242,7 +235,6 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="160dp"
             android:background="@drawable/top_btn_bg"
-            android:elevation="8dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="↓"
@@ -258,7 +250,6 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="88dp"
             android:background="@drawable/top_btn_bg"
-            android:elevation="8dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="▶"
@@ -274,7 +265,6 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="16dp"
             android:background="@drawable/top_btn_bg"
-            android:elevation="8dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:text="↑"
@@ -305,7 +295,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:background="@drawable/nav_glass"
-        android:elevation="8dp"
         android:orientation="vertical"
         android:padding="10dp"
         android:visibility="gone">
