@@ -2669,6 +2669,7 @@ public class RoomActivity extends Activity {
         String url = bookmarkTalkUrl();
         if (url == null || url.length() == 0) { seekBar.setBookmarks(null); return; }
         seekBar.setBookmarks(Prefs.bookmarkListBoth(this, url));
+        drawerBmCount3237 = Prefs.bookmarkCountsByIdentity(this); // v17.12 (slice 3237, D3+D5): add/delete/fresh-track funnel
     }
 
     private void onBookmarkAdd() {
@@ -4215,6 +4216,13 @@ public class RoomActivity extends Activity {
     // getStringSet() twice for every row on every scroll bind.
     private java.util.Set<String> playedSet = new java.util.HashSet<String>();
     private java.util.Set<String> favSet = new java.util.HashSet<String>();
+    // v17.12 (slice 3237, D3+D5): bookmark counts by talk
+    // identity for the drawer rows and the now-playing
+    // line -- one parse per refreshMarkSets (and per
+    // refreshBookmarkTicks, the add/delete funnel), so
+    // the drawer bind and the 500ms poll read this cached
+    // map only, never prefs per row or per tick.
+    private java.util.Map<String, Integer> drawerBmCount3237 = new java.util.HashMap<String, Integer>();
     // v15.42 (slice 1922): newly-added talks — the identity URLs
     // that arrived since the previous Talks load of this
     // sayadaw (TalkListCache new-set, replaced per load). The
@@ -4417,6 +4425,7 @@ public class RoomActivity extends Activity {
         // listen repaints the fraction at once; getView reads
         // this map only, never talkDurGet per row.
         drawerDurCache = Prefs.talkDurMap(RoomActivity.this);
+        drawerBmCount3237 = Prefs.bookmarkCountsByIdentity(RoomActivity.this); // v17.12 (slice 3237, D3+D5)
         refreshQueuedSet(); // v4.01: queued-download marks refresh with the other marks
     }
 
@@ -7364,6 +7373,17 @@ if (snd65 >= 0) currentIndex = snd65;
                     // strip keeps only the download-progress live legs).
                     String listenedMark = (currentIndex >= 0 && currentIndex < talks.size()
                             && playedSet.contains(SiteHttp.identityUrl(talks.get(currentIndex).url))) ? "✓ " : "";
+                    // v17.12 (slice 3237, D5): the sounding
+                    // talk's bookmark count, after the
+                    // listened tick -- the drawer order.
+                    // Cached-map lookup only (500ms poll),
+                    // hidden when 0. stripNowPlayingLive95
+                    // leaves it in place, so it is structural:
+                    // a count change pours once like the tick
+                    // landing, steady polls never churn.
+                    Integer bmN3237 = (currentIndex >= 0 && currentIndex < talks.size())
+                            ? drawerBmCount3237.get(SiteHttp.identityUrl(talks.get(currentIndex).url)) : null;
+                    String bmMark3237 = bmN3237 != null && bmN3237.intValue() > 0 ? "🔖" + bmN3237.intValue() + " " : "";
                     // v4.27: the sounding talk's own download
                     // progress ("⏳ 42% ") — ⬇ already owns a
                     // saved talk, so this fires only while its
@@ -7406,7 +7426,7 @@ if (snd65 >= 0) currentIndex = snd65;
                                     : (service.isBuffering() && !service.isHoldPaused()
                                             ? Lang.t(RoomActivity.this, "notif_state_buffering") + " " : "▶ ")))
                             // v15.99 (slice 2261): the listened mark joins the line, after the star.
-                            + queuePos + dlMark + progMark + favMark + listenedMark + service.getCurrentTitle() + endedSuf;
+                            + queuePos + dlMark + progMark + favMark + listenedMark + bmMark3237 + service.getCurrentTitle() + endedSuf; // v17.12 (slice 3237, D5)
                     // v13.40: status-line guards (M9/F5 class, poll/tick +
                     // loadTalks/playTalk/bind) — nowPlaying is a field assigned
                     // from findViewById in onCreate, so a missing roomNowPlaying
@@ -17600,7 +17620,14 @@ if (snd67q >= 0) currentIndex = snd67q;
             // no label fade).
             String newMark41 = (!rowPlaying116 && !played && resumeMark.length() == 0
                     && drawerNewTalkUrls != null && drawerNewTalkUrls.contains(SiteHttp.identityUrl(t.url))) ? "● " : "";
-            if (titleView != null) titleView.setText((held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying116, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + handMark + (fav ? "★ " : "") + (downloaded ? "⬇ " : "") + queueMark + (played && !rowPlaying116 ? "✓ " : "") + newMark41 + t.title + resumeMark + remSuf2323 + pctSuf2338);
+            // v17.12 (slice 3237, D3): the bookmark count,
+            // after the listened tick and before the new
+            // dot -- the Talks row order. Cached-map lookup
+            // by identity only (the drawer rebinds on the
+            // 500ms poll), hidden when 0.
+            Integer bmN3237 = drawerBmCount3237.get(SiteHttp.identityUrl(t.url));
+            String bmMark3237 = bmN3237 != null && bmN3237.intValue() > 0 ? "🔖" + bmN3237.intValue() + " " : "";
+            if (titleView != null) titleView.setText((held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying116, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + handMark + (fav ? "★ " : "") + (downloaded ? "⬇ " : "") + queueMark + (played && !rowPlaying116 ? "✓ " : "") + bmMark3237 + newMark41 + t.title + resumeMark + remSuf2323 + pctSuf2338);
             // v15.30 (slice 1820): the sounding-row title colour melts on the flip instead of snapping — the last snap in the sounding-row transition (card v14.32, hairline v15.26, clock v15.26, held wash v15.29): the 500ms poll rebinds the drawer on a resync, and getView swapped the title colour in one frame (bare setTextColor), so a talk advancing, ending or handing over with the drawer open flashed the gold name in or out while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — its reason was that fading the whole label to ease a 2-char mark would flash the row; here no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▶/★/✓/⬇ marks + title text stay instant; the listened dim (alpha, below) now melts (v15.38, slice 1888).
             if (titleView != null) Fx.crossfadeTextColor(titleView, rowPlaying116
                     ? android.graphics.Color.parseColor("#C9A227")

@@ -3106,6 +3106,71 @@ public class Prefs {
         try { return statsPlaylistCountPure(playlistRaw(c)); }
         catch (Exception ignored) { return 0; }
     }
+    // Bookmark counts by talk (v17.12, slice 3237): identity
+    // -> distinct saved-mark count, for the row/card marks
+    // on the reachable screens (Talks / Downloaded / Room
+    // drawer + now-playing / Main card). The dedup loop is
+    // statsBookmarkCountPure's exact shape -- (identity,
+    // minute) seen-set, path-form lines resolved through
+    // the dlMap reverse -- grouped by identity at the end,
+    // so the per-talk counts sum to the Settings total and
+    // can never disagree with it. An unresolved path-form
+    // line keys by its full path (the Downloaded row's own
+    // form). The store is capped at BOOKMARK_CAP lines, so
+    // one parse per refresh pass is cheap; callers cache
+    // the map beside their mark caches, never per bind.
+    // Malformed lines skipped, fail-open empty.
+    public static java.util.Map<String, Integer> bookmarkCountsByIdentityPure(String raw,
+            java.util.Map<String, String> fileToUrl) {
+        java.util.Map<String, Integer> out = new java.util.HashMap<String, Integer>();
+        if (raw == null || raw.length() == 0) return out;
+        java.util.Set<String> seen = new java.util.HashSet<String>();
+        for (String line : raw.split("\n")) {
+            if (line == null) continue;
+            int t = line.indexOf('\t');
+            if (t <= 0) continue;
+            String url = line.substring(0, t);
+            int pos;
+            try { pos = Integer.parseInt(line.substring(t + 1)); }
+            catch (Exception ignored) { continue; }
+            if (pos <= 0 || url.length() == 0) continue;
+            String id = url;
+            if (url.startsWith("/")) {
+                String fn = url.substring(url.lastIndexOf('/') + 1);
+                String stream = fileToUrl == null ? null : fileToUrl.get(fn);
+                if (stream != null && stream.length() > 0) id = stream;
+            } else {
+                String ident = SiteHttp.identityUrl(url);
+                if (ident != null && ident.length() > 0) id = ident;
+            }
+            seen.add(id + ":" + pos);
+        }
+        for (String key : seen) {
+            String id = key.substring(0, key.lastIndexOf(':'));
+            Integer n = out.get(id);
+            out.put(id, Integer.valueOf(n == null ? 1 : n.intValue() + 1));
+        }
+        return out;
+    }
+    public static java.util.Map<String, Integer> bookmarkCountsByIdentity(Context c) {
+        try {
+            java.util.Map<String, String> rev = new java.util.HashMap<String, String>();
+            try {
+                org.json.JSONObject map = new org.json.JSONObject(
+                        sp(c).getString("dlMap", "{}"));
+                java.util.Iterator<String> keys = map.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    String fn = map.optString(k, "");
+                    if (fn.length() > 0 && !rev.containsKey(fn)) {
+                        String ident = SiteHttp.identityUrl(k);
+                        rev.put(fn, ident == null ? k : ident);
+                    }
+                }
+            } catch (Exception ignored) {}
+            return bookmarkCountsByIdentityPure(sp(c).getString(BOOKMARK_KEY, ""), rev);
+        } catch (Exception ignored) { return new java.util.HashMap<String, Integer>(); }
+    }
     // Seconds listened on one "yyyy-MM-dd" day, or 0 for an invalid
     // day (v16.11, slice 2358: the stats rows read single days through
     // this, never the raw store — the pure core stays sim-mirrorable

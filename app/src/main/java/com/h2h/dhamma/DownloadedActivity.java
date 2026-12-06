@@ -312,6 +312,16 @@ public class DownloadedActivity extends Activity {
     // exactly — never a guessed name.
     private java.util.Map<String, String> libSayadawMap =
             new java.util.HashMap<String, String>();
+    // v17.12 (slice 3237, D2): bookmark counts by shelf
+    // filename for the library rows -- built once per load
+    // in refreshLibMarkCache beside libSayadawMap, from
+    // Prefs.bookmarkCountsByIdentity (the Settings-total
+    // dedup): the stream identity via the dlMap reverse
+    // (single-claim only, the v8.43 rule) plus any
+    // unresolved path-form count under the file's own
+    // path. getView reads this map only, never prefs.
+    private java.util.Map<String, Integer> libBmCount3237 =
+            new java.util.HashMap<String, Integer>();
 
     private String dlSortLabel() {
         if (dlSortMode == 1) return Lang.t(DownloadedActivity.this, "sort_az");
@@ -349,6 +359,7 @@ public class DownloadedActivity extends Activity {
         libUrlToPath = new java.util.HashMap<String, String>();
         libDurMap = new java.util.HashMap<String, Integer>();
         libSayadawMap = new java.util.HashMap<String, String>();
+        libBmCount3237 = new java.util.HashMap<String, Integer>(); // v17.12 (slice 3237, D2)
         // v15.31 (slice 1825): the state-glyph map re-adopts with the
         // other per-load caches — a rescan's rows set their glyphs
         // instantly (first sighting) on top of the list pour.
@@ -396,6 +407,32 @@ public class DownloadedActivity extends Activity {
                 if (sd.length() > 0) libSayadawMap.put(e.file.getName(), sd);
                 String id66 = SiteHttp.identityUrl(u);
                 if (id66 != null) libUrlToPath.put(id66, e.file.getAbsolutePath());
+            }
+            // v17.12 (slice 3237, D2): fold the identity
+            // bookmark counts onto shelf filenames -- one
+            // parse for the whole shelf, the libResumeMap
+            // shape. A resolved path-form mark already
+            // folded into the identity count inside Prefs,
+            // so the path leg below only adds marks whose
+            // file dlMap never claimed; the two legs can
+            // never double-name one mark.
+            java.util.Map<String, Integer> bmById3237 =
+                    Prefs.bookmarkCountsByIdentity(DownloadedActivity.this);
+            if (!bmById3237.isEmpty()) {
+                for (Entry e : entries) {
+                    int n3237 = 0;
+                    Integer pathN3237 = bmById3237.get(e.file.getAbsolutePath());
+                    if (pathN3237 != null) n3237 += pathN3237.intValue();
+                    if (fileClaimCount.get(e.file.getName()) == null
+                            || fileClaimCount.get(e.file.getName()) <= 1) {
+                        String u3237 = fileToUrl.get(e.file.getName());
+                        if (u3237 != null) {
+                            Integer idN3237 = bmById3237.get(SiteHttp.identityUrl(u3237));
+                            if (idN3237 != null) n3237 += idN3237.intValue();
+                        }
+                    }
+                    if (n3237 > 0) libBmCount3237.put(e.file.getName(), Integer.valueOf(n3237));
+                }
             }
             String savedUrl = pp.getString("lastPosUrl", "");
             int savedPos = pp.getInt("lastPos", 0);
@@ -28467,9 +28504,16 @@ public class DownloadedActivity extends Activity {
             // exactly; a recycled row rebinds its spans on
             // every bind. String.valueOf keeps the old
             // null-title rendering ("null").
+            // v17.12 (slice 3237, D2): the bookmark count,
+            // after the listened tick and before the new
+            // dot -- the Talks row order. Per-load cache
+            // lookup by filename, hidden when 0.
+            Integer bmN3237 = libBmCount3237.get(e.file.getName());
+            String bmMark3237 = bmN3237 != null && bmN3237.intValue() > 0 ? "🔖" + bmN3237.intValue() + " " : "";
             String prefix2870 = Fx.soundingRowMark(rowPlaying, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(DownloadedActivity.this, "notif_state_buffering") : "", "\u25B6")
                     + (libFavFiles.contains(e.file.getName()) ? "★ " : "")
                     + (rowListened ? "✓ " : "")
+                    + bmMark3237
                     + newMark42
                     // v4.57: hand-queue position mark, the Talks
                     // chooser's ◈N (v4.48) mirrored here — the
