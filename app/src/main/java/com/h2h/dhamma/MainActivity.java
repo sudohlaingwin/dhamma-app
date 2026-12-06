@@ -111,12 +111,6 @@ public class MainActivity extends Activity {
     // row paints the initials fallback, the sister
     // screens' rule.
     private java.util.Map<String, String> talkPhotoMap3192 = new java.util.HashMap<String, String>();
-    // v17.17 (slice 3262, D4): the search row's bookmark/
-    // playlist count snapshots -- copied on the same
-    // per-refresh read as the snapshots above (never per
-    // row bind), identity-keyed like the Talks caches.
-    private java.util.Map<String, Integer> talkBmCount3262 = new java.util.HashMap<String, Integer>();
-    private java.util.Map<String, Integer> talkPlCount3262 = new java.util.HashMap<String, Integer>();
     private Set<String> favs = new HashSet<String>();
     // v15.98 (slice 2254): the jump button is gone on his order.
     // v15.98 (slice 2253): the recent searches are gone on his order.
@@ -2895,8 +2889,6 @@ public class MainActivity extends Activity {
             // bookmark/playlist counts after the tick --
             // the Talks-row order, from the per-refresh
             // snapshots by identity, hidden when 0.
-            Integer hitBm3262 = talkBmCount3262.get(hitId2789);
-            Integer hitPl3262 = talkPlCount3262.get(hitId2789);
             String mark2789 = Fx.soundingRowMark(hitPlaying3182, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(MainActivity.this, "notif_state_buffering") : "", "\u25B6")
                     + (hitFav3182 ? "\u2605 " : "")
                     + (talkDlSet3182.contains(hitId2789) ? "\u2B07 " : "")
@@ -2995,8 +2987,6 @@ public class MainActivity extends Activity {
                 talkDurCache2789 = Prefs.talkDurMap(this);
                 // v17.17 (slice 3262, D4): count snapshots
                 // ride the same refresh.
-                talkBmCount3262 = Prefs.bookmarkCountsByIdentity(this);
-                talkPlCount3262 = Prefs.playlistCountsByIdentity(this);
                 // v17.03 (slice 3192, D1): cover snapshot
                 // rides the same refresh -- name to photo
                 // from the catalog already in memory.
@@ -3099,8 +3089,6 @@ public class MainActivity extends Activity {
                 talkPlayingUrl3182 = "";
                 talkPlayingLibUrl3182 = "";
                 talkPhotoMap3192 = new java.util.HashMap<String, String>();
-                talkBmCount3262 = new java.util.HashMap<String, Integer>(); // v17.17 (slice 3262, D4)
-                talkPlCount3262 = new java.util.HashMap<String, Integer>();
             }
         }
         if (talkResultsAdapter2353 != null) talkResultsAdapter2353.notifyDataSetChanged();
