@@ -590,7 +590,6 @@ public class RoomActivity extends Activity {
             }
         } catch (Exception ignored) {}
     }
-    private String moveHeldUrl = null;
     // v14.46 (slice 1703): URL of the talk a pick-up/drop move just
     // landed, waiting for its landing fade (fadeDroppedQueueRow
     // below). Set only on a successful drop, consumed by the
@@ -599,44 +598,6 @@ public class RoomActivity extends Activity {
     private String dropFadeUrl = null;
     // v15.20 (slice 1783): old display positions for the drawer reorder rank-close glide (see captureDrawerReorderGlide) — queue URL -> old display position, armed by a pick-up/drop reorder, cleared by the posted glide runnable; a newer reorder arming its own map first makes an older post stand down.
     private java.util.HashMap<String, Integer> drawerReorderGlidePos83 = null;
-    // v4.92: pick-up/drop queue move — the URL of the talk the
-    // listener picked up (v6.85: queue-only long-press, after the
-    // v6.61 drawer row ⋮ removal + v6.84 menu deletion killed the
-    // old "နေရာရွှေ့မယ်" arming path), waiting for the drop tap
-    // on another queued row. v5.79: the arm now
-    // survives rotation via onSaveInstanceState (validated
-    // against queueUrls on restore, like every other use);
-    // drawer close still clears it in setPlayListPanel, and every
-    // use re-validates
-    // against queueUrls, so a queue changed elsewhere can never
-    // drop a talk that is no longer queued.
-    // v4.55: queue-only drawer view — the Play List drawer shows the
-    // full talk list, so a hand-built queue only read as ◈ marks
-    // scattered through it; a listener could never see the queue
-    // itself in play order. When true, the drawer adapter shows
-    // only queued talks, in queue order (the streaming queue
-    // screen). pos is then a DISPLAY position, never a talk index:
-    // drawerTalkIndex / drawerPosOfTalk / drawerScrollPos translate
-    // between the two, skipping queue URLs gone from the list.
-    // The flag is in-memory + rotation state only — the persisted
-    // queue itself (Prefs.saveQueue) is untouched, and every scroll
-    // site below maps through drawerScrollPos so a talk change
-    // never scrolls a queue-only list to a full-list index.
-    private boolean drawerQueueOnly = false;
-    // v14.30 (slice 1685): queue-bar flip state — see refreshQueueBar72.
-    // lastQueueOnly30 remembers the mode the bar last drew, so only a
-    // real mode flip fades the bar (a count-only change never does);
-    // queueBarGen30 guards the Clear fade-out end action the v3.19 way;
-    // queueBarClearFading30 marks a fade-out in flight so a poll tick
-    // never hides Clear out from under it.
-    private boolean lastQueueOnly30 = false;
-    private int queueBarGen30 = 0;
-    private boolean queueBarClearFading30 = false;
-    // v15.46 (slice 1946): the Clean button's fade state — the same
-    // gen-guarded flip fade as Clear (see refreshQueueBar72), so the
-    // two bar buttons never fight on a mode flip or a poll tick.
-    private int queueBarCleanGen46 = 0;
-    private boolean queueBarCleanFading46 = false;
     // v14.57 (slice 1714): the drawer Up Next (▸) row's melt state —
     // the chooser's v14.55 arm restated for the Room drawer. The
     // sounding row's tile already crossfades (v14.32) when the poll
@@ -712,9 +673,7 @@ public class RoomActivity extends Activity {
     // 3 = downloaded only, mirroring the chooser's v5.13 fourth
     // step, so an offline listener in the Room can view just the
     // saved talks for this sayadaw without leaving the player.
-    // In-memory + rotation state only, like drawerQueueOnly,
-    // and mutually exclusive with it (entering one view exits
-    // the other, the chooser's rule). The filtered indices are
+    // In-memory + rotation state only. The filtered indices are
     // recomputed on demand from the same favTalks / playedTalks
     // sets the drawer marks already read, so a return from
     // Settings or the chooser never shows stale ★/✓ membership;
@@ -774,50 +733,8 @@ public class RoomActivity extends Activity {
 
 
 
-    // v7.12: queue-only display lines — the drawer rows in queue
-    // order, parsed, not raw. Before this, every queue-only map
-    // compared raw lines against the list, so a foreign v2 line
-    // (another sayadaw's talk, kept since v7.08) was skipped
-    // everywhere: a queue of foreign lines only opened an EMPTY
-    // drawer, and a foreign line between two in-list lines shifted
-    // nothing — the rows after it kept their pre-foreign
-    // positions. A line displays when its URL is in this list
-    // (in-list row, v1 or v2 spelling alike) or when it is a v2
-    // line for another sayadaw (foreign row, below); anything
-    // else is stale and still skipped, exactly as before. Search
-    // still narrows to in-list hits only (drawerSearchSeq is
-    // talk-index based, and the drawer search box is unwired —
-    // wireDrawerSearch is an empty stub — so no live path hits
-    // that branch today); the foreign surface lives in the
-    // unsearched queue-only view.
-    private java.util.ArrayList<String> drawerQueueDisplayLines() {
-        java.util.ArrayList<String> out = new java.util.ArrayList<String>();
-        for (String line : queueUrls) {
-            QueueEntry e = QueueEntry.parse(line);
-            if (e == null) continue;
-            if (talkIndexForUrl(e.url) >= 0) out.add(line);
-            else if (e.isV2() && (sayadawName == null
-                    || !e.sayadaw.equals(sayadawName))) out.add(line);
-        }
-        return out;
-    }
-
-
-
-
-
-
-    private QueueEntry drawerForeignEntry(int displayPos) {
-        if (!drawerQueueOnly || drawerSearching()) return null;
-        java.util.ArrayList<String> lines = drawerQueueDisplayLines();
-        if (displayPos < 0 || displayPos >= lines.size()) return null;
-        QueueEntry e = QueueEntry.parse(lines.get(displayPos));
-        if (e == null || talkIndexForUrl(e.url) >= 0) return null;
-        return e.isV2() ? e : null;
-    }
     private int drawerDisplayCount() {
         if (drawerSearching()) return drawerSearchSeq().size();
-        if (drawerQueueOnly) return drawerQueueDisplayLines().size();
         if (drawerFilterMode != 0) return drawerFilteredIndices().size();
         return talks.size();
     }
@@ -826,11 +743,6 @@ public class RoomActivity extends Activity {
             java.util.ArrayList<Integer> seq = drawerSearchSeq();
             if (displayPos < 0 || displayPos >= seq.size()) return -1;
             return seq.get(displayPos);
-        }
-        if (drawerQueueOnly) {
-            java.util.ArrayList<String> lines = drawerQueueDisplayLines();
-            if (displayPos < 0 || displayPos >= lines.size()) return -1;
-            return talkIndexForUrl(queueLineUrl(lines.get(displayPos)));
         }
         if (drawerFilterMode != 0) {
             java.util.ArrayList<Integer> f = drawerFilteredIndices();
@@ -842,19 +754,8 @@ public class RoomActivity extends Activity {
     private int drawerPosOfTalk(int talkIdx) {
         if (talkIdx < 0) return -1;
         if (drawerSearching()) return drawerSearchSeq().indexOf(talkIdx);
-        if (drawerFilterMode != 0 && !drawerQueueOnly) return drawerFilteredIndices().indexOf(talkIdx);
-        if (!drawerQueueOnly) return talkIdx;
-        // v7.12: count display lines, foreign rows included — a
-        // foreign row occupies a display slot, so an in-list row
-        // after it sits one slot lower than the old in-list-only
-        // count said (scroll-to-row and the pulse row both map
-        // through here).
-        int seen = -1;
-        for (String line : drawerQueueDisplayLines()) {
-            seen++;
-            if (talkIndexForUrl(queueLineUrl(line)) == talkIdx) return seen;
-        }
-        return -1;
+        if (drawerFilterMode != 0) return drawerFilteredIndices().indexOf(talkIdx);
+        return talkIdx;
     }
     // Display position to scroll to for a talk: its own row when
     // shown, else the queue head (0) in queue-only view — the
@@ -871,26 +772,9 @@ public class RoomActivity extends Activity {
         // filtered list, so a search miss scrolls nowhere (every
         // caller already guards sp >= 0).
         if (drawerSearchQuery != null && drawerSearchQuery.length() > 0) return dp >= 0 ? dp : -1;
-        return dp >= 0 ? dp : ((drawerQueueOnly || drawerFilterMode != 0) ? 0 : talkIdx);
+        return dp >= 0 ? dp : (drawerFilterMode != 0 ? 0 : talkIdx);
     }
-    // v14.46 (slice 1703): display position of a queued URL in the
-    // current drawer view — the drop-landing fade's target.
-    // Queue-only (unsearched) counts display lines, foreign rows
-    // included, the drawerPosOfTalk shape (a raw queueUrls index
-    // would be wrong wherever drawerQueueDisplayLines skips a stale
-    // line); any other view maps the talk index through
-    // drawerPosOfTalk, so a drawer search narrows it the same way
-    // and a foreign row outside the queue-only view has no row
-    // and returns -1.
     private int drawerPosOfQueueUrl(String url) {
-        if (drawerQueueOnly && !drawerSearching()) {
-            int seen = -1;
-            for (String line : drawerQueueDisplayLines()) {
-                seen++;
-                if (SiteHttp.sameTalk(queueLineUrl(line), url)) return seen;
-            }
-            return -1;
-        }
         int ti = talkIndexForUrl(url);
         if (ti < 0) return -1;
         return drawerPosOfTalk(ti);
@@ -922,13 +806,7 @@ public class RoomActivity extends Activity {
             }
         });
     }
-    // v15.20 (slice 1783): URL of the row at a drawer display position, for the reorder glide's capture — queue-only (unsearched) reads the display line (foreign rows included, the drawerPosOfQueueUrl shape); any other view maps the talk index through drawerTalkIndex, so a drawer search narrows it the same way and a foreign row outside the queue-only view has no row.
     private String drawerRowUrlAt83(int displayPos) {
-        if (drawerQueueOnly && !drawerSearching()) {
-            java.util.ArrayList<String> lines83 = drawerQueueDisplayLines();
-            if (displayPos < 0 || displayPos >= lines83.size()) return null;
-            return queueLineUrl(lines83.get(displayPos));
-        }
         int ti83 = drawerTalkIndex(displayPos);
         if (ti83 < 0 || ti83 >= talks.size()) return null;
         return talks.get(ti83).url;
@@ -1427,16 +1305,7 @@ public class RoomActivity extends Activity {
     private android.widget.EditText drawerSearchBox = null;
     private java.util.ArrayList<Integer> drawerBaseIndices() {
         java.util.ArrayList<Integer> base = new java.util.ArrayList<Integer>();
-        if (drawerQueueOnly) {
-            for (String u : queueUrls) {
-                // v7.41: line-aware like the v7.38 sites — a v2-spelled
-                // in-list queued talk used to miss its index here
-                // (talkIndexForUrl compares bare URLs), so a restored
-                // drawer search over the queue-only view dropped it.
-                int ti = talkIndexForUrl(queueLineUrl(u));
-                if (ti >= 0) base.add(ti);
-            }
-        } else if (drawerFilterMode != 0) {
+        if (drawerFilterMode != 0) {
             base = drawerFilteredIndices();
         } else {
             for (int i = 0; i < talks.size(); i++) base.add(i);
@@ -2208,75 +2077,6 @@ public class RoomActivity extends Activity {
         dlg.show();
     }
 
-    // v12.65: Personal Playlist (premium backlog #2) — the sounding
-    // talk's title: the list row when the sounding URL is the
-    // current list talk, else the service's sounding title (a
-    // foreign head sounding in this Room has no row here). The
-    // owner is playlistOwnerFor below, not always this Room's
-    // sayadaw (v12.71: a foreign head's owner is its own queue
-    // line; a library file's owner is its dlSayadaw record).
-    private String playlistTalkTitle(String url) {
-        if (url != null && currentIndex >= 0 && currentIndex < talks.size()
-                && SiteHttp.sameTalk(url, talks.get(currentIndex).url)) return talks.get(currentIndex).title;
-        return service == null ? "" : service.getCurrentTitle();
-    }
-
-    // v12.71: the sounding talk's owner, resolved from the talk
-    // itself — a foreign head sounding in this Room is owned by
-    // its v2 queue line (the queue this Room is walking), an
-    // in-list talk by this Room's sayadaw, a downloaded file by
-    // its dlSayadaw record; sayadawName only as the last
-    // fallback. The sounding URL is stream-mapped first, so a
-    // downloaded file (path form) still matches its queue line
-    // and list row (stream form). A mis-attributed item used to
-    // open the wrong Room and file its remaining queue under
-    // the wrong sayadaw's saved-queue key.
-    private String playlistOwnerFor(String url) {
-        if (url != null && url.length() > 0) {
-            String stream = Prefs.streamUrlFor(this, url);
-            if (stream != null && stream.length() > 0) {
-                for (String line : queueUrls) {
-                    QueueEntry e = QueueEntry.parse(line);
-                    if (e != null && e.isV2() && SiteHttp.sameTalk(stream, e.url))
-                        return e.sayadaw;
-                }
-                for (Talk t : talks) {
-                    if (SiteHttp.sameTalk(stream, t.url)) return sayadawName;
-                }
-                // v12.78 (sim1289): the anchors name a sounding
-                // foreign head the queue line no longer can — a
-                // background foreign-head advance pops the head
-                // from the saved queue and clears the old key, so
-                // on return the queue scan above finds nothing and
-                // the in-list scan misses too, and the stream-form
-                // head used to fall through to this Room's (old)
-                // sayadaw and strand the playlist item in the
-                // wrong Room (talk_not_in_list on play, never
-                // playable from the list). The service moves
-                // lastUrl/lastName to the head's sayadaw on every
-                // foreign advance, and every lastUrl writer either
-                // writes lastName with it or plays an in-list talk
-                // of lastName's sayadaw, so the stored pair always
-                // agrees on the sounding talk's owner — and the
-                // equality guard means a stale anchor (a library
-                // session's old lastUrl) never fires. Queue and
-                // in-list keep precedence; the path branch below
-                // still owns downloaded files whose anchors a
-                // library session never wrote.
-                android.content.SharedPreferences sp78 =
-                        getSharedPreferences("dhamma", MODE_PRIVATE);
-                String lastUrl78 = sp78.getString("lastUrl", "");
-                String lastName78 = sp78.getString("lastName", "");
-                if (SiteHttp.sameTalk(stream, lastUrl78) && lastName78.length() > 0) return lastName78;
-                if (url.startsWith("/")) {
-                    String owner = Prefs.sayadawForTalk(this, "lib", url, "");
-                    if (owner != null && owner.length() > 0) return owner;
-                }
-            }
-        }
-        return sayadawName;
-    }
-
     // v15.82 (slice 2150): "Add to playlist" — the queue dialog's playlist verb (the Room's showPlaylistAddDialog, v12.65–v12.80, on the drawer queue dialog; the Room's dialog files only the sounding talk, and the chooser's addToPlaylistChooser (2101) files only a browsing talk — a queued talk in the Room drawer could be played, queued, shared, starred or marked from its dialog, but never filed in one of the listener's own lists without leaving the Room. The dialog is the drawer's per-talk verb surface for queued rows, so the verb belongs in the dialog, not in a new view. The talk's URL is the stream URL (no resolve, the v5.69 cost rule); the owner is passed in (sayadawName for this dialog's in-list rows — the queue dialog opens only over `talks`, this sayadaw's list, by construction; the foreign dialog will pass its own entry's sayadaw). The helper takes scalar params (url, title, sd) so the foreign (2151) and in-list (2152) slices reuse it with their own rows. Re-resolve nothing at tap time; toast talk_no_longer_in_list on a blank URL and no_talk_yet on a blank sayadaw (the Room's own guard), then offer the listener's lists (Prefs.playlistNames — the seed lists are there from the first read) plus a "new list" row (pl_new, last). A tap files the talk through Prefs.playlistAdd and toasts the v12.80 result (ChooserPlAdd.toastKey: added / already there / full / could-not-create); the new-list row opens the name dialog. An add mutates no favourite, queue or resume state; no pause guard (no sheet is left to return from); the sounding talk CAN reach this dialog (the v11.71 leftover) — filing it is the same verb the queue-bar button (2096) offers, so no sounding exclusion. Add to playlist landed in slice 2150.
     private void addToPlaylistDrawer(final String url, final String title, final String sd) {
         if (url == null || url.length() == 0) return;
@@ -2448,57 +2248,10 @@ public class RoomActivity extends Activity {
         }
         saveQueue(keep53, true);
         if (adapter != null) adapter.notifyDataSetChanged();
-        refreshQueueBar72();
         Toast.makeText(RoomActivity.this, added53 > 0
                 ? Lang.t(RoomActivity.this, "queue_plain_prefix") + added53 + Lang.t(RoomActivity.this, "queue_added_suffix")
                 : Lang.t(RoomActivity.this, "already_in_queue"), Toast.LENGTH_SHORT).show();
         if (!anchorSounds53) playIndex(anchorTi53, savedPosFor(dt.url));
-    }
-
-    private void showPlaylistAddDialog() {
-        final String url = bookmarkTalkUrl();
-        if (url == null || url.length() == 0
-                || sayadawName == null || sayadawName.length() == 0) {
-            android.widget.Toast.makeText(this, Lang.t(this, "no_talk_yet"),
-                    android.widget.Toast.LENGTH_SHORT).show();
-            return;
-        }
-        final String title = playlistTalkTitle(url);
-        final String sd = playlistOwnerFor(url);
-        final java.util.List<String> names = Prefs.playlistNames(this);
-        final String[] items = new String[names.size() + 1];
-        // v16.47 (slice 2787, D2): chooser rows name their consequence -- "\u2713 Morning \u00B7 12": the per-list talk count (always shown, the Playlist lists row's "0 talks" rule) and a \u2713 prefix when this talk is already in that list, so no tap is spent earning the pl_exists toast. Membership is playlistAdd's exact identity test in its exact order (migrate, streamUrlFor, playlistSameTalkPure over playlistItems), so the \u2713 can never disagree with that toast; the tap still files by names.get(which) -- ordering and toasts unchanged.
-        Prefs.migrateLegacyHttpRows66(this);
-        final String stream2787 = Prefs.streamUrlFor(this, url);
-        for (int i = 0; i < names.size(); i++) {
-            java.util.List<QueueEntry> held2787 = Prefs.playlistItems(this, names.get(i));
-            boolean in2787 = false;
-            for (QueueEntry q2787 : held2787)
-                if (Prefs.playlistSameTalkPure(q2787.url, stream2787)) { in2787 = true; break; }
-            items[i] = ChooserPlAdd.rowLabel2787(names.get(i), in2787);
-        }
-        items[names.size()] = Lang.t(this, "pl_new");
-        Fx.answered(new android.app.AlertDialog.Builder(this)
-                .setTitle(Lang.t(this, "pl_choose"))
-                .setItems(items, new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int which) {
-                        if (which == names.size()) {
-                            showNewPlaylistDialog(url, title, sd);
-                            return;
-                        }
-                        int r = Prefs.playlistAdd(RoomActivity.this,
-                                names.get(which), url, sd, title);
-                        drawerPlCount3242 = Prefs.playlistCountsByIdentity(RoomActivity.this); // v17.13 (slice 3242, D3+D5)
-                        // v12.80: -2 is a full list, -1 is a real
-                        // failure — neither is a play failure
-                        // (sim1293 B), so neither toasts pl_no_play.
-                        android.widget.Toast.makeText(RoomActivity.this,
-                                Lang.t(RoomActivity.this, r == 0 ? "pl_added"
-                                        : (r == 1 ? "pl_exists"
-                                        : (r == -2 ? "pl_full" : "pl_no_create"))),
-                                android.widget.Toast.LENGTH_SHORT).show();
-                    }
-                }));
     }
 
     private void showNewPlaylistDialog(final String url, final String title, final String sd) {
@@ -3058,7 +2811,6 @@ public class RoomActivity extends Activity {
         // OLD sayadaw must not follow the handover into the new sayadaw's list.
         clearDrawerSearch();
         drawerFilterMode = 0;
-        drawerQueueOnly = false;
         if (adapter != null) adapter.notifyDataSetChanged();
         android.widget.TextView header =
                 findViewById(R.id.roomSayadaw);
@@ -3486,12 +3238,10 @@ public class RoomActivity extends Activity {
     // so the service hands Next here instead of advancing blindly.
     public static final String ACTION_NEXT = "com.h2h.dhamma.ACTION_NEXT";
     private boolean pendingNext = false;
-    private boolean pendingQueue = false; // v4.76
     // v4.23: Previous parity — the Room had a Next intent since
     // v1.70 and a swipe-right previous, but no Previous intent,
     // so headset/car/notification Previous had nowhere to go.
     public static final String ACTION_PREV = "com.h2h.dhamma.ACTION_PREV";
-    public static final String ACTION_QUEUE = "com.h2h.dhamma.ACTION_QUEUE"; // v4.76
     private boolean pendingPrev = false;
     private int pendingPlayIndex = -1;
     private int pendingSeekMs = 0;
@@ -3646,8 +3396,7 @@ public class RoomActivity extends Activity {
     // only copy two small sets, parse one small JSON array and
     // compare, never touching the adapter, so scrolling and the
     // open pour stay undisturbed.
-    // Guards: skipped while a move is armed (moveHeldUrl), so a
-    // rebind can never disturb the held-row/drop logic; the
+    // Guards: the
     // finish path already refreshes its own sets, so its ✓
     // never double-rebinds.
     // v15.28 (slice 1803): queue marks are IN scope now — the
@@ -3671,7 +3420,7 @@ public class RoomActivity extends Activity {
     // Prefs reads only — no layout, duration, or ban touch.
     private void syncOpenDrawerMarks46() {
         try {
-            if (adapter == null || !isPlayListPanelOpen() || moveHeldUrl != null) return;
+            if (adapter == null || !isPlayListPanelOpen()) return;
             android.content.SharedPreferences sp =
                     getSharedPreferences("dhamma", MODE_PRIVATE);
             java.util.Set<String> favs = sp.getStringSet("favTalks", null);
@@ -4761,13 +4510,6 @@ if (snd65 >= 0) currentIndex = snd65;
         android.widget.TextView plTitle = findViewById(R.id.roomPlayListTitle);
         if (plTitle != null) plTitle.setTextSize(
                 android.util.TypedValue.COMPLEX_UNIT_SP, f == 0 ? 16 : (f == 1 ? 18 : 20));
-        // v13.72: queue bar buttons follow the Room title step, one notch
-        // smaller (same 14/16/18 step as the retry button) — the drawer is
-        // 300dp wide, so the bar must stay on one line at large text.
-        android.widget.Button qTg72 = (android.widget.Button) findViewById(R.id.roomQueueToggle);
-        if (qTg72 != null) qTg72.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, f == 0 ? 14 : (f == 1 ? 16 : 18));
-        android.widget.Button qCl72 = (android.widget.Button) findViewById(R.id.roomQueueClear);
-        if (qCl72 != null) qCl72.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, f == 0 ? 14 : (f == 1 ? 16 : 18));
         // v10.35: the drawer search box + empty line scale with the
         // drawer title above them (same create + return-dip path, so
         // a Settings font change lands on return, not just on a
@@ -5774,29 +5516,6 @@ if (snd65 >= 0) currentIndex = snd65;
         } catch (Exception ignored) { return false; }
     }
 
-    // v11.34: held-row sounding mirror for the three drop legs
-    // (foreign, in-list, header) — isSoundingTalk unbound mirrors
-    // only a live room session for THIS Room's sayadaw, so a FOREIGN
-    // held row (armed from the foreign dialog, or restored across
-    // rotation) sounding in its own Room passed all three drop
-    // guards unbound and was re-inserted before the tapped row,
-    // replaying after the next talk — the v11.27-v11.33 defect in
-    // foreign form. Bound, isSoundingTalk IS isCurrentTalk, so the
-    // normal path is unchanged and the foreign leg is never reached.
-    // Unbound, the held line's own owner (v2 "url⇥sayadaw⇥title")
-    // feeds the v11.32 foreign mirror; a bare-URL (v1) held line has
-    // no owner, so it falls back to the own mirror exactly. A
-    // library session is deliberately NOT mirrored (v11.32 limit:
-    // no lastName written, ownership unprovable); bound,
-    // isCurrentTalk still catches it.
-    private boolean isSoundingHeldUrl(String url) {
-        if (isSoundingTalk(url)) return true;
-        int li = queueLineIndexForUrl(url);
-        if (li < 0) return false;
-        QueueEntry held = QueueEntry.parse(queueUrls.get(li));
-        if (held == null || held.sayadaw == null || held.sayadaw.length() == 0) return false;
-        return isSoundingForeignTalk(url, held.sayadaw);
-    }
 
     // Every talk change picks a different photorealistic shrine photo,
     // unless the settings toggle (v1.40) froze the opening photo.
@@ -7880,7 +7599,6 @@ if (snd65 >= 0) currentIndex = snd65;
                             && Math.abs(plT.getTranslationX()) <= 0.5f
                             && Math.abs(plT.getTranslationY()) <= 0.5f)
                         Fx.fadeIn(plT, 250);
-                    refreshQueueBar72();
                     drawerHeaderFadePrimed58 = true;
                 }
             } catch (Exception ignored) {}
@@ -8038,10 +7756,6 @@ if (snd65 >= 0) currentIndex = snd65;
         final android.view.View panel = findViewById(R.id.roomPlayListPanel);
         if (panel == null) return;
         drawerOpen = show; // v3.82: logical drawer state for the toggle dim
-        // v4.92: closing the drawer cancels an armed pick-up/drop
-        // move — the held highlight lives on drawer rows, so a
-        // reopen must never show a stale ✋ with no drop in mind.
-        if (!show) moveHeldUrl = null;
         float off = 320f * getResources().getDisplayMetrics().density;
         // v3.67: premium drawer-close end-action guard — the close
         // listener below used to run unconditionally, and the open
@@ -8477,13 +8191,9 @@ if (snd68 >= 0) currentIndex = snd68;
         outState.putInt("currentIndex", currentIndex);
         // v4.32: the hand queue survives rotation with the list.
         outState.putStringArrayList("queueUrls", new java.util.ArrayList<String>(queueUrls));
-        // v5.79: the armed pick-up/drop move survives rotation
-        // with the queue — restored only when still queued.
-        if (moveHeldUrl != null) outState.putString("moveHeldUrl", moveHeldUrl);
         outState.putStringArrayList("prevHistory", new java.util.ArrayList<String>(prevHistory)); // v5.16
         outState.putStringArrayList("forwardHistory", new java.util.ArrayList<String>(forwardHistory)); // v8.26
         outState.putLong("seenHistoryClearGen36", seenHistoryClearGen36); // v8.36
-        outState.putBoolean("drawerQueueOnly", drawerQueueOnly); // v4.55
         outState.putInt("drawerFilterMode", drawerFilterMode); // v4.96
         outState.putString("drawerSearch", drawerSearchQuery); // v4.98
         // v2.03: keep the list's scroll position too — a rotation
@@ -8531,7 +8241,6 @@ if (snd68 >= 0) currentIndex = snd68;
         // with only the intent it fired twice (see above).
         outState.putBoolean("pendingNext", pendingNext);
         outState.putBoolean("pendingPrev", pendingPrev); // v4.23: same rotation rule as Next
-        outState.putBoolean("pendingQueue", pendingQueue); // v4.76: same rotation rule as Next
     }
 
     @Override
@@ -8634,10 +8343,8 @@ if (snd68 >= 0) currentIndex = snd68;
             // the first total rewrite already shows remaining time.
             pendingNext = savedInstanceState.getBoolean("pendingNext", false);
             pendingPrev = savedInstanceState.getBoolean("pendingPrev", false); // v4.23
-            pendingQueue = savedInstanceState.getBoolean("pendingQueue", false); // v4.76
         } else if (ACTION_NEXT.equals(getIntent().getAction())) pendingNext = true;
         else if (ACTION_PREV.equals(getIntent().getAction())) pendingPrev = true; // v4.23
-        else if (ACTION_QUEUE.equals(getIntent().getAction())) pendingQueue = true; // v4.76
         roomView = findViewById(R.id.roomView);
         // v4.14: the altar photo itself is now a control surface —
         // it previously took no touch at all, so a listener here
@@ -9484,232 +9191,9 @@ if (snd61 >= 0) currentIndex = snd61;
         if (roomList != null) roomList.setAdapter(adapter);
         if (roomList != null) roomList.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
-                // v7.12: foreign queue row tap — a foreign row has
-                // no talk index, so drawerTalkIndex below returns
-                // -1 and the old code dropped the tap silently.
-                // Tapping it plays it: the v7.08 handover switches
-                // the session to the owning sayadaw and plays the
-                // talk through the autoUrl path (data-saver gate
-                // and saved resume position apply exactly as for
-                // a row tap). Queue lines ahead of it are trimmed
-                // first, the v4.43 skip semantics for a direct
-                // tap of a later queue item; the handover itself
-                // drops the picked entry and carries the rest.
-                // The trim runs only after a catalog pre-check
-                // passes — on a catalog miss the handover refuses
-                // with its toast and the queue must stay intact,
-                // so the pre-check failure hands straight to the
-                // handover instead of trimming first. An armed
-                // pick-up/drop move drops the held line BEFORE
-                // the foreign row, the same "in front of this
-                // one" rule the in-list drop uses, measured on
-                // line indices after the removal.
-                if (drawerQueueOnly && !drawerSearching()) {
-                    QueueEntry fe = drawerForeignEntry(pos);
-                    if (fe != null) {
-                        if (moveHeldUrl != null) {
-                            // v7.15: tapping the held row itself cancels
-                            // the arm, exactly like the in-list drop
-                            // handler below — a held foreign row used
-                            // to fall through to the move-to-end
-                            // accident (drop index -1 after its own
-                            // removal), while a held in-list row
-                            // cancelled. Move-to-end for a held
-                            // foreign row lives on its long-press
-                            // dialog's third item instead (v6.86
-                            // pattern, see the long-press handler).
-                            if (fe.url.equals(moveHeldUrl)) {
-                                moveHeldUrl = null;
-                                Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "move_cancelled"), Toast.LENGTH_SHORT).show();
-                                if (adapter != null) adapter.notifyDataSetChanged();
-                                return;
-                            }
-                            // v11.22: a held talk that became sounding
-                            // between arm and drop must not move — the
-                            // arm dies with a queue_changed toast,
-                            // before any drop, like the stale-arm rule.
-                            // v11.29: mirror, not the bound-only read —
-                            // unbound, the sounding held line passed
-                            // this guard and was dropped before the
-                            // foreign row, replaying after the next
-                            // talk (library v11.28, Room form).
-                            // v11.34: held-row mirror (own + foreign owner), not the own-only read.
-                            if (isSoundingHeldUrl(moveHeldUrl)) {
-                                moveHeldUrl = null;
-                                Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                if (adapter != null) adapter.notifyDataSetChanged();
-                                return;
-                            }
-                            int heldLine = queueLineIndexForUrl(moveHeldUrl);
-                            if (heldLine < 0) {
-                                moveHeldUrl = null;
-                                Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                if (adapter != null) adapter.notifyDataSetChanged();
-                                return;
-                            }
-                            // v7.15: drop the ORIGINAL line, not the
-                            // bare URL — a held foreign line is a v2
-                            // "url⇥sayadaw⇥title" line, and re-adding
-                            // the bare URL would strip its sayadaw
-                            // and title, so the next load's
-                            // filterSavedQueue would drop it as a
-                            // non-v2 foreign line. The held title
-                            // likewise falls back to the stored v2
-                            // title when the held talk is not in
-                            // this list (the old "" toast).
-                            String heldLineStr = queueUrls.get(heldLine);
-                            int heldIdx = talkIndexForUrl(moveHeldUrl);
-                            String heldTitle = heldIdx >= 0 ? talks.get(heldIdx).title
-                                    : QueueEntry.parse(heldLineStr).title;
-                            // v15.20 (slice 1783): capture BEFORE the remove/add below move the rows — the posted glide after the notify parks each moved survivor at its old top (see captureDrawerReorderGlide).
-                            final java.util.HashMap<String, Integer> tops83 = captureDrawerReorderGlide();
-                            final String dropUrl83 = moveHeldUrl;
-                            queueUrls.remove(heldLine);
-                            int at = queueLineIndexForUrl(fe.url);
-                            queueUrls.add(at >= 0 ? at : queueUrls.size(), heldLineStr);
-                            dropFadeUrl = moveHeldUrl;
-                            moveHeldUrl = null;
-                            saveQueue(null, true);
-                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "moved_item") + heldTitle, Toast.LENGTH_SHORT).show();
-                            if (adapter != null) adapter.notifyDataSetChanged();
-                            postDrawerReorderGlide(tops83, dropUrl83);
-                            fadeDroppedQueueRow();
-                            return;
-                        }
-                        // v11.36: tapping the SOUNDING foreign row
-                        // pauses/resumes it, like the in-list
-                        // playing-row toggle (v1.38/v7.72) — the
-                        // old code handed over again, restarting
-                        // the talk the listener was already
-                        // hearing. Bound, non-error only, exactly
-                        // like the in-list toggle's gate: unbound,
-                        // the mirror can name a sounding foreign
-                        // talk but there is no service handle to
-                        // toggle, so it falls through to today's
-                        // handover; a track error likewise falls
-                        // through, since the handover re-attempt
-                        // is the only retry a foreign row has
-                        // (playIndex needs a talk index, which a
-                        // foreign row has not). The ⏸ mark above
-                        // names the current track whether playing
-                        // or paused, so the toggle needs no
-                        // rebind — the poll owns the pulse, and
-                        // the mark stays true either way.
-                        // v11.85: an ENDED sounding foreign row restarts in place, like the
-                        // in-list row (its toggle has no liveEnded gate) — the old !liveEnded
-                        // gate below fell through to a full handover + list reload for a
-                        // same-session replay, and a failed reload left the Room empty with
-                        // only retry, while the talk could no longer be restarted from here.
-                        if (service != null && service.hasTrack()
-                                && isCurrentTalk(fe.url)
-                                && !service.hasTrackError()
-                                && AudioService.liveEnded) {
-                            Fx.tap(RoomActivity.this);
-                            if (service.isBuffering()) service.restartFromStart();
-                            else { service.seekTo(0); if (!service.isPlaying()) service.resume(); }
-                            return;
-                        }
-                        if (service != null && service.hasTrack()
-                                && isCurrentTalk(fe.url)
-                                && !service.hasTrackError()
-                                && !AudioService.liveEnded) {
-                            Fx.tap(RoomActivity.this);
-                            service.toggle();
-                            return;
-                        }
-                        Fx.morph(v);
-                        // v11.75: the catalog pre-check that sat here
-                        // is deleted — both its branches called
-                        // handoverToForeignTalk(fe) identically, so
-                        // it decided nothing (a miss is refused
-                        // inside the handover, if anywhere), and
-                        // cat[1] was read with no length check.
-                        // v7.23: NO pre-trim here -- the old trim
-                        // dropped the lines ahead of this row and
-                        // the handover saved them away before any
-                        // play attempt, so a gate cancel (or a
-                        // failed load) ate talks the listener never
-                        // skipped past by playing. playIndex's
-                        // post-gate trim owns the skip now: on a
-                        // real stream start it drops the ahead
-                        // lines exactly as the trim did, and on a
-                        // cancel or failure they stay queued, like
-                        // every other tap path (the in-list row tap
-                        // never pre-trimmed either).
-                        handoverToForeignTalk(fe);
-                        return;
-                    }
-                }
-                // v4.55: queue-only display position -> talk index.
+                // Display position -> talk index.
                 final int talkIdx = drawerTalkIndex(pos);
                 if (talkIdx < 0 || talkIdx >= talks.size()) return;
-                // v4.92: drop tap for an armed pick-up/drop move —
-                // intercepted BEFORE the morph/play path, so a drop
-                // never also plays the tapped talk. Tapping the held
-                // row itself cancels; tapping a non-queued row keeps
-                // the arm and says which rows are droppable; a held
-                // URL gone from the queue (cleared or removed from
-                // another menu) clears the stale arm instead of
-                // dropping a ghost. The drop inserts the held URL
-                // immediately BEFORE the tapped row's URL (index
-                // measured after the removal), so the result reads
-                // exactly as "put it in front of this one" in both
-                // views — queue-only rows and full-list rows alike,
-                // since both resolve through drawerTalkIndex above.
-                if (moveHeldUrl != null) {
-                    // v7.15: line-aware membership, not raw contains
-                    // — a held FOREIGN line is a v2 line, so the old
-                    // contains(moveHeldUrl) read it as stale, and
-                    // remove(bare URL) below would have failed
-                    // silently and then duplicated it.
-                    if (queueLineIndexForUrl(moveHeldUrl) < 0) {
-                        moveHeldUrl = null;
-                        Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                        if (adapter != null) adapter.notifyDataSetChanged();
-                        return;
-                    }
-                    String tappedUrl = talks.get(talkIdx).url;
-                    if (tappedUrl.equals(moveHeldUrl)) {
-                        moveHeldUrl = null;
-                        Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "move_cancelled"), Toast.LENGTH_SHORT).show();
-                        if (adapter != null) adapter.notifyDataSetChanged();
-                        return;
-                    }
-                    // v11.22: same sounding guard as the foreign drop
-                    // above — an armed talk that started playing
-                    // since the arm must not be dropped anywhere.
-                    // v11.29: mirror, not the bound-only read —
-                    // same unbound window as the foreign leg.
-                    // v11.34: held-row mirror (own + foreign owner), not the own-only read.
-                    if (isSoundingHeldUrl(moveHeldUrl)) {
-                        moveHeldUrl = null;
-                        Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                        if (adapter != null) adapter.notifyDataSetChanged();
-                        return;
-                    }
-                    if (queueLineIndexForUrl(tappedUrl) < 0) {
-                        Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_tap_only"), Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    int heldLineIdx = queueLineIndexForUrl(moveHeldUrl);
-                    String heldLineStr = queueUrls.get(heldLineIdx);
-                    int heldIdx = talkIndexForUrl(moveHeldUrl);
-                    String heldTitle = heldIdx >= 0 ? talks.get(heldIdx).title
-                            : QueueEntry.parse(heldLineStr).title;
-                    // v15.20 (slice 1783): capture BEFORE the remove/add below move the rows — the posted glide after the notify parks each moved survivor at its old top (see captureDrawerReorderGlide).
-                    final java.util.HashMap<String, Integer> tops83 = captureDrawerReorderGlide();
-                    final String dropUrl83 = moveHeldUrl;
-                    queueUrls.remove(heldLineIdx);
-                    queueUrls.add(queueLineIndexForUrl(tappedUrl), heldLineStr);
-                    dropFadeUrl = moveHeldUrl;
-                    moveHeldUrl = null;
-                    saveQueue(null, true);
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "moved_item") + heldTitle, Toast.LENGTH_SHORT).show();
-                    if (adapter != null) adapter.notifyDataSetChanged();
-                    postDrawerReorderGlide(tops83, dropUrl83);
-                    fadeDroppedQueueRow();
-                    return;
-                }
                 // v3.24: a row tap owns its row via the morph below —
                 // clear any stale new-row arm first, so Fx.fadeIn's
                 // animator cancel can never kill that morph mid-spring.
@@ -9789,492 +9273,7 @@ if (snd61 >= 0) currentIndex = snd61;
         // the handler below); share stays on full-list rows.
         roomList.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             @Override public boolean onItemLongClick(AdapterView<?> p, View v, int pos, long id) {
-                // v7.12: foreign queue row long-press shares it
-                // (sayadaw + stored title + original link — all
-                // three ride in the v2 record). It cannot arm a
-                // pick-up/drop move: the arm holds a bare URL and
-                // the drop handler's raw contains check would
-                // read a v2 line as a stale arm, so the arm
-                // gesture stays in-list-only (the branch below)
-                // and an already-armed move survives this share
-                // untouched, like tapping a non-queued row keeps
-                // an arm. Before this the gesture died silently
-                // on a foreign row (talkIdx -1, return true).
-                // v7.15: superseded — the dialog below now arms
-                // a foreign row too (third item), because the
-                // drop handlers, the held-row bind and the
-                // rotation restore all resolve lines by URL now
-                // instead of raw contains, and drops move the
-                // original v2 line string, so nothing is lost.
-                // v7.14: that same long-press now offers the
-                // foreign row's missing single-remove as well —
-                // a foreign row could only be played, or cleared
-                // with the whole queue (header long-press), never
-                // removed singly anywhere: the chooser's
-                // "တန်းစီမှ ထုတ်" cannot reach it (no row for
-                // another sayadaw's talk there) and the drawer
-                // has no per-row menu since the 11:39 ⋮ removal.
-                // No new view, no row ⋮: the existing gesture
-                // opens an AlertDialog (the chooser ⋮ menu's own
-                // shape, title = stored title) with the old share
-                // first — muscle memory preserved — and
-                // "တန်းစီမှ ထုတ်" second, the chooser's exact
-                // per-row remove verb and toast. Removal drops
-                // the line by URL (queueLineIndexForUrl resolves
-                // the v2 spelling, like every other queue site),
-                // saves, and empties the queue-only view exactly
-                // like the header clear does when nothing is
-                // left; a line gone between dialog-open and tap
-                // toasts the stale-queue line instead of dropping
-                // the wrong row. Share text is the v7.12 text
-                // verbatim, suppressBgPause still set only on
-                // the share choice (remove never leaves the app),
-                // and an armed move survives either choice
-                // untouched — the held URL is an in-list URL of
-                // this sayadaw, so it can never be this foreign
-                // line. The in-list queue-only long-press below
-                // is untouched: it still arms the move.
-                if (drawerQueueOnly && !drawerSearching()) {
-                    QueueEntry fe = drawerForeignEntry(pos);
-                    if (fe != null) {
-                        Fx.tap(RoomActivity.this);
-                        final QueueEntry ffe = fe;
-                        // v7.15: the dialog gains the foreign row's
-                        // missing move — the third item arms the
-                        // pick-up/drop move (in-list arm pattern,
-                        // v6.85) or, on the already-held row, drops
-                        // it at the end (v6.86 pattern). Offered
-                        // only when 2+ rows show, like the in-list
-                        // arm gate. No new view, no row ⋮ — the
-                        // v7.14 dialog is the only surface, and an
-                        // armed move from another row is replaced,
-                        // like an in-list re-arm.
-                        java.util.ArrayList<String> fOptList = new java.util.ArrayList<String>();
-                        // v13.15: key list parallel to fOptList — dialogs dispatch on keys,
-                        // not on re-evaluated labels (language-proof).
-                        java.util.ArrayList<String> fKeys = new java.util.ArrayList<String>();
-                        fOptList.add(Lang.t(RoomActivity.this, "menu_share"));
-                        fKeys.add("menu_share");
-                        // v15.60 (slice 2018): "Share at this minute" (dl_menu_share_minute) — the minute-share verb the drawer foreign row lacked that the Bookmarks rail has had since v15.55 (slice 1993), the Favourite-talks rail since slice 2011, the Downloaded library row since slice 2012 and the Talks chooser since slice 2013: the row renders its saved spot ("↺ 12:34", the foreign bind's own two-leg spot) but the dialog's plain share carried the bare title, so a friend got no minute at all. Right after the plain text share, so the share verbs sit together in the order text, minute, file (the 2013 chooser order). Gated on the row's own two-leg spot (stream form, then the downloaded-file path form when the stream spot is 5s or less — the foreign bind's rule, mirrored here) over 5000 AND not the sounding foreign talk (the 1986 delete gate's mirror — the foreign row can be the sounding one, v11.36). The minute is the row's captured spot; no tap-time re-check (the 2012/2013 rule — the only writer of a non-playing talk's spot is that talk's own Room session, which cannot start while the modal dialog sits open, and a stale minute in shared text is harmless). A share mutates nothing. No pause guard beyond the suppressBgPause the text share beside it sets.
-                        int fSpot18 = Prefs.talkPosGet(RoomActivity.this, ffe.url);
-                        if (fSpot18 <= 5000 && isDownloadedFile(ffe.url)) {
-                            String fDlName18 = downloadedFileName(ffe.url);
-                            if (fDlName18 != null)
-                                fSpot18 = Prefs.talkPosGet(RoomActivity.this,
-                                        downloadsFile(fDlName18).getAbsolutePath());
-                        }
-                        final int fMinMs18 = fSpot18;
-                        if (fMinMs18 > 5000 && !isSoundingForeignTalk(ffe.url, ffe.sayadaw)) { fOptList.add(Lang.t(RoomActivity.this, "dl_menu_share_minute")); fKeys.add("dl_menu_share_minute"); }
-                        // v15.48 (slice 1955): share this one FILE itself — right after the menu_share text share above, so the two share verbs sit together: the text share sends the talk's title + link, this one sends the actual downloaded .mp3 through the TalkFileProvider content:// URI. Gated on the Room's own downloadedFileName (the cache-only dlMap + basename rule the download gates already read, v1.57 — a name outside the set is not downloaded, whatever the disk holds right now), so a streamed-only talk never offers it; the tap-time resolve re-checks the file on disk. The menu_share offer above stays byte-identical.
-                        if (downloadedFileName(ffe.url) != null) { fOptList.add(Lang.t(RoomActivity.this, "dl_menu_share_file")); fKeys.add("dl_menu_share_file"); }
-                        // v15.54 (slice 1986): "Delete this downloaded file" — the drawer foreign dialog's delete verb: the drawer could share a downloaded file (1955) but never delete it, so a listener in the Room with a finished foreign talk queued had to leave the Room, open the library and find the row again. The file verbs sit together — send the file / delete the file — right after the 1955 share, the same twin grouping as 1955/1975/1978/1979. Gated on the Room's own downloadedFileName (the 1955 gate, so a streamed-only talk never offers it) AND not sounding (the DlMark rule, 1949/1978/1979 — the playing file's bytes are open, and the Room IS the session's screen; the 1984 chooser's stop-then-delete belongs to Talks, which never binds). The sounding dialog never offers it at all — it IS the sounding talk. The queue line is NOT removed by this verb (a deleted file still streams from its URL; the queue is a URL queue, not a file queue — the separate menu_queue_remove verb owns queue removal). 0 new Lang keys (the 1984 set).
-                        if (DrawerDelete.canOffer(downloadedFileName(ffe.url), isSoundingForeignTalk(ffe.url, ffe.sayadaw))) { fOptList.add(Lang.t(RoomActivity.this, "del_one_btn")); fKeys.add("del_one_btn"); }
-                        // v15.52 (slice 1975): "Copy this talk's link" — the clipboard twin of the two share verbs above: the text share sends title + link through the sheet, the file share sends the .mp3, and this one copies just the talk's own original link for pasting elsewhere. A streamed-only talk still offers it (a link is not a file); only a blank url hides it.
-                        if (RoomCopyLink.canOffer(ffe.url)) { fOptList.add(Lang.t(RoomActivity.this, "dl_menu_copy_link")); fKeys.add("dl_menu_copy_link"); }
-                        // v7.89: same favourite verb as the full-list
-                        // dialog above — a foreign row could only be
-                        // shared, removed or moved, never favourited,
-                        // even though its ★ mark reads favTalks.
-                        // Fresh prefs read, same as v7.88, so the
-                        // label never goes stale.
-                        boolean fFav89 = false;
-                        try {
-                            java.util.Set<String> ft89f = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
-                            fFav89 = ft89f != null && ffe.url != null && ft89f.contains(ffe.url);
-                        } catch (Exception ignored) {}
-                        fOptList.add(fFav89 ? Lang.t(RoomActivity.this, "menu_fav_remove") : Lang.t(RoomActivity.this, "menu_fav_add"));
-                        fKeys.add(fFav89 ? "menu_fav_remove" : "menu_fav_add");
-                        // v15.52 (slice 1979): mark this one talk listened / unlistened — the drawer foreign dialog's first mark verb: the queue dialog gained it in slice 1978, but a queued talk of ANOTHER sayadaw could only earn its listened mark by playing to the end in its own Room, and a talk heard elsewhere could not be cleared from the drawer's unlistened view without opening the library. The verb sits in the existing dialog (no new view, no row menu resurrected), right after the favourite toggle — the other per-talk state toggle — and reuses the 1949 pure core (DlMark) and its keys (dl_menu_mark_one / dl_menu_unmark_one), so 0 new Lang keys. The label reads playedSet (the same cache the foreign rows render their tick from — fPlayed in the bind), so it can never disagree with the visible mark; the sounding foreign talk is excluded by the DlMark gate through isSoundingForeignTalk (the v11.32 mirror, the same one the move/play-next gates in this dialog read), and the tap-time re-check in the handler below guards the auto-advance window while the dialog sits open.
-                        if (DlMark.canOffer(ffe.url, isSoundingForeignTalk(ffe.url, ffe.sayadaw))) { String markKey79 = DlMark.labelKey(DlMark.isMarked(playedSet, SiteHttp.identityUrl(ffe.url))); fOptList.add(Lang.t(RoomActivity.this, markKey79)); fKeys.add(markKey79); }
-                        // v15.82 (slice 2151): "Add to playlist" — the foreign dialog's playlist verb (ChooserPlAdd, the Room's showPlaylistAddDialog shape, v12.65–v12.80): the same talk URL (ffe.url — the stream URL, no resolve, the v5.69 cost rule) offers filing the talk in one of the listener's own lists, so a listener in the Room drawer never has to leave the Room to file a queued talk of another sayadaw. The gate is the same non-blank URL the share reads (ChooserPlAdd.canOffer), so a streamed-only talk still offers it (filing is not a file); only a blank URL hides it. The key composes right after the mark toggle (above), so the collect verbs — favourite, mark, playlist — sit together, and the share trio, the navigation and the queue verbs are never split by it. The owner is the queue line's own sayadaw (ffe.sayadaw — QueueEntry carries url + sayadaw + title; the dialog's share text already reads it), so no catalog lookup is needed; a v1-format line with an empty sayadaw is caught by the helper's blank-sayadaw guard. Add to playlist landed in slice 2151.
-                        if (ChooserPlAdd.canOffer(ffe.url)) { fOptList.add(Lang.t(RoomActivity.this, "pl_add")); fKeys.add("pl_add"); }
-                        // v15.54 (slice 1985): "Go to sayadaw's talks" — the drawer foreign dialog's first navigation verb: a queued talk of ANOTHER sayadaw had no way to open that sayadaw's Talks list from the Room — the listener had to leave the Room, find the sayadaw on Main and open Talks. The library row gained the same verb in v15.46 (slice 1944), but the drawer foreign row is a different surface — the queue context, not the shelf — with the Room's own v7.08 resolver (exact-name match over the bundled catalog) and no bound service. Offered only while the sayadaw resolves to a page URL, so an unknown or unlisted sayadaw never offers a dead tap; the tap-time re-check below guards the catalog read while the dialog sits open. In-list rows never offer it — they are this Room's own sayadaw, and the Talks list behind them is the one already open.
-                        if (GoSayadaw.canGo(catalogEntryForSayadaw(ffe.sayadaw))) { fOptList.add(Lang.t(RoomActivity.this, "menu_go_sayadaw")); fKeys.add("menu_go_sayadaw"); }
-                        fOptList.add(Lang.t(RoomActivity.this, "menu_queue_remove"));
-                        fKeys.add("menu_queue_remove");
-                    // v15.82 (slice 2154): "Download" for the SOUNDING row on the foreign dialog — the v11.71 shape, foreign form: the queue dialog has had the sounding-row download since v11.71 and the sounding dialog since v11.71, but the foreign dialog had none at all — a foreign talk that started sounding in its own Room could only be downloaded from its own chooser, one "Go to sayadaw" away. The gate is the queue dialog's own (sounding row only, neither downloaded nor already queued — a waiting foreign talk still downloads from its chooser, the v11.71 rule), read through the foreign mirror isSoundingForeignTalk (the v11.32 mirror, the same one the move/play-next gates in this dialog read). The key composes right after queue-remove (above), before the move offer — the queue dialog's own slot for it. Download for the sounding foreign row landed in slice 2154.
-                    if (isSoundingForeignTalk(ffe.url, ffe.sayadaw) && !isDownloadedFile(ffe.url) && !roomIsDlQueued(ffe.url)) {
-                        fOptList.add(Lang.t(RoomActivity.this, "dl_btn_download"));
-                        fKeys.add("dl_btn_download");
-                    }
-                        final boolean fHeldRow = ffe.url.equals(moveHeldUrl)
-                                && queueLineIndexForUrl(ffe.url) >= 0;
-                        // v11.34: never offer a move for the sounding foreign row — foreign form of the v11.22 in-list offer gate; bound this is isCurrentTalk, unbound the v11.32 foreign mirror.
-                        if (drawerDisplayCount() >= 2 && !isSoundingForeignTalk(ffe.url, ffe.sayadaw)) {
-                            fOptList.add(fHeldRow ? Lang.t(RoomActivity.this, "menu_move_end") : Lang.t(RoomActivity.this, "menu_move"));
-                            fKeys.add(fHeldRow ? "menu_move_end" : "menu_move");
-                        }
-                        // v7.16: play-next for the foreign row — the
-                        // queue-only view has no row for the playing
-                        // talk, so no arm/drop target can ever mean
-                        // "right after the playing talk": the arm
-                        // inserts before a tapped row and the playing
-                        // row is not tappable there, and move-to-end
-                        // is the opposite end. "Next" here follows
-                        // the app's own rule (firstWaitingQueueEntry:
-                        // first line that is not the sounding talk),
-                        // so the offer appears only while something
-                        // is playing, this row is queued, and it is
-                        // not already that next entry — never a
-                        // no-op, never on the playing row (a foreign
-                        // row never is the playing one).
-                        String curUrl16 = currentTalkUrl();
-                        int fqi16 = queueLineIndexForUrl(ffe.url);
-                        QueueEntry fw16 = firstWaitingQueueEntry();
-                        // v11.37: never offer play-next for the SOUNDING foreign row — the
-                        // offer gate above the move gate (v11.34) never got the sounding
-                        // exclusion: curUrl16 is this Room's INDEXED talk, never the
-                        // foreign URL, and firstWaitingQueueEntry (v11.33) SKIPS the
-                        // sounding entry, so fw16 != ffe held for the sounding row too
-                        // whenever another entry waited — the menu then promised
-                        // "set as next" for the talk already sounding, and the tap-time
-                        // guard (v11.32) refused it with a queue_changed toast. A dead
-                        // offer only, never a wrong move, but the menu must not promise
-                        // what the tap refuses. The gate reads the same foreign mirror
-                        // as the tap-time guard, so offer and tap can never disagree
-                        // (bound it IS isCurrentTalk; unbound the owner's live room
-                        // session; the v11.32 library-session limit applies to both
-                        // alike). The v7.16 parenthetical above ("a foreign row never
-                        // is the playing one") died with the v11.32 mirror and the
-                        // v11.36 sounding-row mark — a foreign row CAN be the playing
-                        // row now, which is exactly why this gate exists.
-                        if (curUrl16 != null && fqi16 >= 0 && fw16 != null && !ffe.url.equals(fw16.url)
-                                && !isSoundingForeignTalk(ffe.url, ffe.sayadaw)) {
-                            fOptList.add(Lang.t(RoomActivity.this, "menu_play_next"));
-                            fKeys.add("menu_play_next");
-                        }
-                        final String[] fOpts = fOptList.toArray(new String[0]);
-                        final String[] fKeyArr = fKeys.toArray(new String[0]);
-                        Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
-                                .setTitle(ffe.title.length() > 0 ? ffe.title : ffe.url)
-                                .setItems(fOpts, new android.content.DialogInterface.OnClickListener() {
-                                    @Override public void onClick(android.content.DialogInterface d, int which) {
-                                        if ("menu_share".equals(fKeyArr[which])) {
-                                            suppressBgPause = true;
-                                            Intent send = new Intent(Intent.ACTION_SEND);
-                                            send.setType("text/plain");
-                                            send.putExtra(Intent.EXTRA_TEXT, ffe.sayadaw + " — "
-                                                    + (ffe.title.length() > 0 ? ffe.title : ffe.url)
-                                                    + "\n" + ffe.url + Lang.t(RoomActivity.this, "share_source"));
-                                            startActivity(Intent.createChooser(send, Lang.t(RoomActivity.this, "share_talk")));
-                                        } else if ("dl_menu_share_minute".equals(fKeyArr[which])) {
-                                            // v15.60 (slice 2018): share at this minute — the minute-share verb (the 1993 Bookmarks-rail shape on the drawer foreign row): the share text is the chooser shape with the row's own "12:34 · title" rendering in the title slot (BmShare.shareAtMinuteText, the 1993 contract, unchanged), so the friend sees exactly which minute matters. The link stays the talk's original link (no minute in the URL — the site serves plain .mp3 links, nothing to deep-link into); the minute lives in the text. The title falls back to the URL when blank, like the text share beside it. Chooser title is share_talk, like the plain share. No tap-time re-check: the minute is the row's own captured spot (fMinMs18, > 5000 by the offer gate); the only writer of a non-playing talk's spot is that talk's own Room session, which cannot start while the modal dialog sits open, and a stale minute in shared text is harmless. A share mutates nothing. No pause guard beyond the suppressBgPause the text share beside it sets.
-                                            Intent send18 = new Intent(Intent.ACTION_SEND);
-                                            send18.setType("text/plain");
-                                            send18.putExtra(Intent.EXTRA_TEXT, BmShare.shareAtMinuteText(ffe.sayadaw, (ffe.title.length() > 0 ? ffe.title : ffe.url), ffe.url, fMinMs18, Lang.t(RoomActivity.this, "share_source")));
-                                            suppressBgPause = true;
-                                            startActivity(Intent.createChooser(send18, Lang.t(RoomActivity.this, "share_talk")));
-                                        } else if ("dl_menu_share_file".equals(fKeyArr[which])) {
-                                            // v15.48 (slice 1955): share this one DOWNLOADED FILE — the menu_share branch above sends the talk's text (title + original dhammadownload.com link + credit); a listener who wanted the actual .mp3 in another app had no way to send it from the Room — the file sits in Downloads/Dhamma and a file:// URI is refused on API 24+. The file crosses as a TalkFileProvider content:// URI with a one-shot read grant, type audio/mpeg, same chooser title as every other share. The name comes from the Room's own downloadedFileName (cache-only, v1.57) and the URI is built through TalkFileShare.shareUriFor (resolve + uriStringFor), so a name that no longer resolves to a file on disk toasts the existing talk_no_longer_in_list, never a guessed URI. A share mutates nothing. suppressBgPause only when actually sending, like the text share beside it.
-                                            java.io.File dir55 = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
-                                            String uri55 = TalkFileShare.shareUriFor(dir55, downloadedFileName(ffe.url));
-                                            if (uri55 == null) {
-                                                Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "talk_no_longer_in_list"), Toast.LENGTH_SHORT).show();
-                                            } else {
-                                                Intent send55 = new Intent(Intent.ACTION_SEND);
-                                                send55.setType("audio/mpeg");
-                                                send55.putExtra(Intent.EXTRA_STREAM, android.net.Uri.parse(uri55));
-                                                send55.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                                                suppressBgPause = true;
-                                                startActivity(Intent.createChooser(send55, Lang.t(RoomActivity.this, "share_talk")));
-                                            }
-                                        } else if ("del_one_btn".equals(fKeyArr[which])) {
-                                            // v15.54 (slice 1986): delete this downloaded file — the library's single-row delete (doDelete) in drawer form: the confirm is the library's own (del_one_title + the talk title + del_one_btn / del_btn_no), and the positive button mirrors its rules, adapted to the Room. Tap-time re-checks, the v11.70/v11.14 pattern: sounding by tap time refuses with queue_changed (the 1978/1979 mark-leg rule — the Room IS the session's screen, so a stop-then-delete would kill its own playback; the 1984 chooser's stop belongs to Talks, which never binds); a file deleted externally while the dialog sat open refreshes the marks and toasts dl_file_gone, never a guessed delete; the file resolves through TalkFileShare.resolve (the 1956 gate — canonical-path containment + isFile), so a name that no longer resolves to a file on disk toasts dl_file_gone too. A held pick-up/drop arm on this row is cleared (the v7.86 rule, same as menu_queue_remove). The queue line is NOT removed: the URL still streams, so the queue is untouched — the delete is a storage verb, not a queue verb. On a successful delete the dlMap rows for this talk are pruned — all three key forms (the core's pruneKeys, the v14.88 rule) under DlLock like recordTalkDownload, one apply — then the downloaded set is rescanned (refreshDownloadedSet, so the cached set drops the name), the marks refresh, the row melts (the v15.41 menu fade) and the toast is dl_deleted_done; a failed delete toasts delete_failed and changes nothing. A live re-download job is never cancelled — the subset deletes (1951) never cancelled live jobs, only delete-all does; the job re-lands the file. No pause guard (no sheet is left to return from, like the 1975 copy verb and the 1985 go verb).
-                                            Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
-                                                    .setTitle(Lang.t(RoomActivity.this, "del_one_title"))
-                                                    .setMessage(ffe.title.length() > 0 ? ffe.title : ffe.url)
-                                                    .setPositiveButton(Lang.t(RoomActivity.this, "del_one_btn"), new android.content.DialogInterface.OnClickListener() {
-                                                        @Override public void onClick(android.content.DialogInterface d, int which) {
-                                                            if (isSoundingForeignTalk(ffe.url, ffe.sayadaw)) {
-                                                                android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), android.widget.Toast.LENGTH_SHORT).show();
-                                                                return;
-                                                            }
-                                                            String delName86 = downloadedFileName(ffe.url);
-                                                            if (delName86 == null) {
-                                                                refreshDownloadedSet();
-                                                                refreshMarkSets();
-                                                                if (adapter != null) adapter.notifyDataSetChanged();
-                                                                android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "dl_file_gone"), android.widget.Toast.LENGTH_SHORT).show();
-                                                                return;
-                                                            }
-                                                            java.io.File dir86 = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
-                                                            java.io.File f86 = TalkFileShare.resolve(dir86, delName86);
-                                                            if (f86 == null) {
-                                                                refreshDownloadedSet();
-                                                                refreshMarkSets();
-                                                                if (adapter != null) adapter.notifyDataSetChanged();
-                                                                android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "dl_file_gone"), android.widget.Toast.LENGTH_SHORT).show();
-                                                                return;
-                                                            }
-                                                            if (f86.delete()) {
-                                                                if (ffe.url.equals(moveHeldUrl)) moveHeldUrl = null;
-                                                                synchronized (DlLock.LOCK) {
-                                                                    try {
-                                                                        android.content.SharedPreferences sp86 = getSharedPreferences("dhamma", MODE_PRIVATE);
-                                                                        org.json.JSONObject map86 = new org.json.JSONObject(sp86.getString("dlMap", "{}"));
-                                                                        for (String k86 : DrawerDelete.pruneKeys(ffe.url)) map86.remove(k86);
-                                                                        sp86.edit().putString("dlMap", map86.toString()).apply();
-                                                                    } catch (Exception ignored) {}
-                                                                }
-                                                                refreshDownloadedSet();
-                                                                refreshMarkSets();
-                                                                if (adapter != null) adapter.notifyDataSetChanged();
-                                                                if (ffe != null && ffe.url != null) { menuMarkFadeUrl77 = ffe.url; menuMarkBurstFav41 = null; fadeMenuMarkedDrawerRow77(); }
-                                                                android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "dl_deleted_done"), android.widget.Toast.LENGTH_SHORT).show();
-                                                            } else {
-                                                                android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "delete_failed"), android.widget.Toast.LENGTH_SHORT).show();
-                                                            }
-                                                        }
-                                                    })
-                                                    .setNegativeButton(Lang.t(RoomActivity.this, "del_btn_no"), null));
-                                        } else if ("dl_menu_copy_link".equals(fKeyArr[which])) {
-                                            // v15.52 (slice 1975): "Copy this talk's link" — the drawer's clipboard verb: the listener who wanted just this talk's link pasted elsewhere had to share it through the sheet and copy from there. Copies the talk's own original link verbatim (the v6.56 rule — never a bare title, never a guessed link) with the v6.56 clipboard label + toast, through the RoomCopyLink core: the tap-time gate re-checks the offer, so the two can never disagree. No pause guard (no sheet is left to return from) and no file gate (a link is not a file — a streamed-only talk copies too). A copy mutates nothing.
-                                            if (RoomCopyLink.canOffer(ffe.url)) {
-                                                try {
-                                                    android.content.ClipboardManager cm75 =
-                                                            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                                                    if (cm75 != null)
-                                                        cm75.setPrimaryClip(android.content.ClipData.newPlainText(
-                                                                Lang.t(RoomActivity.this, "clip_talk"), RoomCopyLink.clipText(ffe.url)));
-                                                    Toast.makeText(RoomActivity.this,
-                                                            RoomCopyLink.toastText(Lang.t(RoomActivity.this, "link_copied_prefix"), ffe.title, ffe.url),
-                                                            Toast.LENGTH_SHORT).show();
-                                                } catch (Exception ignored) {}
-                                            }
-                                        } else if ("dl_menu_mark_one".equals(fKeyArr[which])) {
-                                            // v15.52 (slice 1979): mark this one foreign talk listened — the drawer foreign dialog's first mark verb, reusing the 1949 pure core (DlMark) and the library's playedTalks key, so the mark lands in the same set the library, the rails, the chooser and the drawer rows all read. The tap-time sounding re-check (the v11.22 class, same as the move arm in this dialog) reads the v11.32 foreign mirror: the dialog can sit open across an auto-advance in the talk's own Room, so this talk can BE sounding by tap time — it earns its mark by finishing, never by this verb. refreshMarkSets reloads the drawer caches synchronously (the v10.88/v14.75 idiom, so the 1s tick snapshots the new state and sees no change), the row melts in through the v15.41 menu fade (burst null — no star burst, just the fade), and the drawer needs no filter rebuild (the sync path rebinds played changes the same way). Neither the queue, the shelf order nor any saved resume position is mutated. The toast is the verb (the 1946 idiom); an already-marked tap toasts already_listened, never a false count.
-                                            if (isSoundingForeignTalk(ffe.url, ffe.sayadaw)) {
-                                                android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), android.widget.Toast.LENGTH_SHORT).show();
-                                                return;
-                                            }
-                                            DlMark.Result marked79 = null;
-                                            try {
-                                                android.content.SharedPreferences sp79 = getSharedPreferences("dhamma", MODE_PRIVATE);
-                                                java.util.Set<String> cur79 = sp79.getStringSet("playedTalks", new java.util.HashSet<String>());
-                                                marked79 = DlMark.mark(cur79, SiteHttp.identityUrl(ffe.url));
-                                                sp79.edit().putStringSet("playedTalks", marked79.set).apply();
-                                            } catch (Exception ignored) {}
-                                            refreshMarkSets();
-                                            if (adapter != null) adapter.notifyDataSetChanged();
-                                            if (ffe != null && ffe.url != null) { menuMarkFadeUrl77 = ffe.url; menuMarkBurstFav41 = null; fadeMenuMarkedDrawerRow77(); }
-                                            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, (marked79 != null && marked79.changed) ? "dl_menu_mark_one" : "already_listened"), android.widget.Toast.LENGTH_SHORT).show();
-                                        } else if ("dl_menu_unmark_one".equals(fKeyArr[which])) {
-                                            // v15.52 (slice 1979): un-mark this one foreign talk listened — the mark leg's mirror: the same identityUrl, the same tap-time sounding re-check through the v11.32 foreign mirror (a sounding foreign talk keeps its mark while it plays), and the v14.85 both-forms removal, so a legacy http twin banked by the old raw verb goes too. refreshMarkSets reloads the drawer caches in step so the row rebinds without its tick at once, and the v15.41 menu fade melts it in. The toast is the verb; a not-marked tap toasts nothing_to_unmark, never a false count.
-                                            if (isSoundingForeignTalk(ffe.url, ffe.sayadaw)) {
-                                                android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), android.widget.Toast.LENGTH_SHORT).show();
-                                                return;
-                                            }
-                                            DlMark.Result unmarked79 = null;
-                                            try {
-                                                android.content.SharedPreferences sp79 = getSharedPreferences("dhamma", MODE_PRIVATE);
-                                                java.util.Set<String> cur79 = sp79.getStringSet("playedTalks", new java.util.HashSet<String>());
-                                                unmarked79 = DlMark.unmark(cur79, SiteHttp.identityUrl(ffe.url), ffe.url);
-                                                sp79.edit().putStringSet("playedTalks", unmarked79.set).apply();
-                                            } catch (Exception ignored) {}
-                                            refreshMarkSets();
-                                            if (adapter != null) adapter.notifyDataSetChanged();
-                                            if (ffe != null && ffe.url != null) { menuMarkFadeUrl77 = ffe.url; menuMarkBurstFav41 = null; fadeMenuMarkedDrawerRow77(); }
-                                            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, (unmarked79 != null && unmarked79.changed) ? "dl_menu_unmark_one" : "nothing_to_unmark"), android.widget.Toast.LENGTH_SHORT).show();
-                                        } else if ("pl_add".equals(fKeyArr[which])) {
-                                            // v15.82 (slice 2151): "Add to playlist" — the foreign dialog's playlist verb (see the offer above for the rule): the dialog's own choose-list + new-list flow (addToPlaylistDrawer, built in slice 2150), the Room's showPlaylistAddDialog shape on the drawer. The sounding foreign talk CAN reach this dialog (the v11.36 sounding-row mark) — filing it is the same verb the queue-bar button (2096) already offers for the sounding talk, so no sounding re-check is needed; the tap-time canOffer re-check inside addToPlaylistDrawer guards the window anyway. An add mutates no favourite, queue or resume state. Add to playlist landed in slice 2151.
-                                            addToPlaylistDrawer(ffe.url, ffe.title, ffe.sayadaw);
-                                        } else if ("menu_go_sayadaw".equals(fKeyArr[which])) {
-                                            // v15.54 (slice 1985): "Go to sayadaw's talks" — the 1944 verb on the drawer surface: re-resolve the sayadaw through the bundled catalog at tap time (the offer and the tap can never disagree), toast no_sayadaw_page on a failed re-read, else open that sayadaw's Talks list inside the app with Main's own intent extras (name/group/url/photo). The name is the queue line's own sayadaw, never the catalog's — the catalog entry carries no name slot. A navigation mutates nothing: no queue, shelf or resume change, no pause guard (no sheet is left to return from).
-                                            String[] cat85 = catalogEntryForSayadaw(ffe.sayadaw);
-                                            if (!GoSayadaw.canGo(cat85)) {
-                                                android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "no_sayadaw_page"), android.widget.Toast.LENGTH_SHORT).show();
-                                            } else {
-                                                android.content.Intent gi85 = new android.content.Intent(RoomActivity.this, TalksActivity.class);
-                                                gi85.putExtra("name", ffe.sayadaw);
-                                                gi85.putExtra("group", GoSayadaw.group(cat85));
-                                                gi85.putExtra("url", GoSayadaw.page(cat85));
-                                                gi85.putExtra("photo", GoSayadaw.photo(cat85));
-                                                Fx.tap(RoomActivity.this);
-                                                Fx.go(RoomActivity.this, gi85);
-                                            }
-                                        } else if ("menu_fav_add".equals(fKeyArr[which]) || "menu_fav_remove".equals(fKeyArr[which])) {
-                                            // v7.89: same as the full-list dialog —
-                                            // refreshMarkSets reloads favSet so the
-                                            // foreign row's ★ mark updates at once.
-                                            // An armed move survives untouched.
-                                            boolean added89f = Fx.toggleFavTalk(RoomActivity.this, ffe.url);
-                                            // v10.02: paused-card star sync — the card reads favTalks at rebuild time and rebuilds run only every 15s while playing (never while paused), so a paused card kept the old star until the next tap; rebuild at once when the flipped talk is the sounding one (same class as the v10.00 language / v10.01 repeat-shuffle syncs). refreshNotification is a no-op with no track.
-                                            refreshCardIfFlipped1025(ffe.url);
-                                            refreshMarkSets();
-                                            if (adapter != null) adapter.notifyDataSetChanged();
-                                            menuMarkFadeUrl77 = ffe.url; menuMarkBurstFav41 = Boolean.valueOf(added89f); fadeMenuMarkedDrawerRow77();
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, added89f ? "fav_added" : "fav_removed"), Toast.LENGTH_SHORT).show();
-                                        } else if ("menu_queue_remove".equals(fKeyArr[which])) {
-                                            // v7.89: was `which == 1` — the new
-                                            // favourite item above shifted remove
-                                            // to index 2, so the branch now
-                                            // matches by label like every other
-                                            // branch in this dialog.
-                                            int fqi = queueLineIndexForUrl(ffe.url);
-                                            if (fqi < 0) {
-                                                Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                                return;
-                                            }
-                                            queueUrls.remove(fqi);
-                                            if (ffe.url.equals(moveHeldUrl)) moveHeldUrl = null; // v7.86: same held-row rule as the full-list dialog
-                                            boolean wasQueueOnlyF = drawerQueueOnly;
-                                            exitQueueOnlyIfNothingWaiting(); // v11.48: leave the view when nothing waits, not only when the raw queue empties
-                                            saveQueue(null, true);
-                                            if (adapter != null) adapter.notifyDataSetChanged();
-                                            // v14.51 (slice 1708): premium single-remove
-                                            // pour, extended past the v14.29 exit-only
-                                            // guard — the exit pour covered only the last
-                                            // waiting talk (the v11.48 helper flips the
-                                            // flag when nothing waits), so a remove that
-                                            // left talks waiting only re-bound and the
-                                            // remaining queue rows shifted up one slot in
-                                            // a single frame behind the dismissing dialog,
-                                            // the same snap the exit pour fixed. The
-                                            // re-bound rows now cascade with the same
-                                            // Fx.staggerChildren the open / v3.06 / v14.27
-                                            // paths use, guarded exactly like v3.06
-                                            // (panel open + translationX == 0f) whenever
-                                            // the remove happened in queue-only view
-                                            // (wasQueueOnlyF — this dialog is gated on
-                                            // drawerQueueOnly, so it is always true here;
-                                            // the v14.28 clear-confirm shape). A remove
-                                            // from the full-list view never reaches this
-                                            // branch (the dt dialog below), where only
-                                            // the queue mark clears and the rows stay
-                                            // still. Visual only; the remove, the flag
-                                            // and the scroll position are untouched.
-                                            android.view.View qPanel29 = findViewById(R.id.roomPlayListPanel);
-                                            // v14.30 (slice 1685): the bar flips with the rows —
-                                            // on the last-waiting remove the toggle label + Clear
-                                            // button lagged the pour by up to 1s (poll tick); a
-                                            // still-waiting remove only re-reads the count, and
-                                            // the refresh is change-only, so it stays still.
-                                            refreshQueueBar72();
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "removed_from_queue"), Toast.LENGTH_SHORT).show();
-                                        } else if ("dl_btn_download".equals(fKeyArr[which])) {
-                                            // v15.82 (slice 2154): "Download" for the sounding foreign row — the v11.71 shape on the foreign dialog (see the offer above for the rule): the tap-time sounding re-check is this dialog's own v11.34 rule — the dialog can sit open across a track change, so a row offered while sounding can be WAITING by tap time, and a waiting talk downloads from its chooser, never from the drawer (the queue dialog's v11.71 branch never got this re-check; its branch stays untouched). The enqueue re-checks downloaded/queued inside, like the v11.71 branch. The helper records fe.sayadaw, not sayadawName (the v11.71 "wrong sayadaw" gap). Download for the sounding foreign row landed in slice 2154.
-                                            if (!isSoundingForeignTalk(ffe.url, ffe.sayadaw)) {
-                                                android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), android.widget.Toast.LENGTH_SHORT).show();
-                                                return;
-                                            }
-                                            enqueueRoomDownloadForeign(ffe);
-                                        } else if ("menu_move".equals(fKeyArr[which])) {
-                                            // v7.15: arm the foreign row
-                                            // for a pick-up/drop move —
-                                            // the drop handlers and
-                                            // the rotation restore
-                                            // are line-aware now, so
-                                            // the bare-URL arm reads
-                                            // a v2 line correctly.
-                                            // An arm from another row
-                                            // is replaced, like an
-                                            // in-list re-arm; the
-                                            // share/remove choices
-                                            // above leave an existing
-                                            // arm untouched, as in
-                                            // v7.14.
-                                            // v11.34: tap-time sounding re-check, foreign form of the v11.22 in-list arm guard — the dialog can sit open across a track change, so a row offered while waiting can BE sounding by tap time; never arm the sounding talk.
-                                            if (isSoundingForeignTalk(ffe.url, ffe.sayadaw)) {
-                                                Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                                return;
-                                            }
-                                            moveHeldUrl = ffe.url;
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "talks_move_prefix") + (ffe.title.length() > 0 ? ffe.title : ffe.url) + Lang.t(RoomActivity.this, "room_move_suffix"), Toast.LENGTH_SHORT).show();
-                                            if (adapter != null) adapter.notifyDataSetChanged();
-                                        } else if ("menu_move_end".equals(fKeyArr[which])) {
-                                            // v7.15: move-to-end for the
-                                            // already-held foreign row
-                                            // (v6.86 pattern) — the
-                                            // original v2 line moves,
-                                            // so its sayadaw and
-                                            // title survive.
-                                            // v11.34: tap-time sounding re-check, foreign form of the v11.22 in-list move-to-end guard — a held row that became sounding while the dialog sat open must not move to the end; the arm dies with it, like a remove of the held row (v7.86).
-                                            if (isSoundingForeignTalk(ffe.url, ffe.sayadaw)) {
-                                                moveHeldUrl = null;
-                                                Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                                if (adapter != null) adapter.notifyDataSetChanged();
-                                                return;
-                                            }
-                                            int fqi = queueLineIndexForUrl(ffe.url);
-                                            if (fqi < 0) {
-                                                Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                                return;
-                                            }
-                                            // v15.22 (slice 1785, 1783-NEW-1): capture BEFORE the remove/add below move the rows — the posted glide after the notify parks each moved survivor at its old top (see captureDrawerReorderGlide, v15.20); the moved row itself is excluded (its URL is the dropUrl), so it melts in at its new slot via the v14.46 drop-landing fade (armed below) while the survivors glide home.
-                                            final java.util.HashMap<String, Integer> tops85 = captureDrawerReorderGlide();
-                                            String fLine = queueUrls.get(fqi);
-                                            queueUrls.remove(fqi);
-                                            queueUrls.add(fLine);
-                                            // v15.23 (slice 1786): arm the v14.46 drop-landing fade for the moved row — the drop flow's shape (dropFadeUrl set after the add, fadeDroppedQueueRow called after the glide post); the row melts in at its new slot instead of popping while the survivors glide home.
-                                            dropFadeUrl = ffe.url;
-                                            moveHeldUrl = null;
-                                            saveQueue(null, true);
-                                            if (adapter != null) adapter.notifyDataSetChanged();
-                                            postDrawerReorderGlide(tops85, ffe.url);
-                                            fadeDroppedQueueRow();
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "moved_to_end"), Toast.LENGTH_SHORT).show();
-                                        } else {
-                                            // v7.16: play-next — move the
-                                            // original v2 line to just
-                                            // before the first waiting
-                                            // entry (the app's own next
-                                            // rule), computed AFTER the
-                                            // removal so the shift is
-                                            // already accounted for; a
-                                            // row that became next since
-                                            // the dialog opened is left
-                                            // alone, and an armed move
-                                            // is cleared (its intent is
-                                            // now spent, like move-to-end).
-                                            // v11.12: tap-time sounding re-check, same window
-                                            // as the in-list dialogs — a foreign row shares its
-                                            // URL with a talk that can start sounding while this
-                                            // dialog sits open, and the v7.16 gate (firstWaiting
-                                            // + indexed talk) also ran only at open time.
-                                            // v11.32: foreign-aware mirror, not the bound-only
-                                            // isCurrentTalk — unbound, the v11.29 mirror would
-                                            // never claim a foreign session (lastName is the
-                                            // foreign sayadaw, not this Room's), so the check
-                                            // below reads the row's owner instead.
-                                            if (isSoundingForeignTalk(ffe.url, ffe.sayadaw)) {
-                                                Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                                return;
-                                            }
-                                            int fqi = queueLineIndexForUrl(ffe.url);
-                                            if (fqi < 0) {
-                                                Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                                return;
-                                            }
-                                            QueueEntry fw = firstWaitingQueueEntry();
-                                            if (fw != null && fw.url.equals(ffe.url)) {
-                                                Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "already_next"), Toast.LENGTH_SHORT).show();
-                                                return;
-                                            }
-                                            // v15.22 (slice 1785, 1783-NEW-1): same capture/post as the move-to-end branch above — the play-next move shifts the rows between the old slot and the first waiting entry, and they used to teleport one rowHeight in the first frame after the rebind.
-                                            final java.util.HashMap<String, Integer> tops85 = captureDrawerReorderGlide();
-                                            String fLine = queueUrls.get(fqi);
-                                            queueUrls.remove(fqi);
-                                            int target = queueUrls.size();
-                                            if (fw != null) {
-                                                int ti = queueLineIndexForUrl(fw.url);
-                                                if (ti >= 0) target = ti;
-                                            }
-                                            queueUrls.add(target, fLine);
-                                            // v15.23 (slice 1786): same drop-landing fade arm as the move-to-end branch above — the moved row melts in at its new slot (see fadeDroppedQueueRow, v14.46).
-                                            dropFadeUrl = ffe.url;
-                                            moveHeldUrl = null;
-                                            saveQueue(null, true);
-                                            if (adapter != null) adapter.notifyDataSetChanged();
-                                            postDrawerReorderGlide(tops85, ffe.url);
-                                            fadeDroppedQueueRow();
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "set_as_next"), Toast.LENGTH_SHORT).show();
-                                        }
-                                    }
-                                }));
-                        return true;
-                    }
-                }
-                // v4.55: queue-only display position -> talk index.
+                // Display position -> talk index.
                 final int talkIdx = drawerTalkIndex(pos);
                 if (talkIdx < 0 || talkIdx >= talks.size()) return true;
                 Talk t = talks.get(talkIdx);
@@ -10283,396 +9282,6 @@ if (snd61 >= 0) currentIndex = snd61;
                 // Play restart), but this one opened the chooser with
                 // no beat at all. Blip first, chooser second.
                 Fx.tap(RoomActivity.this);
-                // v7.91: queue-only in-list long-press becomes the full
-                // dialog — the last per-talk favourite gap (v7.88
-                // chooser, v7.89 Room drawer full-list + foreign
-                // rows, v7.90 library row menu): a queued in-list
-                // row in this view could only arm a move (v6.85)
-                // or move to the end (v6.86), never be shared or
-                // favourited, even though its ★ mark reads
-                // favTalks — while the foreign row in this very
-                // view already got share + favourite + remove +
-                // arm/move-to-end + play-next (v7.14/v7.15/v7.16/
-                // v7.89). This unifies the in-list row onto that
-                // foreign shape, so NO verb is lost: share first
-                // (muscle memory, same text + suppressBgPause as
-                // the full-list dialog), favourite second (fresh
-                // prefs read, toggle by URL, refreshMarkSets so
-                // the ★ mark rebinds at once), remove third
-                // (line-aware, clears a held arm per v7.86,
-                // empties the view like the header clear when
-                // nothing is left), arm / move-to-end fourth
-                // (same >=2-row gate as the old arm, held row
-                // moves to the end, tap-drop and drawer-close
-                // cancel unchanged), play-next last (v7.16 shape,
-                // target after removal, never offered on the
-                // playing row or the already-next row). The
-                // search view is untouched: drawerSearching()
-                // still falls through to the share path below,
-                // exactly as the old arm branch did. No new view,
-                // no row ⋮, no drawer search — the 11:39 bans
-                // stand, and the drop handler, ✋ mark, rotation
-                // save/restore and drawer-close clear are
-                // untouched.
-                if (drawerQueueOnly && !drawerSearching()
-                        && t.url != null && queueLineIndexForUrl(t.url) >= 0) {
-                    final Talk qt = t;
-                    java.util.ArrayList<String> qOptList = new java.util.ArrayList<String>();
-                    // v13.15: key list parallel to qOptList — dialogs dispatch on keys,
-                    // not on re-evaluated labels (language-proof).
-                    java.util.ArrayList<String> qKeys = new java.util.ArrayList<String>();
-                    qOptList.add(Lang.t(RoomActivity.this, "menu_share"));
-                    qKeys.add("menu_share");
-                    // v15.60 (slice 2018): "Share at this minute" (dl_menu_share_minute) — the minute-share verb the drawer queue-only in-list row lacked that the Bookmarks rail has had since v15.55 (slice 1993), the Favourite-talks rail since slice 2011, the Downloaded library row since slice 2012 and the Talks chooser since slice 2013: the row renders its saved spot ("↺ 12:34", the in-list bind's own two-leg spot) but the dialog's plain share carried the bare title, so a friend got no minute at all. Right after the plain text share, so the share verbs sit together in the order text, minute, file (the 2013 chooser order). Gated on the row's own two-leg spot (stream form, then the downloaded-file path form when the stream spot is 5s or less — the in-list bind's rule, mirrored here) over 5000 AND not the sounding talk (the 1978 mark / 1986 delete gates' mirror — the queue dialog CAN show the sounding row, the v11.71 service-restart leftover). The minute is the row's captured spot; no tap-time re-check (the 2012/2013 rule — the only writer of a non-playing talk's spot is that talk's own Room session, which cannot start while the modal dialog sits open, and a stale minute in shared text is harmless). A share mutates nothing. No pause guard beyond the suppressBgPause the text share beside it sets.
-                    int qSpot18 = Prefs.talkPosGet(RoomActivity.this, qt.url);
-                    if (qSpot18 <= 5000 && isDownloadedFile(qt.url)) {
-                        String qDlName18 = downloadedFileName(qt.url);
-                        if (qDlName18 != null)
-                            qSpot18 = Prefs.talkPosGet(RoomActivity.this,
-                                    downloadsFile(qDlName18).getAbsolutePath());
-                    }
-                    final int qMinMs18 = qSpot18;
-                    if (qMinMs18 > 5000 && !isSoundingTalk(qt.url)) { qOptList.add(Lang.t(RoomActivity.this, "dl_menu_share_minute")); qKeys.add("dl_menu_share_minute"); }
-                    // v15.48 (slice 1955): share this one FILE itself — right after the menu_share text share above, so the two share verbs sit together: the text share sends the talk's title + link, this one sends the actual downloaded .mp3 through the TalkFileProvider content:// URI. Gated on the Room's own downloadedFileName (the cache-only dlMap + basename rule the download gates already read, v1.57 — a name outside the set is not downloaded, whatever the disk holds right now), so a streamed-only talk never offers it; the tap-time resolve re-checks the file on disk. The menu_share offer above stays byte-identical.
-                    if (downloadedFileName(qt.url) != null) { qOptList.add(Lang.t(RoomActivity.this, "dl_menu_share_file")); qKeys.add("dl_menu_share_file"); }
-                    // v15.54 (slice 1986): "Delete this downloaded file" — the drawer queue dialog's delete verb (see the f-list offer for the rule): the file verbs sit together, right after the 1955 share. Gated on the Room's own downloadedFileName AND not sounding (the DlMark rule — the queue dialog CAN show the sounding row, the v11.71 service-restart leftover, so the gate excludes it here even though the dialog gate does not). 0 new Lang keys (the 1984 set).
-                    if (DrawerDelete.canOffer(downloadedFileName(qt.url), isSoundingTalk(qt.url))) { qOptList.add(Lang.t(RoomActivity.this, "del_one_btn")); qKeys.add("del_one_btn"); }
-                    // v15.52 (slice 1975): "Copy this talk's link" — the clipboard twin of the two share verbs above (see the f-list offer for the rule).
-                    if (RoomCopyLink.canOffer(qt.url)) { qOptList.add(Lang.t(RoomActivity.this, "dl_menu_copy_link")); qKeys.add("dl_menu_copy_link"); }
-                    boolean qFav91 = false;
-                    try {
-                        java.util.Set<String> ft91 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
-                        qFav91 = ft91 != null && qt.url != null && ft91.contains(qt.url);
-                    } catch (Exception ignored) {}
-                    qOptList.add(qFav91 ? Lang.t(RoomActivity.this, "menu_fav_remove") : Lang.t(RoomActivity.this, "menu_fav_add"));
-                    qKeys.add(qFav91 ? "menu_fav_remove" : "menu_fav_add");
-                    // v15.52 (slice 1978): mark this one talk listened / unlistened — the drawer queue dialog's first mark verb: the library had per-row (v15.47, slice 1949) and the Talks chooser (v15.51, slice 1969), but a queued talk in the Room drawer could only earn its listened mark by playing to the end, and a talk heard elsewhere could not be cleared from the drawer's unlistened view without opening the library. The verb sits in the existing dialog (no new view, no row menu resurrected), right after the favourite toggle — the other per-talk state toggle — and reuses the 1949 pure core (DlMark) and its keys (dl_menu_mark_one / dl_menu_unmark_one), so 0 new Lang keys. The label reads playedSet (the same cache the drawer rows render their tick from), so it can never disagree with the visible mark; the sounding talk is excluded by the DlMark gate (it earns its mark by finishing, like the 1949 sounding exclusion), and the tap-time re-check in the handler below guards the auto-advance window while the dialog sits open.
-                    if (DlMark.canOffer(qt.url, isSoundingTalk(qt.url))) { String markKey78 = DlMark.labelKey(DlMark.isMarked(playedSet, SiteHttp.identityUrl(qt.url))); qOptList.add(Lang.t(RoomActivity.this, markKey78)); qKeys.add(markKey78); }
-                    // v15.82 (slice 2150): "Add to playlist" — the queue dialog's playlist verb (ChooserPlAdd, the Room's showPlaylistAddDialog shape, v12.65–v12.80): the same talk URL (qt.url — the stream URL, no resolve, the v5.69 cost rule) offers filing the talk in one of the listener's own lists, so a listener in the Room drawer never has to leave the Room to file a queued talk. The gate is the same non-blank URL the share reads (ChooserPlAdd.canOffer), so a streamed-only talk still offers it (filing is not a file); only a blank URL hides it. The key composes right after the mark toggle (above), so the collect verbs — favourite, mark, playlist — sit together, and the share trio, the queue verbs and the navigation are never split by it. Add to playlist landed in slice 2150.
-                    if (ChooserPlAdd.canOffer(qt.url)) { qOptList.add(Lang.t(RoomActivity.this, "pl_add")); qKeys.add("pl_add"); }
-                    qOptList.add(Lang.t(RoomActivity.this, "menu_queue_remove"));
-                    qKeys.add("menu_queue_remove");
-                    // v11.71: Download for the sounding row in this
-                    // view too -- the service-restart leftover still
-                    // saved in the queue has a row here, and it is
-                    // the same sounding talk the full-list dialog
-                    // below now covers. Offered only for the
-                    // sounding row (every other row here is a
-                    // waiting talk, downloadable from its chooser
-                    // since v11.70), and only when neither
-                    // downloaded nor already queued.
-                    if (isSoundingTalk(qt.url) && !isDownloadedFile(qt.url) && !roomIsDlQueued(qt.url)) {
-                        qOptList.add(Lang.t(RoomActivity.this, "dl_btn_download"));
-                        qKeys.add("dl_btn_download");
-                    }
-                    final boolean qHeld = qt.url.equals(moveHeldUrl)
-                            && queueLineIndexForUrl(qt.url) >= 0;
-                    // v11.22: never offer a move for the sounding row — the
-                    // play-next gate (v11.11) and the full-list dialog
-                    // already exclude it, but this move offer did not,
-                    // so a sounding talk still saved in the queue
-                    // (service-restart leftover) could be picked up
-                    // as if it were a waiting talk.
-                    if (drawerDisplayCount() >= 2 && !isSoundingTalk(qt.url)) {
-                        qOptList.add(qHeld ? Lang.t(RoomActivity.this, "menu_move_end") : Lang.t(RoomActivity.this, "menu_move"));
-                        qKeys.add(qHeld ? "menu_move_end" : "menu_move");
-                    }
-                    String qCur91 = currentTalkUrl();
-                    int qqi91 = queueLineIndexForUrl(qt.url);
-                    QueueEntry qw91 = firstWaitingQueueEntry();
-                    // v11.11: scan-proven sounding leg on the play-next gate -- the
-                    // v7.91 dialog promises play-next is never offered on the
-                    // playing row, but the gate read only the INDEXED talk, so
-                    // in the v7.58 post-background-advance window (currentIndex
-                    // still naming the finished talk until the poll tick) a
-                    // long-press on the SOUNDING row passed the gate and offered
-                    // play-next for the talk already playing. Block on either
-                    // identity: the indexed leg keeps the old pre-bind behaviour,
-                    // the scan leg (isCurrentTalk, same shape as peekNextIndex)
-                    // closes the window; a scan miss keeps the old behaviour,
-                    // and the normal path is a no-op (scan == index).
-                    String qSnd11 = null;
-                    if (talks != null) {
-                        for (int si11 = 0; si11 < talks.size(); si11++)
-                            if (isSoundingTalk(talks.get(si11).url)) { qSnd11 = talks.get(si11).url; break; }
-                    }
-                    if ((qCur91 != null || qSnd11 != null) && qqi91 >= 0 && qw91 != null
-                            && !qt.url.equals(qw91.url)
-                            && !qt.url.equals(qCur91) && !qt.url.equals(qSnd11)) {
-                        qOptList.add(Lang.t(RoomActivity.this, "menu_play_next"));
-                        qKeys.add("menu_play_next");
-                    }
-                    final String[] qOpts = qOptList.toArray(new String[0]);
-                    final String[] qKeyArr = qKeys.toArray(new String[0]);
-                    Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
-                            .setTitle(qt.title != null && qt.title.length() > 0 ? qt.title : qt.url)
-                            .setItems(qOpts, new android.content.DialogInterface.OnClickListener() {
-                                @Override public void onClick(android.content.DialogInterface d, int which) {
-                                    if ("menu_share".equals(qKeyArr[which])) {
-                                        suppressBgPause = true;
-                                        Intent send = new Intent(Intent.ACTION_SEND);
-                                        send.setType("text/plain");
-                                        send.putExtra(Intent.EXTRA_TEXT, (sayadawName == null ? "" : sayadawName) + " — " + qt.title
-                                                + "\n" + qt.url + Lang.t(RoomActivity.this, "share_source"));
-                                        startActivity(Intent.createChooser(send, Lang.t(RoomActivity.this, "share_talk")));
-                                    } else if ("dl_menu_share_minute".equals(qKeyArr[which])) {
-                                        // v15.60 (slice 2018): share at this minute — the minute-share verb (the 1993 Bookmarks-rail shape on the drawer queue-only in-list row): the share text is the chooser shape with the row's own "12:34 · title" rendering in the title slot (BmShare.shareAtMinuteText, the 1993 contract, unchanged), so the friend sees exactly which minute matters. The link stays the talk's original link (no minute in the URL — the site serves plain .mp3 links, nothing to deep-link into); the minute lives in the text. Chooser title is share_talk, like the plain share. No tap-time re-check: the minute is the row's own captured spot (qMinMs18, > 5000 by the offer gate); the only writer of a non-playing talk's spot is that talk's own Room session, which cannot start while the modal dialog sits open, and a stale minute in shared text is harmless. A share mutates nothing. No pause guard beyond the suppressBgPause the text share beside it sets.
-                                        Intent send18 = new Intent(Intent.ACTION_SEND);
-                                        send18.setType("text/plain");
-                                        send18.putExtra(Intent.EXTRA_TEXT, BmShare.shareAtMinuteText(sayadawName, qt.title, qt.url, qMinMs18, Lang.t(RoomActivity.this, "share_source")));
-                                        suppressBgPause = true;
-                                        startActivity(Intent.createChooser(send18, Lang.t(RoomActivity.this, "share_talk")));
-                                    } else if ("dl_menu_share_file".equals(qKeyArr[which])) {
-                                        // v15.48 (slice 1955): share this one DOWNLOADED FILE — the menu_share branch above sends the talk's text (title + original dhammadownload.com link + credit); a listener who wanted the actual .mp3 in another app had no way to send it from the Room — the file sits in Downloads/Dhamma and a file:// URI is refused on API 24+. The file crosses as a TalkFileProvider content:// URI with a one-shot read grant, type audio/mpeg, same chooser title as every other share. The name comes from the Room's own downloadedFileName (cache-only, v1.57) and the URI is built through TalkFileShare.shareUriFor (resolve + uriStringFor), so a name that no longer resolves to a file on disk toasts the existing talk_no_longer_in_list, never a guessed URI. A share mutates nothing. suppressBgPause only when actually sending, like the text share beside it.
-                                        java.io.File dir55 = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
-                                        String uri55 = TalkFileShare.shareUriFor(dir55, downloadedFileName(qt.url));
-                                        if (uri55 == null) {
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "talk_no_longer_in_list"), Toast.LENGTH_SHORT).show();
-                                        } else {
-                                            Intent send55 = new Intent(Intent.ACTION_SEND);
-                                            send55.setType("audio/mpeg");
-                                            send55.putExtra(Intent.EXTRA_STREAM, android.net.Uri.parse(uri55));
-                                            send55.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                                            suppressBgPause = true;
-                                            startActivity(Intent.createChooser(send55, Lang.t(RoomActivity.this, "share_talk")));
-                                        }
-                                    } else if ("del_one_btn".equals(qKeyArr[which])) {
-                                        // v15.54 (slice 1986): delete this downloaded file — the library's single-row delete in drawer form (see the f-list branch for the rule): the confirm is the library's own, the tap-time sounding re-check refuses with queue_changed (the 1978 mark-leg rule), a file deleted externally toasts dl_file_gone, a held arm is cleared (v7.86), the queue line is NOT removed (the URL still streams), the dlMap rows are pruned under DlLock, the downloaded set is rescanned, the row melts and the toast is dl_deleted_done. No pause guard.
-                                        Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
-                                                .setTitle(Lang.t(RoomActivity.this, "del_one_title"))
-                                                .setMessage(qt.title != null && qt.title.length() > 0 ? qt.title : qt.url)
-                                                .setPositiveButton(Lang.t(RoomActivity.this, "del_one_btn"), new android.content.DialogInterface.OnClickListener() {
-                                                    @Override public void onClick(android.content.DialogInterface d, int which) {
-                                                        if (isSoundingTalk(qt.url)) {
-                                                            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), android.widget.Toast.LENGTH_SHORT).show();
-                                                            return;
-                                                        }
-                                                        String delName86 = downloadedFileName(qt.url);
-                                                        if (delName86 == null) {
-                                                            refreshDownloadedSet();
-                                                            refreshMarkSets();
-                                                            if (adapter != null) adapter.notifyDataSetChanged();
-                                                            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "dl_file_gone"), android.widget.Toast.LENGTH_SHORT).show();
-                                                            return;
-                                                        }
-                                                        java.io.File dir86 = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
-                                                        java.io.File f86 = TalkFileShare.resolve(dir86, delName86);
-                                                        if (f86 == null) {
-                                                            refreshDownloadedSet();
-                                                            refreshMarkSets();
-                                                            if (adapter != null) adapter.notifyDataSetChanged();
-                                                            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "dl_file_gone"), android.widget.Toast.LENGTH_SHORT).show();
-                                                            return;
-                                                        }
-                                                        if (f86.delete()) {
-                                                            if (qt.url.equals(moveHeldUrl)) moveHeldUrl = null;
-                                                            synchronized (DlLock.LOCK) {
-                                                                try {
-                                                                    android.content.SharedPreferences sp86 = getSharedPreferences("dhamma", MODE_PRIVATE);
-                                                                    org.json.JSONObject map86 = new org.json.JSONObject(sp86.getString("dlMap", "{}"));
-                                                                    for (String k86 : DrawerDelete.pruneKeys(qt.url)) map86.remove(k86);
-                                                                    sp86.edit().putString("dlMap", map86.toString()).apply();
-                                                                } catch (Exception ignored) {}
-                                                            }
-                                                            refreshDownloadedSet();
-                                                            refreshMarkSets();
-                                                            if (adapter != null) adapter.notifyDataSetChanged();
-                                                            if (qt != null && qt.url != null) { menuMarkFadeUrl77 = qt.url; menuMarkBurstFav41 = null; fadeMenuMarkedDrawerRow77(); }
-                                                            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "dl_deleted_done"), android.widget.Toast.LENGTH_SHORT).show();
-                                                        } else {
-                                                            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "delete_failed"), android.widget.Toast.LENGTH_SHORT).show();
-                                                        }
-                                                    }
-                                                })
-                                                .setNegativeButton(Lang.t(RoomActivity.this, "del_btn_no"), null));
-                                    } else if ("dl_menu_copy_link".equals(qKeyArr[which])) {
-                                        // v15.52 (slice 1975): "Copy this talk's link" — the drawer's clipboard verb (see the f-list branch for the rule).
-                                        if (RoomCopyLink.canOffer(qt.url)) {
-                                            try {
-                                                android.content.ClipboardManager cm75 =
-                                                        (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                                                if (cm75 != null)
-                                                    cm75.setPrimaryClip(android.content.ClipData.newPlainText(
-                                                            Lang.t(RoomActivity.this, "clip_talk"), RoomCopyLink.clipText(qt.url)));
-                                                Toast.makeText(RoomActivity.this,
-                                                        RoomCopyLink.toastText(Lang.t(RoomActivity.this, "link_copied_prefix"), qt.title, qt.url),
-                                                        Toast.LENGTH_SHORT).show();
-                                            } catch (Exception ignored) {}
-                                        }
-                                    } else if ("dl_menu_mark_one".equals(qKeyArr[which])) {
-                                        // v15.52 (slice 1978): mark this one queued talk listened — the drawer queue dialog's first mark verb, reusing the 1949 pure core (DlMark) and the library's playedTalks key, so the mark lands in the same set the library, the rails, the chooser and the drawer rows all read. The tap-time sounding re-check (the v11.22 class, same as the move arm in this dialog): the dialog can sit open across an auto-advance, so this talk can BE sounding by tap time — it earns its mark by finishing, never by this verb. refreshMarkSets reloads the drawer caches synchronously (the v10.88/v14.75 idiom, so the 1s tick snapshots the new state and sees no change), the row melts in through the v15.41 menu fade (burst null — no star burst, just the fade), and the drawer needs no filter rebuild (the sync path rebinds played changes the same way). Neither the queue, the shelf order nor any saved resume position is mutated. The toast is the verb (the 1946 idiom); an already-marked tap toasts already_listened, never a false count.
-                                        if (isSoundingTalk(qt.url)) {
-                                            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), android.widget.Toast.LENGTH_SHORT).show();
-                                            return;
-                                        }
-                                        DlMark.Result marked78 = null;
-                                        try {
-                                            android.content.SharedPreferences sp78 = getSharedPreferences("dhamma", MODE_PRIVATE);
-                                            java.util.Set<String> cur78 = sp78.getStringSet("playedTalks", new java.util.HashSet<String>());
-                                            marked78 = DlMark.mark(cur78, SiteHttp.identityUrl(qt.url));
-                                            sp78.edit().putStringSet("playedTalks", marked78.set).apply();
-                                        } catch (Exception ignored) {}
-                                        refreshMarkSets();
-                                        if (adapter != null) adapter.notifyDataSetChanged();
-                                        if (qt != null && qt.url != null) { menuMarkFadeUrl77 = qt.url; menuMarkBurstFav41 = null; fadeMenuMarkedDrawerRow77(); }
-                                        android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, (marked78 != null && marked78.changed) ? "dl_menu_mark_one" : "already_listened"), android.widget.Toast.LENGTH_SHORT).show();
-                                    } else if ("dl_menu_unmark_one".equals(qKeyArr[which])) {
-                                        // v15.52 (slice 1978): un-mark this one queued talk listened — the mark leg's mirror: the same identityUrl, the same tap-time sounding re-check (a sounding talk keeps its mark while it plays), and the v14.85 both-forms removal, so a legacy http twin banked by the old raw verb goes too. refreshMarkSets reloads the drawer caches in step so the row rebinds without its tick at once, and the v15.41 menu fade melts it in. The toast is the verb; a not-marked tap toasts nothing_to_unmark, never a false count.
-                                        if (isSoundingTalk(qt.url)) {
-                                            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), android.widget.Toast.LENGTH_SHORT).show();
-                                            return;
-                                        }
-                                        DlMark.Result unmarked78 = null;
-                                        try {
-                                            android.content.SharedPreferences sp78 = getSharedPreferences("dhamma", MODE_PRIVATE);
-                                            java.util.Set<String> cur78 = sp78.getStringSet("playedTalks", new java.util.HashSet<String>());
-                                            unmarked78 = DlMark.unmark(cur78, SiteHttp.identityUrl(qt.url), qt.url);
-                                            sp78.edit().putStringSet("playedTalks", unmarked78.set).apply();
-                                        } catch (Exception ignored) {}
-                                        refreshMarkSets();
-                                        if (adapter != null) adapter.notifyDataSetChanged();
-                                        if (qt != null && qt.url != null) { menuMarkFadeUrl77 = qt.url; menuMarkBurstFav41 = null; fadeMenuMarkedDrawerRow77(); }
-                                        android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, (unmarked78 != null && unmarked78.changed) ? "dl_menu_unmark_one" : "nothing_to_unmark"), android.widget.Toast.LENGTH_SHORT).show();
-                                    } else if ("pl_add".equals(qKeyArr[which])) {
-                                        // v15.82 (slice 2150): "Add to playlist" — the queue dialog's playlist verb (see the offer above for the rule): the dialog's own choose-list + new-list flow (addToPlaylistDrawer), the Room's showPlaylistAddDialog shape on the drawer. The sounding talk CAN reach this dialog (the v11.71 service-restart leftover) — filing it is the same verb the queue-bar button (2096) already offers, so no sounding re-check is needed; the tap-time canOffer re-check inside addToPlaylistDrawer guards the window anyway. An add mutates no favourite, queue or resume state.
-                                        addToPlaylistDrawer(qt.url, qt.title, sayadawName);
-                                    } else if ("menu_fav_add".equals(qKeyArr[which]) || "menu_fav_remove".equals(qKeyArr[which])) {
-                                        boolean added91 = Fx.toggleFavTalk(RoomActivity.this, qt.url);
-                                        // v10.02: same paused-card star sync as the foreign-row branch above.
-                                        refreshCardIfFlipped1025(qt.url);
-                                        refreshMarkSets();
-                                        if (adapter != null) adapter.notifyDataSetChanged();
-                                        menuMarkFadeUrl77 = qt.url; menuMarkBurstFav41 = Boolean.valueOf(added91); fadeMenuMarkedDrawerRow77();
-                                        Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, added91 ? "fav_added" : "fav_removed"), Toast.LENGTH_SHORT).show();
-                                    } else if ("menu_queue_remove".equals(qKeyArr[which])) {
-                                        int qi = queueLineIndexForUrl(qt.url);
-                                        if (qi < 0) {
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                            return;
-                                        }
-                                        queueUrls.remove(qi);
-                                        if (qt.url.equals(moveHeldUrl)) moveHeldUrl = null;
-                                        boolean wasQueueOnlyQ = drawerQueueOnly;
-                                        exitQueueOnlyIfNothingWaiting(); // v11.48: leave the view when nothing waits, not only when the raw queue empties
-                                        saveQueue(null, true);
-                                        if (adapter != null) adapter.notifyDataSetChanged();
-                                        // v14.51 (slice 1708): same single-remove pour
-                                        // extension as the foreign-row remove above —
-                                        // the v14.29 exit-only guard left a remove that
-                                        // kept talks waiting snapping the remaining
-                                        // queue rows up one slot in a single frame. The
-                                        // re-bound rows now cascade with the same
-                                        // Fx.staggerChildren the open / v3.06 / v14.27
-                                        // paths use, guarded exactly like v3.06 (panel
-                                        // open + translationX == 0f) whenever the remove
-                                        // happened in queue-only view (wasQueueOnlyQ —
-                                        // this dialog is gated on drawerQueueOnly, so
-                                        // it is always true here; the v14.28
-                                        // clear-confirm shape). Visual only; the
-                                        // remove, the flag and the scroll position are
-                                        // untouched.
-                                        android.view.View qPanel29 = findViewById(R.id.roomPlayListPanel);
-                                        // v14.30 (slice 1685): same bar-flip sync as the
-                                        // foreign-row remove above — the bar flips with
-                                        // the rows on the last-waiting remove, and a
-                                        // still-waiting remove only re-reads the count.
-                                        refreshQueueBar72();
-                                        Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "removed_from_queue"), Toast.LENGTH_SHORT).show();
-                                    } else if ("menu_move".equals(qKeyArr[which])) {
-                                        // v11.22: tap-time sounding re-check (v11.12
-                                        // class) — the dialog can sit open across
-                                        // a track change, so a row offered while
-                                        // waiting can BE sounding by tap time.
-                                        // Never arm the sounding talk.
-                                        if (isSoundingTalk(qt.url)) {
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                            return;
-                                        }
-                                        moveHeldUrl = qt.url;
-                                        Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "talks_move_prefix") + qt.title + Lang.t(RoomActivity.this, "room_move_suffix"), Toast.LENGTH_SHORT).show();
-                                        if (adapter != null) adapter.notifyDataSetChanged();
-                                    } else if ("menu_move_end".equals(qKeyArr[which])) {
-                                        // v11.22: same tap-time re-check as the arm
-                                        // above — a held row that became sounding
-                                        // while the dialog sat open must not move
-                                        // to the end; the arm dies with it, like a
-                                        // remove of the held row (v7.86).
-                                        if (isSoundingTalk(qt.url)) {
-                                            moveHeldUrl = null;
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                            if (adapter != null) adapter.notifyDataSetChanged();
-                                            return;
-                                        }
-                                        int qi = queueLineIndexForUrl(qt.url);
-                                        if (qi < 0) {
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                            return;
-                                        }
-                                        // v15.22 (slice 1785, 1783-NEW-1): capture BEFORE the remove/add below move the rows — the posted glide after the notify parks each moved survivor at its old top (see captureDrawerReorderGlide, v15.20); the moved row itself is excluded (its URL is the dropUrl), so it melts in at its new slot via the v14.46 drop-landing fade (armed below) while the survivors glide home.
-                                        final java.util.HashMap<String, Integer> tops85 = captureDrawerReorderGlide();
-                                        String qLine = queueUrls.get(qi);
-                                        queueUrls.remove(qi);
-                                        queueUrls.add(qLine);
-                                        // v15.23 (slice 1786): arm the v14.46 drop-landing fade for the moved row — the drop flow's shape (dropFadeUrl set after the add, fadeDroppedQueueRow called after the glide post); the row melts in at its new slot instead of popping while the survivors glide home.
-                                        dropFadeUrl = qt.url;
-                                        moveHeldUrl = null;
-                                        saveQueue(null, true);
-                                        if (adapter != null) adapter.notifyDataSetChanged();
-                                        postDrawerReorderGlide(tops85, qt.url);
-                                        fadeDroppedQueueRow();
-                                        Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "moved_to_end"), Toast.LENGTH_SHORT).show();
-                                    } else if ("dl_btn_download".equals(qKeyArr[which])) {
-                                        // v11.71: the shared Room enqueue -- re-checks
-                                        // inside, so a file landed or a queue placed
-                                        // while the dialog sat open is caught there.
-                                        enqueueRoomDownload(qt);
-                                    } else {
-                                        int qi = queueLineIndexForUrl(qt.url);
-                                        if (qi < 0) {
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                            return;
-                                        }
-                                        // v11.12: tap-time sounding re-check — v11.11 closed the
-                                        // gate (a row that IS sounding never offers play-next),
-                                        // but the dialog can stay open across a track change, so
-                                        // a row offered while waiting can BE sounding by tap time.
-                                        // The gate's scan leg cannot help here (it ran at open);
-                                        // re-check the live sounding talk now, before any move,
-                                        // and leave the queue untouched on a hit — queuing the
-                                        // sounding talk would replay it as "next" once it stops
-                                        // being sounding, exactly the v11.11 defect one tap later.
-                                        if (isSoundingTalk(qt.url)) {
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                                            return;
-                                        }
-                                        QueueEntry fw = firstWaitingQueueEntry();
-                                        if (fw != null && fw.url.equals(qt.url)) {
-                                            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "already_next"), Toast.LENGTH_SHORT).show();
-                                            return;
-                                        }
-                                        // v15.22 (slice 1785, 1783-NEW-1): same capture/post as the move-to-end branch above — the play-next move shifts the rows between the old slot and the first waiting entry, and they used to teleport one rowHeight in the first frame after the rebind.
-                                        final java.util.HashMap<String, Integer> tops85 = captureDrawerReorderGlide();
-                                        String qLine = queueUrls.get(qi);
-                                        queueUrls.remove(qi);
-                                        int target = queueUrls.size();
-                                        if (fw != null) {
-                                            int ti = queueLineIndexForUrl(fw.url);
-                                            if (ti >= 0) target = ti;
-                                        }
-                                        queueUrls.add(target, qLine);
-                                        // v15.23 (slice 1786): same drop-landing fade arm as the move-to-end branch above — the moved row melts in at its new slot (see fadeDroppedQueueRow, v14.46).
-                                        dropFadeUrl = qt.url;
-                                        moveHeldUrl = null;
-                                        saveQueue(null, true);
-                                        if (adapter != null) adapter.notifyDataSetChanged();
-                                        postDrawerReorderGlide(tops85, qt.url);
-                                        fadeDroppedQueueRow();
-                                        Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "set_as_next"), Toast.LENGTH_SHORT).show();
-                                    }
-                                }
-                            }));
-                    return true;
-                }
                 // v7.81: full-list long-press queue dialog — the
                 // 2026-11-01 ⋮ removals deleted the queue BUILDERS
                 // (chooser ⋮ v4.47, drawer row menu v4.84) while
@@ -10727,7 +9336,7 @@ if (snd61 >= 0) currentIndex = snd61;
                 // drawerSearching() still falls through to the
                 // direct share below, exactly as the v7.91 branch
                 // leaves it.
-                if (!drawerQueueOnly && !drawerSearching() && t.url != null && isSoundingTalk(t.url)) {
+                if (!drawerSearching() && t.url != null && isSoundingTalk(t.url)) {
                     final Talk st = t;
                     java.util.ArrayList<String> sOpts = new java.util.ArrayList<String>();
                     // v13.15: key list parallel to sOpts — dialogs dispatch on keys,
@@ -10843,7 +9452,7 @@ if (snd61 >= 0) currentIndex = snd61;
                 // direct share; this dialog lacked it, so a
                 // long-press on a non-sounding row in a drawer
                 // search opened the full queue dialog instead.
-                if (!drawerQueueOnly && !drawerSearching() && t.url != null && !isSoundingTalk(t.url)) {
+                if (!drawerSearching() && t.url != null && !isSoundingTalk(t.url)) {
                     final Talk dt = t;
                     java.util.ArrayList<String> dOpts = new java.util.ArrayList<String>();
                     // v13.15: key list parallel to dOpts — dialogs dispatch on keys,
@@ -10982,7 +9591,6 @@ if (snd61 >= 0) currentIndex = snd61;
                                                             return;
                                                         }
                                                         if (f86.delete()) {
-                                                            if (dt.url.equals(moveHeldUrl)) moveHeldUrl = null;
                                                             synchronized (DlLock.LOCK) {
                                                                 try {
                                                                     android.content.SharedPreferences sp86 = getSharedPreferences("dhamma", MODE_PRIVATE);
@@ -11072,24 +9680,9 @@ if (snd61 >= 0) currentIndex = snd61;
                                             return;
                                         }
                                         queueUrls.remove(qi);
-                                        if (dt.url.equals(moveHeldUrl)) moveHeldUrl = null; // v7.86: removing the held row drops the arm, not a stale-arm toast on the next drop
-                                        if (queueUrls.isEmpty()) drawerQueueOnly = false;
                                         saveQueue(null, true);
                                         if (adapter != null) adapter.notifyDataSetChanged();
                                         menuMarkFadeUrl77 = dt.url; fadeMenuMarkedDrawerRow77();
-                                        // v14.53 (slice 1710): the bar follows this dialog
-                                        // at once — the foreign-row / in-list dialogs and
-                                        // the clear-confirm all call refreshQueueBar72()
-                                        // right after their queue mutation, but this
-                                        // full-list (dt) dialog never did, so the toggle's
-                                        // "· N" sat stale until the next poll tick (up to
-                                        // ~1s late, the v14.30 class) while the rows below
-                                        // had already re-bound. The refresh is change-only,
-                                        // so a mutation that leaves the count alone is a
-                                        // no-op and the count melts (v14.43) when it does
-                                        // change. Visual only; the queue, the flags and
-                                        // the scroll position are untouched.
-                                        refreshQueueBar72();
                                         Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "removed_from_queue"), Toast.LENGTH_SHORT).show();
                                     } else if ("menu_queue_add".equals(dKeyArr[which])) {
                                         // v11.14: tap-time sounding re-check — the mirror of the v11.12
@@ -11113,19 +9706,6 @@ if (snd61 >= 0) currentIndex = snd61;
                                         saveQueue(java.util.Collections.singleton(dt.url), true);
                                         if (adapter != null) adapter.notifyDataSetChanged();
                                         menuMarkFadeUrl77 = dt.url; fadeMenuMarkedDrawerRow77();
-                                        // v14.53 (slice 1710): the bar follows this dialog
-                                        // at once — the foreign-row / in-list dialogs and
-                                        // the clear-confirm all call refreshQueueBar72()
-                                        // right after their queue mutation, but this
-                                        // full-list (dt) dialog never did, so the toggle's
-                                        // "· N" sat stale until the next poll tick (up to
-                                        // ~1s late, the v14.30 class) while the rows below
-                                        // had already re-bound. The refresh is change-only,
-                                        // so a mutation that leaves the count alone is a
-                                        // no-op and the count melts (v14.43) when it does
-                                        // change. Visual only; the queue, the flags and
-                                        // the scroll position are untouched.
-                                        refreshQueueBar72();
                                         Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "added_to_queue"), Toast.LENGTH_SHORT).show();
                                     } else if ("menu_queue_from_here".equals(dKeyArr[which])) {
                                         // v13.04: queue this talk and every shown talk
@@ -11176,19 +9756,6 @@ if (snd61 >= 0) currentIndex = snd61;
                                         }
                                         saveQueue(keep04, true);
                                         if (adapter != null) adapter.notifyDataSetChanged();
-                                        // v14.53 (slice 1710): the bar follows this dialog
-                                        // at once — the foreign-row / in-list dialogs and
-                                        // the clear-confirm all call refreshQueueBar72()
-                                        // right after their queue mutation, but this
-                                        // full-list (dt) dialog never did, so the toggle's
-                                        // "· N" sat stale until the next poll tick (up to
-                                        // ~1s late, the v14.30 class) while the rows below
-                                        // had already re-bound. The refresh is change-only,
-                                        // so a mutation that leaves the count alone is a
-                                        // no-op and the count melts (v14.43) when it does
-                                        // change. Visual only; the queue, the flags and
-                                        // the scroll position are untouched.
-                                        refreshQueueBar72();
                                         Toast.makeText(RoomActivity.this, added04 > 0
                                                 ? Lang.t(RoomActivity.this, "queue_plain_prefix") + added04 + Lang.t(RoomActivity.this, "queue_added_suffix")
                                                 : Lang.t(RoomActivity.this, "already_in_queue"), Toast.LENGTH_SHORT).show();
@@ -11229,7 +9796,6 @@ if (snd61 >= 0) currentIndex = snd61;
                                         queueUrls.add(target, line);
                                         // v15.32 (slice 1829): same drop-landing fade arm as the foreign-row / queue-only play-next legs (v15.23) — the moved row melts in at its new slot (see fadeDroppedQueueRow, v14.46) instead of popping. Set after the add, like the siblings; the v7.86 held-row rule below is untouched.
                                         dropFadeUrl = dt.url;
-                                        if (dt.url.equals(moveHeldUrl)) moveHeldUrl = null; // v7.86: a play-next move of the held row spends the arm, or the next drop would move it a second time (library v7.85 class)
                                         // v12.03: an UNQUEUED play-next inserts a brand-new
                                         // entry (qi < 0), so it needs the same singleton
                                         // keep the long-press ADD passes -- with keep=null
@@ -11239,22 +9805,9 @@ if (snd61 >= 0) currentIndex = snd61;
                                         // adds nothing, so null is correct there.
                                         saveQueue(qi < 0 ? java.util.Collections.singleton(dt.url) : null, true);
                                         if (adapter != null) adapter.notifyDataSetChanged();
-                                        // v15.32 (slice 1829): same post as the sibling play-next legs (v15.22/v15.23) — the posted glide parks each moved survivor at its old top and glides it home 250ms (the moved row itself is excluded, its v14.46 fade owns its landing), then the dropped row melts in at its new slot. refreshQueueBar72 below still follows at once (v14.53).
+                                        // v15.32 (slice 1829): same post as the sibling play-next legs (v15.22/v15.23) — the posted glide parks each moved survivor at its old top and glides it home 250ms (the moved row itself is excluded, its v14.46 fade owns its landing), then the dropped row melts in at its new slot.
                                         postDrawerReorderGlide(tops85, dt.url);
                                         fadeDroppedQueueRow();
-                                        // v14.53 (slice 1710): the bar follows this dialog
-                                        // at once — the foreign-row / in-list dialogs and
-                                        // the clear-confirm all call refreshQueueBar72()
-                                        // right after their queue mutation, but this
-                                        // full-list (dt) dialog never did, so the toggle's
-                                        // "· N" sat stale until the next poll tick (up to
-                                        // ~1s late, the v14.30 class) while the rows below
-                                        // had already re-bound. The refresh is change-only,
-                                        // so a mutation that leaves the count alone is a
-                                        // no-op and the count melts (v14.43) when it does
-                                        // change. Visual only; the queue, the flags and
-                                        // the scroll position are untouched.
-                                        refreshQueueBar72();
                                         Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "set_as_next"), Toast.LENGTH_SHORT).show();
                                     }
                                 }
@@ -11362,117 +9915,6 @@ if (snd61 >= 0) currentIndex = snd61;
             });
             Fx.press(plCloseBottom);
         }
-
-        // v13.72 (slice 1058): queue bar wiring — see the layout note.
-        // Toggle enters/exits the queue-only view (openQueueDrawer owns
-        // the waiting-only gate + queue_empty toast); Clear shows the
-        // same confirm dialog as the header long-press. Both blip +
-        // morph like the drawer's other buttons; labels refresh on the
-        // poll tick (refreshQueueBar72, hooked beside the drawer-title
-        // write) and once here so the first open is exact.
-        android.view.View qToggle72 = findViewById(R.id.roomQueueToggle);
-        if (qToggle72 != null) {
-            qToggle72.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    Fx.tap(RoomActivity.this);
-                    Fx.morph(v);
-                    if (drawerQueueOnly) {
-                        drawerQueueOnly = false;
-                        if (adapter != null) adapter.notifyDataSetChanged();
-                        // v14.27 (slice 1682): premium queue-only exit
-                        // pour — entering the queue-only view pours
-                        // (openQueueDrawer -> setPlayListPanel's
-                        // mid-close cascade, v2.10/v3.39), but leaving
-                        // it through this toggle only flipped the flag
-                        // and re-bound, so the full list snapped back
-                        // in one frame. The re-bound rows now cascade
-                        // with the same Fx.staggerChildren the open
-                        // and v3.06 load-into-open paths use (45ms
-                        // steps, fade + rise, posted after the
-                        // rebind's layout pass). Guarded exactly like
-                        // v3.06: a drawer mid-slide (translationX != 0)
-                        // is left alone so this never fights the open
-                        // cascade or the close dissolve — the close
-                        // end-action still resets rows, and a later
-                        // open re-cascades. Visual only; the flag, the
-                        // rebind, the bar labels and the scroll
-                        // position are untouched (no glide to the
-                        // playing row — the v4.55 long-press paths own
-                        // that gesture).
-                        android.view.View qPanel27 = findViewById(R.id.roomPlayListPanel);
-                    } else {
-                        openQueueDrawer();
-                    }
-                    refreshQueueBar72();
-                }
-            });
-            Fx.press(qToggle72);
-        }
-        android.view.View qClear72 = findViewById(R.id.roomQueueClear);
-        if (qClear72 != null) {
-            qClear72.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    Fx.tap(RoomActivity.this);
-                    Fx.morph(v);
-                    showClearQueueDialog72();
-                }
-            });
-            Fx.press(qClear72);
-        }
-        android.view.View qClean46 = findViewById(R.id.roomQueueClean);
-        if (qClean46 != null) {
-            qClean46.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    Fx.tap(RoomActivity.this);
-                    Fx.morph(v);
-                    cleanListenedQueue46();
-                }
-            });
-            Fx.press(qClean46);
-        }
-        // v15.73 (slice 2096): the queue bar's playlist button —
-        // "Add to playlist" for the sounding talk (RoomPlAdd, the
-        // Room's showPlaylistAddDialog, v12.65–v12.80): the dialog
-        // has lived in this file since v12.65 with no entry point
-        // anywhere in the app (defined once, called zero times),
-        // so a listener hearing a talk could file it only from a
-        // row menu, never from the Room itself. The button sits in
-        // the bar between the toggle and the Clean / Clear pair —
-        // the always-visible pair first, the queue-only pair last —
-        // and is always visible like the toggle (it files the
-        // sounding talk, not the queue mode, so it never follows
-        // the Clear / Clean visibility family; refreshQueueBar72
-        // never touches it). The tap blips + morphs like its
-        // siblings, gates through RoomPlAdd.canOffer on the
-        // sounding talk (bookmarkTalkUrl + sayadawName — the
-        // dialog's own guard, mirrored so a tap with nothing
-        // sounding toasts no_talk_yet instead of opening a
-        // dialog with nothing to file), then opens the dialog
-        // itself — the choose-list + new-list flow and the store
-        // calls are the dialog's own, reused untouched. Filing
-        // never touches playback, the queue or the drawer: the
-        // dialog leaves the drawer open behind it, and the
-        // sounding row keeps the verb — the Room's dialog finally
-        // has a live offer, playlist-add landed in slice 2096.
-        android.view.View qPlAdd96 = findViewById(R.id.roomQueuePlAdd);
-        if (qPlAdd96 != null) {
-            ((android.widget.Button) qPlAdd96).setText(Lang.t(this, RoomPlAdd.labelKey()));
-            qPlAdd96.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    Fx.tap(RoomActivity.this);
-                    Fx.morph(v);
-                    if (!RoomPlAdd.canOffer(bookmarkTalkUrl(), sayadawName)) {
-                        android.widget.Toast.makeText(RoomActivity.this,
-                                Lang.t(RoomActivity.this, RoomPlAdd.guardKey()),
-                                android.widget.Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    showPlaylistAddDialog();
-                }
-            });
-            Fx.press(qPlAdd96);
-        }
-        refreshQueueBar72();
 
         // v5.15: Previous talk — the Room had Next in the control row
         // and previous only as the hidden altar swipe-right (plus
@@ -11631,15 +10073,6 @@ if (snd61 >= 0) currentIndex = snd61;
                 // URLs are pruned lazily by peekNextIndex.
                 java.util.ArrayList<String> rq = savedInstanceState.getStringArrayList("queueUrls");
                 if (rq != null) { queueUrls = rq; lastQueueUrls03 = new java.util.ArrayList<String>(rq); } // v12.03 snapshot
-                // v5.79: restore the armed pick-up/drop move with
-                // the queue; a held URL no longer queued (cleared
-                // elsewhere) never restores, and the bind's own
-                // queue-membership guard is the second check.
-                String mh = savedInstanceState.getString("moveHeldUrl");
-                // v7.15: line-aware, like the drop handlers — a held
-                // foreign line is v2, so the old contains(mh) lost
-                // the arm on every rotation.
-                if (mh != null && queueLineIndexForUrl(mh) >= 0) moveHeldUrl = mh;
                 // v5.16: restore the shuffle history with the list;
                 // stale URLs are pruned lazily by handlePrev.
                 java.util.ArrayList<String> rh = savedInstanceState.getStringArrayList("prevHistory");
@@ -11649,17 +10082,10 @@ if (snd61 >= 0) currentIndex = snd61;
                 // forwardTopIndex26 on the next peek, as before.
                 java.util.ArrayList<String> fh26 = savedInstanceState.getStringArrayList("forwardHistory");
                 if (fh26 != null) forwardHistory = fh26;
-                // v4.55: restore the queue-only view with the list;
-                // an emptied queue (cleared elsewhere) never restores
-                // into an empty drawer — getCount self-heals anyway.
-                if (savedInstanceState.getBoolean("drawerQueueOnly", false) && !queueUrls.isEmpty())
-                    drawerQueueOnly = true;
                 // v4.96: restore the filter view with the list; a
                 // view whose set emptied elsewhere (★ cleared, all
                 // listened) never restores into an empty drawer —
                 // getCount self-heals anyway, this keeps it exact.
-                // Queue-only wins when both somehow saved, since
-                // the two views are exclusive.
                 // v17.20 cleanup: drawer filter chips removed — saved filter ignored, all talks show.
                 // v4.98: restore the drawer search with the list —
                 // the box is wired earlier in onCreate, so setting
@@ -11712,7 +10138,6 @@ if (snd61 >= 0) currentIndex = snd61;
                     } else {
                         String sq26 = savedInstanceState.getString("drawerSearch", "");
                         if (sp > 0 && sp < drawerDisplayCount()
-                                && savedInstanceState.getBoolean("drawerQueueOnly", false) == drawerQueueOnly
                                 && savedInstanceState.getInt("drawerFilterMode", 0) == drawerFilterMode
                                 && sq26 != null && sq26.equals(drawerSearchQuery))
                             roomList.setSelection(sp);
@@ -11867,7 +10292,6 @@ if (snd61 >= 0) currentIndex = snd61;
             }
             if (pendingNext) handleNext();
             if (pendingPrev) handlePrev(); // v4.23
-            if (pendingQueue && !talks.isEmpty()) openQueueDrawer(); // v4.76: restored list can open now; a still-loading list keeps the flag for load completion
             // v1.58: a re-entered Room binds after onResume, so the
             // live Settings sync (sleep/speed) runs here too.
             syncLiveSettings();
@@ -11894,11 +10318,7 @@ if (snd61 >= 0) currentIndex = snd61;
         // top — advance in place instead of stacking a second Room.
         // v4.23: Previous takes the same path (same sayadaw-switch
         // handling below, with its own pending flag).
-        // v4.76: the strip queue button takes the same path (same
-        // sayadaw-switch handling, own pending flag, drawer opens
-        // at load completion or at once when the list is ready).
         boolean isPrev = intent != null && ACTION_PREV.equals(intent.getAction());
-        boolean isQueue = intent != null && ACTION_QUEUE.equals(intent.getAction()); // v4.76
         // v8.09: a plain notification tap carries NO action — only
         // extras (name/group/url/photo/autoUrl) — so the old early
         // return below dropped it entirely. When the Room already
@@ -11915,7 +10335,7 @@ if (snd61 >= 0) currentIndex = snd61;
         // to the v1.85 switch block below, with tap semantics: no
         // pending advance, the tap's autoUrl arms the load
         // completion to land on the playing talk.
-        boolean isTap = intent != null && !ACTION_NEXT.equals(intent.getAction()) && !isPrev && !isQueue;
+        boolean isTap = intent != null && !ACTION_NEXT.equals(intent.getAction()) && !isPrev;
         if (isTap) {
             String tapPage = intent.getStringExtra("url");
             if (tapPage == null || tapPage.length() == 0 || tapPage.equals(pageUrl)) return;
@@ -11979,18 +10399,6 @@ if (snd61 >= 0) currentIndex = snd61;
             // poll syncs can no longer adopt a foreign list.
             queueUrls.clear();
             lastQueueUrls03.clear(); // v12.03: snapshot belongs to the old key
-            // v10.99: a sayadaw switch must also drop the armed
-            // pick-up/drop move — the v8.59 block above clears the
-            // queue itself so the switch behaves like a fresh Room,
-            // and a fresh Room has no arm, but moveHeldUrl survived
-            // here (every other queue-emptying path clears it since
-            // v7.86). A listener who armed a move, then switched
-            // sayadaws (notification Next, headset, queue handover),
-            // had the next drawer row tap swallowed by the drop
-            // handler's stale-arm branch ("queue_changed", no play)
-            // instead of playing the tapped talk; a shared URL could
-            // even be moved in the new sayadaw's queue by mistake.
-            moveHeldUrl = null;
             sayadawName = intent.getStringExtra("name");
             sayadawGroup = intent.getStringExtra("group");
             pageUrl = newPage;
@@ -12018,7 +10426,6 @@ if (snd61 >= 0) currentIndex = snd61;
             // have no visible row.
             clearDrawerSearch();
             drawerFilterMode = 0;
-            drawerQueueOnly = false;
             if (adapter != null) adapter.notifyDataSetChanged();
             android.widget.TextView sdNameSwitch = findViewById(R.id.roomSayadaw);
             if (sdNameSwitch != null) sdNameSwitch.setText(roomHeaderLine2780());
@@ -12055,8 +10462,8 @@ if (snd61 >= 0) currentIndex = snd61;
             // the old sayadaw's list must not fire into the new one
             // and step past the playing talk, so the tap switch
             // clears all three instead of arming one.
-            if (isTap) { pendingNext = false; pendingPrev = false; pendingQueue = false; }
-            else if (isQueue) pendingQueue = true; else if (isPrev) pendingPrev = true; else pendingNext = true; // v4.23, v4.76
+            if (isTap) { pendingNext = false; pendingPrev = false; }
+            else if (isPrev) pendingPrev = true; else pendingNext = true; // v4.23
             loadTalks(true);
             return;
         }
@@ -12070,8 +10477,7 @@ if (snd61 >= 0) currentIndex = snd61;
         // changed; the empty-list guard makes it safe before the list loads
         // (the tap defers to pendingNext and load completion re-syncs, R1).
         syncSavedQueueOnReturn();
-        if (isQueue) { if (!talks.isEmpty()) openQueueDrawer(); else pendingQueue = true; } // v4.76
-        else if (isPrev) handlePrev(); else handleNext(); // v4.23
+        if (isPrev) handlePrev(); else handleNext(); // v4.23
     }
 
     // v4.32: queue resolution — the single source of truth for
@@ -12527,452 +10933,6 @@ if (snd61 >= 0) currentIndex = snd61;
     // callback and the load completion both flush it, so no tap is
     // lost. A current talk outside this list (e.g. a library
     // session) advances nothing — no random jump, just the list.
-    // v4.76: open the Room's queue-only drawer for a strip ◈ tap
-    // (ACTION_QUEUE, fresh Room or onNewIntent). The queue is the
-    // hand queue restored against this list (restoreSavedQueue),
-    // so opening needs the list: a caller with an empty list
-    // keeps pendingQueue for load completion instead of calling
-    // here, and the load-completion flush calls here with the
-    // list ready. An empty queue toasts instead of opening an
-    // empty drawer (queue-only getCount self-heals to the full
-    // list, which would read as the wrong screen); the drawer
-    // toggle still opens the full list for queueing. Setting
-    // drawerQueueOnly before notify + open keeps the header,
-    // ◈ marks and Up Next in queue view from the first frame.
-    // v11.48: exit the queue-only view when a single remove leaves
-    // nothing waiting -- the v5.87 entry gate and the v11.38 clear
-    // dialog both treat "only the sounding talk left" as an empty
-    // queue, but the two queue-only single-removes below only
-    // dropped the view when the raw queue was fully empty. A
-    // service-restart leftover sounding line (v5.86) therefore
-    // kept the drawer in queue-only view showing just the talk
-    // already playing, after the last waiting talk was removed
-    // one by one. Same rule as the gate: a display line whose
-    // URL differs from the sounding talk is a waiting row
-    // (foreign v2 lines count, stale lines never display, so
-    // they cannot hold the view open); soundingUrlForQueue
-    // returns "" on a miss, never null, so the comparison is
-    // safe. Called before saveQueue/notify, like the old
-    // isEmpty check it replaces at both sites.
-    private void exitQueueOnlyIfNothingWaiting() {
-        if (!drawerQueueOnly) return;
-        String sounding = soundingUrlForQueue();
-        for (String line : drawerQueueDisplayLines()) {
-            String u = queueLineUrl(line);
-            // v14.93 (slice 1751): the sounding skip reads the
-            // scheme-twin rule — a legacy http queue line for the
-            // sounding talk counted as waiting, so the drawer stayed
-            // queue-only when nothing waited.
-            if (u.length() > 0 && !SiteHttp.sameTalk(u, sounding)) return;
-        }
-        drawerQueueOnly = false;
-    }
-
-    // v13.72 (slice 1058): queue bar — waiting count + labels + clear.
-    // waitingQueueCount72 mirrors the header (v5.81/v11.04) and the clear
-    // dialog (v11.38): deduped display lines, skipping the sounding talk,
-    // so the bar, the header count and the dialog always agree.
-    // v14.93 (slice 1751): the waiting class is closed — all six
-    // counters/gates (header handQ, header dialog waitQ83, this
-    // count, showClearQueueDialog72, exitQueueOnlyIfNothingWaiting,
-    // openQueueDrawer anyWaiting87) now dedup by identityUrl and
-    // skip the sounding talk via sameTalk, the
-    // Prefs.waitingQueueCountPure shape (v13.67, slice 1053); a
-    // legacy http queue line for the sounding talk (delivered
-    // v13.57 stored talk URLs verbatim; the 1737 page's
-    // absolute-http hrefs parse as-is) no longer counts as
-    // waiting, and twin lines count once. www/bare cross-form stays unfixed by design,
-    // same boundary as fav/played/downloaded.
-    // refreshQueueBar72 is change-only like the header write beside it
-    // (the poll tick calls it every second); the toggle reads "◈ view
-    // queue only · N" in the full list and "show the full list again" in
-    // queue-only view; Clear shows only in queue-only view while
-    // anything waits, labelled with the existing clear verb. Clean
-    // (v15.46, slice 1946) shows only in queue-only view while a
-    // finished talk waits, labelled with the new queue_clean_listened
-    // key. showClearQueueDialog72 is
-    // the header long-press dialog (v4.32/v5.83/v10.92/v11.38) minus its
-    // neutral "view queue only" action, meaningless from inside the
-    // queue-only view itself; the header long-press keeps its own
-    // inline dialog untouched.
-    private int waitingQueueCount72() {
-        int n = 0;
-        java.util.ArrayList<String> seen = new java.util.ArrayList<String>();
-        String playing = soundingUrlForQueue();
-        for (String line : drawerQueueDisplayLines()) {
-            String u = queueLineUrl(line);
-            // v14.93 (slice 1751): dedup + sounding-skip read the
-            // scheme-twin rule, the waitingQueueCountPure shape — a
-            // legacy http queue line for the sounding talk counted as
-            // waiting, so the bar ◈ count read one too many.
-            if (u.length() == 0 || seen.contains(SiteHttp.identityUrl(u))) continue;
-            seen.add(SiteHttp.identityUrl(u));
-            if (playing == null || !SiteHttp.sameTalk(u, playing)) n++;
-        }
-        return n;
-    }
-    private void refreshQueueBar72() {
-        try {
-            android.widget.Button tg = (android.widget.Button) findViewById(R.id.roomQueueToggle);
-            android.widget.Button cl = (android.widget.Button) findViewById(R.id.roomQueueClear);
-            if (tg == null || cl == null) return;
-            int n = waitingQueueCount72();
-            // v15.46 (slice 1946): the listened-waiting count for the
-            // Clean button — the same deduped display lines the bar
-            // already counts, through the QueueClean gate: a finished
-            // waiting entry counts, the sounding talk never does
-            // (even when already finished — it is still playing).
-            // playedSet is the drawer's own finished set (the bind
-            // reads the same field, so the button and the check rows
-            // can never disagree); refreshMarkSets runs at most once
-            // here — the field is non-null after the first call.
-            int listenedWaiting46 = 0;
-            if (drawerQueueOnly) {
-                if (playedSet == null) refreshMarkSets();
-                java.util.Set<String> listened46 = playedSet == null ? new java.util.HashSet<String>() : playedSet;
-                String snd46 = soundingUrlForQueue();
-                String sndId46 = snd46 == null ? "" : SiteHttp.identityUrl(snd46);
-                java.util.List<String> ids46 = new java.util.ArrayList<String>();
-                for (String line46 : drawerQueueDisplayLines()) ids46.add(SiteHttp.identityUrl(queueLineUrl(line46)));
-                listenedWaiting46 = QueueClean.clean(ids46, listened46, sndId46).removed;
-            }
-            // v14.30 (slice 1685): queue-bar mode-flip fade — the
-            // rows have poured on every queue-only entry/exit since
-            // v14.27-v14.29, but the bar above them still swapped in
-            // one frame: the toggle label jumped between "◈ view
-            // queue only · N" and "show the full list again" and the
-            // Clear button popped VISIBLE/GONE with no motion, the
-            // same snap class one row up. The flip detector below
-            // fires only when the MODE changes (drawerQueueOnly vs
-            // lastQueueOnly30). A count-only change (N dropping as
-            // talks play, growing on a queue add) used to swap
-            // instantly; v14.43 (slice 1698) melts it through
-            // Fx.fadeStripText instead — change-only by identity,
-            // so the label never flickers on the 1s poll tick, and
-            // the 90+180ms dip+rise matches the strip title/sub
-            // rhythm (v14.21). On a flip the toggle
-            // label fades in (200ms) and Clear fades in behind it
-            // (220ms, 40ms delay, the header stagger rhythm) or
-            // fades out (150ms, GONE at the end, gen-guarded the
-            // v3.19 way so a re-enter mid-fade never hides it).
-            // No animator cancel anywhere here: the toggle's morph
-            // (scale) runs on the same ViewPropertyAnimator as the
-            // label fade (alpha), so cancelling would kill the tap
-            // squash — the settled-vs-in-flight rule from v3.39
-            // covers the restart instead (a settled label starts
-            // from alpha 0, a mid-fade one rides on from current).
-            // A fade-out in flight is never killed by a poll tick:
-            // the GONE branch skips setVisibility while
-            // queueBarClearFading30 is true and the end action owns
-            // the hide. Visual only; labels, counts, visibility
-            // targets and the poll-tick refresh are untouched.
-            boolean flip30 = (drawerQueueOnly != lastQueueOnly30);
-            lastQueueOnly30 = drawerQueueOnly;
-            String wantTg = drawerQueueOnly
-                    ? Lang.t(RoomActivity.this, "dl_menu_show_all_again")
-                    : Lang.t(RoomActivity.this, "queue_clear_only");
-            if (!wantTg.equals(tg.getText().toString())) {
-                if (flip30) {
-                    // v14.43 (slice 1698): the flip label lands
-                    // instantly through setStripTextNow — it cancels
-                    // any count-change dip in flight first (a dip
-                    // would otherwise swap its stale text over the
-                    // flip label at the dip end) and records the
-                    // flip label as the fade identity, so a later
-                    // count change back to an earlier count still
-                    // melts instead of hitting fadeStripText's
-                    // identity==last instant path. Tag animator
-                    // only — the tap morph's ViewPropertyAnimator
-                    // (scale, same view) is untouched, and the
-                    // flip's own 200ms rise below still owns the
-                    // motion.
-                    Fx.setStripTextNow(tg, wantTg, wantTg);
-                    if (tg.getAlpha() >= 0.999f) tg.setAlpha(0f);
-                    tg.animate().alpha(1f).setDuration(200)
-                            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-                } else {
-                    // v14.43 (slice 1698): count-only change melts
-                    // (90ms dip + 180ms rise, the strip rhythm) —
-                    // the 1685 flip fade left N changes swapping in
-                    // one frame while the flip itself fades. The
-                    // poll tick refreshes this every 500ms, but the
-                    // change-only guard above plus fadeStripText's
-                    // identity record mean a steady count never
-                    // re-fires, and a second change mid-melt
-                    // cancels the in-flight dip first and melts
-                    // from the restored alpha. Alpha-only, so the
-                    // tap morph (scale) is untouched.
-                    Fx.fadeStripText(tg, wantTg, wantTg);
-                }
-            }
-            // v16.70 (slice 3010, D1): was-visible + settled
-            // gates for the Clear/Clean count melts below.
-            boolean clearWasVis3010 = cl.getVisibility() == android.view.View.VISIBLE;
-            int wantVis = (drawerQueueOnly && n > 0) ? android.view.View.VISIBLE : android.view.View.GONE;
-            if (wantVis == android.view.View.VISIBLE) {
-                if (cl.getVisibility() != android.view.View.VISIBLE) {
-                    cl.setVisibility(android.view.View.VISIBLE);
-                    if (flip30) {
-                        if (cl.getAlpha() >= 0.999f) cl.setAlpha(0f);
-                        cl.animate().setListener(null);
-                        queueBarClearFading30 = false;
-                        cl.animate().alpha(1f).setDuration(220).setStartDelay(40)
-                                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-                    } else if (cl.getAlpha() < 1f) cl.setAlpha(1f);
-                }
-            } else if (cl.getVisibility() == android.view.View.VISIBLE) {
-                Fx.cancelMeltText(cl); // v16.70 (slice 3010, D1)
-                if (flip30) {
-                    queueBarGen30++;
-                    final int gen30 = queueBarGen30;
-                    final android.widget.Button cl30 = cl;
-                    queueBarClearFading30 = true;
-                    cl.animate().alpha(0f).setDuration(150)
-                            .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                            .setListener(new android.animation.AnimatorListenerAdapter() {
-                                @Override public void onAnimationEnd(android.animation.Animator a) {
-                                    if (queueBarGen30 != gen30 || !queueBarClearFading30) return;
-                                    queueBarClearFading30 = false;
-                                    cl30.setVisibility(android.view.View.GONE);
-                                    cl30.setAlpha(1f);
-                                    cl30.animate().setListener(null);
-                                }
-                            }).start();
-                } else if (!queueBarClearFading30) cl.setVisibility(android.view.View.GONE);
-            }
-            // v16.70 (slice 3010, D1): the Clear count melts
-            // like the toggle label's count beside it
-            // (v14.43) instead of snapping its digit while
-            // the drawer sits open; flip edges and first
-            // paint snap, cancel-first on the was-visible
-            // path (the 3004 stale-swap rule).
-            if (cl.getVisibility() == android.view.View.VISIBLE) {
-                String wantClear3010 = Lang.t(RoomActivity.this, "queue_clear_yes");
-                if (!wantClear3010.equals(cl.getText().toString())) {
-                    if (clearWasVis3010) {
-                        boolean settled3010 = cl.getAlpha() >= 0.999f && cl.getText().length() > 0;
-                        Fx.cancelMeltText(cl);
-                        if (settled3010) Fx.meltText(cl, wantClear3010);
-                        else cl.setText(wantClear3010);
-                    } else cl.setText(wantClear3010);
-                }
-            }
-            // v15.46 (slice 1946): the Clean button — the same
-            // visibility family as Clear (queue-only view only),
-            // shown only while a finished talk waits in the queue;
-            // the same gen-guarded flip fade, so it never pops
-            // while its siblings fade. Its label is the new
-            // queue_clean_listened key.
-            android.widget.Button cln46 = (android.widget.Button) findViewById(R.id.roomQueueClean);
-            if (cln46 != null) {
-                boolean cleanWasVis3010 = cln46.getVisibility() == android.view.View.VISIBLE; // v16.70 (slice 3010, D1)
-                int wantVisClean46 = (drawerQueueOnly && listenedWaiting46 > 0) ? android.view.View.VISIBLE : android.view.View.GONE;
-                if (wantVisClean46 == android.view.View.VISIBLE) {
-                    if (cln46.getVisibility() != android.view.View.VISIBLE) {
-                        cln46.setVisibility(android.view.View.VISIBLE);
-                        if (flip30) {
-                            if (cln46.getAlpha() >= 0.999f) cln46.setAlpha(0f);
-                            cln46.animate().setListener(null);
-                            queueBarCleanFading46 = false;
-                            cln46.animate().alpha(1f).setDuration(220).setStartDelay(40)
-                                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-                        } else if (cln46.getAlpha() < 1f) cln46.setAlpha(1f);
-                    }
-                } else if (cln46.getVisibility() == android.view.View.VISIBLE) {
-                    Fx.cancelMeltText(cln46); // v16.70 (slice 3010, D1)
-                    if (flip30) {
-                        queueBarCleanGen46++;
-                        final int genClean46 = queueBarCleanGen46;
-                        final android.widget.Button clnClean46 = cln46;
-                        queueBarCleanFading46 = true;
-                        cln46.animate().alpha(0f).setDuration(150)
-                                .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                                .setListener(new android.animation.AnimatorListenerAdapter() {
-                                    @Override public void onAnimationEnd(android.animation.Animator a) {
-                                        if (queueBarCleanGen46 != genClean46 || !queueBarCleanFading46) return;
-                                        queueBarCleanFading46 = false;
-                                        clnClean46.setVisibility(android.view.View.GONE);
-                                        clnClean46.setAlpha(1f);
-                                        clnClean46.animate().setListener(null);
-                                    }
-                                }).start();
-                    } else if (!queueBarCleanFading46) cln46.setVisibility(android.view.View.GONE);
-                }
-                // v16.70 (slice 3010, D1): the Clean count
-                // melts on the same gate as Clear above.
-                if (cln46.getVisibility() == android.view.View.VISIBLE) {
-                    String wantClean3010 = Lang.t(RoomActivity.this, "queue_clean_listened");
-                    if (!wantClean3010.equals(cln46.getText().toString())) {
-                        if (cleanWasVis3010) {
-                            boolean settledClean3010 = cln46.getAlpha() >= 0.999f && cln46.getText().length() > 0;
-                            Fx.cancelMeltText(cln46);
-                            if (settledClean3010) Fx.meltText(cln46, wantClean3010);
-                            else cln46.setText(wantClean3010);
-                        } else cln46.setText(wantClean3010);
-                    }
-                }
-            }
-        } catch (Exception ignored) {}
-    }
-
-    // v15.46 (slice 1946): remove the finished talks from the
-    // queue — the "clean up after a long listen" verb. A queue
-    // built by Play All / Play-new / queue-from-here keeps its
-    // finished talks as dimmed check rows; Clear-all would also drop
-    // the unplayed ones, and removing them one by one is a chore,
-    // so one tap drops exactly the finished waiting entries and
-    // keeps everything else: the sounding talk (even when it is
-    // already marked finished — it is still playing), every
-    // unplayed talk, every unprovable line (empty URL), and the
-    // failed head (never in the finished set). The survivors pour
-    // (the clear-confirm pour shape) and the toast names the verb;
-    // a tap with nothing finished never reaches here — the button
-    // hides while the listened-waiting count is zero.
-    private void cleanListenedQueue46() {
-        try {
-            if (playedSet == null) refreshMarkSets();
-            java.util.Set<String> listened46 = playedSet == null ? new java.util.HashSet<String>() : playedSet;
-            String snd46 = soundingUrlForQueue();
-            String sndId46 = snd46 == null ? "" : SiteHttp.identityUrl(snd46);
-            java.util.List<String> ids46 = new java.util.ArrayList<String>();
-            for (String line46 : queueUrls) ids46.add(SiteHttp.identityUrl(queueLineUrl(line46)));
-            QueueClean.Result res46 = QueueClean.clean(ids46, listened46, sndId46);
-            if (res46.removed <= 0) return;
-            int held46 = moveHeldUrl == null ? -1 : queueLineIndexForUrl(moveHeldUrl);
-            java.util.ArrayList<String> kept46 = new java.util.ArrayList<String>();
-            for (int i46 = 0; i46 < queueUrls.size(); i46++)
-                if (res46.keep.get(i46)) kept46.add(queueUrls.get(i46));
-            if (held46 >= 0 && held46 < res46.keep.size() && !res46.keep.get(held46)) moveHeldUrl = null;
-            queueUrls.clear();
-            queueUrls.addAll(kept46);
-            saveQueue(null, true);
-            if (adapter != null) adapter.notifyDataSetChanged();
-            android.view.View qPanel46 = findViewById(R.id.roomPlayListPanel);
-            refreshQueueBar72();
-            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_clean_listened"), android.widget.Toast.LENGTH_SHORT).show();
-        } catch (Exception ignored) {}
-    }
-
-    private void showClearQueueDialog72() {
-        String playUrl = soundingUrlForQueue();
-        int waitQ = 0; long waitMs2800 = 0; boolean waitKnown2800 = true; // v16.48 (slice 2800, D5): total waiting time, shown only when every waiting length is known
-        java.util.ArrayList<String> seen = new java.util.ArrayList<String>();
-        for (String line : drawerQueueDisplayLines()) {
-            String u = queueLineUrl(line);
-            // v14.93 (slice 1751): the scheme-twin rule, the
-            // waitingQueueCount72 twin above — a legacy http queue
-            // line for the sounding talk counted as waiting, so the
-            // dialog quoted N+1 instead of the only-playing line.
-            if (u.length() == 0 || seen.contains(SiteHttp.identityUrl(u))) continue;
-            seen.add(SiteHttp.identityUrl(u));
-            if (playUrl == null || !SiteHttp.sameTalk(u, playUrl)) { waitQ++; Integer wd2800 = drawerDurCache == null ? null : drawerDurCache.get(u); if (wd2800 == null && drawerDurCache != null && isDownloadedFile(u)) { String wdl2800 = downloadedFileName(u); if (wdl2800 != null) wd2800 = drawerDurCache.get(downloadsFile(wdl2800).getAbsolutePath()); } if (wd2800 == null || wd2800.intValue() <= 0) waitKnown2800 = false; else waitMs2800 += wd2800.intValue(); }
-        }
-        String msg;
-        if (waitQ > 0) {
-            msg = Lang.t(RoomActivity.this, "queue_clear_prefix") + waitQ + Lang.t(RoomActivity.this, "queue_clear_suffix") + (waitKnown2800 && waitMs2800 > 0 ? "\n\u00B7 " + qTotalFmtDur2295(waitMs2800 / 1000) : "");
-        } else if (playUrl != null && playUrl.length() > 0) {
-            msg = Lang.t(RoomActivity.this, "queue_clear_only_playing");
-        } else {
-            msg = Lang.t(RoomActivity.this, "queue_clear_prefix") + 0 + Lang.t(RoomActivity.this, "queue_clear_suffix");
-        }
-        Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
-                .setTitle(Lang.t(RoomActivity.this, "queue_clear_title"))
-                .setMessage(msg)
-                .setPositiveButton(Lang.t(RoomActivity.this, "queue_clear_yes"), new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int w) {
-                        boolean wasQueueOnly72 = drawerQueueOnly;
-                        queueUrls.clear();
-                        moveHeldUrl = null;
-                        drawerQueueOnly = false;
-                        saveQueue(null, true);
-                        if (adapter != null) adapter.notifyDataSetChanged();
-                        // v14.28 (slice 1683): same clear-confirm exit pour
-                        // as the header long-press dialog — this dialog is
-                        // only reachable from the bar Clear button, visible
-                        // only in the queue-only view, so the confirm always
-                        // exits to the full list; the wasQueueOnly72 guard
-                        // keeps both confirms on one rule, and the v3.06
-                        // guard (panel open + translationX == 0f) keeps a
-                        // confirm tapped mid-slide from fighting the open
-                        // cascade or the close dissolve. Visual only; the
-                        // clear, the flag, the bar refresh below and the
-                        // scroll position are untouched.
-                        android.view.View qPanel28 = findViewById(R.id.roomPlayListPanel);
-                        refreshQueueBar72();
-                        Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_cleared"), Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton(Lang.t(RoomActivity.this, "btn_no_clear"), null));
-    }
-    private void openQueueDrawer() {
-        pendingQueue = false;
-        if (queueUrls.isEmpty()) {
-            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_empty"), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // v5.87: an all-playing queue toasts like an empty one — the
-        // strips (v5.80), header (v5.81), card (v5.43) and row marks
-        // (v5.82) already count waiting talks only, but this entry
-        // gate counted the raw queue, so a service-restart play
-        // still saved in the queue (v5.86 keeps it on disk until a
-        // real play-through drops it) opened a queue-only drawer
-        // whose only row was the talk already playing (⏸, no ◈) —
-        // the ◈ button promised a queue and delivered the current
-        // talk. Playing identity is the drawer's own currentIndex
-        // talk, falling back to the session lastUrl for this
-        // sayadaw (the v5.81 header / v5.83 dialog rule) when
-        // nothing is indexed yet; a normal play (already popped)
-        // or a queue built while browsing changes nothing, and a
-        // queue with any waiting talk still opens exactly as
-        // today. Rows, marks and the index column inside the
-        // drawer are untouched (v5.82's raw-number convention
-        // stands); only the entry gate is waiting-only now.
-        // v10.92: scan-proven sounding talk, not the indexed
-        // one (background-advance window, same as playUrl83).
-        String playUrl87 = soundingUrlForQueue();
-        boolean anyWaiting87 = false;
-        // v7.41: line-aware like the v7.38 clear dialog (v5.83) —
-        // the v5.87 gate compared raw lines, so a v2-spelled
-        // playing talk counted as waiting and the ◈ tap opened
-        // a queue-only drawer whose only row was the talk already
-        // playing, the exact embarrassment v5.87 fixed for bare
-        // lines. Bare lines parse to themselves, so behaviour
-        // for normal queues is byte-identical.
-        // v11.38: same display-lines rule as the clear dialog above — a stale line (talk
-        // left the site's list, pruned only on the next peek) is not a waiting talk, so the
-        // raw-queue loop opened a queue-only drawer whose rows, stale-skipped, were only
-        // the sounding talk (or none) — the v5.87 embarrassment in stale form. A display
-        // line other than the sounding talk is a real waiting row; foreign v2 lines still
-        // count (they display and hand over), normal queues unchanged.
-        for (String u : drawerQueueDisplayLines()) {
-            String pu87 = queueLineUrl(u);
-            if (pu87.length() == 0) continue;
-            // v14.93 (slice 1751): the waiting gate reads the
-            // scheme-twin rule — a legacy http queue line for the
-            // sounding talk counted as waiting, so the ◈ tap opened
-            // a queue-only drawer whose only row was the talk already
-            // playing (the v5.87 embarrassment in http form).
-            if (!SiteHttp.sameTalk(pu87, playUrl87)) { anyWaiting87 = true; break; }
-        }
-        if (!anyWaiting87) {
-            Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_empty"), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        drawerQueueOnly = true;
-        drawerFilterMode = 0; // v4.96: queue view replaces any filter view
-        if (adapter != null) adapter.notifyDataSetChanged();
-        setPlayListPanel(true);
-        // v14.30 (slice 1685): refresh the bar at the entry gesture —
-        // the toggle entry already called this after openQueueDrawer,
-        // but the header long-press neutral "view queue only" and the
-        // pendingQueue opens never did, so their bar labels swapped up
-        // to 1s late on the poll tick while the rows poured at once.
-        // The refresh is change-only, so the double call on the toggle
-        // entry is a no-op; the mode flip inside fades the bar in
-        // sync with the pour.
-        refreshQueueBar72();
-    }
-
     private void handleNext() {
         if (service == null || talks.isEmpty()) { pendingNext = true; return; }
         pendingNext = false;
@@ -13962,18 +11922,7 @@ if (snd61 >= 0) currentIndex = snd61;
             // ahead of the held talk is preserved (F2). Unreachable
             // with a live error today (:11180 needs !hasTrackError);
             // symmetry with the fresh-play site below.
-            // v14.54 (slice 1711): the bar follows this play at once —
-            // every queue-mutating dialog already calls
-            // refreshQueueBar72() right after its mutation (v14.30,
-            // v14.53), but the two playIndex ahead-drops never did, so
-            // the toggle's "· N" sat stale until the next poll tick
-            // (up to ~1s late, the v14.30 class) while the rows below
-            // had already re-bound. The refresh is change-only, so a
-            // drop that leaves the count alone (qiHeld == 0, or a
-            // failed-head preservation) is a no-op and the count melts
-            // (v14.43) when it does change. Visual only; the queue,
-            // the flags and the play itself are untouched.
-            if (qiHeld >= 0) { dropQueueAheadUpTo(qiHeld); saveQueue(null, true); if (adapter != null) adapter.notifyDataSetChanged(); refreshQueueBar72(); }
+            if (qiHeld >= 0) { dropQueueAheadUpTo(qiHeld); saveQueue(null, true); if (adapter != null) adapter.notifyDataSetChanged(); }
             // v1.92: refresh the last* anchors here too — a talk
             // first started from the downloaded library (its file,
             // no sayadaw page) and then opened in its Room used to
@@ -14430,15 +12379,7 @@ if (snd61 >= 0) currentIndex = snd61;
         // 0..qi drops the ahead entries and the tapped talk.
         // v13.52: ahead-drop via the helper — a restored failed head
         // ahead of the tapped talk is preserved (F2), not deleted.
-        // v14.54 (slice 1711): same bar sync as the already-holding
-        // site above — the fresh play drops the tapped talk + the
-        // entries ahead of it, and the toggle's "· N" used to sit
-        // stale until the next poll tick (up to ~1s late, the
-        // v14.30 class) while the rows below had already re-bound.
-        // Change-only, so a failed-head preservation that leaves
-        // the count alone is a no-op; the count melts (v14.43)
-        // when it does change. Visual only.
-        if (qi >= 0) { dropQueueAheadUpTo(qi); saveQueue(null, true); if (adapter != null) adapter.notifyDataSetChanged(); refreshQueueBar72(); }
+        if (qi >= 0) { dropQueueAheadUpTo(qi); saveQueue(null, true); if (adapter != null) adapter.notifyDataSetChanged(); }
         // v13.58 (audit-1371 F3): the v5.16 history block moved here,
         // past the service==null queue branch, beside the other
         // real-play anchors — it used to run BEFORE the queue, so a
@@ -14629,17 +12570,10 @@ if (snd61 >= 0) currentIndex = snd61;
 
     private class TalkAdapter extends BaseAdapter {
         @Override public int getCount() {
-            // v4.55: queue-only self-heal — a queue emptied by any
-            // path (header clear, chooser sync, auto-advance pop)
-            // must never leave an empty drawer behind; the flag
-            // drops here on the next layout/notify and the full
-            // list returns. The explicit resets in the menu and
-            // header handlers cover the common paths at once.
-            if (drawerQueueOnly && queueUrls.isEmpty()) drawerQueueOnly = false;
             // v4.96: a filtered view emptied by any path (last ★
             // unstarred elsewhere, last unlistened finished) never
             // leaves an empty drawer behind — the full list returns.
-            if (!drawerQueueOnly && drawerFilterMode != 0 && drawerFilteredIndices().isEmpty()) drawerFilterMode = 0;
+            if (drawerFilterMode != 0 && drawerFilteredIndices().isEmpty()) drawerFilterMode = 0;
             return drawerDisplayCount();
         }
         // v11.63: getItem/getItemId honour the display mapping —
@@ -14656,14 +12590,10 @@ if (snd61 >= 0) currentIndex = snd61;
         // for foreign rows (stable across views; the drawer uses
         // no choice mode, so no checked-state behaviour changes).
         @Override public Object getItem(int p) {
-            QueueEntry fe = drawerForeignEntry(p);
-            if (fe != null) return fe;
             int ti = drawerTalkIndex(p);
             return ti >= 0 && ti < talks.size() ? talks.get(ti) : null;
         }
         @Override public long getItemId(int p) {
-            QueueEntry fe = drawerForeignEntry(p);
-            if (fe != null && fe.url != null) return (long) fe.url.hashCode();
             int ti = drawerTalkIndex(p);
             return ti >= 0 ? ti : p;
         }
@@ -14673,26 +12603,6 @@ if (snd61 >= 0) currentIndex = snd61;
                 Fx.press(v); // v2.08: press feedback on Room list rows
             }
             v.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-            // v13.73: move-grip reset — a recycled queue-only row must never
-            // keep a grip listener when rebound as a full-list / stale
-            // row; the bind helper below shows it only where it applies,
-            // on every bind path that returns content.
-            // v15.26 (slice 1793): the VISIBILITY half of this reset is
-            // GONE — it hid the grip before the paint below, which would
-            // leave gripShown recording shown while the view hides, so
-            // the paint's helper call would no-op and strand the row
-            // gripless while queued (the B3 strand). The reset's job —
-            // a recycled grip-showing row rebound to a stale slot must
-            // never keep its gold ↕ — now lives on the stale-slot
-            // return below, through the same helper; both paints below
-            // are the sole writers on a content bind. The LISTENER half
-            // stays here (setOnClickListener(null) — the listener is
-            // not recorded, so clearing it can never strand a later
-            // paint; the show bind re-sets it every time).
-            android.view.View mgReset73 = v.findViewById(R.id.moveGrip);
-            if (mgReset73 != null) {
-                mgReset73.setOnClickListener(null);
-            }
             // v15.26 (slice 1789): the v13.98 top-of-bind hairline
             // reset is GONE — it hid the track before the paint
             // below, which would leave hairShown recording shown
@@ -14750,179 +12660,6 @@ if (snd61 >= 0) currentIndex = snd61;
             v.setTranslationY(0f);
             v.setScaleX(1f);
             v.setScaleY(1f);
-            if (drawerQueueOnly && !drawerSearching()) {
-                QueueEntry fe = drawerForeignEntry(pos);
-                if (fe != null) {
-                    // v13.43: row views are looked up per bind — a missing row id skips the bind, never kills the list.
-                    TextView fTitle = v.findViewById(R.id.talkTitle);
-                    // v15.38 (slice 1888): the stamp is gone — the
-                    // dim line below (crossfadeTitleDim) is now the
-                    // title's sole alpha writer, so an unconditional
-                    // 1.0 here would restart its melt on every
-                    // rebind. The cancel stays: it kills a stale
-                    // stop-fade ViewPropertyAnimator (the v3.46
-                    // hygiene), and the dim line melts from the
-                    // alpha the view actually has.
-                    if (fTitle != null) { fTitle.animate().cancel(); }
-                    int tf = Prefs.fontSize(RoomActivity.this);
-                    TextView fIdx = (TextView) v.findViewById(R.id.index);
-                    if (fIdx != null) fIdx.setText(
-                            (queueLineIndexForUrl(fe.url) + 1) + ".");
-                    if (fIdx != null) fIdx.setTextSize(
-                            android.util.TypedValue.COMPLEX_UNIT_SP,
-                            tf == 0 ? 12 : (tf == 1 ? 14 : 16));
-                    if (fTitle != null) fTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
-                            tf == 0 ? 14 : (tf == 1 ? 16 : 20));
-                    if (playedSet == null || favSet == null) refreshMarkSets();
-                    boolean fPlayed = playedSet.contains(SiteHttp.identityUrl(fe.url));
-                    boolean fDownloaded = isDownloadedFile(fe.url);
-                    boolean fFav = favSet.contains(SiteHttp.identityUrl(fe.url));
-                    String fQueueMark = "";
-                    if (!fDownloaded && queuedDownloads.contains(fe.url)) {
-                        Integer pct = dlProgress.get(fe.url);
-                        fQueueMark = "⏳ "; // v17.26 cleanup: download % removed
-                    }
-                    // v11.36: a sounding foreign row IS the playing row —
-                    // the v7.12 bind comment ("it can never be the
-                    // playing row") predates the v11.32 foreign
-                    // mirror: this Room can be reopened (or
-                    // returned to) while its queued foreign talk
-                    // still sounds in its own Room's session, and
-                    // the old bind then showed it as an ordinary
-                    // row — ✓/dim when already heard, a ↺ resume
-                    // mark, a ◈ queue number — with no ⏸ or gold
-                    // to say it is the talk sounding now. The
-                    // mirror covers both windows (bound it IS
-                    // isCurrentTalk, any session kind; unbound
-                    // it mirrors a live room session of the
-                    // row's owner), and the ended guard mirrors
-                    // the in-list rowPlaying116 rule below, so an
-                    // ended talk never reads as playing. Marks
-                    // follow the in-list playing row exactly: ⏸
-                    // + gold, no ◈ (the index column already
-                    // carries the queue position), no ✓/dim,
-                    // no ↺ — the live position belongs to the
-                    // Room clocks, not the row.
-                    boolean fSounding = isSoundingForeignTalk(fe.url, fe.sayadaw)
-                            && !AudioService.liveEnded;
-                    String fResume = "";
-                    int frp = Prefs.talkPosGet(RoomActivity.this, fe.url);
-                    if (frp <= 5000 && fDownloaded) {
-                        String dlName = downloadedFileName(fe.url);
-                        if (dlName != null)
-                            frp = Prefs.talkPosGet(RoomActivity.this,
-                                    downloadsFile(dlName).getAbsolutePath());
-                    }
-                    if (frp > 5000 && !fSounding) fResume = " ↺ " + formatTime(frp);
-                    // v7.15: a held foreign row reads ✋ + the gold
-                    // wash, like a held in-list row — the arm can
-                    // hold a foreign URL now, so the bind's own
-                    // queue-membership guard is the line-aware
-                    // check, not a raw contains. The background
-                    // was reset to TRANSPARENT at the top of this
-                    // bind, so the wash can never leak onto a
-                    // recycled row.
-                    boolean fHeld = moveHeldUrl != null && moveHeldUrl.equals(fe.url)
-                            && queueLineIndexForUrl(fe.url) >= 0;
-                    // v15.42 (slice 1925): newly-added talk dot — the 1920
-                    // Talks gate on foreign rows: a queued talk from
-                    // another sayadaw wears a ● before its title while
-                    // it arrived since that sayadaw's last Talks load
-                    // and is still unstarted (fResume empty — a saved
-                    // spot over 5s means started, same gate as the
-                    // in-list bind below) and unlistened (fPlayed);
-                    // never on the sounding row, whose ⏸ already owns
-                    // its emphasis. The set resolves by sayadaw name
-                    // through foreignNewSetForSayadaw above; a name
-                    // with no catalog entry simply never dots.
-                    // Title-coloured like every other mark (v14.16
-                    // idiom — no colour interpolation, no label fade).
-                    String fNewMark = (!fSounding && !fPlayed && fResume.length() == 0
-                            && foreignNewSetForSayadaw(fe.sayadaw).contains(SiteHttp.identityUrl(fe.url))) ? "● " : "";
-                    if (fTitle != null) fTitle.setText((fHeld ? "✋ " : "") + Fx.soundingRowMark(fSounding, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + (fFav ? "★ " : "")
-                            + (fDownloaded ? "⬇ " : "") + fQueueMark
-                            + (fPlayed && !fSounding ? "✓ " : "") + fNewMark
-                            + (fe.title.length() > 0 ? fe.title : fe.url)
-                            + fResume + " · " + fe.sayadaw);
-                    // v15.30 (slice 1820): the foreign-head row's title colour melts on the flip instead of snapping — the same last snap as the main drawer branch below (card v14.32, held wash v15.29): the 500ms poll rebinds the drawer on a resync, and this branch swapped the title colour in one frame (bare setTextColor) while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▸/★/✓/⬇ marks + title text stay instant.
-                    // v16.61 (slice 2923, D4): the drawer row
-                    // title's resting ink answers warm white
-                    // #FFF6E0, not pure white, matching the
-                    // batch; gold sounding half untouched.
-                    // Same swap on the in-list branch below.
-                    if (fTitle != null) Fx.crossfadeTextColor(fTitle, fSounding
-                            ? android.graphics.Color.parseColor("#C9A227")
-                            : android.graphics.Color.parseColor("#FFF6E0"));
-                    // v12.92: raised row tile — gold tile for the sounding row, glass tile otherwise; set on every bind so a recycled view never keeps a stale tile.
-                    // v14.32 (slice 1687): the tile used to snap on a sounding flip — the 500ms poll rebinds the drawer on a resync (currentIndex = resync59 + notifyDataSetChanged) and every open/queue/download rebind re-set the background in one frame, so a talk advancing, ending or handing over with the drawer open flashed the gold tile from one row to the next. It now crossfades through the v14.31 helper (same TransitionDrawable model: 250ms, crossFade on, recorded target, no-op when unchanged, instant seed on a fresh view) — the ▸/★/✓/⬇ marks and the title text stay instant per the v14.16 settled decision (its colour melts, v15.30).
-                    android.view.View fRowCard = v.findViewById(R.id.rowCard);
-                    if (fRowCard != null) Fx.crossfadeCardTile(fRowCard, fSounding ? R.drawable.drawer_row_playing : R.drawable.drawer_row);
-                    // v17.40 cleanup: EQ bars removed — the
-                    // queue number always shows plainly,
-                    // sounding or not (gold tile + mark).
-                    if (fIdx != null) {
-                        fIdx.setVisibility(android.view.View.VISIBLE);
-                        fIdx.setAlpha(1f);
-                    }
-                    Fx.crossfadeHeldWash(v, fHeld);
-                    // v15.38 (slice 1888): the listened dim melts
-                    // (Fx.crossfadeTitleDim, 250ms Decelerate) — the
-                    // last snap in the listened-flip transition on
-                    // this surface (chooser/Library melted in
-                    // v15.36, slice 1861). The v14.16 settled
-                    // decision does NOT bar this — its reason was
-                    // that fading the whole label to ease a 2-char
-                    // mark would flash the row; here the dim IS the
-                    // state change, so the row cannot flash — the
-                    // same distinction slice 1820 drew for the
-                    // colour melt and slice 1861 drew for the
-                    // chooser/Library dim melt. Called
-                    // unconditionally:
-                    // a sounding foreign row melts to 1.0 (its pulse
-                    // was just cancelled above), a played one to
-                    // 0.6, an unplayed one stays 1.0, and a repeat
-                    // bind is a no-op, so the 500ms poll rebind can
-                    // never restart it. The ✓/★/⬇ marks and the
-                    // title text stay instant per v14.16.
-                    if (fTitle != null) Fx.crossfadeTitleDim(fTitle, fPlayed && !fSounding);
-                    // v14.00 (slice 1095): talk duration clock on
-                    // the foreign queue row — the stored total
-                    // length (drawerDurCache, v13.96) on the row's
-                    // right edge, mirroring the chooser clock
-                    // (v13.99). Same two legs as the hairline
-                    // above (stream form, then the downloaded
-                    // path form), but ungated by the resume spot:
-                    // a never-heard talk still has a known length,
-                    // and the sounding row shows it too (its live
-                    // position is on the strip, the length is a
-                    // property of the talk). Hidden when no
-                    // duration was ever stored — never guessed.
-                    // Size follows the bind's local tf (12/13/16);
-                    // colour is fixed #C9BBA3 warm cream (slice 2892) on the dark drawer
-                    // surface.
-                    android.widget.TextView durView100 = v.findViewById(R.id.talkDur);
-                    if (durView100 != null) {
-                        Integer durI100 = drawerDurCache.get(fe.url);
-                        if (durI100 == null && fDownloaded) {
-                            String dlFn100 = downloadedFileName(fe.url);
-                            if (dlFn100 != null)
-                                durI100 = drawerDurCache.get(downloadsFile(dlFn100).getAbsolutePath());
-                        }
-                        if (durI100 != null && durI100.intValue() > 0) {
-                            durView100.setText(formatTime(durI100.intValue()));
-                        } else {
-                            durView100.setText("");
-                        }
-                        // v15.26 (slice 1790): the clock melts in/out instead of popping — the v14.31 card-crossfade fix, now on the duration label: the 500ms poll rebinds the drawer on a resync and every open/queue/download rebind re-painted in one frame (setVisibility), so a fresh length flashed onto its row while the gold card beside it crossfades (v14.32) and the hairline melts (v15.26 piece 1/5). Fx.crossfadeClock (250ms, DecelerateInterpolator, recorded shown state, instant seed on a fresh view) owns the label from here; the text/size/colour reset above stays instant (a value, not an appearance change), like the hairline's weight split.
-                        Fx.crossfadeClock(durView100, durI100 != null && durI100.intValue() > 0);
-                        durView100.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, tf == 0 ? 12 : (tf == 1 ? 13 : 16));
-                        durView100.setTextColor(android.graphics.Color.parseColor("#C9BBA3"));  // slice 2892 warm cream
-                    }
-                    // v13.73: visible move grip on the foreign queue row.
-                    bindMoveGrip73(v, fe.url, fe.title.length() > 0 ? fe.title : fe.url, true, fe.sayadaw);
-                    return v;
-                }
-            }
             // v1.51: the row layout no longer carries star/download
             // buttons at all (v1.50 declutter) — the ★/⬇ marks in the
             // title text below are the only indicators left, so there
@@ -14942,8 +12679,6 @@ if (snd61 >= 0) currentIndex = snd61;
                 android.widget.TextView durStale100 = v.findViewById(R.id.talkDur);
                 if (durStale100 != null) Fx.crossfadeClock(durStale100, false);
                 // v15.26 (slice 1793): the stale-slot grip hide — the v13.73 top-of-bind reset's job, moved here beside the hairline/clock hides: a recycled grip-showing row rebound to a stale slot must never keep its gold ↕ — but through Fx.crossfadeMoveGrip, so the recorded target follows the paint: a bare setVisibility(GONE) here would leave gripShown recording shown while the view hides, and the next show bind would no-op and strand the row gripless while queued. The hide melts out over 250ms on a stale slot; the next tick prunes the slot.
-                android.view.View gripStale73 = v.findViewById(R.id.moveGrip);
-                if (gripStale73 != null) Fx.crossfadeMoveGrip(gripStale73, false);
                 // v17.40 cleanup: EQ bars removed — a stale
                 // slot keeps its number plainly visible.
                 android.widget.TextView staleIdx2808 = v.findViewById(R.id.index);
@@ -14962,7 +12697,7 @@ if (snd61 >= 0) currentIndex = snd61;
             // v7.38: line-aware queue number — a v2-spelled in-list
             // row used to read "0." in queue-only view.
             TextView idxView = (TextView) v.findViewById(R.id.index);
-            if (idxView != null) idxView.setText((drawerQueueOnly ? (queueLineIndexForUrl(t.url) + 1) : (talkIdx + 1)) + ".");
+            if (idxView != null) idxView.setText((talkIdx + 1) + ".");
             // v1.97: the Room rows never followed the font size for
             // the number (the Talks rows have since v1.96, the Room
             // title since v1.53) — on ကြီး the titles grew but the
@@ -15025,15 +12760,6 @@ if (snd61 >= 0) currentIndex = snd61;
             // talk in the pre-poll-tick window), so a normal play (already
             // popped) changes nothing; queue-only view keeps the
             // raw number, so it still equals the index column.
-            // v4.92: held-row mark — the picked-up talk reads ✋
-            // ahead of its ◈ number plus a gold wash below, and
-            // only while it is still queued: a queue cleared or
-            // reordered from another menu drops the mark on the
-            // next rebind instead of highlighting a stale row.
-            // The background is reset to TRANSPARENT at the top of
-            // every bind, so the wash can never leak onto a
-            // recycled row.
-            boolean held = moveHeldUrl != null && moveHeldUrl.equals(t.url) && queueLineIndexForUrl(t.url) >= 0; // v7.38: line-aware, like the foreign-row bind above
             // v5.34: per-talk resume mark — a half-heard row reads
             // "↺ mm:ss" after its title, so the listener can spot
             // where they stopped without opening the talk. Prefs
@@ -15099,7 +12825,7 @@ if (snd61 >= 0) currentIndex = snd61;
             // when 0.
             Integer plN3242 = drawerPlCount3242.get(SiteHttp.identityUrl(t.url));
             String plMark3242 = "";
-            if (titleView != null) titleView.setText((held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying116, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + (fav ? "★ " : "") + (downloaded ? "⬇ " : "") + queueMark + (played && !rowPlaying116 ? "✓ " : "") + bmMark3237 + plMark3242 + newMark41 + t.title + resumeMark);
+            if (titleView != null) titleView.setText(Fx.soundingRowMark(rowPlaying116, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + (fav ? "★ " : "") + (downloaded ? "⬇ " : "") + queueMark + (played && !rowPlaying116 ? "✓ " : "") + bmMark3237 + plMark3242 + newMark41 + t.title + resumeMark);
             // v15.30 (slice 1820): the sounding-row title colour melts on the flip instead of snapping — the last snap in the sounding-row transition (card v14.32, hairline v15.26, clock v15.26, held wash v15.29): the 500ms poll rebinds the drawer on a resync, and getView swapped the title colour in one frame (bare setTextColor), so a talk advancing, ending or handing over with the drawer open flashed the gold name in or out while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — its reason was that fading the whole label to ease a 2-char mark would flash the row; here no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▶/★/✓/⬇ marks + title text stay instant; the listened dim (alpha, below) now melts (v15.38, slice 1888).
             if (titleView != null) Fx.crossfadeTextColor(titleView, rowPlaying116
                     ? android.graphics.Color.parseColor("#C9A227")
@@ -15115,7 +12841,6 @@ if (snd61 >= 0) currentIndex = snd61;
                 idxView.setVisibility(android.view.View.VISIBLE);
                 idxView.setAlpha(1f);
             }
-            Fx.crossfadeHeldWash(v, held);
             // v4.12: listened talks sit dimmer in the queue (Spotify
             // queue pattern: heard = quieter, unheard = full white),
             // so the next unheard talk stands out at a glance. The
@@ -15207,94 +12932,10 @@ if (snd61 >= 0) currentIndex = snd61;
                 durView100.setTextColor(android.graphics.Color.parseColor("#C9BBA3"));  // slice 2892 warm cream
             }
             // v13.73: visible move grip on the in-list queue row.
-            bindMoveGrip73(v, t.url, t.title, false, null);
             return v;
         }
     }
 
-    // v13.73 (slice 1061): visible queue-move grip — the pick-up/drop
-    // reorder (v7.85/v7.86) worked but lived only in a long-press dialog,
-    // so nobody found it. Every waiting row in the queue-only drawer view
-    // now carries a gold ↕ grip at its right edge: tap it to pick the talk
-    // up (same arm + toast as the dialog's menu_move), tap any queued row
-    // to drop it in front of that row (existing drop handlers), tap the
-    // grip on the held row to cancel (same as tapping the held row).
-    // Offer gate mirrors the dialogs exactly: queue-only view, 2+ rows
-    // showing, row still queued, never the sounding row — with the
-    // v11.22/v11.34 tap-time sounding re-checks inside the tap, since a
-    // track can change between bind and tap. Full-list rows never show
-    // it: the queue-only view is the reorder surface (the v13.72 bar
-    // funnels there) and the main list stays uncluttered. No new Lang
-    // key — arm/cancel toasts reuse talks_move_prefix / room_move_suffix
-    // / move_cancelled / queue_changed. No banned control: a row
-    // affordance in the drawer, not a resurrected strip, ⋮ menu or
-    // search box. The grip is clickable but never focusable, so a tap on
-    // it arms the move instead of playing the row, and the rest of the
-    // row still plays on tap as before.
-    private void bindMoveGrip73(View row, final String url, final String title,
-            final boolean foreign, final String sayadaw) {
-        final TextView grip = (TextView) row.findViewById(R.id.moveGrip);
-        if (grip == null) return;
-        boolean show = drawerQueueOnly && !drawerSearching()
-                && drawerDisplayCount() >= 2
-                && url != null && queueLineIndexForUrl(url) >= 0
-                && (foreign ? !isSoundingForeignTalk(url, sayadaw)
-                        : !isSoundingTalk(url));
-        if (!show) {
-            // v15.26 (slice 1793): the grip melts in/out instead of popping — the v13.73 one-frame swap, now through Fx.crossfadeMoveGrip: the queue-only <-> full-list flip, a move arm and a track handover all rebind every row, and the grip used to vanish/appear in one frame while the card beside it crossfades (v14.32) and the hairline (piece 1/5) and clock (piece 2/5) melt. The listener still clears here on a hide (a fading-out grip must never take a stale tap) and re-sets on a show below.
-            Fx.crossfadeMoveGrip(grip, false);
-            grip.setOnClickListener(null);
-            // v16.68 (slice 2992, D4): the press clears with
-            // the click -- a fading-out grip must never
-            // squash under a stale finger.
-            grip.setOnTouchListener(null);
-            return;
-        }
-        Fx.crossfadeMoveGrip(grip, true);
-        grip.setText("↕");
-        int tf = Prefs.fontSize(RoomActivity.this);
-        grip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
-                tf == 0 ? 18 : (tf == 1 ? 20 : 22));
-        // v16.68 (slice 2992, D4): the grip answers the
-        // finger on DOWN too, not only blipping on click --
-        // the shared squash every other tap target carries.
-        // Recycled row: press replaces its own touch
-        // listener each bind and returns false, so the tap
-        // below and the row tap are untouched.
-        Fx.press(grip);
-        grip.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Fx.tap(RoomActivity.this);
-                Fx.morph(v); // v16.68 (slice 2992, D4)
-                // Held-row grip cancels the arm, like tapping the held row itself.
-                if (url.equals(moveHeldUrl)) {
-                    moveHeldUrl = null;
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "move_cancelled"), Toast.LENGTH_SHORT).show();
-                    if (adapter != null) adapter.notifyDataSetChanged();
-                    return;
-                }
-                // Tap-time sounding re-check — the dialog arm branches' v11.22/v11.34 guard.
-                if (foreign ? isSoundingForeignTalk(url, sayadaw) : isSoundingTalk(url)) {
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                // Stale-line guard — the row left the queue since its bind.
-                if (queueLineIndexForUrl(url) < 0) {
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_changed"), Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                moveHeldUrl = url;
-                Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "talks_move_prefix")
-                        + (title != null && title.length() > 0 ? title : url)
-                        + Lang.t(RoomActivity.this, "room_move_suffix"), Toast.LENGTH_SHORT).show();
-                if (adapter != null) adapter.notifyDataSetChanged();
-            }
-        });
-    }
-
-    // v1.58: talk titles used to show raw entities (&quot;, &#123;)
-    // — only &amp; and &nbsp; were decoded. Decode the named and
-    // numeric entities too, so titles read as written on the site.
     private static String cleanTitle(String raw) {
         String title = raw.replaceAll("<[^>]+>", " ")
                 .replace("&nbsp;", " ").replace("&quot;", "\"")
@@ -16080,7 +13721,6 @@ if (snd61 >= 0) currentIndex = snd61;
                         // list finished loading advances now.
                         if (pendingNext) handleNext();
                         if (pendingPrev) handlePrev(); // v4.23
-                        if (pendingQueue) openQueueDrawer(); // v4.76: a queue tap that arrived before the list finished loading opens now
                     }
                 });
             }
