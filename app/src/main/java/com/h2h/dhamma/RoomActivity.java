@@ -3430,7 +3430,7 @@ public class RoomActivity extends Activity {
     // from the create/switch paths are no-ops.
     // v16.46 (slice 2780, D5): the Room header line -- a leading
     // star when the sounding sayadaw is one he favourited (the
-    // shared "favs" set the Talks header star toggles), so the
+    // shared "favs" set Main's grid long-press toggles), so the
     // screen he stares at longest finally names favourite state
     // like every other sayadaw surface. One helper for all three
     // header paths (fresh open, sayadaw switch, handover) so the

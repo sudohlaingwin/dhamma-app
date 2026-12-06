@@ -1928,15 +1928,6 @@ public class TalksActivity extends Activity {
     // onCreate wires it (applyTheme and the first load both run
     // before that point, so every painter null-guards).
     private android.widget.Button btnTalkPlayAll = null;
-    // v15.45 (slice 1939): Talks header star — the
-    // sayadaw-favourite toggle for this screen. The set
-    // is the shared "favs" string set Main owns; the
-    // button is the 48dp star at the header row's end;
-    // talkHeaderFav is the last-painted state for the
-    // painter's change gate.
-    private android.widget.TextView talkFavBtn = null;
-    private java.util.Set<String> talkFavSet = new java.util.HashSet<String>();
-    private boolean talkHeaderFav = false;
     // v15.45 (slice 1941): Talks header info button — the
     // info glyph at the header row's end beside the star,
     // opening the sayadaw info sheet. talkInfoShown is
@@ -1949,15 +1940,6 @@ public class TalksActivity extends Activity {
     private boolean talkInfoShown = false;
     private String talkInfoPhotoUrl = "";
     private String sayadawGroup = "";
-    // v15.53 (slice 1980): Talks header share button — the
-    // visible sayadaw-share verb for this screen (the Room
-    // header long-press, v4.16, shares the same text, but a
-    // hidden gesture is not a visible verb). The button is
-    // the 48dp ↗ at the header row's end beside the info
-    // glyph; talkShareShown is the last-painted visibility
-    // for the painter's change gate.
-    private android.widget.TextView talkShareBtn = null;
-    private boolean talkShareShown = false;
     // v15.43 (slice 1932): "Continue listening" row — the
     // one-tap return to this sayadaw's in-progress talk.
     // Shares no gate with the Play row: it hides while a
@@ -2197,61 +2179,6 @@ public class TalksActivity extends Activity {
     // because it runs the same v15.18 sequence (capture ->
     // rebuild -> pour check -> rebind -> glide).
 
-    // v15.45 (slice 1939): the header star toggle — favourites
-    // THIS sayadaw (the name in the header), not a talk: the
-    // Talks long-press dialog's fav verb is per-talk (favTalks),
-    // while this flips the shared "favs" string set Main reads
-    // (v1.53 reload, v7.29 staleness guard) and the shelf /
-    // auto-download / fav-new row read, so the toggle lands
-    // everywhere at once on return. The set is re-read fresh
-    // from prefs before mutating (the v12.45 lesson: a stale
-    // in-memory copy would re-poison a set Settings cleared
-    // while this screen sat paused). Fx.tap beat at the click
-    // site, morph + the fav_added/fav_removed toast here — the
-    // Main long-press beat, with the same keys.
-    private void toggleTalkFav(android.view.View v) {
-        if (sayadawName == null || sayadawName.length() == 0) return;
-        try {
-            java.util.Set<String> f = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favs", null);
-            talkFavSet = f == null ? new java.util.HashSet<String>() : new java.util.HashSet<String>(f);
-        } catch (Exception ignored) {}
-        boolean nowFav = SayadawFav.toggle(talkFavSet, sayadawName);
-        getSharedPreferences("dhamma", MODE_PRIVATE).edit()
-                .putStringSet("favs", new java.util.HashSet<String>(talkFavSet)).apply();
-        if (v != null) Fx.morph(v);
-        android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, nowFav ? "fav_added" : "fav_removed"), android.widget.Toast.LENGTH_SHORT).show();
-        paintTalkFavBtn(true);
-    }
-
-    // v15.45 (slice 1939): the header star's state — gold
-    // #C9A227 while this sayadaw is favourited, the night-aware
-    // muted pair (#C9BBA3 night / #7A6A58 day) while not: the
-    // paintTalkSortBtn language above. The state is re-read
-    // fresh from prefs (like refreshFavHeader's own favTalks
-    // read), so an external change heals on the next header
-    // refresh; the change gate (last-painted state + glyph)
-    // keeps steady load/return/tick refreshes from re-touching
-    // the star. Animated melt on the toggle, instant stamp
-    // everywhere else (create / return / theme / restore, via
-    // refreshFavHeader below).
-    private void paintTalkFavBtn(boolean animate) {
-        if (talkFavBtn == null) return;
-        boolean fav = false;
-        try {
-            java.util.Set<String> f = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favs", null);
-            fav = SayadawFav.isFav(f, sayadawName);
-        } catch (Exception ignored) {}
-        String glyph = SayadawFav.glyph(fav);
-        CharSequence cur = talkFavBtn.getText();
-        if (fav == talkHeaderFav && glyph.equals(cur == null ? "" : cur.toString())) return;
-        talkHeaderFav = fav;
-        talkFavBtn.setText(glyph);
-        int color = fav ? android.graphics.Color.parseColor("#C9A227")
-                : (cachedNight ? android.graphics.Color.parseColor("#C9BBA3") : android.graphics.Color.parseColor("#7A6A58"));
-        if (animate) Fx.crossfadeTextColor(talkFavBtn, color);
-        else Fx.setTextColorNow(talkFavBtn, color);
-    }
-
     // v15.45 (slice 1941): the info button's visibility —
     // GONE until a list lands, VISIBLE after. The counts the
     // sheet shows need the loaded list (total) and the
@@ -2273,53 +2200,6 @@ public class TalksActivity extends Activity {
         } else {
             Fx.fadeOut(talkInfoBtn, 180);
         }
-    }
-
-    // v15.53 (slice 1980): the share button's visibility —
-    // GONE until a list lands AND the sayadaw has an original
-    // page to share (the SayadawShare gate — the same rule the
-    // info sheet's original-page row reads, so the button and
-    // the sheet can never disagree about whether a page exists).
-    // Change-gated on talkShareShown, with the 180ms melt the
-    // info button uses (slice 1941), so steady load/return/tick
-    // refreshes never re-touch it.
-    private void paintTalkShareBtn() {
-        if (talkShareBtn == null) return;
-        boolean want = talks != null && !talks.isEmpty()
-                && sayadawName != null && sayadawName.length() > 0
-                && SayadawShare.canOffer(pageUrl);
-        if (want == talkShareShown) return;
-        talkShareShown = want;
-        if (want) {
-            talkShareBtn.setVisibility(android.view.View.VISIBLE);
-            Fx.fadeIn(talkShareBtn, 180);
-        } else {
-            Fx.fadeOut(talkShareBtn, 180);
-        }
-    }
-
-    // v15.53 (slice 1980): share this sayadaw — the Talks
-    // header's first share verb: the sayadaw's name + original
-    // dhammadownload.com page + credit through the system share
-    // sheet, the Room header long-press's (v4.16) text through
-    // the SayadawShare core. The tap-time gate re-check (the
-    // 1952 lesson) reads the page fresh — a Room/notification
-    // open can carry no page, and the painter's gate is a
-    // snapshot from the last refresh, not a promise. No page
-    // toasts no_sayadaw_page (LONG, the v4.16 shape); a share
-    // mutates nothing, and suppressSharePause mirrors the row
-    // share: opening the chooser must not count as leaving
-    // under background-off.
-    private void shareSayadaw() {
-        if (!SayadawShare.canOffer(pageUrl)) {
-            android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, "no_sayadaw_page"), android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
-        suppressSharePause = true;
-        Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_TEXT, SayadawShare.shareText(sayadawName, pageUrl, Lang.t(TalksActivity.this, "share_source")));
-        startActivity(Intent.createChooser(send, Lang.t(TalksActivity.this, "share_sayadaw")));
     }
 
     // v15.45 (slice 1941): the sayadaw info sheet — the
@@ -3080,39 +2960,12 @@ public class TalksActivity extends Activity {
         // uses below; a missing title simply never wires.
         android.widget.TextView titleTv = (android.widget.TextView) findViewById(R.id.title);
         if (titleTv != null) titleTv.setText(sayadawName);
-        // v15.45 (slice 1939): the header star binds beside
-        // the title — the sayadaw-favourite toggle for this
-        // screen (see toggleTalkFav below). The set loads
-        // here and is re-read fresh on every toggle (the
-        // v12.45 lesson); the painter below reads prefs
-        // fresh too. Fx.tap beat at the click site, body
-        // in toggleTalkFav.
-        try {
-            java.util.Set<String> f39 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favs", null);
-            talkFavSet = f39 == null ? new java.util.HashSet<String>() : new java.util.HashSet<String>(f39);
-        } catch (Exception ignored) {}
-        talkFavBtn = (android.widget.TextView) findViewById(R.id.talkFavBtn);
-        // v16.64 (slice 2953, D5): the header trio (star /
-        // info / share) answered the finger with tap blip +
-        // click morph only -- no DOWN squash, so the glyphs
-        // read dead until the click landed, while every
-        // other Talks header surface squashes under the
-        // finger. Fx.press wires the shared DOWN squash /
-        // UP spring-back at wiring for all three; it
-        // returns false, so clicks are untouched, and the
-        // star/info morphs cancel the press squash
-        // themselves (Fx.morph -> cancelPress).
-        if (talkFavBtn != null) Fx.press(talkFavBtn);
-        if (talkFavBtn != null) talkFavBtn.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(TalksActivity.this);
-                toggleTalkFav(v);
-            }
-        });
         // v15.45 (slice 1941): the header info button binds
         // beside the star — the sayadaw info sheet for this
         // screen (see showSayadawInfo below). Fx.tap beat at
         // the click site, morph + sheet in the body.
+        // v17.47 cleanup: header star/share removed (duplicates);
+        // this info glyph is the header's only button now.
         talkInfoBtn = (android.widget.TextView) findViewById(R.id.talkInfoBtn);
         if (talkInfoBtn != null) Fx.press(talkInfoBtn);
         if (talkInfoBtn != null) talkInfoBtn.setOnClickListener(new android.view.View.OnClickListener() {
@@ -3120,18 +2973,6 @@ public class TalksActivity extends Activity {
                 Fx.tap(TalksActivity.this);
                 Fx.morph(v);
                 showSayadawInfo();
-            }
-        });
-        // v15.53 (slice 1980): the header share button binds
-        // beside the info glyph — the sayadaw share for this
-        // screen (see shareSayadaw below). Fx.tap beat at the
-        // click site, share sheet in the body.
-        talkShareBtn = (android.widget.TextView) findViewById(R.id.talkShareBtn);
-        if (talkShareBtn != null) Fx.press(talkShareBtn);
-        if (talkShareBtn != null) talkShareBtn.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(TalksActivity.this);
-                shareSayadaw();
             }
         });
         // v6.04: chooser header portrait — Main passes this sayadaw's
@@ -5182,27 +5023,12 @@ public class TalksActivity extends Activity {
 
     private void refreshFavHeader() {
         updateChooserHeaderRing(); // v13.89 (slice 1081): the ring rides the header refresh, never a steady tick
-        // v15.45 (slice 1939): the header star paints on
-        // every header refresh (load / return / change-only
-        // tick) — before the early returns below, so an
-        // empty list or a missing title never strands a
-        // stale star, and a Settings clear heals on return.
-        // The painter is change-gated, so steady refreshes
-        // never re-touch it.
-        paintTalkFavBtn(false);
         // v15.45 (slice 1941): the info button paints on
         // every header refresh too — before the early returns
         // below, so an empty list hides it and a landed list
         // shows it; the painter is change-gated, so steady
         // refreshes never re-touch it.
         paintTalkInfoBtn();
-        // v15.53 (slice 1980): the share button paints on
-        // every header refresh too — same funnel as the info
-        // button above, so an empty list or a page-less
-        // sayadaw hides it and a landed list with a page
-        // shows it; the painter is change-gated, so steady
-        // refreshes never re-touch it.
-        paintTalkShareBtn();
         // v13.85 (slice 1077): clear the Up Next row mark first — this method's two early returns below (empty list / no sayadaw / no header view) must not leave a stale upNextRowUrl crowning a row from a dead session.
         upNextRowUrl = "";
         talkRefreshInProgressDlNames(false); // v11.57: header ⬇ count reads isTalkDownloaded fresh
