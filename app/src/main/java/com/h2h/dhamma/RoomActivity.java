@@ -1431,29 +1431,7 @@ public class RoomActivity extends Activity {
                 if (qTotDur2298 != null && qTotDur2298.intValue() > 0) qTotMs2298 += qTotDur2298.intValue();
             }
 
-            // v16.09 (slice 2330): the queue's remaining time — same population as the 2298 total above, remaining = total − resume spot per talk (a spot <= 5000ms counts as unstarted and contributes its full duration, the 2320–2323 row rule; unknown duration skipped, a remaining <= 0 contributes 0); the gate lives in qTotalRemainSuf2330 (0 < remaining < total only).
-            long qTotRemMs2330 = 0;
-            for (int i = 0; i < talks.size(); i++) {
-                String qTotUrl2330 = talks.get(i).url;
-                Integer qTotDur2330 = drawerDurCache == null ? null : drawerDurCache.get(qTotUrl2330);
-                if (qTotDur2330 == null && drawerDurCache != null && isDownloadedFile(qTotUrl2330)) {
-                    String qTotDl2330 = downloadedFileName(qTotUrl2330);
-                    if (qTotDl2330 != null)
-                        qTotDur2330 = drawerDurCache.get(downloadsFile(qTotDl2330).getAbsolutePath());
-                }
-                if (qTotDur2330 == null || qTotDur2330.intValue() <= 0) continue;
-                int qTotRp2330 = Prefs.talkPosGet(RoomActivity.this, qTotUrl2330);
-                if (qTotRp2330 <= 5000 && isDownloadedFile(qTotUrl2330)) {
-                    String qTotDlName2330 = downloadedFileName(qTotUrl2330);
-                    if (qTotDlName2330 != null)
-                        qTotRp2330 = Prefs.talkPosGet(RoomActivity.this,
-                                downloadsFile(qTotDlName2330).getAbsolutePath());
-                }
-                if (qTotRp2330 <= 5000) qTotRemMs2330 += qTotDur2330.intValue();
-                else if (qTotDur2330.intValue() > qTotRp2330) qTotRemMs2330 += qTotDur2330.intValue() - qTotRp2330;
-            }
-            String qTotRemSuf2330 = qTotalRemainSuf2330(qTotRemMs2330, qTotMs2298);
-            if (qTotMs2298 > 0) want += " · " + qTotalFmtDur2295(qTotMs2298 / 1000) + qTotRemSuf2330;
+            if (qTotMs2298 > 0) want += " · " + qTotalFmtDur2295(qTotMs2298 / 1000); // v17.38 cleanup: queue remaining-time suffix removed
         }
         // v16.69 (slice 3004, D5): structural melt -- when the
         // next talk itself changes while the line is visible
@@ -8426,13 +8404,6 @@ if (snd65 >= 0) currentIndex = snd65;
     // reads "1:05:23" like a clock, so a long talk's length is clear.
     // v13.51: Locale.US on the %02d calls — same Burmese-phone
     // mixed-digit defect as Fx.fmtTime.
-// v16.08 (slice 2323): the Room drawer queue rows gain their remaining time — the rows already name their resume spot (v5.34, "↺ mm:ss") and their total length (v13.99/14.00, the right-edge talkDur clock); this appends the time still to go (" · 29:41 left", remaining = total length − resume spot) over the SAME binds, resolved from the duration already in scope (durI, the hairline's two-leg idiom: drawerDurCache.get(url), downloaded-path fallback via downloadedFileName + downloadsFile, null/<=0 skipped) and formatted by the EXISTING formatTime (the resume mark's own formatter, mm:ss — the 2313 precedent, so no new formatter and no new Lang key); hidden-when-0, an unknown total, a spot at or below 5s, or a remaining <= 0 keeps exactly today's text, never a guessed time, never "· 0:00", never "left" with no number; never the sounding row (its live position is on the strip, the hairline's own gate); two paint sites (the foreign bind's title setText, beside fResume, and the in-list bind's title setText, beside resumeMark); the 2295 drawer header total, the 2298 Room Up Next total, the hairlines and the clocks stay untouched.
-    private String qTotalRemainSuf2323(long remMs) {
-        if (remMs > 0) return " · " + formatTime((int) remMs) + " left";
-        return "";
-    }
-
-
     // v16.12 (slice 2386, D4): the Up Next lines gain the next talk's OWN duration — the lines named the next talk + its marks (◈/⬇/⏳/★/✓/↺) + the QUEUE totals (· 2h 15m, · X left) but never the next talk's own length, the one number a listener wants before tapping Next. The drawer rows already carry each talk's duration (drawerDurCache, the v13.99/14.00 right-edge clock), so the source exists; the line just never asked for it. Resolved with the v5.59 two-leg idiom (drawerDurCache.get(url), downloaded-path fallback via downloadedFileName + downloadsFile) and formatted by the EXISTING formatTime (mm:ss, h:mm:ss past the hour — the rows' formatter, the 2313 precedent), so the line and the rows can never disagree on a talk's length. Hidden when unknown (null or <= 0 returns "") — never "· 0:00", never a guessed time. No % on the line (the rows already carry it). Four paint sites, one piece: the drawer header line (foreign-head + in-list) and its main-screen restatement (refreshRoomUpNext, foreign + in-list) — the main line restates the drawer line by definition (v15.99), and the v16.03/v16.05 precedents keep the two in lockstep, so a duration on one and not the other would leave the lines disagreeing. The suffix rides AFTER the marks in all four lines (the marks describe the talk; the length is its last attribute, before the queue-wide totals that follow the line). The change-only guards on both sites own the write, so a duration landing from a probe appears within one 500ms tick and steady ticks no-op.
     private String upNextDurSuf2386(String url) {
         if (url == null) return "";
@@ -8469,18 +8440,6 @@ if (snd65 >= 0) currentIndex = snd65;
                 + " " + qTotalNum2295(m) + " " + Lang.t(this, "hs_min");
         if (m > 0) return qTotalNum2295(m) + " " + Lang.t(this, "hs_min");
         return qTotalNum2295(s) + " " + Lang.t(this, "hs_sec");
-    }
-
-// v16.09 (slice 2329): the drawer header's total line carries the queue's remaining time too (" · 2h 15m left") — the same population as the 2295 total (talks), remaining = total − resume spot per talk, summed with the 2295 two-leg idiom (drawerDurCache.get(url), downloaded-path fallback via isDownloadedFile + downloadedFileName + downloadsFile, null/<=0 skipped; Prefs.talkPosGet(url), downloaded-path fallback when the spot is <= 5000ms, a spot <= 5000ms counts as unstarted and contributes its full duration, the 2320–2323 row rule); unknown duration skipped, a remaining <= 0 contributes 0; hidden unless 0 < remaining < total — when nothing was started the total already says the whole length, and when nothing is left there is nothing to say, never "· 0:00", never "left" with no number; one paint site (the header append below, beside qTotalFmtDur2295); the 2295 drawer header total, the 2298 Room Up Next total and the 2323 drawer rows remaining stay untouched.
-    private String qTotalRemainSuf2329(long remMs29, long totMs29) {
-        if (remMs29 > 0 && remMs29 < totMs29) return " · " + qTotalFmtDur2295(remMs29 / 1000) + " left";
-        return "";
-    }
-
-// v16.09 (slice 2330): the Room Up Next line carries the queue's remaining time too (" · 2h 15m left") — the same population as the 2298 total (talks), remaining = total − resume spot per talk, summed with the 2298 two-leg idiom (drawerDurCache.get(url), downloaded-path fallback via isDownloadedFile + downloadedFileName + downloadsFile, null/<=0 skipped; Prefs.talkPosGet(url), downloaded-path fallback when the spot is <= 5000ms, a spot <= 5000ms counts as unstarted and contributes its full duration, the 2320–2323 row rule); unknown duration skipped, a remaining <= 0 contributes 0; hidden unless 0 < remaining < total — when nothing was started the total already says the whole length, and when nothing is left there is nothing to say, never "· 0:00", never "left" with no number; one paint site (the Up Next append below, beside qTotalFmtDur2295); the 2298 Up Next total, the 2295 drawer header total and the 2323 drawer rows remaining stay untouched.
-    private String qTotalRemainSuf2330(long remMs30, long totMs30) {
-        if (remMs30 > 0 && remMs30 < totMs30) return " · " + qTotalFmtDur2295(remMs30 / 1000) + " left";
-        return "";
     }
 
     // v1.51: rotating the phone used to re-randomise the shrine photo
@@ -15836,7 +15795,6 @@ if (snd67q >= 0) currentIndex = snd67q;
                     boolean fSounding = isSoundingForeignTalk(fe.url, fe.sayadaw)
                             && !AudioService.liveEnded;
                     String fResume = "";
-                    String remSuf2323 = "";
                     int frp = Prefs.talkPosGet(RoomActivity.this, fe.url);
                     if (frp <= 5000 && fDownloaded) {
                         String dlName = downloadedFileName(fe.url);
@@ -15845,20 +15803,6 @@ if (snd67q >= 0) currentIndex = snd67q;
                                     downloadsFile(dlName).getAbsolutePath());
                     }
                     if (frp > 5000 && !fSounding) fResume = " ↺ " + formatTime(frp);
-                    if (frp > 5000 && !fSounding) {
-                        Integer durI = drawerDurCache.get(fe.url);
-                        if (durI == null && fDownloaded) {
-                            String dlFn = downloadedFileName(fe.url);
-                            if (dlFn != null)
-                                durI = drawerDurCache.get(downloadsFile(dlFn).getAbsolutePath());
-                        }
-                        if (durI != null && durI.intValue() > 0) {
-                            // v16.08 (slice 2323): the remaining time — total length minus the resume spot, the hairline's own gate (never the sounding row, spot > 5s); unknown total / overrun read 0, so the row keeps today's text.
-                            long remMs2323 = (long) durI.intValue() - frp;
-                            if (remMs2323 < 0) remMs2323 = 0;
-                            remSuf2323 = qTotalRemainSuf2323(remMs2323);
-                        }
-                    }
                     // v7.15: a held foreign row reads ✋ + the gold
                     // wash, like a held in-list row — the arm can
                     // hold a foreign URL now, so the bind's own
@@ -15888,7 +15832,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                             + (fDownloaded ? "⬇ " : "") + fQueueMark
                             + (fPlayed && !fSounding ? "✓ " : "") + fNewMark
                             + (fe.title.length() > 0 ? fe.title : fe.url)
-                            + fResume + remSuf2323 + " · " + fe.sayadaw);
+                            + fResume + " · " + fe.sayadaw);
                     // v15.30 (slice 1820): the foreign-head row's title colour melts on the flip instead of snapping — the same last snap as the main drawer branch below (card v14.32, held wash v15.29): the 500ms poll rebinds the drawer on a resync, and this branch swapped the title colour in one frame (bare setTextColor) while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▸/★/✓/⬇ marks + title text stay instant.
                     // v16.61 (slice 2923, D4): the drawer row
                     // title's resting ink answers warm white
@@ -16134,7 +16078,6 @@ if (snd67q >= 0) currentIndex = snd67q;
             // above), the matched filename gives the path form
             // from the cache alone, no bind-time filesystem work.
             String resumeMark = "";
-            String remSuf2323 = "";
             if (talkIdx != playIdx71) {
                 int rp = Prefs.talkPosGet(RoomActivity.this, t.url);
                 if (rp <= 5000 && downloaded) {
@@ -16144,23 +16087,6 @@ if (snd67q >= 0) currentIndex = snd67q;
                                 downloadsFile(dlName).getAbsolutePath());
                 }
                 if (rp > 5000) resumeMark = " ↺ " + formatTime(rp);
-                // v16.08: remaining-time denominator — the per-refresh
-                // duration cache, stream form first, then the
-                // downloaded path form (same two legs as rp).
-                if (rp > 5000) {
-                    Integer durI = drawerDurCache.get(t.url);
-                    if (durI == null && downloaded) {
-                        String dlName = downloadedFileName(t.url);
-                        if (dlName != null)
-                            durI = drawerDurCache.get(downloadsFile(dlName).getAbsolutePath());
-                    }
-                    if (durI != null && durI.intValue() > 0) {
-                        // v16.08 (slice 2323): the remaining time — total length minus the resume spot, the hairline's own gate (never the playing row, spot > 5s); unknown total / overrun read 0, so the row keeps today's text.
-                        long remMs2323 = (long) durI.intValue() - rp;
-                        if (remMs2323 < 0) remMs2323 = 0;
-                        remSuf2323 = qTotalRemainSuf2323(remMs2323);
-                    }
-                }
             }
             // v11.16: an ended talk is not playing — the v11.15
             // class on the fourth surface: this bind marked the
@@ -16200,7 +16126,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             // when 0.
             Integer plN3242 = drawerPlCount3242.get(SiteHttp.identityUrl(t.url));
             String plMark3242 = "";
-            if (titleView != null) titleView.setText((held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying116, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + (fav ? "★ " : "") + (downloaded ? "⬇ " : "") + queueMark + (played && !rowPlaying116 ? "✓ " : "") + bmMark3237 + plMark3242 + newMark41 + t.title + resumeMark + remSuf2323);
+            if (titleView != null) titleView.setText((held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying116, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(RoomActivity.this, "notif_state_buffering") : "", "\u23F8") + (fav ? "★ " : "") + (downloaded ? "⬇ " : "") + queueMark + (played && !rowPlaying116 ? "✓ " : "") + bmMark3237 + plMark3242 + newMark41 + t.title + resumeMark);
             // v15.30 (slice 1820): the sounding-row title colour melts on the flip instead of snapping — the last snap in the sounding-row transition (card v14.32, hairline v15.26, clock v15.26, held wash v15.29): the 500ms poll rebinds the drawer on a resync, and getView swapped the title colour in one frame (bare setTextColor), so a talk advancing, ending or handing over with the drawer open flashed the gold name in or out while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — its reason was that fading the whole label to ease a 2-char mark would flash the row; here no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▶/★/✓/⬇ marks + title text stay instant; the listened dim (alpha, below) now melts (v15.38, slice 1888).
             if (titleView != null) Fx.crossfadeTextColor(titleView, rowPlaying116
                     ? android.graphics.Color.parseColor("#C9A227")
