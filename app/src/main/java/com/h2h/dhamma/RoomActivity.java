@@ -2629,7 +2629,7 @@ public class RoomActivity extends Activity {
             boolean in2787 = false;
             for (QueueEntry q2787 : held2787)
                 if (Prefs.playlistSameTalkPure(q2787.url, stream2787)) { in2787 = true; break; }
-            items50[i50] = ChooserPlAdd.rowLabel2787(names50.get(i50), held2787.size(), in2787);
+            items50[i50] = ChooserPlAdd.rowLabel2787(names50.get(i50), in2787);
         }
         items50[names50.size()] = Lang.t(this, "pl_new");
         Fx.answered(new android.app.AlertDialog.Builder(this)
@@ -2799,7 +2799,7 @@ public class RoomActivity extends Activity {
             boolean in2787 = false;
             for (QueueEntry q2787 : held2787)
                 if (Prefs.playlistSameTalkPure(q2787.url, stream2787)) { in2787 = true; break; }
-            items[i] = ChooserPlAdd.rowLabel2787(names.get(i), held2787.size(), in2787);
+            items[i] = ChooserPlAdd.rowLabel2787(names.get(i), in2787);
         }
         items[names.size()] = Lang.t(this, "pl_new");
         Fx.answered(new android.app.AlertDialog.Builder(this)
@@ -6926,34 +6926,6 @@ if (snd65 >= 0) currentIndex = snd65;
                     // the line that already exists. No new view; the
                     // notification-stop clear branch still matches
                     // its ▶/⏸ prefixes, and count lines are untouched.
-                    String queuePos = (currentIndex >= 0 && !talks.isEmpty())
-                            ? (currentIndex + 1) + " / " + talks.size() + " " : "";
-                    // v16.01 (slice 2271): strip queue position — persist
-                    // the Room's queue position ("3 / 24") for the
-                    // mini-player strips: the Room line has printed it
-                    // since v4.16 but no strip ever did, and the strips
-                    // read only prefs/statics, never the Room. The value
-                    // is the v4.16 string trimmed ("3 / 24" or ""),
-                    // written change-only on the 500ms poll, so a steady
-                    // tick touches no prefs; a lib session never writes
-                    // it (the strips gate on lastKind == "room") and a
-                    // blank clears a stale one. A background advance
-                    // while the Room sits paused (v1.71 stops the poll)
-                    // leaves the last polled value until the Room
-                    // reopens — the service-side writer is a later leg.
-                    String queuePos71 = queuePos.trim();
-                    android.content.SharedPreferences sp71 = getSharedPreferences("dhamma", MODE_PRIVATE);
-                    if (!queuePos71.equals(sp71.getString("lastQueuePos", "")))
-                        sp71.edit().putString("lastQueuePos", queuePos71).apply();
-                    // v4.26: favourite mark on the now-playing line -
-                    // the title gained its offline mark in v4.15 but
-                    // never said the sounding talk was a favourite,
-                    // even though the drawer rows (v1.44) and the
-                    // library rows (v4.24) both carry its star. Same
-                    // in-memory favSet the rows use, so the 500ms
-                    // poll stays cheap; an altar long-press favour
-                    // (v4.19) shows here within one tick, and a
-                    // clear-favs return clears it the same way.
                     String favMark = (currentIndex >= 0 && currentIndex < talks.size()
                             && favSet.contains(SiteHttp.identityUrl(talks.get(currentIndex).url))) ? "★ " : "";
                     // v15.99 (slice 2261): listenedMark — the listened tick
@@ -6981,27 +6953,6 @@ if (snd65 >= 0) currentIndex = snd65;
                     // leaves it in place, so it is structural:
                     // a count change pours once like the tick
                     // landing, steady polls never churn.
-                    Integer bmN3237 = (currentIndex >= 0 && currentIndex < talks.size())
-                            ? drawerBmCount3237.get(SiteHttp.identityUrl(talks.get(currentIndex).url)) : null;
-                    String bmMark3237 = "";
-                    // v17.13 (slice 3242, D5): the sounding
-                    // talk's playlist list count, after the
-                    // bookmark count -- the drawer order.
-                    // Cached-map lookup only (500ms poll),
-                    // hidden when 0. stripNowPlayingLive95
-                    // leaves it in place, so it is structural:
-                    // a count change pours once like the tick
-                    // landing, steady polls never churn.
-                    Integer plN3242 = (currentIndex >= 0 && currentIndex < talks.size())
-                            ? drawerPlCount3242.get(SiteHttp.identityUrl(talks.get(currentIndex).url)) : null;
-                    String plMark3242 = "";
-                    // v4.27: the sounding talk's own download
-                    // progress ("⏳ 42% ") — ⬇ already owns a
-                    // saved talk, so this fires only while its
-                    // file is still landing; a queued talk with
-                    // no known total reads a bare ⏳, like the
-                    // drawer rows (v4.24). Same dlProgress map
-                    // the rows use, so the poll stays cheap.
                     String progMark = "";
                     if (currentIndex >= 0 && currentIndex < talks.size()
                             && !isDownloadedFile(talks.get(currentIndex).url)) {
@@ -7037,7 +6988,7 @@ if (snd65 >= 0) currentIndex = snd65;
                                     : (service.isBuffering() && !service.isHoldPaused()
                                             ? Lang.t(RoomActivity.this, "notif_state_buffering") + " " : "▶ ")))
                             // v15.99 (slice 2261): the listened mark joins the line, after the star.
-                            + queuePos + dlMark + progMark + favMark + listenedMark + bmMark3237 + plMark3242 + service.getCurrentTitle() + endedSuf; // v17.13 (slice 3242, D5)
+                            + dlMark + progMark + favMark + listenedMark + service.getCurrentTitle() + endedSuf; // v17.42 cleanup: N / M position + count marks removed
                     // v13.40: status-line guards (M9/F5 class, poll/tick +
                     // loadTalks/playTalk/bind) — nowPlaying is a field assigned
                     // from findViewById in onCreate, so a missing roomNowPlaying

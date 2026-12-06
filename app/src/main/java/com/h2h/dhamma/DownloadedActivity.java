@@ -10199,7 +10199,7 @@ public class DownloadedActivity extends Activity {
             boolean in2787 = false;
             for (QueueEntry q2787 : held2787)
                 if (Prefs.playlistSameTalkPure(q2787.url, stream2787)) { in2787 = true; break; }
-            items97[i97] = ChooserPlAdd.rowLabel2787(names97.get(i97), held2787.size(), in2787);
+            items97[i97] = ChooserPlAdd.rowLabel2787(names97.get(i97), in2787);
         }
         items97[names97.size()] = Lang.t(this, "pl_new");
         Fx.answered(new android.app.AlertDialog.Builder(this)
@@ -10536,19 +10536,9 @@ public class DownloadedActivity extends Activity {
             // after the listened tick and before the new
             // dot -- the Talks row order. Per-load cache
             // lookup by filename, hidden when 0.
-            Integer bmN3237 = libBmCount3237.get(e.file.getName());
-            String bmMark3237 = "";
-            // v17.13 (slice 3242, D2): the playlist list
-            // count, after the bookmark count and before
-            // the new dot -- the Talks row order. Per-load
-            // cache lookup by filename, hidden when 0.
-            Integer plN3242 = libPlCount3242.get(e.file.getName());
-            String plMark3242 = "";
             String prefix2870 = Fx.soundingRowMark(rowPlaying, AudioService.liveTrackError, service != null && service.isBuffering() && !service.isHoldPaused() ? Lang.t(DownloadedActivity.this, "notif_state_buffering") : "", "\u25B6")
                     + (libFavFiles.contains(e.file.getName()) ? "★ " : "")
                     + (rowListened ? "✓ " : "")
-                    + bmMark3237
-                    + plMark3242
                     + newMark42
                     // v4.57: hand-queue position mark, the Talks
                     // chooser's ◈N (v4.48) mirrored here — the

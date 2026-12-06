@@ -3006,7 +3006,7 @@ public class TalksActivity extends Activity {
             boolean in2787 = false;
             for (QueueEntry q2787 : held2787)
                 if (Prefs.playlistSameTalkPure(q2787.url, stream2787)) { in2787 = true; break; }
-            items01[i01] = ChooserPlAdd.rowLabel2787(names01.get(i01), held2787.size(), in2787);
+            items01[i01] = ChooserPlAdd.rowLabel2787(names01.get(i01), in2787);
         }
         items01[names01.size()] = Lang.t(this, "pl_new");
         Fx.answered(new android.app.AlertDialog.Builder(this)

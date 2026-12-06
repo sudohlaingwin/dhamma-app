@@ -31,8 +31,7 @@ public class MainActivity extends Activity {
     public static class Sayadaw {
         // v16.10 (slice 2339): the Main grid card gains its talk count — the 2335 crawl baked talk_count into every sayadaws.json entry (total 25,591); the field rides the single loadCatalog construction below, and the group line paints " · N talks" when talks > 0, hidden-when-0 (a null page_url entry has talk_count 0 and shows no suffix, never " · 0 talks"); no layout change, no new Lang key, no speed-row touch.
         String name, group, url, photo;
-        int talks;
-        Sayadaw(String n, String g, String u, String p, int t) { name = n; group = g; url = u; photo = p; talks = t; }
+        Sayadaw(String n, String g, String u, String p) { name = n; group = g; url = u; photo = p; } // v17.42 cleanup: dead talk-count field removed
     }
 
     private List<Sayadaw> all = new ArrayList<Sayadaw>();
@@ -2865,7 +2864,7 @@ public class MainActivity extends Activity {
                 if (!o.isNull("photo_url")) photo = o.optString("photo_url", "");
                 if (photo.length() == 0 && !o.isNull("photo")) photo = o.optString("photo", "");
                 // v16.10 (slice 2339): the 5th arg carries the baked talk_count — 0 when the entry has none (a null page_url).
-                all.add(new Sayadaw(o.optString("name", ""), o.optString("group", ""), url, photo, o.optInt("talk_count", 0)));
+                all.add(new Sayadaw(o.optString("name", ""), o.optString("group", ""), url, photo));
             }
         } catch (Exception e) {
             Toast.makeText(this, Lang.t(this, "catalog_open_failed") + Fx.errDetail(e), Toast.LENGTH_LONG).show();

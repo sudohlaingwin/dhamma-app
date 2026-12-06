@@ -1856,77 +1856,6 @@ public class AudioService extends Service {
     // blank clears a stale one, the poll's rule, mirrored). Change-only,
     // like the poll. No new Lang key, no Prefs API change, no layout
     // change, no Room change.
-    private void writeRoomQueuePos78(String url) {
-        try {
-            android.content.SharedPreferences sp = getSharedPreferences("dhamma", MODE_PRIVATE);
-            if (!"room".equals(sp.getString("lastKind", ""))) return;
-            String raw78 = Prefs.playListRaw(this);
-            String pos78 = "";
-            if (raw78 != null && raw78.length() > 0 && url != null && url.length() > 0) {
-                String[] lines78 = raw78.split("\n");
-                int idx78 = -1;
-                for (int i78 = 0; i78 < lines78.length; i78++) {
-                    String line78 = lines78[i78];
-                    if (line78 == null || line78.length() == 0) continue;
-                    int tab78 = line78.indexOf('\t');
-                    String u78 = tab78 >= 0 ? line78.substring(0, tab78) : line78;
-                    if (SiteHttp.sameTalk(u78, url)) { idx78 = i78; break; }
-                    java.io.File f78 = offlineFileFor(u78);
-                    if (f78 != null && f78.getAbsolutePath().equals(url)) { idx78 = i78; break; }
-                }
-                if (idx78 >= 0) pos78 = (idx78 + 1) + " / " + lines78.length;
-            }
-            if (!pos78.equals(sp.getString("lastQueuePos", "")))
-                sp.edit().putString("lastQueuePos", pos78).apply();
-        } catch (Exception ignored) {}
-    }
-
-    // v16.02 (slice 2279): lib queue position on strips — the
-    // strips read the Room position since v16.01 but a Downloaded-
-    // screen listener playing from the hand queue saw no "N / M"
-    // anywhere, even though the hand queue is an ordered list the
-    // service already reads (card waiting count, strips waiting
-    // mark). play() is the single point every new talk passes
-    // through (v10.69), so the position rides it: lib-kind only
-    // (lastKind == "lib" — every lib play writes "lib" before
-    // play(), so the gate reads the true session kind), from the
-    // shared hand queue (Prefs.savedQueueLib — newline-joined file
-    // paths, the v4.57 list; the Downloaded entries order lives
-    // in DownloadedActivity memory and is NOT the source). First
-    // sameTalk match of the sounding file in the DEDUPED queue
-    // (first occurrence kept, the advance code's :3655 rule);
-    // position = (index+1) + " / " + deduped length, counting the
-    // sounding file (the Room's "3 / 24" counts the full list
-    // incl. the current talk; the card's waiting count excludes
-    // it — different numbers, do NOT reuse that count). Not in
-    // the queue -> "" (a blank clears a stale one, the poll's
-    // rule, mirrored). Change-only, like the poll. No new Lang
-    // key, no Prefs API change, no layout change, no Room change.
-    private void writeLibQueuePos79(String url) {
-        try {
-            android.content.SharedPreferences sp = getSharedPreferences("dhamma", MODE_PRIVATE);
-            if (!"lib".equals(sp.getString("lastKind", ""))) return;
-            String raw79 = Prefs.savedQueueLib(this);
-            String pos79 = "";
-            if (raw79 != null && raw79.length() > 0 && url != null && url.length() > 0) {
-                String[] lines79 = raw79.split("\n");
-                java.util.ArrayList<String> dedup79 = new java.util.ArrayList<String>();
-                for (String line79 : lines79) {
-                    if (line79 == null || line79.length() == 0) continue;
-                    if (dedup79.contains(line79)) continue;
-                    dedup79.add(line79);
-                }
-                int idx79 = -1;
-                for (int i79 = 0; i79 < dedup79.size(); i79++) {
-                    if (SiteHttp.sameTalk(dedup79.get(i79), url)) { idx79 = i79; break; }
-                }
-                if (idx79 >= 0) pos79 = (idx79 + 1) + " / " + dedup79.size();
-            }
-            if (!pos79.equals(sp.getString("lastLibQueuePos", "")))
-                sp.edit().putString("lastLibQueuePos", pos79).apply();
-        } catch (Exception ignored) {}
-    }
-
     public void play(String url, String title) {
         play(url, title, 0);
     }
@@ -2148,12 +2077,10 @@ public class AudioService extends Service {
         // leaves the strips one position behind; play() is the single
         // point every new talk passes through, so the position rides
         // it (see writeRoomQueuePos78 above).
-        writeRoomQueuePos78(url);
         // v16.02 (slice 2279): lib queue position on strips — the
         // hand queue has an order the strips never showed; play()
         // is the single point every new talk passes through, so the
         // position rides it (see writeLibQueuePos79 above).
-        writeLibQueuePos79(url);
         liveHasTrack = true; // v10.40: mirror for the no-bind strips
         pendingSeekMs = seekMs;
         trackEnded = false;
