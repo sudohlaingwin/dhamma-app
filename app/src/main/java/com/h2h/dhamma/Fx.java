@@ -3499,53 +3499,8 @@ public class Fx {
         }
     }
 
-    // v17.17 (slice 3262, D1): the bookmark/playlist count
-    // suffix -- rows, headers, chips and Up Next lines name
-    // a talk's saved marks and list memberships
-    // (v17.12-v17.16), but the glance surfaces (strips,
-    // widget, card) stopped at the listened tick. One
-    // helper composes " 🔖N 📋N" from the Prefs count maps,
-    // hidden when 0, so every glance surface agrees with
-    // the rows. The maps are cached against the raw
-    // stores (bookmarks64 mirrors Prefs.BOOKMARK_KEY, the
-    // playlist raw, dlMap for the path-form reverse), so
-    // the strips' 1s tick re-parses only on a real change;
-    // synchronized because the card rebuild and the widget
-    // refresh can land off the UI thread.
-    private static String bmRaw3262 = null;
-    private static String plRaw3262 = null;
-    private static String dlMapRaw3262 = null;
-    private static java.util.Map<String, Integer> bmCount3262 =
-            new java.util.HashMap<String, Integer>();
-    private static java.util.Map<String, Integer> plCount3262 =
-            new java.util.HashMap<String, Integer>();
-    public static String bookmarkPlaylistSuffixForIdentity3262(Context ctx,
-            android.content.SharedPreferences sp, String identity) {
-        return ""; // v17.19 cleanup: count marks removed (elderly-first)
-    }
 
-    // v17.17 (slice 3262, D1): the sounding/resume talk's
-    // suffix -- kind-gated (a stale lastUrl under no session
-    // never marks), resolved by stripFavUrl's exactly-one-
-    // claimant rule so a dual-claimed file earns nothing
-    // rather than another talk's counts.
-    public static String bookmarkPlaylistSuffix3262(Context ctx,
-            android.content.SharedPreferences sp) {
-        return ""; // v17.19 cleanup: count marks removed (elderly-first)
-    }
 
-    // v17.18 (slice 3267, D1-D5): the row-prefix form of
-    // the count suffix above -- Talks/Downloaded/drawer
-    // rows prefix their titles with the counts
-    // (v17.12/v17.13) while the five list screens' rows
-    // stopped at the tick/badge. Same cached maps, same
-    // hidden-when-0 rule; only the shape differs
-    // (trailing space, no leading space), so list rows
-    // agree with every other row.
-    public static String bookmarkPlaylistPrefix3267(Context ctx,
-            android.content.SharedPreferences sp, String identity) {
-        return ""; // v17.19 cleanup: count marks removed (elderly-first)
-    }
 
     // v5.45: the downloaded talk's sayadaw — a library file never
     // carried one (stripShareText's own comment said so: no

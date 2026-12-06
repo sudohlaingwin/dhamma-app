@@ -2941,7 +2941,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 // tick, empty at defaults, so a dead-session
                 // strip no longer hides a non-default mode.
                 // State text only; no strip button returns.
-                String want73 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(SettingsActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(SettingsActivity.this, sp);
+                String want73 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(SettingsActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "");
                 meltResumeStripTitle73(tx, want73);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -3014,7 +3014,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
             int rDur = Fx.stripResumeDuration(SettingsActivity.this, sp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(SettingsActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            String want73 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(SettingsActivity.this, sp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(SettingsActivity.this, sp);
+            String want73 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(SettingsActivity.this, sp, rUrl) + (rListened ? " ✓" : "");
             meltResumeStripTitle73(tx, want73);
             if (sb != null) sb.setText(rName + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(SettingsActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
@@ -3134,7 +3134,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // did; it lands after the star and the offline mark, the
         // strip's own suffix order.
         text += Fx.stripListenedTick(SettingsActivity.this, sp);
-        text += Fx.bookmarkPlaylistSuffix3262(SettingsActivity.this, sp); // v17.17 (slice 3262, D1): strip bookmark/playlist counts after the tick, before sleep -- the structural melt carries a count flip
         // v4.72: the strip's sleep mark gains the live countdown —
         // the Room line and the Settings sleep row already showed
         // it, but every mini-player only said 😴, so a listener
@@ -3154,57 +3153,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                     : " 😴 ⏸ " + AudioService.sleepClock(sr);
             else text += " 😴";
         }
-        // v5.68: the Settings strip names downloads in progress
-        // (" ⏳ N") — the mirror of Main's v4.27 strip suffix and
-        // the Talks/library v5.67 mirrors, completing strip
-        // parity: Settings was the last strip without it. A
-        // listener tuning settings mid-talk saw only ★/😴/◈
-        // here while a download ran, even though the Downloaded
-        // button and footer below already count ⏳ — the strip
-        // is what the eye lands on first, and it is the surface
-        // with the Next button, so the pending cue belongs on
-        // it too. Same app-scoped rule as Main (Dhamma
-        // destination or a dlMap source URL), same order
-        // (★/😴/⏳/◈), same 1s tick refresh; zero adds nothing,
-        // resume mode returns above, no new view. Suffix only.
-        try {
-            java.util.Set<String> dlUrls = null;
-            try {
-                org.json.JSONObject map = new org.json.JSONObject(sp.getString("dlMap", "{}"));
-                dlUrls = new java.util.HashSet<String>();
-                java.util.Iterator<String> keys = map.keys();
-                while (keys.hasNext()) dlUrls.add(keys.next());
-            } catch (Exception ignored) {}
-            android.app.DownloadManager dm = (android.app.DownloadManager)
-                    getSystemService(android.content.Context.DOWNLOAD_SERVICE);
-            // v12.70: filter in the provider — the v11.76 Talks shape; this runs
-            // on the 1s strip tick and used to pull every download on the main
-            // thread and discard the finished ones in Java; the status check
-            // below stays as a guard.
-            android.database.Cursor c = dm.query(new android.app.DownloadManager.Query()
-                    .setFilterByStatus(android.app.DownloadManager.STATUS_RUNNING
-                            | android.app.DownloadManager.STATUS_PAUSED
-                            | android.app.DownloadManager.STATUS_PENDING));
-            int progN = 0;
-            if (c != null) {
-                try {
-                    int statusCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_STATUS);
-                    int uriCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_LOCAL_URI);
-                    int srcCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_URI);
-                    while (c.moveToNext()) {
-                        int st = statusCol >= 0 ? c.getInt(statusCol) : -1;
-                        if (st != android.app.DownloadManager.STATUS_RUNNING
-                                && st != android.app.DownloadManager.STATUS_PAUSED
-                                && st != android.app.DownloadManager.STATUS_PENDING) continue;
-                        String local = uriCol >= 0 ? c.getString(uriCol) : null;
-                        String src = srcCol >= 0 ? c.getString(srcCol) : null;
-                        if ((local != null && local.contains("Dhamma/"))
-                                || (src != null && dlUrls != null && (dlUrls.contains(src) || dlUrls.contains(SiteHttp.identityUrl(src))))) progN++;
-                    }
-                } finally { c.close(); }
-            }
-            if (progN > 0) text += " ⏳ " + progN;
-        } catch (Exception ignored) {}
         // v4.68: the Settings strip reads the hand queue — the
         // mirror of Main's v4.67 strip suffix, completing strip
         // parity (Main v4.67, Talks + library this run). Same
@@ -3707,7 +3655,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
             // derivation (decoded Dhamma/ basename, else the dlMap filename for the
             // source URL). The progN rule itself is unchanged.
             java.util.Set<String> inProgNames88 = new java.util.HashSet<String>();
-            int progN88 = 0;
             try {
                 java.util.Map<String, String> dlNames88 = new java.util.HashMap<String, String>();
                 try {
@@ -3739,7 +3686,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                             String src = srcCol >= 0 ? c.getString(srcCol) : null;
                             if ((local != null && local.contains("Dhamma/"))
                                     || (src != null && dlNames88.containsKey(SiteHttp.identityUrl(src)))) {
-                                progN88++;
                                 boolean added88 = false;
                                 if (local != null) {
                                     String dec = android.net.Uri.decode(local);
@@ -3781,10 +3727,8 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                             if (df.isFile() && df.length() > 0 && df.getName().toLowerCase().endsWith(".mp3")
                                     && !inProgNames88.contains(df.getName())) { n81++; totalBytes81 += df.length(); }
                     }
-                    if (n81 > 0) label += " (" + n81 + ")";
                 }
             } catch (Exception ignored) {}
-            if (progN88 > 0) label += " \u00b7 \u23f3 " + progN88;
             CharSequence cur = dlBtn.getText();
             if (cur == null || !label.equals(cur.toString())) {
                 // v14.94 (slice 1752): the label melts on a structural

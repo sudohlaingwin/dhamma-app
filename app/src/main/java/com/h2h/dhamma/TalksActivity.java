@@ -6003,7 +6003,7 @@ public class TalksActivity extends Activity {
                 // tick, empty at defaults, so a dead-session
                 // strip no longer hides a non-default mode.
                 // State text only; no strip button returns.
-                String want71 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(TalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(TalksActivity.this, rsp);
+                String want71 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(TalksActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "");
                 meltResumeStripTitle71(tx, want71);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -6059,7 +6059,7 @@ public class TalksActivity extends Activity {
             int rDur = Fx.stripResumeDuration(TalksActivity.this, rsp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(TalksActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            String want71 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(TalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(TalksActivity.this, rsp);
+            String want71 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(TalksActivity.this, rsp, rUrl) + (rListened ? " ✓" : "");
             meltResumeStripTitle71(tx, want71);
             if (sb != null) sb.setText(rName + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(TalksActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
@@ -6171,7 +6171,6 @@ public class TalksActivity extends Activity {
         // did; it lands after the star and the offline mark, the
         // strip's own suffix order.
         text += Fx.stripListenedTick(TalksActivity.this, sp);
-        text += Fx.bookmarkPlaylistSuffix3262(TalksActivity.this, sp); // v17.17 (slice 3262, D1): strip bookmark/playlist counts after the tick, before sleep -- the structural melt carries a count flip
         // v4.72: the strip's sleep mark gains the live countdown —
         // the Room line and the Settings sleep row already showed
         // it, but every mini-player only said 😴, so a listener
@@ -6191,54 +6190,6 @@ public class TalksActivity extends Activity {
                     : " 😴 ⏸ " + AudioService.sleepClock(sr);
             else text += " 😴";
         }
-        // v5.67: the chooser strip names downloads in progress
-        // (" ⏳ N") — the mirror of Main's v4.27 strip suffix.
-        // A listener browsing a sayadaw's talks saw only ★/😴/◈
-        // here while a download ran (the drawer rows and the
-        // library footer are both a screen away), and the
-        // strip's own ⬇ button marks only the sounding talk's
-        // queued state, never the app-wide count. Same
-        // app-scoped rule as Main (Dhamma destination or a
-        // dlMap source URL), same order (★/😴/⏳/◈), same 1s
-        // tick refresh; zero adds nothing, resume mode returns
-        // above, no new view. Suffix only.
-        try {
-            java.util.Set<String> dlUrls = null;
-            try {
-                org.json.JSONObject map = new org.json.JSONObject(sp.getString("dlMap", "{}"));
-                dlUrls = new java.util.HashSet<String>();
-                java.util.Iterator<String> keys = map.keys();
-                while (keys.hasNext()) dlUrls.add(keys.next());
-            } catch (Exception ignored) {}
-            android.app.DownloadManager dm = (android.app.DownloadManager)
-                    getSystemService(android.content.Context.DOWNLOAD_SERVICE);
-            // v11.76: filter in the provider — this runs on the 1s strip tick and
-            // used to pull every download on the main thread and discard the
-            // finished ones in Java; the status check below stays as a guard.
-            android.database.Cursor c = dm.query(new android.app.DownloadManager.Query()
-                    .setFilterByStatus(android.app.DownloadManager.STATUS_RUNNING
-                            | android.app.DownloadManager.STATUS_PAUSED
-                            | android.app.DownloadManager.STATUS_PENDING));
-            int progN = 0;
-            if (c != null) {
-                try {
-                    int statusCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_STATUS);
-                    int uriCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_LOCAL_URI);
-                    int srcCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_URI);
-                    while (c.moveToNext()) {
-                        int st = statusCol >= 0 ? c.getInt(statusCol) : -1;
-                        if (st != android.app.DownloadManager.STATUS_RUNNING
-                                && st != android.app.DownloadManager.STATUS_PAUSED
-                                && st != android.app.DownloadManager.STATUS_PENDING) continue;
-                        String local = uriCol >= 0 ? c.getString(uriCol) : null;
-                        String src = srcCol >= 0 ? c.getString(srcCol) : null;
-                        if ((local != null && local.contains("Dhamma/"))
-                                || (src != null && dlUrls != null && (dlUrls.contains(src) || dlUrls.contains(SiteHttp.identityUrl(src))))) progN++;
-                    }
-                } finally { c.close(); }
-            }
-            if (progN > 0) text += " ⏳ " + progN;
-        } catch (Exception ignored) {}
         // v4.68: the chooser strip reads the hand queue — the
         // mirror of Main's v4.67 strip suffix. A listener browsing
         // a sayadaw's talks saw only ★/😴 here and had no cue that

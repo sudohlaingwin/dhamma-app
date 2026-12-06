@@ -1406,7 +1406,7 @@ public class MainActivity extends Activity {
                 // tick, empty at defaults, so a dead-session
                 // strip no longer hides a non-default mode.
                 // State text only; no strip button returns.
-                String want70 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(MainActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(MainActivity.this, sp);
+                String want70 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(MainActivity.this, sp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "");
                 meltResumeStripTitle70(tx, want70);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -1461,7 +1461,7 @@ public class MainActivity extends Activity {
             // today's exact line and empty bar.
             int rDur = Fx.stripResumeDuration(MainActivity.this, sp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(MainActivity.this));
-            String want70 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(MainActivity.this, sp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(MainActivity.this, sp);
+            String want70 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(MainActivity.this, sp, rUrl) + (rListened ? " ✓" : "");
             meltResumeStripTitle70(tx, want70);
             if (sb != null) sb.setText(rName + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(MainActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
@@ -1586,7 +1586,6 @@ public class MainActivity extends Activity {
         // did; it lands after the star and the offline mark, the
         // strip's own suffix order.
         text += Fx.stripListenedTick(MainActivity.this, sp);
-        text += Fx.bookmarkPlaylistSuffix3262(MainActivity.this, sp); // v17.17 (slice 3262, D1): strip bookmark/playlist counts after the tick, before sleep -- the structural melt carries a count flip
         // v4.25: the mini strip names a running sleep timer — a
         // listener back on Main had no bedtime cue at all (the
         // countdown lived only in Settings and, now, the Room).
@@ -1615,51 +1614,6 @@ public class MainActivity extends Activity {
                     : " 😴 ⏸ " + AudioService.sleepClock(sr);
             else text += " 😴";
         }
-        // v4.27: the mini strip names downloads in progress
-        // (" ⏳ N") beside ★/😴 — a listener back on Main
-        // had no download cue at all (the drawer rows and
-        // the library footer are both a screen away).
-        // App-scoped (Dhamma destination or a dlMap source
-        // URL), refreshed on the strip's own 1s tick.
-        try {
-            java.util.Set<String> dlUrls = null;
-            try {
-                org.json.JSONObject map = new org.json.JSONObject(sp.getString("dlMap", "{}"));
-                dlUrls = new java.util.HashSet<String>();
-                java.util.Iterator<String> keys = map.keys();
-                while (keys.hasNext()) dlUrls.add(keys.next());
-            } catch (Exception ignored) {}
-            android.app.DownloadManager dm = (android.app.DownloadManager)
-                    getSystemService(android.content.Context.DOWNLOAD_SERVICE);
-            // v12.70: filter in the provider — the v11.76 Talks shape; this runs
-            // on the 1s strip tick and used to pull every download on the main
-            // thread and discard the finished ones in Java; the status check
-            // below stays as a guard.
-            android.database.Cursor c = dm.query(new android.app.DownloadManager.Query()
-                    .setFilterByStatus(android.app.DownloadManager.STATUS_RUNNING
-                            | android.app.DownloadManager.STATUS_PAUSED
-                            | android.app.DownloadManager.STATUS_PENDING));
-            int progN = 0;
-            if (c != null) {
-                try {
-                    int statusCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_STATUS);
-                    int uriCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_LOCAL_URI);
-                    int srcCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_URI);
-                    while (c.moveToNext()) {
-                        int st = statusCol >= 0 ? c.getInt(statusCol) : -1;
-                        if (st != android.app.DownloadManager.STATUS_RUNNING
-                                && st != android.app.DownloadManager.STATUS_PAUSED
-                                && st != android.app.DownloadManager.STATUS_PENDING) continue;
-                        String local = uriCol >= 0 ? c.getString(uriCol) : null;
-                        String src = srcCol >= 0 ? c.getString(srcCol) : null;
-                        if ((local != null && local.contains("Dhamma/"))
-                                // v13.59 (887 F-NEW-1, F945-2/F942-1): dlUrls holds https keys — the DM source may be the http form.
-                                || (src != null && dlUrls != null && (dlUrls.contains(src) || dlUrls.contains(SiteHttp.identityUrl(src))))) progN++;
-                    }
-                } finally { c.close(); }
-            }
-            if (progN > 0) text += " ⏳ " + progN;
-        } catch (Exception ignored) {}
         // v4.67: the mini strip reads the hand queue — the last
         // now-playing surface that did not. The Room drawer header
         // (v4.32), the Talks chooser header (v4.65) and the library

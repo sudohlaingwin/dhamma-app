@@ -2374,10 +2374,6 @@ public class RoomActivity extends Activity {
         if (marks.isEmpty() && dlgBox[0] != null) dlgBox[0].dismiss();
     }
 
-    // v16.10 (slice 2346): the marks dialog rows gain the mark's position as % of the talk — today each row is a bare minute ("🔖 45:00"), so a mark in a 50-minute talk and one in a 2-hour talk read identically; this appends the same fraction as a number (" · 47%") over the SAME dialog, computed from the talk's duration captured once at open (the onBookmarkAdd / onBookmarkAddAt idiom for the same bookmarkTalkUrl() talk: service.getDuration(), the service URL wins inside bookmarkTalkUrl); hidden-when-0 (dur <= 0 or a mark outside [0, dur] keeps exactly today's text — never a guessed %); clamped 0–100; one paint site (getView's tv.setText); no new formatter (plain arithmetic + Latin digits, the 2336–2338 "%" rendering), no new Lang key, no layout change, no speed-row touch.
-    private String bmPctSuf2346(int ms, int dur) {
-        return ""; // v17.26 cleanup: bookmark % mark removed (elderly-first)
-    }
 
     private void showBookmarkList() {
         final String url = bookmarkTalkUrl();
@@ -2393,8 +2389,6 @@ public class RoomActivity extends Activity {
                     android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
-        // v16.10 (slice 2346): the talk's duration, captured once at dialog open (the onBookmarkAdd / onBookmarkAddAt idiom for the same bookmarkTalkUrl() talk) — the % suffix below reads it, never a fresh lookup per row.
-        final int bmDur2346 = service == null ? 0 : service.getDuration();
         final android.app.AlertDialog[] dlgBox = new android.app.AlertDialog[1];
         // v15.33 (slice 1834): one row-delete animation at a time — a second ✕ tap mid-collapse would rebind the list under the running animator and snap its row back to full alpha (the rebind discards the old view, the fresh one is full-alpha). 220ms window; the tap can be retried right after.
         final boolean[] bmDelBusy = new boolean[1];
@@ -2413,7 +2407,7 @@ public class RoomActivity extends Activity {
                 int pad = (int) (12 * d);
                 row.setPadding(pad, (int) (10 * d), pad, (int) (10 * d));
                 android.widget.TextView tv = new android.widget.TextView(RoomActivity.this);
-                tv.setText("🔖 " + formatTime(marks.get(position)) + bmPctSuf2346(marks.get(position), bmDur2346));
+                tv.setText("🔖 " + formatTime(marks.get(position)));
                 // v16.59 (slice 2900, D1): the minute row answers
                 // ink, not white. This adapter sits in a 1-arg
                 // AlertDialog whose DhammaAlertDialog theme is

@@ -3127,7 +3127,7 @@ public class DownloadedActivity extends Activity {
                 // tick, empty at defaults, so a dead-session
                 // strip no longer hides a non-default mode.
                 // State text only; no strip button returns.
-                String want72 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(DownloadedActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(DownloadedActivity.this, rsp);
+                String want72 = "↺ " + lTitle + (lFav ? " ★" : "") + (Fx.stripInProgressDlFilenames(DownloadedActivity.this, rsp).contains(new java.io.File(lPath).getName()) ? " ⏳" : " ⬇") + (lListened ? " ✓" : "");
                 meltResumeStripTitle72(tx, want72);
                 // v5.46: a dead library strip names its recorded
                 // sayadaw like the live strip since v5.45, in the
@@ -3181,7 +3181,7 @@ public class DownloadedActivity extends Activity {
             int rDur = Fx.stripResumeDuration(DownloadedActivity.this, rsp, rUrl, null);
             String rClock = Fx.stripClockSuffix(rPos, rDur, Prefs.stripClockRemaining(DownloadedActivity.this));
             // v8.52: Main's v7.94 resume download mark, mirrored — a ↺ strip here never said whether resuming streams or plays offline.
-            String want72 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(DownloadedActivity.this, rsp, rUrl) + (rListened ? " ✓" : "") + Fx.bookmarkPlaylistSuffix3262(DownloadedActivity.this, rsp);
+            String want72 = "↺ " + rTitle + (rFav ? " ★" : "") + Fx.stripResumeDownloadMark(DownloadedActivity.this, rsp, rUrl) + (rListened ? " ✓" : "");
             meltResumeStripTitle72(tx, want72);
             if (sb != null) sb.setText(rName + (rClock.length() > 0 ? rClock : " · " + rTime) + Lang.t(DownloadedActivity.this, "resume_from"));
             if (tg != null) tg.setText("▶");
@@ -3306,7 +3306,6 @@ public class DownloadedActivity extends Activity {
         // did; it lands after the star and the offline mark, the
         // strip's own suffix order.
         text += Fx.stripListenedTick(DownloadedActivity.this, sp);
-        text += Fx.bookmarkPlaylistSuffix3262(DownloadedActivity.this, sp); // v17.17 (slice 3262, D1): strip bookmark/playlist counts after the tick, before sleep -- the structural melt carries a count flip
         // v4.72: the strip's sleep mark gains the live countdown —
         // the Room line and the Settings sleep row already showed
         // it, but every mini-player only said 😴, so a listener
@@ -3326,55 +3325,6 @@ public class DownloadedActivity extends Activity {
                     : " 😴 ⏸ " + AudioService.sleepClock(sr);
             else text += " 😴";
         }
-        // v5.67: the library strip names downloads in progress
-        // (" ⏳ N") — the mirror of Main's v4.27 strip suffix.
-        // A listener in the offline shelf saw only ★/😴/◈ here
-        // while a download ran, even though the footer below
-        // already counts ⏳ (v4.27) — the strip is what the eye
-        // lands on first, and it is the surface with the Next
-        // button, so the pending cue belongs on it too. Same
-        // app-scoped rule as Main (Dhamma destination or a
-        // dlMap source URL), same order (★/😴/⏳/◈), same 1s
-        // tick refresh; zero adds nothing, resume mode returns
-        // above, no new view. Suffix only.
-        try {
-            java.util.Set<String> dlUrls = null;
-            try {
-                org.json.JSONObject map = new org.json.JSONObject(sp.getString("dlMap", "{}"));
-                dlUrls = new java.util.HashSet<String>();
-                java.util.Iterator<String> keys = map.keys();
-                while (keys.hasNext()) dlUrls.add(keys.next());
-            } catch (Exception ignored) {}
-            android.app.DownloadManager dm = (android.app.DownloadManager)
-                    getSystemService(android.content.Context.DOWNLOAD_SERVICE);
-            // v12.70: filter in the provider — the v11.76 Talks shape; this runs
-            // on the 1s strip tick and used to pull every download on the main
-            // thread and discard the finished ones in Java; the status check
-            // below stays as a guard.
-            android.database.Cursor c = dm.query(new android.app.DownloadManager.Query()
-                    .setFilterByStatus(android.app.DownloadManager.STATUS_RUNNING
-                            | android.app.DownloadManager.STATUS_PAUSED
-                            | android.app.DownloadManager.STATUS_PENDING));
-            int progN = 0;
-            if (c != null) {
-                try {
-                    int statusCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_STATUS);
-                    int uriCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_LOCAL_URI);
-                    int srcCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_URI);
-                    while (c.moveToNext()) {
-                        int st = statusCol >= 0 ? c.getInt(statusCol) : -1;
-                        if (st != android.app.DownloadManager.STATUS_RUNNING
-                                && st != android.app.DownloadManager.STATUS_PAUSED
-                                && st != android.app.DownloadManager.STATUS_PENDING) continue;
-                        String local = uriCol >= 0 ? c.getString(uriCol) : null;
-                        String src = srcCol >= 0 ? c.getString(srcCol) : null;
-                        if ((local != null && local.contains("Dhamma/"))
-                                || (src != null && dlUrls != null && (dlUrls.contains(src) || dlUrls.contains(SiteHttp.identityUrl(src))))) progN++;
-                    }
-                } finally { c.close(); }
-            }
-            if (progN > 0) text += " ⏳ " + progN;
-        } catch (Exception ignored) {}
         // v4.68: the library strip reads the hand queue — the
         // mirror of Main's v4.67 strip suffix and the library
         // footer's v4.66 count. Same counting rule as Main, so
@@ -8181,7 +8131,7 @@ public class DownloadedActivity extends Activity {
                 empty.setText(!hasReadPermission()
                         ? Lang.t(DownloadedActivity.this, "dl_perm_need")
                         : dlProgCount > 0
-                        ? "⏳ " + dlProgCount + Lang.t(DownloadedActivity.this, "dl_downloading_suffix")
+                        ? "⏳" + Lang.t(DownloadedActivity.this, "dl_downloading_suffix")
                         : origEmptyText);
                 // v15.45 (slice 1938): arm the Browse button —
                 // the library is truly empty here (the permission
