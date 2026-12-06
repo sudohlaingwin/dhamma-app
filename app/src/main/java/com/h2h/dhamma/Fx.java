@@ -3627,7 +3627,7 @@ public class Fx {
     // Settings' own (v4.14: 0/15/30/60, current pref checked); the
     // choice is written to the same pref, so the Room/library sync
     // and the next talk agree with the strip, and the live talk
-    // picks it up at once through ACTION_SLEEP with no bind.
+    // picks it up at once through ACTION_SLEEP_PICK, no bind.
     public static void stripSleepPick(final android.app.Activity act) {
         if (act == null) return;
         final String off = Lang.t(act, "off");
@@ -3686,13 +3686,9 @@ public class Fx {
                 .setNegativeButton(Lang.t(act, "dlg_close"), null));
     }
 
-    // v4.80: strip sleep long-press — cancels at once, mirroring
-    // the Settings sleep button's long-press (v4.15): one gesture
-    // instead of picker + off, same pref + live apply as a pick.
-
     // v4.82: explicit one-shot cancel for strip long-press and the
     // Settings sleep long-press — fires only while a session is
-    // live (like stripApplySleep), because the pref guard in the
+    // live, because the pref guard in the
     // service cannot see a cancel when the pref never changed.
     public static void cancelEndOfTalkSleep(final android.app.Activity act) {
         if (act == null || !AudioService.liveSession) return;
@@ -3705,10 +3701,10 @@ public class Fx {
 
     // v8.56: push an EXPLICIT picker minute choice to the live talk
     // (strip picker + Settings picker). No bind, same liveSession
-    // guard as stripApplySleep, but a different intent: ACTION_
+    // guard, but a different intent: ACTION_
     // SLEEP_PICK applies the minutes directly and clears an armed
     // one-shot even when the pick equals the pref it was armed
-    // with, where the routine ACTION_SLEEP sync would leave the
+    // with, where a routine sync would leave the
     // one-shot armed and the pick unapplied (see AudioService).
     public static void applySleepPick(android.app.Activity act, int mins) {
         if (act == null || !AudioService.liveSession) return;
@@ -3716,19 +3712,6 @@ public class Fx {
             android.content.Intent i = new android.content.Intent(act, AudioService.class);
             i.setAction(AudioService.ACTION_SLEEP_PICK);
             i.putExtra("mins", mins);
-            act.startService(i);
-        } catch (Exception ignored) {}
-    }
-
-    // v4.80: push the strip's sleep choice to the live talk. No
-    // bind, and never starts a stopped service: liveSession is
-    // false for a dead strip, and the callers hide the button
-    // there, so this only fires while a session is loaded.
-    private static void stripApplySleep(android.app.Activity act) {
-        if (!AudioService.liveSession) return;
-        try {
-            android.content.Intent i = new android.content.Intent(act, AudioService.class);
-            i.setAction(AudioService.ACTION_SLEEP);
             act.startService(i);
         } catch (Exception ignored) {}
     }

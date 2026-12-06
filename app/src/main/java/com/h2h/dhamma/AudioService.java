@@ -48,38 +48,21 @@ public class AudioService extends Service {
     // a live track rebuilds the card, which re-reads favTalks.
     public static final String ACTION_REFRESH_NOTIFICATION = "com.h2h.dhamma.REFRESH_NOTIFICATION";
     public static final String ACTION_SEEK = "com.h2h.dhamma.SEEK";
-    // v12.82: History's direct file play (sim1298) — play one
-    // downloaded file by path, no bind, no Room. History writes
-    // the library anchors first, so the session is a library
-    // session exactly like a DownloadedActivity row tap; the
-    // branch below mirrors the widget-play library resume.
-    public static final String ACTION_PLAY_FILE = "com.h2h.dhamma.PLAY_FILE";
-    // v4.80: mini-player sleep, fired by Fx.stripSleepPick/Cancel —
-    // the strips never bind, so the choice reaches the live talk
-    // as an intent (same no-bind shape as ACTION_SEEK) and the
-    // service re-reads the pref itself, keeping the paused-talk
-    // rule and the unchanged-no-restart rule of syncSettings.
-    public static final String ACTION_SLEEP = "com.h2h.dhamma.SLEEP";
     // v4.82: one-shot "stop at end of talk" sleep — arm / cancel intents
-    // for the strip + Settings pickers (no bind, like ACTION_SLEEP).
+    // for the Room + Settings pickers (no bind).
     public static final String ACTION_SLEEP_END = "com.h2h.dhamma.SLEEP_END";
     public static final String ACTION_SLEEP_END_CANCEL = "com.h2h.dhamma.SLEEP_END_CANCEL";
     // v8.56: explicit minute pick, fired by Fx.stripSleepPick and the
     // Settings sleep picker — carries the picked minutes as an int
     // extra and applies them directly via setSleepMinutes, which
-    // clears any armed one-shot. ACTION_SLEEP is a routine re-sync
-    // (bind/return/tick) and must keep its unchanged-pref-keeps-
-    // the-one-shot guard, so a pick that happens to equal the pref
-    // the one-shot was armed with (0 for an off-pick, or 30 for a
-    // 30-minute pick) used to toast the new choice while the
-    // stop-at-end stayed armed — the pick looked applied and was
-    // not. A pick is never a routine sync, so it gets its own
-    // intent; every routine sync still goes through ACTION_SLEEP.
+    // clears any armed one-shot. A routine re-sync (bind/return/
+    // tick) must keep its unchanged-pref-keeps-the-one-shot guard,
+    // so a pick that happens to equal the pref the one-shot was
+    // armed with (0 for an off-pick, or 30 for a 30-minute pick)
+    // used to toast the new choice while the stop-at-end stayed
+    // armed — the pick looked applied and was not. A pick is
+    // never a routine sync, so it gets its own intent.
     public static final String ACTION_SLEEP_PICK = "com.h2h.dhamma.SLEEP_PICK";
-    // v4.91: strip speed button (no bind, like ACTION_SLEEP) —
-    // carries the new speed as a float extra; the branch below
-    // applies it to the live talk at once.
-    public static final String ACTION_SPEED = "com.h2h.dhamma.SPEED";
     // v4.73: mini-player seek, fired by Fx.miniSeekBar — a tap or
     // drag on any now-playing strip's progress bar. "seekMs" is the
     // absolute position; the service clamps and reuses seekTo, so a
@@ -1640,34 +1623,6 @@ public class AudioService extends Service {
                 } finally {
                     DhammaWidgetProvider.refresh(this);
                 }
-            } else if (ACTION_PLAY_FILE.equals(intent.getAction())) {
-                // v12.82 (sim1298): play one downloaded file by
-                // path — History's route for a path-form recent
-                // row, which no Room can play (its load completion
-                // matches stream URLs only). Same shape as the
-                // widget-play library resume above: the caller
-                // wrote the library anchors, the file plays from
-                // its saved spot, the card posts at once. A missing
-                // file ends a trackless service like a stale
-                // toggle; a 0-byte file is a missing file here too
-                // (v14.19, slice 20 — same length() > 0 gate as the
-                // widget resume v13.66 and the History sender
-                // v13.66/F9; the play()-top guard v13.64 stays as
-                // the backstop). A live track is switched by play()
-                // (which flushes the outgoing talk's stats bank
-                // first, v12.82). A local file passes the gate in
-                // onPrepared untouched, like every library play.
-                String pUrl = intent.getStringExtra("url");
-                String pTitle = intent.getStringExtra("title");
-                if (pUrl == null || pUrl.length() == 0
-                        || !new java.io.File(pUrl).isFile()
-                        || new java.io.File(pUrl).length() <= 0) {
-                    if (currentTitle == null) stopSelf();
-                } else {
-                    play(pUrl, pTitle == null ? "" : pTitle,
-                            savedSeekFor(pUrl));
-                    showNotification(false);
-                }
             } else if (ACTION_STOP.equals(intent.getAction())) {
                 stopPlayback();
                 stopSelf();
@@ -1744,24 +1699,9 @@ public class AudioService extends Service {
                 // no track (currentTitle null guard inside).
                 if (currentTitle == null) stopSelf();
                 else refreshNotification();
-            } else if (ACTION_SLEEP.equals(intent.getAction())) {
-                // v4.80: see ACTION_SLEEP above — a trackless
-                // service started by this intent alone ends at
-                // once instead of idling (the v1.78 toggle rule).
-                // v14.09 (slice 1104): the widget refreshes beside
-                // the card on all four sleep edges below — no sleep
-                // edge ever reached the widget before (only the card
-                // was rebuilt), so arming/cancelling a timer left the
-                // home screen stale until the next play/pause edge.
-                // All four are user gestures (stripApplySleep is
-                // gesture-only, Settings uses ACTION_SLEEP_PICK), so
-                // no tick cost; the internal sync sites need nothing
-                // (every one ends in notifyState, which refreshes).
-                if (currentTitle == null) stopSelf();
-                else { syncSettingsFromPrefs(); refreshNotification(); DhammaWidgetProvider.refresh(this); }
             } else if (ACTION_SLEEP_END.equals(intent.getAction())) {
                 // v4.82: arm the one-shot from a strip / Settings
-                // picker (no bind, like ACTION_SLEEP above). A
+                // picker (no bind). A
                 // trackless service started by this intent alone
                 // ends at once instead of idling (see v1.78).
                 if (currentTitle == null) stopSelf();
@@ -1786,19 +1726,6 @@ public class AudioService extends Service {
                 else {
                     int mins = intent.getIntExtra("mins", -1);
                     if (mins >= 0) { setSleepMinutes(mins); refreshNotification(); DhammaWidgetProvider.refresh(this); }
-                }
-            } else if (ACTION_SPEED.equals(intent.getAction())) {
-                // v4.91: see ACTION_SPEED above — a trackless
-                // service started by this intent alone ends at once
-                // instead of idling (the v1.78 toggle rule); a live
-                // track takes the new speed at once via setSpeed,
-                // which re-applies on prepare if still buffering.
-                // The strip already saved the same value as the
-                // default, so the next talk starts at it too.
-                if (currentTitle == null) stopSelf();
-                else {
-                    float s = intent.getFloatExtra("speed", -1f);
-                    if (s > 0) setSpeed(s);
                 }
             } else if (ACTION_AUTO_PAUSE.equals(intent.getAction())) {
                 // v1.81: the delayed check only fires when no screen
@@ -2104,7 +2031,7 @@ public class AudioService extends Service {
         // prepare — it used to fail in onError with the misleading "check
         // internet" toast and no auto-advance (C1). One shared guard here, at
         // the top of play(), closes it for every direct-path caller at once:
-        // library row taps (C2), History ACTION_PLAY_FILE + widget resume (N4),
+        // library row taps (C2), widget resume (N4),
         // library background advance (N5). A local path must be a real file
         // with length() > 0. On refusal set trackError (the Room retry reads
         // it), toast the accurate file-gone line, refresh notification/state/
@@ -5887,7 +5814,7 @@ public class AudioService extends Service {
     public void syncSettingsFromPrefs() {
         setSpeed(Prefs.defaultSpeed(this));
         // v10.91: a paused-talk cancel reached this sync through
-        // the strip / Settings long-press (ACTION_SLEEP) and died
+        // the Settings long-press and died
         // on the !isPlaying return — the pause-suspended countdown
         // survived, so the strips kept showing the 😴 ⏸ mark the
         // listener had just cancelled, until a resume retimed it
@@ -5945,7 +5872,7 @@ public class AudioService extends Service {
         // speed until the next play/pause tap. refreshNotification()
         // is a no-op with no track, and the sleep intents already
         // call it the same way. Every speed path funnels through
-        // setSpeed (ACTION_SPEED, Room/Downloaded syncLiveSettings,
+        // setSpeed (Room/Downloaded syncLiveSettings,
         // Settings syncSettingsFromPrefs), so one call covers all.
         refreshNotification();
     }
