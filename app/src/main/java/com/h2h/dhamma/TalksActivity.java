@@ -2981,39 +2981,6 @@ public class TalksActivity extends Activity {
         // hunting. Guards mirror the fresh-open match exactly
         // (live Room session + this sayadaw + URL in this list);
         // anything else toasts instead of scrolling nowhere.
-        if (titleTv != null) titleTv.setOnLongClickListener(new android.view.View.OnLongClickListener() {
-            @Override public boolean onLongClick(android.view.View v) {
-                // v10.43: bound-trackless stop — liveSession stays true but the mirror is false, so toast instead of scrolling to a stopped talk.
-                if (talkList == null || talks.isEmpty() || !AudioService.liveSession || !AudioService.liveHasTrack) {
-                    android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, "no_talk_playing"), android.widget.Toast.LENGTH_SHORT).show();
-                    return true;
-                }
-                try {
-                    android.content.SharedPreferences sp =
-                            getSharedPreferences("dhamma", MODE_PRIVATE);
-                    if (!"room".equals(sp.getString("lastKind", ""))
-                            || sayadawName == null
-                            || !sayadawName.equals(sp.getString("lastName", ""))) {
-                        android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, "no_talk_playing"), android.widget.Toast.LENGTH_SHORT).show();
-                        return true;
-                    }
-                    String liveUrl = sp.getString("lastUrl", "");
-                    for (int i = 0; i < talks.size(); i++) {
-                        if (SiteHttp.sameTalk(talks.get(i).url, liveUrl)) {
-                            Fx.tap(TalksActivity.this);
-                            clearSearch(); // v4.93: glide target is a full-list index
-                            clearFilter(); // v4.94: same rule for the filter view
-                            // v12.85: glide straight to the full-list index — the
-                            // queue-only exit is deleted (no such view any more).
-                            talkList.smoothScrollToPosition(i);
-                            return true;
-                        }
-                    }
-                } catch (Exception ignored) {}
-                android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, "no_talk_playing"), android.widget.Toast.LENGTH_SHORT).show();
-                return true;
-            }
-        });
         applyTheme();
         wireNowStrip(); // v4.31: real mini-player below the list
         progress = findViewById(R.id.progress);
@@ -3808,21 +3775,6 @@ public class TalksActivity extends Activity {
         // whether the site itself is down instead of retrying
         // blind. No page URL, or no browser to take it, toasts
         // instead of crashing.
-        if (retryBtn != null) retryBtn.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(TalksActivity.this);
-                if (pageUrl == null || pageUrl.length() == 0) {
-                    android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, "no_orig_page"), android.widget.Toast.LENGTH_SHORT).show();
-                    return true;
-                }
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(pageUrl)));
-                } catch (Exception e) {
-                    android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, "open_failed"), android.widget.Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
         // v2.28: press feedback on the retry button — the v2.08 /
         // v2.11 press passes covered rows, cards, Room controls and
         // Settings buttons, but this button (and the Room's) never
@@ -6014,61 +5966,6 @@ public class TalksActivity extends Activity {
                     else Fx.goShared(TalksActivity.this, i, findViewById(R.id.nowStripPhoto));
                 }
             });
-            nowStrip.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override public boolean onLongClick(View v) {
-                    // v4.61: resume mode has no session to stop —
-                    // dismiss the saved spot instead (lastPos
-                    // only; the talk itself is untouched, so
-                    // reopening it starts from the beginning)
-                    // and the next tick hides the strip.
-                    // v12.57: live recheck, not just the cached flag —
-                    // talksResumeStripMode refreshes on the 1s tick, so a
-                    // session dying <1s before this long-press left the
-                    // flag false and the press ACTION_STOPped a trackless
-                    // service (phantom "talk_stopped" toast, saved spot
-                    // NOT dismissed — the same ≤1s stale-flag class
-                    // v12.55 closed for the Toggle long-press). The
-                    // strip's own branch test is !liveSession ||
-                    // !liveHasTrack, so re-checking the same statics here
-                    // can only dismiss a genuinely dead session, never
-                    // stop a live one.
-                    if (talksResumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) {
-                        // v5.34: same as Main's dismiss — the
-                        // per-talk spot goes with the global one.
-                        String dismissUrl = getSharedPreferences("dhamma", MODE_PRIVATE)
-                                .getString("lastPosUrl", "");
-                        getSharedPreferences("dhamma", MODE_PRIVATE).edit()
-                                .putInt("lastPos", 0).putString("lastPosUrl", "").apply();
-                        if (dismissUrl.length() > 0) Prefs.talkPosRemoveBoth(TalksActivity.this, dismissUrl);
-                        Fx.tap(TalksActivity.this);
-                        Fx.morph(v);
-                        // v13.28: same as Downloaded's dismiss — one resume spot cleared,
-                        // not the history; toast resume_cleared (Main's key), not
-                        // hist_cleared (Settings' real clear-history key).
-                        android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, "resume_cleared"), android.widget.Toast.LENGTH_SHORT).show();
-                        syncTalksStrip();
-                        // v12.41: the row's ↺ mark reads the spot
-                        // live on every bind, but the 1s tick's
-                        // change detector snapshots only the fav/
-                        // played/download/queue caches plus the
-                        // playing URL and liveEnded — a dismiss
-                        // moves none of those, so without this
-                        // rebind the dismissed talk kept its
-                        // "↺ mm:ss" while tapping it now restarts
-                        // from 0. Same notify every other Talks
-                        // mutation site uses.
-                        if (adapter != null) adapter.notifyDataSetChanged();
-                        return true;
-                    }
-                    Intent svc = new Intent(TalksActivity.this, AudioService.class);
-                    svc.setAction(AudioService.ACTION_STOP);
-                    startService(svc);
-                    Fx.tap(TalksActivity.this);
-                    Fx.morph(v);
-                    android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, "talk_stopped"), android.widget.Toast.LENGTH_SHORT).show();
-                    return true;
-                }
-            });
         }
         // v16.62 (slice 2931, D2): the strip toggle morphs on
         // click but never squashed under the finger, while
@@ -6100,28 +5997,6 @@ public class TalksActivity extends Activity {
                 startService(svc);
                 Fx.tap(TalksActivity.this);
                 Fx.morph(v);
-            }
-        });
-        if (nowToggle != null) nowToggle.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                // v4.61: resume mode has no session to stop —
-                // hand the long-press to the strip, which
-                // dismisses the saved spot instead.
-                // v12.55: same live recheck as the click above — a stale-false flag here
-                // ACTION_STOPs a trackless service instead of dismissing the saved spot
-                // (Settings v11.90 fixed the same site for its Toggle long-press).
-                if (talksResumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) {
-                    android.view.View strip2 = findViewById(R.id.nowStrip);
-                    if (strip2 != null) return strip2.performLongClick();
-                    return true;
-                }
-                Intent svc = new Intent(TalksActivity.this, AudioService.class);
-                svc.setAction(AudioService.ACTION_STOP);
-                startService(svc);
-                Fx.tap(TalksActivity.this);
-                Fx.morph(v);
-                android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, "talk_stopped"), android.widget.Toast.LENGTH_SHORT).show();
-                return true;
             }
         });
         android.view.View nowNext = findViewById(R.id.nowStripNext);

@@ -1933,22 +1933,6 @@ public class MainActivity extends Activity {
         // automatic fresh-open / return glides stay Room-only as
         // v11.94 left them (their anchor is lastName-based).
         // Unrecorded lib sayadaw (null) still toasts, as today.
-        if (titleText != null) titleText.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                String sounding = soundingSayadawNameVisual();
-                if (sounding != null && gridView != null && shown != null) {
-                    for (int i = 0; i < shown.size(); i++) {
-                        if (sounding.equals(shown.get(i).name)) {
-                            Fx.tap(MainActivity.this);
-                            gridView.smoothScrollToPosition(i);
-                            return true;
-                        }
-                    }
-                }
-                Toast.makeText(MainActivity.this, Lang.t(MainActivity.this, "no_playing_sayadaw"), Toast.LENGTH_SHORT).show();
-                return true;
-            }
-        });
         themeToggle = findViewById(R.id.themeToggle);
         if (themeToggle != null) themeToggle.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -1968,20 +1952,6 @@ public class MainActivity extends Activity {
         // it — a one-gesture "auto" for listeners who never want
         // to think about the toggle. Same spin + dip as the tap;
         // an already-matching theme just blips.
-        if (themeToggle != null) themeToggle.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-                boolean night = hour < 6 || hour >= 18;
-                if (night == Prefs.isNight(MainActivity.this)) { Fx.tap(MainActivity.this); return true; }
-                Fx.spin(v);
-                Prefs.setNight(MainActivity.this, night);
-                Fx.themeDip(rootView, new Runnable() {
-                    @Override public void run() { applyThemeAndFont(); }
-                });
-                Toast.makeText(MainActivity.this, night ? Lang.t(MainActivity.this, "theme_night") : Lang.t(MainActivity.this, "theme_day"), Toast.LENGTH_SHORT).show();
-                return true;
-            }
-        });
         navBar = findViewById(R.id.navBar);
         navPlayerItem = findViewById(R.id.navPlayerItem);
         navSettingsItem = findViewById(R.id.navSettingsItem);
@@ -2088,22 +2058,6 @@ public class MainActivity extends Activity {
         // branch test is !liveSession || !liveHasTrack, so this
         // can only delegate a genuinely dead session to the strip
         // dismiss, never stop a live one.
-        if (navPlayerItem != null) navPlayerItem.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                if (resumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) {
-                    android.view.View strip = findViewById(R.id.nowStrip);
-                    if (strip != null) return strip.performLongClick();
-                    return true;
-                }
-                Intent svc = new Intent(MainActivity.this, AudioService.class);
-                svc.setAction(AudioService.ACTION_STOP);
-                startService(svc);
-                Fx.tap(MainActivity.this);
-                Fx.morph(v);
-                Toast.makeText(MainActivity.this, Lang.t(MainActivity.this, "talk_stopped"), Toast.LENGTH_SHORT).show();
-                return true;
-            }
-        });
         if (navSettingsItem != null) navSettingsItem.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Fx.tap(MainActivity.this);
@@ -2117,14 +2071,6 @@ public class MainActivity extends Activity {
         // shortcut (Settings' own button, v1.36, was the only
         // route), so reaching downloads took two taps through
         // Settings. No new view, no new button.
-        if (navSettingsItem != null) navSettingsItem.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(MainActivity.this);
-                Fx.morph(v);
-                Fx.go(MainActivity.this, new Intent(MainActivity.this, DownloadedActivity.class));
-                return true;
-            }
-        });
         // v4.17: Home nav tap scrolls the grid to the top — the
         // active-tab tap-to-top streaming convention (the title
         // tap already does this, v4.12, but the Home item itself
@@ -2151,15 +2097,6 @@ public class MainActivity extends Activity {
             // stayed filtered; the search box's own long-press
             // (v4.17) clears too, but the Home item is the bigger
             // thumb target for a full reset.
-            navMainItem.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override public boolean onLongClick(View v) {
-                    Fx.tap(MainActivity.this);
-                    Fx.morph(v);
-                    if (searchField != null && searchField.getText().length() > 0) searchField.setText("");
-                    if (gridView != null) gridView.smoothScrollToPosition(0);
-                    return true;
-                }
-            });
         }
         // v2.11: press feedback reaches the surfaces v2.08 missed —
         // the Day/Night toggle and the two actionable nav items
@@ -2245,54 +2182,6 @@ public class MainActivity extends Activity {
                     else Fx.goShared(MainActivity.this, i, findViewById(R.id.nowStripPhoto));
                 }
             });
-            nowStrip.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override public boolean onLongClick(View v) {
-                    // v4.60: in resume mode there is no session to
-                    // stop — stopping would toast a lie. A long-
-                    // press instead dismisses the resume spot
-                    // (lastPos only; the talk itself is untouched,
-                    // so reopening it starts from the beginning)
-                    // and the next sync hides the strip.
-                    // v12.59: live recheck, not just the cached flag —
-                    // resumeStripMode refreshes on the 1s tick, so a
-                    // session dying <1s before this long-press left
-                    // the flag false and the press ACTION_STOPped a
-                    // trackless service (phantom "talk_stopped"
-                    // toast, saved spot NOT dismissed — the same ≤1s
-                    // stale-flag class v12.55/v12.57/v12.58 closed
-                    // on Talks/Settings/Downloaded). The strip's own
-                    // branch test is !liveSession || !liveHasTrack,
-                    // so this can only dismiss a genuinely dead
-                    // session, never stop a live one.
-                    if (resumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) {
-                        // v5.34: dismissing the spot must also drop
-                        // this talk's per-talk spot, or the promise
-                        // in the comment above ("reopening it starts
-                        // from the beginning") would be a lie.
-                        String dismissUrl = getSharedPreferences("dhamma", MODE_PRIVATE)
-                                .getString("lastPosUrl", "");
-                        getSharedPreferences("dhamma", MODE_PRIVATE).edit()
-                                .putInt("lastPos", 0).putString("lastPosUrl", "").apply();
-                        if (dismissUrl.length() > 0) Prefs.talkPosRemoveBoth(MainActivity.this, dismissUrl);
-                        Fx.tap(MainActivity.this);
-                        Fx.morph(v);
-                        Toast.makeText(MainActivity.this, Lang.t(MainActivity.this, "resume_cleared"), Toast.LENGTH_SHORT).show();
-                        syncNowStrip();
-                        return true;
-                    }
-                    Intent svc = new Intent(MainActivity.this, AudioService.class);
-                    svc.setAction(AudioService.ACTION_STOP);
-                    startService(svc);
-                    // v4.21: the strip stop was tap-only — the same stop
-                    // from the nav Player item (v4.16) and the strip's own
-                    // toggle (v4.17) both pop + say so, so a strip stop
-                    // read as a dead press. Same morph + toast as them.
-                    Fx.tap(MainActivity.this);
-                    Fx.morph(v);
-                    Toast.makeText(MainActivity.this, Lang.t(MainActivity.this, "talk_stopped"), Toast.LENGTH_SHORT).show();
-                    return true;
-                }
-            });
         }
         // v16.62 (slice 2931, D2): the strip toggle morphs on
         // click but never squashed under the finger, while
@@ -2342,36 +2231,6 @@ public class MainActivity extends Activity {
         // ⏸/▶ target is not a dead end for stopping. Tap still
         // toggles; the child consumes the long-press, so the
         // strip's own silent stop never double-fires.
-        if (nowToggle != null) nowToggle.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                // v4.60: resume mode has no session to stop — hand
-                // the long-press to the strip, which dismisses the
-                // saved spot instead of toasting a phantom stop.
-                // v12.59: live recheck, not just the cached flag —
-                // resumeStripMode refreshes on the 1s tick, so a
-                // session dying <1s before this long-press left the
-                // flag false and the press ACTION_STOPped a
-                // trackless service (phantom "talk_stopped" toast,
-                // saved spot NOT dismissed — the same ≤1s stale-flag
-                // class v12.55/v12.57/v12.58 closed on Talks/
-                // Settings/Downloaded). The strip's own branch test
-                // is !liveSession || !liveHasTrack, so this can only
-                // delegate a genuinely dead session to the strip
-                // dismiss, never stop a live one.
-                if (resumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) {
-                    android.view.View strip2 = findViewById(R.id.nowStrip);
-                    if (strip2 != null) return strip2.performLongClick();
-                    return true;
-                }
-                Intent svc = new Intent(MainActivity.this, AudioService.class);
-                svc.setAction(AudioService.ACTION_STOP);
-                startService(svc);
-                Fx.tap(MainActivity.this);
-                Fx.morph(v);
-                Toast.makeText(MainActivity.this, Lang.t(MainActivity.this, "talk_stopped"), Toast.LENGTH_SHORT).show();
-                return true;
-            }
-        });
         // v4.30: the mini-player's Next — the strip's toggle
         // plays/pauses in place, but advancing needs the talk
         // list, which only the Room (or the library) owns. So
@@ -2603,13 +2462,6 @@ public class MainActivity extends Activity {
             }
         });
         // v4.17: search long-press clears the query — the clear control beside the field is gone on his order (v15.98, slice 2249), so wiping a typed name is the long-press or letter-by-letter delete again. Empty query just blips; a cleared query re-runs the filter through the watcher above, like a typed edit.
-        if (searchField != null) searchField.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(MainActivity.this);
-                if (searchField.getText().length() > 0) searchField.setText("");
-                return true;
-            }
-        });
         // v4.20: keyboard Search key dismisses the keyboard — the
         // field never had an editor action, so pressing Search on
         // the keyboard did nothing (and a hardware Enter could drop

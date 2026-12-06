@@ -8946,21 +8946,6 @@ if (snd68 >= 0) currentIndex = snd68;
         // whether the site itself is down instead of retrying
         // blind. No page URL, or no browser to take it, toasts
         // instead of crashing.
-        if (btnRetry != null) btnRetry.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(RoomActivity.this);
-                if (pageUrl == null || pageUrl.length() == 0 || "null".equals(pageUrl)) {
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "no_orig_page"), Toast.LENGTH_SHORT).show();
-                    return true;
-                }
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(pageUrl)));
-                } catch (Exception e) {
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "open_failed"), Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
         // v2.28: press feedback on the Room retry button, same gap
         // as the Talks chooser's — see TalksActivity.
         if (btnRetry != null) Fx.press(btnRetry);
@@ -9054,20 +9039,6 @@ if (snd68 >= 0) currentIndex = snd68;
                 @Override public void onClick(android.view.View v) {
                     Fx.tap(RoomActivity.this);
                     Fx.go(RoomActivity.this, new Intent(RoomActivity.this, SettingsActivity.class));
-                }
-            });
-            sleepText.setOnLongClickListener(new android.view.View.OnLongClickListener() {
-                @Override public boolean onLongClick(android.view.View v) {
-                    Fx.tap(RoomActivity.this);
-                    Prefs.setSleepMinutes(RoomActivity.this, 0);
-                    try { if (service != null) service.setSleepMinutes(0); } catch (Exception ignored) {}
-                    // v14.33 (slice 1688): same dissolve as the poll's
-                    // fade-out — see the poll sleep block.
-                    // v15.38 (slice 1884): cancel an in-flight melt first — see cancelSleepTextMelt.
-                    cancelSleepTextMelt();
-                    Fx.fadeOut(sleepText, 200);
-                    android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "sleep_off"), android.widget.Toast.LENGTH_SHORT).show();
-                    return true;
                 }
             });
             // v16.68 (slice 2989, D1): the sleep countdown
@@ -9171,22 +9142,6 @@ if (snd68 >= 0) currentIndex = snd68;
         // the chooser; a no-link sayadaw gets the tap's toast.
         // suppressBgPause mirrors the row share: opening the
         // chooser must not count as leaving under background-off.
-        if (sdHeader != null) sdHeader.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(RoomActivity.this);
-                if (pageUrl == null || pageUrl.length() == 0 || "null".equals(pageUrl)) {
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "no_sayadaw_page"), Toast.LENGTH_LONG).show();
-                    return true;
-                }
-                suppressBgPause = true;
-                Intent send = new Intent(Intent.ACTION_SEND);
-                send.setType("text/plain");
-                send.putExtra(Intent.EXTRA_TEXT, (sayadawName == null ? "" : sayadawName)
-                        + "\n" + pageUrl + Lang.t(RoomActivity.this, "share_source"));
-                startActivity(Intent.createChooser(send, Lang.t(RoomActivity.this, "share_sayadaw")));
-                return true;
-            }
-        });
         applyFontSizes();
         seekBar = findViewById(R.id.roomSeek);
         if (seekBar != null) seekBar.setOnWaveSeekListener(new WaveSeekView.OnWaveSeekListener() {
@@ -9588,54 +9543,6 @@ if (snd62 >= 0) currentIndex = snd62;
         // talk just seeks. No-track mirrors the click path above
         // (shown talk, or first talk, or the "no talks" toast). Consumed, so the
         // tap handler never fires after it.
-        if (btnPlayPause != null) btnPlayPause.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                if (service == null || !service.hasTrack()) {
-                    // v11.81: restart the shown talk, not talk 0 (see playShownOrFirst81).
-                    playShownOrFirst81(true);
-                    return true;
-                }
-                Fx.tap(RoomActivity.this);
-                if (service.isBuffering()) {
-                    // v7.62: scan-adopt, same stale-index window as
-                    // the error retry above — a buffering talk is
-                    // the sounding one, so restarting from a stale
-                    // currentIndex would restart the finished talk
-                    // from 0 and abandon the buffering one. No-op
-                    // on the normal path; a scan miss keeps the old
-                    // behaviour exactly.
-                    int snd62b = -1;
-                    for (int si62b = 0; si62b < talks.size(); si62b++)
-                        if (isCurrentTalk(talks.get(si62b).url)) { snd62b = si62b; break; }
-                    // v8.19: adopt-push — a display/step adopt landing in the pre-poll-tick window after a hidden advance used to move the index without recording the talk left behind, so the v8.06/v8.08/v8.18 correctors never fired for it (their !isCurrentTalk guard saw the sounding talk already) and a later Previous skipped it, the v8.18 swipe failure on the fav/drawer/share/preview/button paths. Drain-or-push exactly like the correctors, only when the adopt actually moves a valid index; a scan miss or a no-op adopt keeps the old behaviour exactly.
-if (snd62b >= 0 && snd62b != currentIndex && currentIndex >= 0 && currentIndex < talks.size()) {
-    if (!drainHiddenTrail08(talks.get(currentIndex).url)) pushPrevHistory16(talks.get(currentIndex).url);
-}
-if (snd62b >= 0) currentIndex = snd62b;
-                    // v10.93: restart the buffering talk from 0 —
-                    // the old playIndex(currentIndex, 0) here never
-                    // restarted anything: playIndex's already-holding
-                    // early return (v1.56/v1.87) fires for the sounding
-                    // buffering talk and only re-marks the row, so
-                    // the long-press did nothing but a tap sound
-                    // while the prepared branch below restarts from
-                    // 0 via seekTo(0); and even past that gate, the
-                    // seekMs==0 injection (v1.90) would have resumed
-                    // the saved spot instead of 0. restartFromStart
-                    // (v10.57) is the purpose-built path — it clears
-                    // the pending seek and this talk's saved spots
-                    // for an unprepared player while preserving hold
-                    // state, exactly like handlePrev's buffering
-                    // branch — so the talk now opens from 0 when it
-                    // prepares, held or playing as before.
-                    service.restartFromStart();
-                    return true;
-                }
-                service.seekTo(0);
-                if (!service.isPlaying()) service.resume();
-                return true;
-            }
-        });
         android.view.View nextBtn = findViewById(R.id.roomNext);
         if (nextBtn != null) nextBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -9683,77 +9590,6 @@ if (snd61 >= 0) currentIndex = snd61;
         // tap itself), as a toast. No new view, no new control; the
         // control row stays Forward | Play | Next, and a long-press
         // never advances anything, so it cannot mis-fire a skip.
-        if (nextBtn != null) nextBtn.setOnLongClickListener(new android.view.View.OnLongClickListener() {
-            @Override public boolean onLongClick(android.view.View v) {
-                Fx.tap(RoomActivity.this);
-                if (talks.isEmpty() || currentIndex < 0) {
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "no_talk_yet"), Toast.LENGTH_SHORT).show();
-                } else {
-                    // v7.67: scan-adopt before previewing — the v7.58
-                    // background-advance window left this read-only
-                    // preview on currentIndex (v7.65 deliberately
-                    // left previews alone), so before the v7.59
-                    // return poll tick it named the finished talk's
-                    // successor; worse, peekNextIndex skips the
-                    // currentIndex talk, so with a queue waiting it
-                    // could name the sounding talk itself as
-                    // "next". Adopting first fixes both paths at
-                    // once; a scan miss keeps the old behaviour
-                    // exactly, and the normal path is a no-op.
-                    int snd67n = -1;
-                    for (int si67n = 0; si67n < talks.size(); si67n++)
-                        if (isCurrentTalk(talks.get(si67n).url)) { snd67n = si67n; break; }
-                    // v8.19: adopt-push — a display/step adopt landing in the pre-poll-tick window after a hidden advance used to move the index without recording the talk left behind, so the v8.06/v8.08/v8.18 correctors never fired for it (their !isCurrentTalk guard saw the sounding talk already) and a later Previous skipped it, the v8.18 swipe failure on the fav/drawer/share/preview/button paths. Drain-or-push exactly like the correctors, only when the adopt actually moves a valid index; a scan miss or a no-op adopt keeps the old behaviour exactly.
-if (snd67n >= 0 && snd67n != currentIndex && currentIndex >= 0 && currentIndex < talks.size()) {
-    if (!drainHiddenTrail08(talks.get(currentIndex).url)) pushPrevHistory16(talks.get(currentIndex).url);
-}
-if (snd67n >= 0) currentIndex = snd67n;
-                    // v8.63: the preview names the foreign queue head first — every real
-                    // Next path (button v7.08, swipe, drawer-header tap, service Next)
-                    // tries the foreign handover before any in-list advance, and the
-                    // drawer Up Next line (v8.62) already names it, but this preview
-                    // fell through to peekNextIndex/list-next, so with a foreign talk
-                    // queued it named the WRONG talk (the list successor) as "next".
-                    // Read-only: it only names the head, never hands over (a preview
-                    // must not advance anything), and the in-list path below is
-                    // untouched when no foreign head waits. Marks mirror the v8.62
-                    // Up Next foreign branch exactly (◈ waiting ordinal with the
-                    // same playing-earlier rule, ⬇/⏳%, ★, ✓, ↺ with the >5s
-                    // stream-form spot + downloaded-file-form fallback), so the
-                    // toast agrees with what a tap would play.
-                    QueueEntry fxPrev63 = firstWaitingForeignEntry();
-                    if (fxPrev63 != null) {
-                        if (favSet == null || playedSet == null) refreshMarkSets();
-                        String fxMark63 = "";
-                        if (isDownloadedFile(fxPrev63.url)) fxMark63 += " ⬇";
-                        else if (dlProgress.containsKey(fxPrev63.url)) fxMark63 += " ⏳"; // v17.26 cleanup: download % removed
-                        if (favSet.contains(SiteHttp.identityUrl(fxPrev63.url))) fxMark63 += " ★";
-                        if (playedSet.contains(SiteHttp.identityUrl(fxPrev63.url))) fxMark63 += " ✓";
-                        // v17.17 (slice 3262, D5): foreign
-                        // Next preview counts too -- drawer
-                        // caches by identity, hidden when 0,
-                        // before the resume mark.
-                        Integer fxBm3262 = drawerBmCount3237.get(SiteHttp.identityUrl(fxPrev63.url));
-                        Integer fxPl3262 = drawerPlCount3242.get(SiteHttp.identityUrl(fxPrev63.url));
-                        int fxRp63 = Prefs.talkPosGet(RoomActivity.this, fxPrev63.url);
-                        if (fxRp63 <= 5000 && isDownloadedFile(fxPrev63.url)) {
-                            String fxDlName63 = downloadedFileName(fxPrev63.url);
-                            if (fxDlName63 != null)
-                                fxRp63 = Prefs.talkPosGet(RoomActivity.this,
-                                        downloadsFile(fxDlName63).getAbsolutePath());
-                        }
-                        if (fxRp63 > 5000) fxMark63 += " ↺ " + formatTime(fxRp63);
-                        Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "next_prefix") + (fxPrev63.title.length() > 0 ? fxPrev63.title : fxPrev63.url) + " · " + fxPrev63.sayadaw + fxMark63, Toast.LENGTH_SHORT).show();
-                        return true;
-                    }
-                    int pk = peekNextIndex(); // v4.32: preview the queued head, never the list-next
-                    int nxIdx = pk >= 0 ? pk : (currentIndex + 1) % talks.size();
-                    Talk nx = talks.get(nxIdx);
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "next_prefix") + previewHeadMarks(nx, nxIdx == currentIndex) + nx.title + previewTalkMarks(nx, nxIdx == currentIndex), Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
         roomList = findViewById(R.id.roomList);
         // v16.54 (slice 2851, D2): gold overscroll edge glow
         // on the drawer list (Fx.goldEdge2851).
@@ -11573,69 +11409,6 @@ if (snd67n >= 0) currentIndex = snd67n;
         // scrolls off with a long queue, while the toggle stays
         // visible, so the playing talk stays one gesture away
         // from anywhere in the drawer. No playing talk toasts.
-        if (plToggleBtn != null) plToggleBtn.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(RoomActivity.this);
-                // v7.66: scan-adopt before scrolling — the same
-                // pre-poll-tick window as the v7.65 gestures: after
-                // a v7.58 background advance, currentIndex still
-                // names the FINISHED talk until the v7.59 return
-                // poll tick, so this long-press landed on the
-                // finished row instead of the sounding one — both
-                // branches, since the closed branch scrolls through
-                // setPlayListPanel's drawerScrollPos(currentIndex)
-                // and the open branch calls setSelection on it
-                // directly. The plTitle long-press got this adopt
-                // in v7.65; the toggle (v4.19) was left on the
-                // v7.61 display-only audit, but a scroll to the
-                // wrong row is a wrong landing, not a display
-                // nuance. Adopt the scan-proven sounding index
-                // first (stream or offline-file form via
-                // isCurrentTalk); a scan miss keeps the old
-                // behaviour exactly, and the normal path is a no-op.
-                if (currentIndex >= 0 && talks != null) {
-                    int snd66 = -1;
-                    for (int si66 = 0; si66 < talks.size(); si66++)
-                        if (isCurrentTalk(talks.get(si66).url)) { snd66 = si66; break; }
-                    // v8.19: adopt-push — a display/step adopt landing in the pre-poll-tick window after a hidden advance used to move the index without recording the talk left behind, so the v8.06/v8.08/v8.18 correctors never fired for it (their !isCurrentTalk guard saw the sounding talk already) and a later Previous skipped it, the v8.18 swipe failure on the fav/drawer/share/preview/button paths. Drain-or-push exactly like the correctors, only when the adopt actually moves a valid index; a scan miss or a no-op adopt keeps the old behaviour exactly.
-if (snd66 >= 0 && snd66 != currentIndex && currentIndex >= 0 && currentIndex < talks.size()) {
-    if (!drainHiddenTrail08(talks.get(currentIndex).url)) pushPrevHistory16(talks.get(currentIndex).url);
-}
-if (snd66 >= 0) currentIndex = snd66;
-                }
-                if (!isPlayListPanelOpen()) {
-                    setPlayListPanel(true);
-                } else if (roomList != null && currentIndex >= 0 && currentIndex < talks.size()) {
-                    // v4.55: scroll-to-playing leaves the queue-only
-                    // view first — the playing talk has no row there
-                    // (consumed from the queue), so the full list is
-                    // the only place it can be scrolled to. v4.96:
-                    // a filter view leaves the same way, since the
-                    // playing talk may not be shown in it either.
-                    // v4.98: a search leaves the same way — the
-                    // setSelection below is a full-list index, and
-                    // under a search it would land on the wrong row.
-                    if (drawerQueueOnly || drawerFilterMode != 0) { drawerQueueOnly = false; drawerFilterMode = 0; if (adapter != null) adapter.notifyDataSetChanged(); }
-                    clearDrawerSearch();
-                    // v15.36 (slice 1862): the jump-to-sounding now glides instead of teleporting — the chooser's v4.93 return-scroll and the Library's jump already glide, and the drawer open path glides on a mid-close reopen too (setPlayListPanel), so this open-drawer jump was the last teleport in the family: the gold sounding row used to snap to the top in one frame behind the visible list. Posted so the queue-only/filter/search exit's rebind settles first (the chooser's posted shape), off-screen only (a visible sounding row stays put — the gesture's job is to show it, not to park it), target through drawerScrollPos (the mapping every scroll site uses; -1 means no row, scroll nowhere — the v4.98 rule). Visual only; the exits, the toast and the landing row are untouched.
-                    final int target36 = drawerScrollPos(currentIndex);
-                    if (target36 >= 0) {
-                        roomList.post(new Runnable() {
-                            @Override public void run() {
-                                if (roomList == null) return;
-                                int first = roomList.getFirstVisiblePosition();
-                                int last = roomList.getLastVisiblePosition();
-                                if (target36 < first || target36 > last)
-                                    roomList.smoothScrollToPosition(target36);
-                            }
-                        });
-                    }
-                } else {
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "no_talk_playing"), Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
         // v12.93 (his order 2026-11-06 ~22:09 +07: the drawer header is
         // X-only now — a tap here used to play the next talk (v4.14,
         // plus the armed-move drop leg), and an accidental tap changed
@@ -11648,176 +11421,6 @@ if (snd66 >= 0) currentIndex = snd66;
         // to the playing row (the tap still plays next, v4.14) —
         // after scrolling away through a long list, the playing
         // talk is one gesture away instead of a hunt. No new view.
-        if (plTitle != null) plTitle.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                // v7.65: scan-adopt before counting — the same
-                // pre-poll-tick window: the clear-queue dialog
-                // below counts waiting talks by excluding the
-                // drawer's currentIndex talk, so a long-press
-                // landing before the v7.59 return poll tick after
-                // a v7.58 background advance read the finished
-                // talk as playing and overstated the waiting
-                // count by one (the scroll branch below lands on
-                // the sounding talk as a consequence). A scan miss
-                // keeps the old behaviour exactly.
-                if (currentIndex >= 0 && talks != null) {
-                    int snd65h = -1;
-                    for (int si65h = 0; si65h < talks.size(); si65h++)
-                        if (isCurrentTalk(talks.get(si65h).url)) { snd65h = si65h; break; }
-                    // v8.19: adopt-push — a display/step adopt landing in the pre-poll-tick window after a hidden advance used to move the index without recording the talk left behind, so the v8.06/v8.08/v8.18 correctors never fired for it (their !isCurrentTalk guard saw the sounding talk already) and a later Previous skipped it, the v8.18 swipe failure on the fav/drawer/share/preview/button paths. Drain-or-push exactly like the correctors, only when the adopt actually moves a valid index; a scan miss or a no-op adopt keeps the old behaviour exactly.
-if (snd65h >= 0 && snd65h != currentIndex && currentIndex >= 0 && currentIndex < talks.size()) {
-    if (!drainHiddenTrail08(talks.get(currentIndex).url)) pushPrevHistory16(talks.get(currentIndex).url);
-}
-if (snd65h >= 0) currentIndex = snd65h;
-                }
-                // v4.32: with a hand queue, long-pressing the header
-                // offers to clear it (the header count "· ◈ N" names
-                // it); without one, the old scroll-to-playing stays.
-                // Scroll-to-playing also lives on the drawer toggle
-                // long-press (v4.19), so nothing is lost.
-                if (!queueUrls.isEmpty()) {
-                    Fx.tap(RoomActivity.this);
-                    // v5.83: the clear-queue dialog counts waiting talks only —
-                    // the header (v5.81), strips (v5.80), card (v5.43) and row
-                    // marks (v5.82) already skip the talk now playing, but
-                    // this dialog counted the raw queue, so a service-restart
-                    // play still saved in the queue read as one waiting here
-                    // and zero on the header beside it. Playing identity is
-                    // the drawer's own currentIndex talk, falling back to the
-                    // session lastUrl for this sayadaw (the v5.81 header rule)
-                    // when nothing is indexed yet; a normal play (already
-                    // popped) changes nothing. When the queue holds only the
-                    // playing talk, the dialog says so instead of "0 ပုဒ်" —
-                    // the clear action itself is unchanged (it empties the
-                    // whole queue; the playing talk keeps playing).
-                    // v10.92: scan-proven sounding talk, not the
-                    // indexed one (background-advance window).
-                    String playUrl83 = soundingUrlForQueue();
-                    // v11.38: count DISPLAY lines, not the raw queue — a line whose talk left the
-                    // site's list (stale, pruned only on the next peek) still sits in queueUrls, so
-                    // the raw size overstated waiting vs the header (v11.04, display lines) and vs
-                    // the queue-only view itself, which skips stale lines: the dialog could quote
-                    // N waiting while the view it offers shows fewer, and could offer "view queue
-                    // only" when every non-sounding line was stale. Same deduped display loop as
-                    // the header, minus the sounding talk; the clear action itself is unchanged
-                    // (it empties the whole queue, stale lines included; the playing talk keeps
-                    // playing). Normal queues are byte-identical (no stale lines, no duplicates).
-                    int waitQ83 = 0; long waitMs2800 = 0; boolean waitKnown2800 = true; // v16.48 (slice 2800, D5): total waiting time, shown only when every waiting length is known
-                    java.util.ArrayList<String> waitSeen38 = new java.util.ArrayList<String>();
-                    for (String waitLine38 : drawerQueueDisplayLines()) {
-                        String waitUrl38 = queueLineUrl(waitLine38);
-                        // v14.93 (slice 1751): the scheme-twin rule, the
-                        // header twin above — a legacy http queue line
-                        // for the sounding talk counted as waiting, so
-                        // the dialog quoted N+1 and offered "view queue
-                        // only" when only the sounding talk waited.
-                        if (waitUrl38.length() == 0 || waitSeen38.contains(SiteHttp.identityUrl(waitUrl38))) continue;
-                        waitSeen38.add(SiteHttp.identityUrl(waitUrl38));
-                        if (playUrl83 == null || !SiteHttp.sameTalk(waitUrl38, playUrl83)) { waitQ83++; Integer wd2800 = drawerDurCache == null ? null : drawerDurCache.get(waitUrl38); if (wd2800 == null && drawerDurCache != null && isDownloadedFile(waitUrl38)) { String wdl2800 = downloadedFileName(waitUrl38); if (wdl2800 != null) wd2800 = drawerDurCache.get(downloadsFile(wdl2800).getAbsolutePath()); } if (wd2800 == null || wd2800.intValue() <= 0) waitKnown2800 = false; else waitMs2800 += wd2800.intValue(); }
-                    }
-                    // v11.81: the "only the playing talk is left" line is true only when
-                    // something IS sounding — when the queue holds only stale (pruned-from-
-                    // view) lines and nothing plays, it lied. Count the honest 0 instead.
-                    String clearMsg83;
-                    if (waitQ83 > 0) {
-                        clearMsg83 = Lang.t(RoomActivity.this, "queue_clear_prefix") + waitQ83 + Lang.t(RoomActivity.this, "queue_clear_suffix") + (waitKnown2800 && waitMs2800 > 0 ? "\n\u00B7 " + qTotalFmtDur2295(waitMs2800 / 1000) : "");
-                    } else if (playUrl83 != null && playUrl83.length() > 0) {
-                        clearMsg83 = Lang.t(RoomActivity.this, "queue_clear_only_playing");
-                    } else {
-                        clearMsg83 = Lang.t(RoomActivity.this, "queue_clear_prefix") + 0 + Lang.t(RoomActivity.this, "queue_clear_suffix");
-                    }
-                    // v7.78: the queue-only drawer had no live entry
-                    // point left — its only writer, openQueueDrawer,
-                    // is reached solely through RoomActivity's
-                    // ACTION_QUEUE intent, and nothing sends that
-                    // intent: the v4.76 mini-player ◈ button it was
-                    // built for was never wired (no such view in
-                    // any strip layout, no sender in any activity)
-                    // and the 2026-11-01 removals ban re-adding
-                    // the mini-player strip buttons, so restoring
-                    // the button is NOT an option. The queue
-                    // management screen (reorder, play-next, remove)
-                    // was therefore unreachable in normal use — the
-                    // rotation restore of drawerQueueOnly is
-                    // circular, it can only restore a state this
-                    // dead intent once set. This dialog is the one
-                    // existing queue surface inside the open drawer,
-                    // so it gains a third action: "view queue only"
-                    // enters the queue-only view through the same
-                    // openQueueDrawer gate (waiting-only, so it is
-                    // offered only when waitQ83 > 0, the same count
-                    // the message already quotes). No new view, no
-                    // strip button, no row menu, no drawer search —
-                    // every 2026-11-01 removal ban stands.
-                    android.app.AlertDialog.Builder clearDlg78 =
-                            new android.app.AlertDialog.Builder(RoomActivity.this)
-                            .setTitle(Lang.t(RoomActivity.this, "queue_clear_title"))
-                            .setMessage(clearMsg83)
-                            .setPositiveButton(Lang.t(RoomActivity.this, "queue_clear_yes"), new android.content.DialogInterface.OnClickListener() {
-                                @Override public void onClick(android.content.DialogInterface d, int w) {
-                                    boolean wasQueueOnly83 = drawerQueueOnly;
-                                    queueUrls.clear();
-                                    moveHeldUrl = null; // v7.86: an emptied queue leaves no held row, like the library clear-all since v7.85
-                                    drawerQueueOnly = false; // v4.55: an emptied queue leaves queue-only view
-                                    saveQueue(null, true);
-                                    if (adapter != null) adapter.notifyDataSetChanged();
-                                    // v14.28 (slice 1683): premium clear-confirm exit
-                                    // pour — confirming the clear from the queue-only
-                                    // view only flipped the flag and re-bound, so the
-                                    // full list snapped back in one frame behind the
-                                    // dismissing dialog. The re-bound rows now cascade
-                                    // with the same Fx.staggerChildren the v14.27
-                                    // toggle exit uses, guarded exactly like v3.06
-                                    // (panel open + translationX == 0f) so a confirm
-                                    // tapped mid-slide never fights the open cascade
-                                    // or the close dissolve; a confirm from the
-                                    // full-list view (wasQueueOnly83 false) only
-                                    // re-binds the queue marks and stays still.
-                                    // Visual only; the clear, the flag, the bar
-                                    // labels and the scroll position are untouched.
-                                    android.view.View qPanel28 = findViewById(R.id.roomPlayListPanel);
-                                    // v14.30 (slice 1685): the bar flips with the rows —
-                                    // this confirm used to leave the toggle label + Clear
-                                    // button to the next poll tick (up to 1s late) while
-                                    // the full list poured at once; the refresh is
-                                    // change-only, so it only fires the mode-flip fade.
-                                    refreshQueueBar72();
-                                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_cleared"), Toast.LENGTH_SHORT).show();
-                                }
-                            })
-                            .setNegativeButton(Lang.t(RoomActivity.this, "btn_no_clear"), null);
-                    if (waitQ83 > 0)
-                        clearDlg78.setNeutralButton(Lang.t(RoomActivity.this, "queue_clear_only"), new android.content.DialogInterface.OnClickListener() {
-                            @Override public void onClick(android.content.DialogInterface d, int w) {
-                                openQueueDrawer();
-                            }
-                        });
-                    Fx.dialogAnswer(clearDlg78.create()).show();
-                    return true;
-                }
-                if (roomList != null && currentIndex >= 0 && currentIndex < talks.size()) {
-                    if (drawerQueueOnly || drawerFilterMode != 0) { drawerQueueOnly = false; drawerFilterMode = 0; if (adapter != null) adapter.notifyDataSetChanged(); }
-                    clearDrawerSearch(); // v4.98: same full-list promise as the toggle long-press above
-                    // v15.36 (slice 1862): the jump-to-sounding now glides instead of teleporting — the chooser's v4.93 return-scroll and the Library's jump already glide, and the drawer open path glides on a mid-close reopen too (setPlayListPanel), so this open-drawer jump was the last teleport in the family: the gold sounding row used to snap to the top in one frame behind the visible list. Posted so the queue-only/filter/search exit's rebind settles first (the chooser's posted shape), off-screen only (a visible sounding row stays put — the gesture's job is to show it, not to park it), target through drawerScrollPos (the mapping every scroll site uses; -1 means no row, scroll nowhere — the v4.98 rule). Visual only; the exits, the toast and the landing row are untouched.
-                    final int target36 = drawerScrollPos(currentIndex);
-                    if (target36 >= 0) {
-                        roomList.post(new Runnable() {
-                            @Override public void run() {
-                                if (roomList == null) return;
-                                int first = roomList.getFirstVisiblePosition();
-                                int last = roomList.getLastVisiblePosition();
-                                if (target36 < first || target36 > last)
-                                    roomList.smoothScrollToPosition(target36);
-                            }
-                        });
-                    }
-                    Fx.tap(RoomActivity.this);
-                } else {
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "no_talk_playing"), Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
         // v4.15: the now-playing title is itself a control surface
         // (no new button in the clean Room): tap opens the Play
         // List drawer — the queue the title names — and long-press
@@ -11843,46 +11446,6 @@ if (snd65h >= 0) currentIndex = snd65h;
                     Fx.tap(RoomActivity.this);
                     Fx.morph(v);
                     setPlayListPanel(true);
-                }
-            });
-            nowPlaying.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override public boolean onLongClick(View v) {
-                    if (currentIndex < 0 || currentIndex >= talks.size()) {
-                        Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "no_talk_yet"), Toast.LENGTH_SHORT).show();
-                        return true;
-                    }
-                    // v7.65: scan-adopt before sharing — the same
-                    // pre-poll-tick window as togglePlayingFav
-                    // above: a long-press landing before the v7.59
-                    // return poll tick after a v7.58 background
-                    // advance would share the FINISHED talk's
-                    // title + original link out of the app, while
-                    // the sounding talk is the one playing. A scan
-                    // miss keeps the old behaviour exactly.
-                    if (currentIndex >= 0) {
-                        int snd65s = -1;
-                        for (int si65s = 0; si65s < talks.size(); si65s++)
-                            if (isCurrentTalk(talks.get(si65s).url)) { snd65s = si65s; break; }
-                        // v8.19: adopt-push — a display/step adopt landing in the pre-poll-tick window after a hidden advance used to move the index without recording the talk left behind, so the v8.06/v8.08/v8.18 correctors never fired for it (their !isCurrentTalk guard saw the sounding talk already) and a later Previous skipped it, the v8.18 swipe failure on the fav/drawer/share/preview/button paths. Drain-or-push exactly like the correctors, only when the adopt actually moves a valid index; a scan miss or a no-op adopt keeps the old behaviour exactly.
-if (snd65s >= 0 && snd65s != currentIndex && currentIndex >= 0 && currentIndex < talks.size()) {
-    if (!drainHiddenTrail08(talks.get(currentIndex).url)) pushPrevHistory16(talks.get(currentIndex).url);
-}
-if (snd65s >= 0) currentIndex = snd65s;
-                    }
-                                        // v4.21: this share opened the chooser silently —
-                    // the drawer-row share (v4.20) and the sayadaw-header
-                    // share (v4.14) both blip first, so a now-playing
-                    // share read as a dead press. Blip first, chooser
-                    // second; the no-talk refusal above stays silent.
-                    Fx.tap(RoomActivity.this);
-                    Talk t = talks.get(currentIndex);
-                    suppressBgPause = true;
-                    Intent send = new Intent(Intent.ACTION_SEND);
-                    send.setType("text/plain");
-                    send.putExtra(Intent.EXTRA_TEXT, (sayadawName == null ? "" : sayadawName) + " — " + t.title
-                            + "\n" + t.url + Lang.t(RoomActivity.this, "share_source"));
-                    startActivity(Intent.createChooser(send, Lang.t(RoomActivity.this, "share_talk")));
-                    return true;
                 }
             });
         }
@@ -12057,92 +11620,6 @@ if (snd65s >= 0) currentIndex = snd65s;
         // land on (restart of the current talk past 3s, else the
         // previous talk with wrap), mirroring Next's preview; a
         // long-press never moves anything.
-        if (prevBtn != null) prevBtn.setOnLongClickListener(new android.view.View.OnLongClickListener() {
-            @Override public boolean onLongClick(android.view.View v) {
-                Fx.tap(RoomActivity.this);
-                if (talks.isEmpty() || currentIndex < 0) {
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "no_talk_yet"), Toast.LENGTH_SHORT).show();
-                } else if (service != null && !service.hasTrackEnded() && service.getEffectivePosition() > 3000) {
-                    // v12.23: same ended guard as handlePrev below — the >3s branch used to name
-                    // "restart from the start" for a finished talk while the tap (after the fix)
-                    // plays the previous talk, so the preview lied. An ended talk falls into the
-                    // else branch, which mirrors the tap's history/list-previous walk.
-                    // v7.67: scan-adopt before previewing — same
-                    // stale-index window as the Next preview: the
-                    // >3s branch named talks.get(currentIndex) as
-                    // the restart target, so it named the finished
-                    // talk, and the fallback named the finished
-                    // talk's predecessor. handlePrev itself already
-                    // scans, so only this preview was wrong. A scan
-                    // miss keeps the old behaviour exactly.
-                    int snd67p = -1;
-                    for (int si67p = 0; si67p < talks.size(); si67p++)
-                        if (isCurrentTalk(talks.get(si67p).url)) { snd67p = si67p; break; }
-                    // v8.19: adopt-push — a display/step adopt landing in the pre-poll-tick window after a hidden advance used to move the index without recording the talk left behind, so the v8.06/v8.08/v8.18 correctors never fired for it (their !isCurrentTalk guard saw the sounding talk already) and a later Previous skipped it, the v8.18 swipe failure on the fav/drawer/share/preview/button paths. Drain-or-push exactly like the correctors, only when the adopt actually moves a valid index; a scan miss or a no-op adopt keeps the old behaviour exactly.
-if (snd67p >= 0 && snd67p != currentIndex && currentIndex >= 0 && currentIndex < talks.size()) {
-    if (!drainHiddenTrail08(talks.get(currentIndex).url)) pushPrevHistory16(talks.get(currentIndex).url);
-}
-if (snd67p >= 0) currentIndex = snd67p;
-                    Talk cur = talks.get(currentIndex);
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "room_from_start_prefix") + (favSet.contains(SiteHttp.identityUrl(cur.url)) ? "★ " : "") + cur.title, Toast.LENGTH_SHORT).show();
-                } else {
-                    // v5.16: mirror handlePrev — the preview names
-                    // the last valid history entry (scanned, never
-                    // popped: a preview moves nothing); without one
-                    // it falls back to the list-previous talk,
-                    // exactly what a tap does.
-                    // v8.17: same ungating as handlePrev — the
-                    // preview used to gate the history scan on
-                    // shuffle, so with shuffle off it named the
-                    // list neighbour while a tap now walks the
-                    // heard talk; the preview lied. Scanned
-                    // ungated now, fallback unchanged.
-                    // v7.67: same scan-adopt as the >3s branch
-                    // above — the fallback's (currentIndex - 1)
-                    // and its "is current" mark both read the
-                    // stale index in the background-advance
-                    // window; a scan miss keeps old behaviour.
-                    int snd67q = -1;
-                    for (int si67q = 0; si67q < talks.size(); si67q++)
-                        if (isCurrentTalk(talks.get(si67q).url)) { snd67q = si67q; break; }
-                    // v8.19: adopt-push — a display/step adopt landing in the pre-poll-tick window after a hidden advance used to move the index without recording the talk left behind, so the v8.06/v8.08/v8.18 correctors never fired for it (their !isCurrentTalk guard saw the sounding talk already) and a later Previous skipped it, the v8.18 swipe failure on the fav/drawer/share/preview/button paths. Drain-or-push exactly like the correctors, only when the adopt actually moves a valid index; a scan miss or a no-op adopt keeps the old behaviour exactly.
-if (snd67q >= 0 && snd67q != currentIndex && currentIndex >= 0 && currentIndex < talks.size()) {
-    if (!drainHiddenTrail08(talks.get(currentIndex).url)) pushPrevHistory16(talks.get(currentIndex).url);
-}
-if (snd67q >= 0) currentIndex = snd67q;
-                    Talk pv = null;
-                    String pvSayadaw65 = "";
-                    for (int h = prevHistory.size() - 1; h >= 0; h--) {
-                        int hi = talkIndexForUrl(prevHistory.get(h));
-                        if (hi >= 0) { pv = talks.get(hi); break; }
-                        // v8.21: mirror the tap — a stack top that
-                        // hands back across a handover is the
-                        // Previous target, so name its recorded
-                        // title instead of skipping to an older
-                        // in-list talk the tap would never play.
-                        // Unrecorded foreign entries keep skipping,
-                        // exactly as the tap prunes them.
-                        // v8.65: remember its owner — the toast
-                        // below names it with its sayadaw, or a
-                        // walk-back target read as a talk of THIS
-                        // sayadaw (same title, wrong owner), the
-                        // Previous mirror of the Next foreign
-                        // gaps fixed in v8.62/v8.63/v8.64.
-                        String[] back21 = handoverBackFor21(prevHistory.get(h));
-                        if (back21 != null && back21[0].length() > 0
-                                && back21[1].length() > 0
-                                && !back21[0].equals(sayadawName)) {
-                            pv = new Talk(back21[1], prevHistory.get(h));
-                            pvSayadaw65 = back21[0];
-                            break;
-                        }
-                    }
-                    if (pv == null) pv = talks.get((currentIndex - 1 + talks.size()) % talks.size());
-                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "room_prev_prefix") + previewHeadMarks(pv, SiteHttp.sameTalk(pv.url, talks.get(currentIndex).url)) + pv.title + (pvSayadaw65.length() > 0 ? " · " + pvSayadaw65 : "") + previewTalkMarks(pv, SiteHttp.sameTalk(pv.url, talks.get(currentIndex).url)), Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
 
         // v5.17: Sleep timer in the time row — the Room could only
         // SHOW a running timer (the countdown text, GONE otherwise)
@@ -12173,14 +11650,6 @@ if (snd67q >= 0) currentIndex = snd67q;
             }
         });
         if (sleepBtn != null) Fx.press(sleepBtn);
-        if (sleepBtn != null) sleepBtn.setOnLongClickListener(new android.view.View.OnLongClickListener() {
-            @Override public boolean onLongClick(android.view.View v) {
-                Fx.tap(RoomActivity.this);
-                Fx.morph(v);
-                Fx.stripSleepCancel(RoomActivity.this);
-                return true;
-            }
-        });
         roomShuffleBtn = findViewById(R.id.roomShuffleBtn);
         if (roomShuffleBtn != null) {
             roomShuffleBtn.setOnClickListener(new View.OnClickListener() {

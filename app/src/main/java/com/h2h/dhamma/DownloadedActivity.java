@@ -3617,45 +3617,6 @@ public class DownloadedActivity extends Activity {
                     Fx.goShared(DownloadedActivity.this, i, findViewById(R.id.nowStripPhoto));
                 }
             });
-            nowStrip.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override public boolean onLongClick(View v) {
-                    // v4.62: in resume mode there is no session to
-                    // stop — a long-press instead dismisses the
-                    // saved spot (lastPos only; the talk itself is
-                    // untouched, so reopening it starts from the
-                    // beginning) and the next sync hides the strip.
-                    // v12.58: same live recheck as the transport buttons (v11.89) — the cached
-                    // flag can lag a just-died session by up to one 1s tick, and a stale-false
-                    // flag here ACTION_STOPs a trackless service (phantom "talk_stopped" toast,
-                    // saved spot NOT dismissed) instead of dismissing it. (Talks v12.57 fixed
-                    // the same site; Settings/Downloaded mirrors are the cross-screen sweep.)
-                    if (dlResumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) {
-                        // v5.34: same as Main's dismiss — the
-                        // per-talk spot goes with the global one.
-                        String dismissUrl = getSharedPreferences("dhamma", MODE_PRIVATE)
-                                .getString("lastPosUrl", "");
-                        getSharedPreferences("dhamma", MODE_PRIVATE).edit()
-                                .putInt("lastPos", 0).putString("lastPosUrl", "").apply();
-                        if (dismissUrl.length() > 0) Prefs.talkPosRemoveBoth(DownloadedActivity.this, dismissUrl);
-                        Fx.tap(DownloadedActivity.this);
-                        Fx.morph(v);
-                        // v13.28: this dismiss clears ONE talk's resume spot, not the
-                        // history — it used to toast hist_cleared ("History cleared"),
-                        // the key Settings' real clear-history uses. Same key as Main's
-                        // identical dismiss (resume_cleared).
-                        Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "resume_cleared"), Toast.LENGTH_SHORT).show();
-                        syncDlStrip();
-                        return true;
-                    }
-                    Intent svc = new Intent(DownloadedActivity.this, AudioService.class);
-                    svc.setAction(AudioService.ACTION_STOP);
-                    startService(svc);
-                    Fx.tap(DownloadedActivity.this);
-                    Fx.morph(v);
-                    Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "talk_stopped"), Toast.LENGTH_SHORT).show();
-                    return true;
-                }
-            });
         }
         // v16.62 (slice 2931, D2): the strip toggle morphs on
         // click but never squashed under the finger, while
@@ -3686,30 +3647,6 @@ public class DownloadedActivity extends Activity {
                     Fx.tap(DownloadedActivity.this);
                     Fx.morph(v);
                     hideKeyboard(v);
-                }
-            });
-            nowToggle.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override public boolean onLongClick(View v) {
-                    // v4.62: resume mode has no session to stop —
-                    // hand the long-press to the strip, which
-                    // dismisses the saved spot instead of toasting
-                    // a phantom stop.
-                    // v12.58: same live recheck as the Toggle click (v11.89) — v11.89 fixed
-                    // the click but missed this long-press, while Settings v11.90 fixed both;
-                    // a stale-false flag here ACTION_STOPs a trackless service instead of
-                    // delegating to the strip dismiss (which the DB fix above makes live-aware).
-                    if (dlResumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) {
-                        android.view.View strip2 = findViewById(R.id.nowStrip);
-                        if (strip2 != null) return strip2.performLongClick();
-                        return true;
-                    }
-                    Intent svc = new Intent(DownloadedActivity.this, AudioService.class);
-                    svc.setAction(AudioService.ACTION_STOP);
-                    startService(svc);
-                    Fx.tap(DownloadedActivity.this);
-                    Fx.morph(v);
-                    Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "talk_stopped"), Toast.LENGTH_SHORT).show();
-                    return true;
                 }
             });
         }
@@ -5624,79 +5561,12 @@ public class DownloadedActivity extends Activity {
         // query cleared AND sort back to latest-download, via the
         // sort long-press's own reset steps (v4.14). An already
         // default view just blips.
-        if (clearBtn != null) clearBtn.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(DownloadedActivity.this);
-                Fx.morph(v);
-                // v4.21: a reset that leaves you mid-list is only half
-                // a reset — Main's reset-browse (v4.18) scrolls to the
-                // top, but this one re-sorted + cleared and stayed
-                // wherever the list sat. A real change (sort or query)
-                // now posts back to the top after the reload + filter;
-                // an already-default view still just blips, per v4.19.
-                boolean viewChanged = (dlSearch != null && dlSearch.getText().length() > 0)
-                        || dlFilterMode != 0;
-                // v4.95: the full reset also clears the library
-                // filter view — the mirror of Main's Home-nav
-                // reset (v4.19), so a reset always returns to the
-                // full shelf, never to a filtered view the listener
-                // forgot was on. The hint follows the mode.
-                boolean filterWas = dlFilterMode != 0;
-                if (dlFilterMode != 0) { dlFilterMode = 0; refreshDlFavHint(); }
-                if (dlSearch != null && dlSearch.getText().length() > 0) dlSearch.setText("");
-                // A filter-view reset with no sort change and no query
-                // reaches neither reload path above, so re-filter
-                // directly — otherwise the filtered shelf would sit
-                // there after its own reset. Harmless when another
-                // path already re-filtered (a second rebuild of the
-                // same shown set, no pour, no scroll).
-                // v12.37: the footer follows the filter reset too (see the
-                // filter-cycle note above) — without this the Up Next
-                // line kept naming the filtered next after the reset.
-                // v14.24 (slice 1678): the reset also changes the
-                // filter view (filtered -> all) — arm the same
-                // pour. When a sort change already re-filtered
-                // through loadList above, the shared key stands
-                // the second pass down, so it never double-pours.
-                if (filterWas) { dlFilterChange = true; applyDlFilter(); updateTotal(); }
-                if (viewChanged && dlListView != null)
-                    dlListView.post(new Runnable() { @Override public void run() { dlListView.setSelection(0); } });
-                return true;
-            }
-        });
         // v4.18: long-press the library search field itself clears
         // the query — the mirror of Main's search long-press
         // (v4.17). The ✕ button above still works; this is the
         // gesture for a thumb already on the keyboard row, and an
         // empty query just blips. The field's watcher re-runs the
         // filter, like a typed edit.
-        if (dlSearch != null) dlSearch.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(DownloadedActivity.this);
-                if (dlSearch.getText().length() > 0) dlSearch.setText("");
-                else {
-                    // v4.95: long-press an EMPTY library search
-                    // cycles the filter views — အားလုံး -> ★ သာ
-                    // -> အသစ်သာ -> အားလုံး — the mirror of the
-                    // chooser's v4.94 filter button. A non-empty
-                    // query still clears (v4.18), so the two
-                    // gestures never collide: clearing needs text,
-                    // filtering needs none. The filter runs through
-                    // applyDlFilter (never a reload, so the scroll
-                    // position and sort survive it), the hint gains
-                    // its prefix, and the keyboard hides — the
-                    // list just changed underneath it (v4.22 rule),
-                    // and no retype is imminent. An empty set just
-                    // says so; the filter still engages, and the
-                    // empty view carries its own word (below).
-                    // v13.75 (slice 1066): the cycle now delegates to
-                    // setDlFilterMode — the same body, so a chip tap
-                    // and the long-press can never disagree.
-                    // v17.20 cleanup: hidden filter cycle removed — empty-query long-press just blips.
-                }
-                return true;
-            }
-        });
         // the last header surface v2.08 missed (rows got it then).
         // Visual only; clicks still work (Fx.press returns false).
         for (int id : new int[]{R.id.btnDlPlayAll,
@@ -5741,36 +5611,6 @@ public class DownloadedActivity extends Activity {
         // start, so after scrolling away the playing row was a
         // hunt. A track outside the shown (filtered) list, or no
         // track at all, toasts instead of gliding nowhere.
-        if (dlHeaderView != null) dlHeaderView.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                if (service != null && service.hasTrack()) {
-                    String cur = service.getCurrentUrl();
-                    if (cur != null) {
-                        for (int i = 0; i < shownDl.size(); i++) {
-                            if (shownDl.get(i).file.getAbsolutePath().equals(cur)) {
-                                // v4.21: the glide path was silent — every
-                                // other scroll-to-playing long-press blips
-                                // on success (Main title v4.18, Talks title
-                                // v4.15, drawer title v4.15); the no-track
-                                // toast below stays silent, like theirs.
-                                Fx.tap(DownloadedActivity.this);
-                                // v4.28: same v4.22 keyboard rule as the
-                                // header tap above — a successful glide
-                                // moves the list, so the keyboard hides
-                                // with it; the no-track toast below is a
-                                // refusal and keeps the keyboard, like
-                                // the v4.22 empty-list refusals.
-                                hideKeyboard(v);
-                                glideToDlPath(cur);
-                                return true;
-                            }
-                        }
-                    }
-                }
-                Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "no_file_playing"), Toast.LENGTH_SHORT).show();
-                return true;
-            }
-        });
         // v2.19: premium library header entrance — the header used
         // to sit flat while the rows cascaded below it (v2.12), the
         // same top-dead pattern the Talks title (v2.16), Main header

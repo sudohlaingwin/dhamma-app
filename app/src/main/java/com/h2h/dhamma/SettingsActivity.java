@@ -246,17 +246,6 @@ public class SettingsActivity extends Activity {
         if (rowFont != null) rowFont.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Fx.morph(v); showFontDialog(); }
         });
-        if (rowFont != null) rowFont.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(SettingsActivity.this);
-                if (Prefs.fontSize(SettingsActivity.this) != 1) {
-                    Prefs.setFontSize(SettingsActivity.this, 1);
-                    Fx.morph(v);
-                    Fx.themeDip(root, new Runnable() { @Override public void run() { refresh(); } });
-                }
-                return true;
-            }
-        });
         // v9.11: language is ONE row (label + current language + ›) — the
         // 12 inline buttons were the clutter he named. Tap opens a
         // single-choice dialog with the 12 native names (Lang.NAMES),
@@ -274,16 +263,6 @@ public class SettingsActivity extends Activity {
         if (rowAltar != null) Fx.press(rowAltar);
         if (rowAltar != null) rowAltar.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Fx.morph(v); showAltarDialog(); }
-        });
-        if (rowAltar != null) rowAltar.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                int o35 = Prefs.altarPhoto(SettingsActivity.this);
-                if (o35 < 0) { Fx.tap(SettingsActivity.this); return true; }
-                Prefs.setAltarPhoto(SettingsActivity.this, -1);
-                Fx.morph(v);
-                Fx.themeDip(root, new Runnable() { @Override public void run() { refresh(); } });
-                return true;
-            }
         });
         // v15.51 (slice 1970): the "add widget to Home screen" row — one tap asks the launcher to pin the Dhamma widget (Play/Pause/Next + current talk, v12.67) to the home screen, so the listener never has to hunt the widget picker. The row is the Settings twin of the 1945 shortcut pin in shape only — different object (a live AppWidget, not a ShortcutManager shortcut), different API (AppWidgetManager.requestPinAppWidget, not requestPinShortcut), different surface (Settings Appearance, not the Talks info sheet). The row hides while pinning is impossible (API < 26, or a launcher that does not support pinned widgets — the 1945 gate idiom); the tap re-checks the gate fresh and the system pin dialog is the feedback, so no toast — a failed pin toasts open_failed, the shipped generic failure word.
         boolean widgetPin70 = WidgetPin.canPin(android.os.Build.VERSION.SDK_INT, android.os.Build.VERSION.SDK_INT >= 26 && android.appwidget.AppWidgetManager.getInstance(SettingsActivity.this) != null && android.appwidget.AppWidgetManager.getInstance(SettingsActivity.this).isRequestPinAppWidgetSupported());
@@ -314,28 +293,6 @@ public class SettingsActivity extends Activity {
         if (rowAdChoose != null) Fx.press(rowAdChoose);
         if (rowAdChoose != null) rowAdChoose.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Fx.morph(v); showAutoDlScopeDialog47(); }
-        });
-        if (rowAdChoose != null) rowAdChoose.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                if (Prefs.autoDlChosen(SettingsActivity.this) == null) { Fx.tap(SettingsActivity.this); return true; }
-                Prefs.setAutoDlChosen(SettingsActivity.this, null);
-                Fx.morph(v);
-                Fx.themeDip(root, new Runnable() { @Override public void run() { refresh(); } });
-                return true;
-            }
-        });
-        if (rowLanguage != null) rowLanguage.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                String o = Prefs.lang(SettingsActivity.this);
-                if ("my".equals(o)) { Fx.tap(SettingsActivity.this); return true; }
-                Prefs.setLang(SettingsActivity.this, "my");
-                Fx.morph(v);
-                // v10.00: same live-sync gap as the dialog pick above -- the
-                // long-press reset also left a playing card in the old language.
-                syncLiveService();
-                Fx.themeDip(root, new Runnable() { @Override public void run() { refresh(); } });
-                return true;
-            }
         });
         // v15.39 (slice 1903, his order 2026-11-21: speed row REMOVED — keep/remove decision = REMOVE; the row returns only on his order. Playback still honours the stored defaultSpeed; Fx.speedLabel stays for the card suffix).
         // v13.34 (Settings F5): every toggle/button listener below is
@@ -387,31 +344,6 @@ public class SettingsActivity extends Activity {
         // lives. The mark + note already name the app-level
         // block in that case (notiBlockedState), so the target
         // and the text can never disagree.
-        if (btnNoti != null) btnNoti.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(SettingsActivity.this);
-                Fx.morph(v);
-                try {
-                    Intent i;
-                    String blocked = blockedChannelId();
-                    if (blocked != null && !appNotiBlocked()) {
-                        i = new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS);
-                        i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
-                        i.putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, blocked);
-                    } else if (android.os.Build.VERSION.SDK_INT >= 26) {
-                        i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
-                        i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
-                    } else {
-                        i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                        i.setData(android.net.Uri.parse("package:" + getPackageName()));
-                    }
-                    startActivity(i);
-                } catch (Exception e) {
-                    android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "settings_open_failed"), android.widget.Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
         if (btnAutoplay != null) Fx.press(btnAutoplay);
         if (btnAutoplay != null) btnAutoplay.setOnClickListener(new View.OnClickListener() {
             // v2.89: same themeDip as the FX/data-saver toggles —
@@ -425,19 +357,6 @@ public class SettingsActivity extends Activity {
         // only ever reads ဖွင့်/ပိတ်, so an older listener could
         // never tell from the screen whether a finished talk
         // would continue or stop. Tap still flips silently.
-        if (btnAutoplay != null) btnAutoplay.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                boolean on = !Prefs.autoplay(SettingsActivity.this);
-                Prefs.setAutoplay(SettingsActivity.this, on);
-                Fx.morph(v);
-                Fx.themeDip(root, new Runnable() { @Override public void run() { refresh(); } });
-                android.widget.Toast.makeText(SettingsActivity.this,
-                        on ? Lang.t(SettingsActivity.this, "autoplay_next_on")
-                           : Lang.t(SettingsActivity.this, "autoplay_next_off"),
-                        android.widget.Toast.LENGTH_SHORT).show();
-                return true;
-            }
-        });
         // v5.12: repeat + shuffle controls — the v5.11 Room stack removal
         // orphaned both prefs (no screen could change them; the Room only
         // loads them in onCreate). They live here now, in the playback
@@ -481,18 +400,6 @@ public class SettingsActivity extends Activity {
         // reachable only through system Settings. Tap still flips
         // the toggle; a failed deep link toasts instead of
         // crashing.
-        if (btnBackground != null) btnBackground.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(SettingsActivity.this);
-                Fx.morph(v);
-                try {
-                    startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
-                } catch (Exception e) {
-                    android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "settings_open_failed"), android.widget.Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
         // v1.30: keep the screen on while listening (talks + Room screens
         // read this flag when they open)
         // v16.74 (slice 3049, D3): display/data toggles get
@@ -514,18 +421,6 @@ public class SettingsActivity extends Activity {
         // that page, and it was reachable only through system
         // Settings. Tap still flips the toggle; a failed deep
         // link toasts instead of crashing.
-        if (btnKeepScreen != null) btnKeepScreen.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(SettingsActivity.this);
-                Fx.morph(v);
-                try {
-                    startActivity(new Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
-                } catch (Exception e) {
-                    android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "settings_open_failed"), android.widget.Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
         // v1.40: freeze the Room's opening shrine photo instead of
         // switching it on every talk change (v1.39 behaviour is on).
         if (btnThemeAuto != null) Fx.press(btnThemeAuto);
@@ -547,19 +442,6 @@ public class SettingsActivity extends Activity {
         // each talk. With this, every Settings toggle now has a
         // long-press (system pages v4.17/4.18, sleep-cancel v4.15,
         // FX preview v4.17, these two consequence toasts v4.19).
-        if (btnThemeAuto != null) btnThemeAuto.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                boolean on = !Prefs.autoTheme(SettingsActivity.this);
-                Prefs.setAutoTheme(SettingsActivity.this, on);
-                Fx.morph(v);
-                Fx.themeDip(root, new Runnable() { @Override public void run() { refresh(); } });
-                android.widget.Toast.makeText(SettingsActivity.this,
-                        on ? Lang.t(SettingsActivity.this, "shrine_auto_on")
-                           : Lang.t(SettingsActivity.this, "shrine_auto_off"),
-                        android.widget.Toast.LENGTH_SHORT).show();
-                return true;
-            }
-        });
         // v4.14: RESTORED — the sleep, FX and data-saver buttons
         // showed live values but had no tap handler at all, so the
         // sleep timer was un-settable (its pref could only ever be
@@ -585,16 +467,6 @@ public class SettingsActivity extends Activity {
         // the picker, so the live countdown (v4.12) clears with it
         // and a running timer is cancelled via syncLiveService,
         // exactly as turning the timer off already did (v1.56).
-        if (rowSleep != null) rowSleep.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Prefs.setSleepMinutes(SettingsActivity.this, 0);
-                Fx.morph(v);
-                Fx.themeDip(root, new Runnable() { @Override public void run() { refresh(); } });
-                syncLiveService();
-                Fx.cancelEndOfTalkSleep(SettingsActivity.this); // v4.82
-                return true;
-            }
-        });
         if (btnFx != null) Fx.press(btnFx);
         if (btnFx != null) btnFx.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Prefs.setFxEnabled(SettingsActivity.this, !Prefs.fxEnabled(SettingsActivity.this)); Fx.morph(v); Fx.themeDip(root, new Runnable() { @Override public void run() { refresh(); } }); }
@@ -604,13 +476,6 @@ public class SettingsActivity extends Activity {
         // previewing with FX off used to mean previewing silence.
         // Fx.preview plays the blip + bell regardless of the
         // toggle, with no pref change; tap still flips FX on/off.
-        if (btnFx != null) btnFx.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.morph(v);
-                Fx.preview(SettingsActivity.this);
-                return true;
-            }
-        });
         if (btnDataSaver != null) Fx.press(btnDataSaver);
         if (btnDataSaver != null) btnDataSaver.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Prefs.setDataSaver(SettingsActivity.this, !Prefs.dataSaver(SettingsActivity.this)); Fx.morph(v); Fx.themeDip(root, new Runnable() { @Override public void run() { refresh(); } }); }
@@ -673,18 +538,6 @@ public class SettingsActivity extends Activity {
         // Tap still flips the toggle; a failed deep link (the
         // action needs newer system versions) toasts instead of
         // crashing.
-        if (btnDataSaver != null) btnDataSaver.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(SettingsActivity.this);
-                Fx.morph(v);
-                try {
-                    startActivity(new Intent(android.provider.Settings.ACTION_DATA_USAGE_SETTINGS));
-                } catch (Exception e) {
-                    android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "settings_open_failed"), android.widget.Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
         // v12.94: one row for all three clears (see showClearDataDialog).
         android.view.View rowClearData = findViewById(R.id.rowClearData);
         if (rowClearData != null) Fx.press(rowClearData);
@@ -815,20 +668,6 @@ public class SettingsActivity extends Activity {
         // Main's Player nav already uses) when a library session
         // is live and its file still exists; otherwise it opens
         // the library plain, exactly like a tap. Tap unchanged.
-        if (rowDownloaded != null) rowDownloaded.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.morph(v);
-                android.content.SharedPreferences sp =
-                        getSharedPreferences("dhamma", MODE_PRIVATE);
-                Intent li = new Intent(SettingsActivity.this, DownloadedActivity.class);
-                if ("lib".equals(sp.getString("lastKind", ""))) {
-                    String lp = sp.getString("lastLibPath", "");
-                    if (lp.length() > 0 && new java.io.File(lp).isFile()) li.putExtra("jumpPath", lp);
-                }
-                Fx.go(SettingsActivity.this, li);
-                return true;
-            }
-        });
         // v1.36: reset every setting to its default in one tap (history,
         // favourites, listened marks and downloads are untouched)
         android.view.View btnResetAll = findViewById(R.id.btnResetAll);
@@ -1087,18 +926,6 @@ public class SettingsActivity extends Activity {
         // line the listener can actually visit. Tap on the line
         // does nothing, as before; no page, or no browser, toasts.
         View aboutSrc = findViewById(R.id.aboutSrc);
-        if (aboutSrc != null) aboutSrc.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) {
-                Fx.tap(SettingsActivity.this);
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW,
-                            android.net.Uri.parse("https://www.dhammadownload.com/audioinmyanmar.htm")));
-                } catch (Exception e) {
-                    android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "open_failed"), android.widget.Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
         // v4.41: mini-player strip wiring — same routes as Main's
         // strip (v4.15/v4.30): tap returns to the player (library
         // file still on disk -> library, else the Room talk), the
@@ -1177,40 +1004,6 @@ public class SettingsActivity extends Activity {
                     Fx.goShared(SettingsActivity.this, i, findViewById(R.id.nowStripPhoto));
                 }
             });
-            settingsStrip.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override public boolean onLongClick(View v) {
-                    // v4.64: in resume mode there is no session to
-                    // stop — a long-press dismisses the saved spot
-                    // instead (Main v4.60 mirror: lastPos only, the
-                    // talk itself untouched, next sync hides it).
-                    // v12.58: same live recheck as the transport buttons (v11.90) — the cached
-                    // flag can lag a just-died session by up to one 1s tick, and a stale-false
-                    // flag here ACTION_STOPs a trackless service (phantom "talk_stopped" toast,
-                    // saved spot NOT dismissed) instead of dismissing it. (Talks v12.57 fixed
-                    // the same site; Settings/Downloaded mirrors are the cross-screen sweep.)
-                    if (settingsResumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) {
-                        // v5.34: same as Main's dismiss — the
-                        // per-talk spot goes with the global one.
-                        String dismissUrl = getSharedPreferences("dhamma", MODE_PRIVATE)
-                                .getString("lastPosUrl", "");
-                        getSharedPreferences("dhamma", MODE_PRIVATE).edit()
-                                .putInt("lastPos", 0).putString("lastPosUrl", "").apply();
-                        if (dismissUrl.length() > 0) Prefs.talkPosRemoveBoth(SettingsActivity.this, dismissUrl);
-                        Fx.tap(SettingsActivity.this);
-                        Fx.morph(v);
-                        android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "hist_cleared"), android.widget.Toast.LENGTH_SHORT).show();
-                        syncSettingsStrip();
-                        return true;
-                    }
-                    Intent svc = new Intent(SettingsActivity.this, AudioService.class);
-                    svc.setAction(AudioService.ACTION_STOP);
-                    startService(svc);
-                    Fx.tap(SettingsActivity.this);
-                    Fx.morph(v);
-                    android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "talk_stopped"), android.widget.Toast.LENGTH_SHORT).show();
-                    return true;
-                }
-            });
         }
         // v16.62 (slice 2931, D2): the strip toggle morphs on
         // click but never squashed under the finger, while
@@ -1240,27 +1033,6 @@ public class SettingsActivity extends Activity {
                     startService(svc);
                     Fx.tap(SettingsActivity.this);
                     Fx.morph(v);
-                }
-            });
-            settingsStripToggle.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override public boolean onLongClick(View v) {
-                    // v4.64: resume mode has no session to stop —
-                    // hand the long-press to the strip, which
-                    // dismisses the saved spot (Main v4.60 mirror).
-                    // v11.90: same live recheck as the click above — a stale-false flag here
-                    // ACTION_STOPs a trackless service instead of dismissing the saved spot.
-                    if (settingsResumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) {
-                        android.view.View strip2 = findViewById(R.id.nowStrip);
-                        if (strip2 != null) return strip2.performLongClick();
-                        return true;
-                    }
-                    Intent svc = new Intent(SettingsActivity.this, AudioService.class);
-                    svc.setAction(AudioService.ACTION_STOP);
-                    startService(svc);
-                    Fx.tap(SettingsActivity.this);
-                    Fx.morph(v);
-                    android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "talk_stopped"), android.widget.Toast.LENGTH_SHORT).show();
-                    return true;
                 }
             });
         }
