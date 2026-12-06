@@ -358,8 +358,14 @@ public class DownloadedActivity extends Activity {
     private void refreshDlFavHint() {
         if (dlSearchField == null) return;
         String base = Lang.t(DownloadedActivity.this, "dl_search_hint");
+        // v17.16 (slice 3257, FIX): modes 3/4/5 name
+        // themselves in the hint too, glyph-only like
+        // mode 1's star -- listened, bookmarked, playlist.
         dlSearchField.setHint(dlFilterMode == 1 ? "★ " + base
-                : dlFilterMode == 2 ? Lang.t(DownloadedActivity.this, "dl_hint_new_prefix") + base : base);
+                : dlFilterMode == 2 ? Lang.t(DownloadedActivity.this, "dl_hint_new_prefix") + base
+                : dlFilterMode == 3 ? "✓ " + base
+                : dlFilterMode == 4 ? "🔖 " + base
+                : dlFilterMode == 5 ? "📋 " + base : base);
     }
 
     private void refreshLibMarkCache() {
@@ -2212,6 +2218,19 @@ public class DownloadedActivity extends Activity {
         // favourite toggle re-renders the row on the next tick
         // instead of waiting for a new pick.
         boolean fav66 = path66 != null && libFavFiles.contains(DlContinuePick.fileName(path66));
+        // v17.16 (slice 3257, D6): the Continue card names
+        // the resume file's bookmark/playlist counts after
+        // its star -- lib caches by filename, the same
+        // DlContinuePick.fileName key the star reads. Both
+        // counts ride key66 below, so a mark filed
+        // elsewhere repaints the card.
+        int bm66 = 0, pl66 = 0;
+        if (path66 != null) {
+            Integer bmN66 = libBmCount3237.get(DlContinuePick.fileName(path66));
+            if (bmN66 != null && bmN66.intValue() > 0) bm66 = bmN66.intValue();
+            Integer plN66 = libPlCount3242.get(DlContinuePick.fileName(path66));
+            if (plN66 != null && plN66.intValue() > 0) pl66 = plN66.intValue();
+        }
         // v16.07 (slice 2312): the remaining time — total length minus the resume position, via the 2301 single-get idiom; null/<=0/overrun all read 0, so the row keeps today's text.
         long remMs66 = 0;
         float hairFrac2844 = 0f;
@@ -2225,7 +2244,7 @@ public class DownloadedActivity extends Activity {
                 if (hairFrac2844 < 0.03f) hairFrac2844 = 0.03f;
             }
         }
-        String key66 = path66 == null ? "" : path66 + "|" + posMs66 + "|" + sd66 + "|" + (fav66 ? "1" : "0") + "|" + remMs66 + "|" + Math.round(hairFrac2844 * 1000);
+        String key66 = path66 == null ? "" : path66 + "|" + posMs66 + "|" + sd66 + "|" + (fav66 ? "1" : "0") + "|" + remMs66 + "|" + Math.round(hairFrac2844 * 1000) + "|" + bm66 + "|" + pl66; // v17.16 (slice 3257, D6)
         if (key66.equals(dlContinuePickKey)) return;
         dlContinuePickKey = key66;
         dlContinuePickPath = path66;
@@ -2253,7 +2272,7 @@ public class DownloadedActivity extends Activity {
         // already rides key66.
         String pctSuf2860 = qTotalPctSuf2337(hairFrac2844);
         if (dlContinueTitle != null && e66 != null)
-            dlContinueTitle.setText((sd66.length() > 0 ? sd66 + " · " : "") + e66.title + (fav66 ? " ★" : "") + " · " + Fx.fmtTime(posMs66) + qTotalRemainSuf2312(remMs66) + pctSuf2860);
+            dlContinueTitle.setText((sd66.length() > 0 ? sd66 + " · " : "") + e66.title + (fav66 ? " ★" : "") + (bm66 > 0 ? " 🔖" + bm66 : "") + (pl66 > 0 ? " 📋" + pl66 : "") + " · " + Fx.fmtTime(posMs66) + qTotalRemainSuf2312(remMs66) + pctSuf2860); // v17.16 (slice 3257, D6)
         paintDlContinueHair2844(hairFrac2844, path66);
         if (dlContinueRow.getVisibility() != android.view.View.VISIBLE) {
             dlContinueRow.setVisibility(android.view.View.VISIBLE);
@@ -20651,6 +20670,11 @@ public class DownloadedActivity extends Activity {
             dlFilterGuardDone73 = true;
             if (dlFilterMode == 1 && libFavFiles.isEmpty()) dlFilterMode = 0;
             if (dlFilterMode == 2 && allDlListened()) dlFilterMode = 0;
+            // v17.16 (slice 3257, FIX): the listened-only
+            // restore arm the guard never had -- a restored
+            // mode-3 view whose listened set emptied while
+            // this screen was dead falls back like the rest.
+            if (dlFilterMode == 3 && libListenedFiles.isEmpty()) dlFilterMode = 0;
             // v17.15 (slice 3252, D3+D4): a restored
             // bookmark/playlist view whose cache emptied
             // while this screen was dead falls back too.
@@ -22122,9 +22146,21 @@ public class DownloadedActivity extends Activity {
                         String nxSd66 = libSayadawMap.get(nx.file.getName());
                         String nxSdSuffix66 = (nxSd66 != null && nxSd66.length() > 0)
                                 ? " · " + nxSd66 : "";
+                        // v17.16 (slice 3257, D4): the footer
+                        // Up Next line names the imminent
+                        // file's bookmark/playlist counts too
+                        // -- the shelf rows carry them
+                        // (v17.12/v17.13), this line stopped
+                        // at the check. Existing lib caches
+                        // by filename, inline after the check
+                        // leg, before the resume leg, hidden 0.
+                        Integer nxBm3257 = libBmCount3237.get(nx.file.getName());
+                        Integer nxPl3257 = libPlCount3242.get(nx.file.getName());
                         upNextLine = "\n" + Lang.t(DownloadedActivity.this, "next_prefix") + nx.title + nxSdSuffix66 + nxQueueMark
                                 + (libFavFiles.contains(nx.file.getName()) ? " ★" : "")
                                 + (libListenedFiles.contains(nx.file.getName()) ? " ✓" : "")
+                                + (nxBm3257 != null && nxBm3257.intValue() > 0 ? " 🔖" + nxBm3257.intValue() : "")
+                                + (nxPl3257 != null && nxPl3257.intValue() > 0 ? " 📋" + nxPl3257.intValue() : "")
                                 + (nxRp != null ? " ↺ " + fmtDlTime(nxRp) : "") + upNextDurSuf2861(nx.file.getAbsolutePath()) + qTotSuf2301 + qTotRemSuf2327;
                     }
                 }

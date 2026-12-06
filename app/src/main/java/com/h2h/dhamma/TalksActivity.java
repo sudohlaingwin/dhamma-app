@@ -4601,6 +4601,7 @@ public class TalksActivity extends Activity {
         android.widget.TextView countsTv2779 = (android.widget.TextView) v.findViewById(R.id.infoCounts);
         if (countsTv2779 != null) {
             int heard2779 = 0, starred2779 = 0, dl2779 = 0;
+            int bm3257 = 0, pl3257 = 0; // v17.16 (slice 3257, D7)
             try {
                 java.util.Set<String> pl2779 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("playedTalks", null);
                 java.util.Set<String> ft2779 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
@@ -4609,12 +4610,23 @@ public class TalksActivity extends Activity {
                     if (pl2779 != null && pl2779.contains(id2779)) heard2779++;
                     if (ft2779 != null && ft2779.contains(id2779)) starred2779++;
                     try { if (isTalkDownloaded(t.url)) dl2779++; } catch (Exception ignored) {}
+                    // v17.16 (slice 3257, D7): bookmark/
+                    // playlist sums over this list from the
+                    // talk caches by identity -- the Talks
+                    // header loop (v17.14) verbatim, so the
+                    // sheet and the header always agree.
+                    Integer bmN3257 = talkBmCount3237.get(id2779);
+                    if (bmN3257 != null) bm3257 += bmN3257.intValue();
+                    Integer plN3257 = talkPlCount3242.get(id2779);
+                    if (plN3257 != null) pl3257 += plN3257.intValue();
                 }
             } catch (Exception ignored) {}
             String counts2779 = "";
             if (heard2779 > 0) counts2779 += "\u2713 " + heard2779;
             if (starred2779 > 0) counts2779 += (counts2779.length() > 0 ? " \u00B7 " : "") + "\u2605 " + starred2779;
             if (dl2779 > 0) counts2779 += (counts2779.length() > 0 ? " \u00B7 " : "") + "\u2B07 " + dl2779;
+            if (bm3257 > 0) counts2779 += (counts2779.length() > 0 ? " \u00B7 " : "") + "🔖 " + bm3257; // v17.16 (slice 3257, D7)
+            if (pl3257 > 0) counts2779 += (counts2779.length() > 0 ? " \u00B7 " : "") + "📋 " + pl3257; // v17.16 (slice 3257, D7)
             if (counts2779.length() > 0) countsTv2779.setText(counts2779);
             else countsTv2779.setVisibility(android.view.View.GONE);
         }
@@ -5224,6 +5236,7 @@ public class TalksActivity extends Activity {
         String pickId2844 = "";
         String key32 = "";
         boolean fav32 = false;
+        int bm32 = 0, pl32 = 0; // v17.16 (slice 3257, D5)
         if (talks != null && !talks.isEmpty() && visibleHits == null) {
             java.util.List<Prefs.HistEntry> recent = Prefs.statsRecent(TalksActivity.this);
             java.util.List<String> pageIds = new java.util.ArrayList<String>();
@@ -5254,6 +5267,16 @@ public class TalksActivity extends Activity {
                 // so a favourite toggle re-renders the row on the
                 // next tick instead of waiting for a new pick.
                 fav32 = talkFavCache != null && id32 != null && talkFavCache.contains(id32);
+                // v17.16 (slice 3257, D5): the Continue card
+                // names the resume talk's bookmark/playlist
+                // counts after its star -- id32 is already
+                // the identity form the talk caches key on.
+                // Both counts ride key32 below, so a mark
+                // filed in the Room repaints the card.
+                Integer bmN32 = id32 == null ? null : talkBmCount3237.get(id32);
+                if (bmN32 != null && bmN32.intValue() > 0) bm32 = bmN32.intValue();
+                Integer plN32 = id32 == null ? null : talkPlCount3242.get(id32);
+                if (plN32 != null && plN32.intValue() > 0) pl32 = plN32.intValue();
                 // v16.08 (slice 2320): the remaining time — total length minus the resume position, via the 2302 two-leg idiom; null/<=0/overrun all read 0, so the row keeps today's text.
                 Talk t32 = talks.get(idx);
                 if (t32 != null && t32.url != null) {
@@ -5275,7 +5298,7 @@ public class TalksActivity extends Activity {
                     }
                 }
                 pickId2844 = id32 == null ? "" : id32;
-                key32 = id32 + "|" + posMs + "|" + (fav32 ? "1" : "0") + "|" + remMs32 + "|" + Math.round(hairFrac2844 * 1000);
+                key32 = id32 + "|" + posMs + "|" + (fav32 ? "1" : "0") + "|" + remMs32 + "|" + Math.round(hairFrac2844 * 1000) + "|" + bm32 + "|" + pl32; // v17.16 (slice 3257, D5)
             }
         }
         if (key32.equals(continuePickKey)) return;
@@ -5300,7 +5323,7 @@ public class TalksActivity extends Activity {
         // per-mille bucket already rides key32.
         String pctSuf2860 = qTotalPctSuf2336(hairFrac2844);
         if (talkContinueTitle != null && t != null)
-            talkContinueTitle.setText(t.title + (fav32 ? " ★" : "") + " · " + Fx.fmtTime(posMs) + qTotalRemainSuf2320(remMs32) + pctSuf2860);
+            talkContinueTitle.setText(t.title + (fav32 ? " ★" : "") + (bm32 > 0 ? " 🔖" + bm32 : "") + (pl32 > 0 ? " 📋" + pl32 : "") + " · " + Fx.fmtTime(posMs) + qTotalRemainSuf2320(remMs32) + pctSuf2860); // v17.16 (slice 3257, D5)
         paintTalkContinueHair2844(hairFrac2844, pickId2844);
         if (talkContinueRow.getVisibility() != android.view.View.VISIBLE) {
             talkContinueRow.setVisibility(android.view.View.VISIBLE);
@@ -24500,6 +24523,16 @@ public class TalksActivity extends Activity {
                         .getStringSet("playedTalks", null);
                 if (pl64 != null && pl64.contains(SiteHttp.identityUrl(fxHead.url))) fxMark += " ✓";
             } catch (Exception ignored) {}
+            // v17.16 (slice 3257, D3): the chooser header Up
+            // Next line names the imminent talk's bookmark/
+            // playlist counts too -- the rows carry them
+            // (v17.12/v17.13), this line stopped at the
+            // check. Existing talk caches by identity,
+            // hidden when 0, before the resume mark.
+            Integer fxBm3257 = talkBmCount3237.get(SiteHttp.identityUrl(fxHead.url));
+            if (fxBm3257 != null && fxBm3257.intValue() > 0) fxMark += " 🔖" + fxBm3257.intValue();
+            Integer fxPl3257 = talkPlCount3242.get(SiteHttp.identityUrl(fxHead.url));
+            if (fxPl3257 != null && fxPl3257.intValue() > 0) fxMark += " 📋" + fxPl3257.intValue();
             int fxRp = Prefs.talkPosGet(TalksActivity.this, fxHead.url);
             if (fxRp <= 5000 && fxDl) {
                 String fxDlFn = talkDlFileCache.get(fxHead.url);
@@ -24592,8 +24625,16 @@ public class TalksActivity extends Activity {
                     nxRp = Prefs.talkPosGet(TalksActivity.this, nxDlPath);
                 }
             }
+            // v17.16 (slice 3257, D3): in-list twin of the
+            // foreign branch above -- counts from the same
+            // talk caches by identity, inline after the
+            // check leg, before the resume leg, hidden 0.
+            Integer nxBm3257 = talkBmCount3237.get(SiteHttp.identityUrl(nx.url));
+            Integer nxPl3257 = talkPlCount3242.get(SiteHttp.identityUrl(nx.url));
             header += "\n" + Lang.t(TalksActivity.this, "next_prefix") + nx.title + nxMark + (nxFav ? " ★" : "")
                     + (nxPlayed ? " ✓" : "")
+                    + (nxBm3257 != null && nxBm3257.intValue() > 0 ? " 🔖" + nxBm3257.intValue() : "")
+                    + (nxPl3257 != null && nxPl3257.intValue() > 0 ? " 📋" + nxPl3257.intValue() : "")
                     + (nxRp > 5000 ? " ↺ " + Fx.fmtTime(nxRp) : "") + upNextDurSuf2861(nx.url, nxDl) + qTotSuf2300 + qTotRemSuf2328;
         }
         // v15.31 (slice 1824): snapshot the header text BEFORE the

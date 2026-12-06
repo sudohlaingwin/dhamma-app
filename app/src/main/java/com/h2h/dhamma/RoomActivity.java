@@ -1722,6 +1722,16 @@ public class RoomActivity extends Activity {
                 else if (dlProgress.containsKey(fxUp.url)) fxMark += " ⏳" + dlProgress.get(fxUp.url) + "%";
                 if (favSet.contains(SiteHttp.identityUrl(fxUp.url))) fxMark += " ★";
                 if (playedSet.contains(SiteHttp.identityUrl(fxUp.url))) fxMark += " ✓";
+                // v17.16 (slice 3257, D1): the main Up Next line
+                // names the imminent talk's bookmark/playlist
+                // counts too -- the drawer rows carry them
+                // (v17.12/v17.13) but this line stopped at the
+                // check. Existing drawer caches by identity,
+                // hidden when 0, before the resume mark.
+                Integer fxBm3257 = drawerBmCount3237.get(SiteHttp.identityUrl(fxUp.url));
+                if (fxBm3257 != null && fxBm3257.intValue() > 0) fxMark += " 🔖" + fxBm3257.intValue();
+                Integer fxPl3257 = drawerPlCount3242.get(SiteHttp.identityUrl(fxUp.url));
+                if (fxPl3257 != null && fxPl3257.intValue() > 0) fxMark += " 📋" + fxPl3257.intValue();
                 int fxRp = Prefs.talkPosGet(RoomActivity.this, fxUp.url);
                 if (fxRp <= 5000 && isDownloadedFile(fxUp.url)) {
                     String fxDlName = downloadedFileName(fxUp.url);
@@ -1756,6 +1766,13 @@ public class RoomActivity extends Activity {
                     else if (dlProgress.containsKey(nxTalk.url)) nxMark += " ⏳" + dlProgress.get(nxTalk.url) + "%";
                     if (favSet.contains(SiteHttp.identityUrl(nxTalk.url))) nxMark += " ★";
                     if (playedSet.contains(SiteHttp.identityUrl(nxTalk.url))) nxMark += " ✓";
+                    // v17.16 (slice 3257, D1): in-list twin of
+                    // the foreign branch above -- same caches,
+                    // same order, hidden when 0.
+                    Integer nxBm3257 = drawerBmCount3237.get(SiteHttp.identityUrl(nxTalk.url));
+                    if (nxBm3257 != null && nxBm3257.intValue() > 0) nxMark += " 🔖" + nxBm3257.intValue();
+                    Integer nxPl3257 = drawerPlCount3242.get(SiteHttp.identityUrl(nxTalk.url));
+                    if (nxPl3257 != null && nxPl3257.intValue() > 0) nxMark += " 📋" + nxPl3257.intValue();
                     int nxRp = Prefs.talkPosGet(RoomActivity.this, nxTalk.url);
                     if (nxRp <= 5000 && isDownloadedFile(nxTalk.url)) {
                         String nxDlName = downloadedFileName(nxTalk.url);
@@ -9160,6 +9177,16 @@ if (snd65 >= 0) currentIndex = snd65;
                             else if (dlProgress.containsKey(fxUp.url)) fxMark += " ⏳" + dlProgress.get(fxUp.url) + "%";
                             if (favSet.contains(SiteHttp.identityUrl(fxUp.url))) fxMark += " ★";
                             if (playedSet.contains(SiteHttp.identityUrl(fxUp.url))) fxMark += " ✓";
+                            // v17.16 (slice 3257, D2): the drawer
+                            // header Up Next line names the
+                            // bookmark/playlist counts too, in
+                            // lockstep with the main line (D1)
+                            // it restates -- same drawer caches
+                            // by identity, hidden when 0.
+                            Integer fxBm3257 = drawerBmCount3237.get(SiteHttp.identityUrl(fxUp.url));
+                            if (fxBm3257 != null && fxBm3257.intValue() > 0) fxMark += " 🔖" + fxBm3257.intValue();
+                            Integer fxPl3257 = drawerPlCount3242.get(SiteHttp.identityUrl(fxUp.url));
+                            if (fxPl3257 != null && fxPl3257.intValue() > 0) fxMark += " 📋" + fxPl3257.intValue();
                             int fxRp = Prefs.talkPosGet(RoomActivity.this, fxUp.url);
                             if (fxRp <= 5000 && isDownloadedFile(fxUp.url)) {
                                 String fxDlName = downloadedFileName(fxUp.url);
@@ -9236,6 +9263,13 @@ int nxIdx = peekNextIndex(); // v4.32: Up Next names the queued head first
                         // the write, so the marks appear within one
                         // 500ms tick of a finish or a spot landing.
                         if (playedSet.contains(SiteHttp.identityUrl(nx.url))) nxMark += " ✓";
+                        // v17.16 (slice 3257, D2): in-list twin
+                        // of the foreign branch above -- same
+                        // caches, same order, hidden when 0.
+                        Integer nxBm3257 = drawerBmCount3237.get(SiteHttp.identityUrl(nx.url));
+                        if (nxBm3257 != null && nxBm3257.intValue() > 0) nxMark += " 🔖" + nxBm3257.intValue();
+                        Integer nxPl3257 = drawerPlCount3242.get(SiteHttp.identityUrl(nx.url));
+                        if (nxPl3257 != null && nxPl3257.intValue() > 0) nxMark += " 📋" + nxPl3257.intValue();
                         int nxRp = Prefs.talkPosGet(RoomActivity.this, nx.url);
                         if (nxRp <= 5000 && isDownloadedFile(nx.url)) {
                             String nxDlName = downloadedFileName(nx.url);
