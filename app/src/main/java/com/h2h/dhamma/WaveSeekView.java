@@ -55,48 +55,16 @@ public class WaveSeekView extends View {
     // v4.13: drag readout paint, configured in init().
     private final Paint dragTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int bufferedPercent = 0;
-    // v15.28 (slice 1805): the buffered-ahead tint edge glides —
-    // the shown value below is what onDraw paints, eased toward
-    // the target over 400ms, so the tint creeps between the 500ms
-    // polls instead of stepping. At rest shown == target, so a
-    // settled wave is pixel-identical.
-    private float bufferedShown = 0f;
-    private android.animation.ValueAnimator bufferedAnim;
     // v12.64: bookmark pins — premium backlog #1. Gold pins on the
     // wave at each saved minute of the sounding talk (the Room feeds
     // them via setBookmarks on every track change / add / delete).
-    // A tap landing within 14dp of a pin glides the scrub to that
-    // exact minute instead of the finger's x (v15.36, slice
-    // 1852 — the landing used to snap there in one frame), so a
-    // bookmark is a one-tap jump; the Room reads the snapped
-    // value after the release commit and toasts the time.
-    // Dragging away from the pin scrubs normally — the glide
-    // only owns the landing.
+    // A tap landing within 14dp of a pin snaps the scrub to that
+    // exact minute instead of the finger's x, so a bookmark is
+    // a one-tap jump; the Room reads the snapped value after
+    // the release commit and toasts the time. Dragging away
+    // from the pin scrubs normally.
     private java.util.List<Integer> bookmarks;
     private int snappedBookmarkMs = -1;
-    // v15.36 (slice 1852): bookmark pin-tap glide state — the
-    // pin landing used to jump the bar to the pin in one frame
-    // (v12.64 scrubTo on DOWN); the glide animates it there
-    // instead. pinGlideAnim is the running glide (null when
-    // still); pinGlideTargetMs is the pin it is gliding to,
-    // so finishPinGlide can land exactly on it even after the
-    // animator is cancelled.
-    private android.animation.ValueAnimator pinGlideAnim = null;
-    private int pinGlideTargetMs = -1;
-    // v15.32 (slice 1827): the pin arrival fade — see setBookmarks.
-    // v15.32 (slice 1832): the pin departure fade — a clear glides
-    // the set out over the same 250ms instead of snapping it off
-    // (the 1827 fade-in's missing half); fadingBookmarks holds the
-    // leaving set while it fades, so a new arrival can still start
-    // from 0 and a tap never snaps to a leaving pin (touch reads
-    // bookmarks only). pinAlpha is what onDraw paints: 0 = pins
-    // hidden, 1 = fully in. No animator alive always means
-    // pinAlpha == 1 while pins exist (0 while none) — the v15.28
-    // buffered rule restated; a fade-out in flight is the only
-    // mid-alpha state, and it always owns the animator.
-    private android.animation.ValueAnimator pinFadeAnim;
-    private float pinAlpha = 0f;
-    private java.util.List<Integer> fadingBookmarks;
     private final Paint bookmarkPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.Path bookmarkPath = new android.graphics.Path();
     private int max = 0;
@@ -132,10 +100,8 @@ public class WaveSeekView extends View {
             if (!dragging || longPressFired) return;
             longPressFired = true;
             longPressArmed = false;
-            cancelPinGlide();
             snappedBookmarkMs = -1;
             animateSwell(1f, 200);
-            animateReadout(0f, 200);
             performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
             dragging = false;
             activePointerId = -1;
@@ -203,40 +169,6 @@ public class WaveSeekView extends View {
             }
         });
         swellAnim.start();
-    }
-    // v14.18: drag-readout fade — the v4.13 scrub-time readout used
-    // to pop in at full alpha the instant a finger landed and vanish
-    // in one frame the instant it lifted, while the swell around it
-    // eases (v2.53: 120ms in, 200ms out) — the one instant change
-    // left in the scrub itself. The readout now rides the swell's
-    // own rhythm: it fades 0->1 over the same 120ms on touch-down
-    // and melts 1->0 over the same 200ms on lift, so the time and
-    // the bars swell and settle together. The fade-out runs after
-    // dragging clears (onDraw keys on readoutAlpha, not dragging),
-    // so the time lingers briefly at the scrub target instead of
-    // blinking out; a re-touch mid-fade-out cancels and fades back
-    // in from the current alpha, exactly like the swell. The
-    // TalkBack path never shows the readout (no dragging), so it
-    // never calls this; detach cancels and resets, like the swell.
-    private float readoutAlpha = 0f;
-    private android.animation.ValueAnimator readoutAnim;
-    private void animateReadout(float target, long durationMs) {
-        if (readoutAnim != null) readoutAnim.cancel();
-        readoutAnim = null;
-        float from = readoutAlpha;
-        dragTextPaint.setAlpha((int) (255f * readoutAlpha));
-        if (from == target) return;
-        readoutAnim = android.animation.ValueAnimator.ofFloat(from, target);
-        readoutAnim.setDuration(durationMs);
-        readoutAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        readoutAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                readoutAlpha = (Float) a.getAnimatedValue();
-                dragTextPaint.setAlpha((int) (255f * readoutAlpha));
-                invalidate();
-            }
-        });
-        readoutAnim.start();
     }
     // v3.15: premium ripple ramp-in — the v2.52 wave bars used to jump
     // from flat (never played) to the full +/-10% ripple in a single
@@ -468,46 +400,11 @@ public class WaveSeekView extends View {
         sleepFading = f;
         applyRippleTarget();
     }
-    // v14.18: pause/play dim ease — the v4.13 dim used to snap the
-    // three bar paints (and the playhead dot, which shares
-    // playedPaint) straight between full and ~0.55 alpha the instant
-    // setPlaying flipped, while the glow around it fades (v2.33) and
-    // the ripple freezes or ramps — the one instant change left in
-    // the play/pause transition. The dim now eases over 200ms
-    // (decelerate), the same window as the swell-out, so a pause
-    // settles instead of blinking dim and a play brightens while
-    // the ripple ramps back in (v3.15). Change-only like the
-    // buffering/duck/fade targets: a poll tick re-entering a settled
-    // dim or an already-running ease toward the same target is a
-    // no-op, so the 500ms poll can never restart the fade; a
-    // mid-fade flip eases on from the current alpha. Detach cancels
-    // the animator and keeps the value, like the ripple amplitude.
-    private float dimAlphaF = 255f;
-    private android.animation.ValueAnimator dimAnim;
-    private float dimAnimTarget = 255f;
-    private void applyDim(float a) {
-        dimAlphaF = a;
-        int ia = Math.round(a);
+    // Paused dim (v4.13) applies instantly.
+    private void applyDim(int ia) {
         playedPaint.setAlpha(ia);
         bufferedPaint.setAlpha(ia);
         restPaint.setAlpha(ia);
-    }
-    private void animateDim(float target) {
-        if (dimAnim != null && dimAnimTarget == target) return;
-        if (Math.abs(dimAlphaF - target) < 0.5f) { applyDim(target); return; }
-        if (dimAnim != null) dimAnim.cancel();
-        dimAnim = null;
-        dimAnimTarget = target;
-        dimAnim = android.animation.ValueAnimator.ofFloat(dimAlphaF, target);
-        dimAnim.setDuration(200);
-        dimAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        dimAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                applyDim((Float) a.getAnimatedValue());
-                invalidate();
-            }
-        });
-        dimAnim.start();
     }
     private boolean playing = false;
     private final Runnable waveTick = new Runnable() {
@@ -527,12 +424,7 @@ public class WaveSeekView extends View {
         // view lands dim even when the poll's first call matches
         // the default flag. The error-flat (v4.10) and the frozen
         // pause shape are untouched — only their brightness moves.
-        // v14.18: the dim eases (animateDim, 200ms) instead of
-        // snapping — see the field note above; the every-call
-        // property is kept (animateDim no-ops on a settled dim),
-        // and a recreated view eases to dim on its first poll
-        // call, masked by the Room's own entrance pour.
-        animateDim(p ? 255f : 140f);
+        applyDim(p ? 255 : 140);
         if (p == playing) return;
         if (!p) {
             // v2.76: freeze the phase before flipping, so the next
@@ -603,36 +495,6 @@ public class WaveSeekView extends View {
         }
         if (swellAnim != null) swellAnim.cancel(); // v2.53: no off-screen swell tick
         swellAnim = null;
-        // v14.18: no off-screen readout fade or dim tick — the
-        // readout resets (a re-attached view starts with no
-        // readout, like a fresh drag), the dim value is kept like
-        // the ripple amplitude, so the next setPlaying re-targets
-        // from wherever it froze.
-        if (readoutAnim != null) readoutAnim.cancel();
-        readoutAnim = null;
-        readoutAlpha = 0f;
-        dragTextPaint.setAlpha(255);
-        if (dimAnim != null) dimAnim.cancel();
-        dimAnim = null;
-        // v15.28 (slice 1805): no off-screen buffered glide — the
-        // animator is cancelled and the shown value snaps to the
-        // target, so a re-attached view never sits frozen at a
-        // stale tint: no animator alive always means shown ==
-        // target, and the next poll re-targets from the true value.
-        if (bufferedAnim != null) bufferedAnim.cancel();
-        bufferedAnim = null;
-        bufferedShown = bufferedPercent;
-        // v15.32 (slice 1827): no off-screen pin fade — the animator
-        // is cancelled and the alpha snaps to its target, so a
-        // re-attached view never sits frozen mid-fade: no animator
-        // alive always means pinAlpha == 1 while pins exist (0
-        // while none), the v15.28 buffered rule restated.
-        // v15.32 (slice 1832): the leaving set dies with the view
-        // too — a fade-out in flight never outlives a detach.
-        if (pinFadeAnim != null) { pinFadeAnim.cancel(); pinFadeAnim = null; }
-        cancelPinGlide(); // v15.36 (slice 1852): no off-screen pin glide tick
-        fadingBookmarks = null;
-        pinAlpha = (bookmarks == null ? 0f : 1f);
         // v3.65: same stop-ease guard, detach side — the flag used
         // to be read AFTER the cancel, so a synchronous end action
         // (v3.19 behaviour) cleared the flag first and the detach
@@ -690,68 +552,16 @@ public class WaveSeekView extends View {
     // v4.06: percent of duration buffered (0-100, streams only).
     // Invalidates only on change, so the 500ms Room poll costs
     // nothing once buffering settles at 100.
-    // v15.28 (slice 1805): the tint edge glides instead of stepping
-    // — the poll's setBufferedPercent used to land the new value in
-    // one frame, so on a slow stream the buffered tint jumped in
-    // big steps (12 -> 31 -> 58) every 500ms while the gold played
-    // edge beside it glides smoothly (v2.20 poll glide): the one
-    // still element left in the wave. The shown value now eases
-    // toward each new target over 400ms (DecelerateInterpolator,
-    // the rippleAmp ramp's own rhythm), re-targeting mid-glide
-    // from wherever the edge has reached, exactly like the swell
-    // (v2.53); a repeated poll with the same target is still a
-    // no-op, so a settled stream costs nothing. Resets (stop /
-    // new talk / discard) snap at once via clearBufferedPercent
-    // below — a stale tint must never melt across a fresh bar.
     public void setBufferedPercent(int p) {
         int np = Math.max(0, Math.min(100, p));
         if (np == bufferedPercent) return;
         bufferedPercent = np;
-        animateBuffered(np);
+        invalidate();
     }
 
-    // v15.28 (slice 1805): the buffered glide itself — the
-    // swell/readout/rippleAmp pattern (cancel, null, re-animate
-    // from the current value, DecelerateInterpolator). The end
-    // listener nulls the field on natural completion (the v3.65
-    // identity guard: a cancel fires the end synchronously while
-    // the field still matches, so it nulls harmlessly there too,
-    // and a late end after a new glide was assigned is dropped),
-    // so a finished animator never lingers as a live one.
-    private void animateBuffered(int target) {
-        if (bufferedAnim != null) bufferedAnim.cancel();
-        bufferedAnim = null;
-        float from = bufferedShown;
-        if (from == target) return;
-        bufferedAnim = android.animation.ValueAnimator.ofFloat(from, target);
-        bufferedAnim.setDuration(400);
-        bufferedAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        bufferedAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                bufferedShown = (Float) a.getAnimatedValue();
-                invalidate();
-            }
-        });
-        final android.animation.ValueAnimator glideAnim = bufferedAnim;
-        bufferedAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                if (bufferedAnim != glideAnim) return;
-                bufferedAnim = null;
-            }
-        });
-        bufferedAnim.start();
-    }
-
-    // v15.28 (slice 1805): instant buffered clear for the resets —
-    // stop, new talk, discard and no-service all pair it with
-    // setMax(0)/setProgress(0), so the tint must vanish with the
-    // bar, never melt across a fresh one. Cancels any glide in
-    // flight and snaps both values to 0; a no-op when already 0.
     public void clearBufferedPercent() {
-        if (bufferedAnim != null) { bufferedAnim.cancel(); bufferedAnim = null; }
-        if (bufferedPercent == 0 && bufferedShown == 0f) return;
+        if (bufferedPercent == 0) return;
         bufferedPercent = 0;
-        bufferedShown = 0f;
         invalidate();
     }
 
@@ -759,102 +569,12 @@ public class WaveSeekView extends View {
     // empty list clears them. Change-only, so the 500ms Room poll
     // costs nothing on a steady talk; a pending tap-snap is voided
     // with the list it belonged to.
-    // v15.32 (slice 1827): the set fades in instead of popping — a
-    // track change brings a new talk's pins while the bar glides
-    // (v2.20), the total fades in (v3.33), the buffered tint glides
-    // (v15.28) and the playhead swells (v15.27) around them, so the
-    // pins were the one element still landing in a single frame.
-    // The fade is set-level (250ms, DecelerateInterpolator, the
-    // melt rhythm): every new list starts at alpha 0 and rises to
-    // 1 — a track change, and an add/delete too, which re-reads as
-    // the set refreshing, the queue-bar count dip's rhythm (v14.43).
-    // v15.32 (slice 1832): the set fades OUT too — deleting the
-    // last bookmark used to snap the pin off in one frame while
-    // the list dialog exits and the wave sits fully drawn (max >
-    // 0), the departure half the 1827 arrival fade never got.
-    // The clear now glides pinAlpha to 0 over the same 250ms
-    // Decelerate, painting the leaving set from fadingBookmarks
-    // (bookmarks is already null, so a re-add of the same list
-    // mid-fade can never no-op on the change-only guard, and a
-    // tap never snaps to a leaving pin). The 1827 reason still
-    // holds: a fresh arrival cancels the fade-out and restarts
-    // from 0, so no stale pin ever melts across a fresh bar —
-    // the clear only owns the leaving, never the arriving. The
-    // track-change / stop clears still snap in EFFECT, not in
-    // code: both reset max to 0 first (RoomActivity), so the
-    // paint guard (max > 0) hides the pins before the fade
-    // starts — the fade only ever shows where the wave is drawn.
-    // A rapid second change mid-fade cancels and restarts from 0
-    // (arrival) or from the current alpha (a second clear is a
-    // no-op — the set is already leaving); the end action is
-    // identity-guarded the v3.65 way.
     public void setBookmarks(java.util.List<Integer> marks) {
         java.util.List<Integer> next = (marks == null || marks.isEmpty()) ? null
                 : new java.util.ArrayList<Integer>(marks);
-        if (next == null && bookmarks == null && fadingBookmarks == null) return;
-        if (next != null && next.equals(bookmarks)) return;
-        if (next == null) {
-            // v15.32 (slice 1832): clear — glide the leaving set
-            // out instead of snapping pinAlpha to 0 (see the
-            // comment above). bookmarks is already null here, so
-            // the change-only guard above can never swallow a
-            // re-add mid-fade, and the paint below reads the
-            // leaving set from fadingBookmarks.
-            if (bookmarks == null) return; // already leaving
-            fadingBookmarks = bookmarks;
-            bookmarks = null;
-            snappedBookmarkMs = -1;
-            cancelPinGlide(); // v15.36 (slice 1852): a new pin set voids the pending snap
-            if (pinFadeAnim != null) { pinFadeAnim.cancel(); pinFadeAnim = null; }
-            final float fromAlpha = pinAlpha;
-            pinFadeAnim = android.animation.ValueAnimator.ofFloat(fromAlpha, 0f);
-            pinFadeAnim.setDuration(250);
-            pinFadeAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-            pinFadeAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-                @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                    pinAlpha = (Float) a.getAnimatedValue();
-                    invalidate();
-                }
-            });
-            final android.animation.ValueAnimator fadeOutAnim = pinFadeAnim;
-            pinFadeAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-                @Override public void onAnimationEnd(android.animation.Animator a) {
-                    if (pinFadeAnim != fadeOutAnim) return;
-                    pinFadeAnim = null;
-                    fadingBookmarks = null;
-                    pinAlpha = 0f;
-                    invalidate();
-                }
-            });
-            pinFadeAnim.start();
-            invalidate();
-            return;
-        }
-        // Arrival: a fresh set voids any fade-out in flight, then
-        // fades in from 0 exactly as before (v15.32, slice 1827).
-        fadingBookmarks = null;
+        if (next == null ? bookmarks == null : next.equals(bookmarks)) return;
         bookmarks = next;
         snappedBookmarkMs = -1;
-        cancelPinGlide(); // v15.36 (slice 1852): a new pin set voids the pending snap
-        if (pinFadeAnim != null) { pinFadeAnim.cancel(); pinFadeAnim = null; }
-        pinAlpha = 0f;
-        pinFadeAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
-        pinFadeAnim.setDuration(250);
-        pinFadeAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        pinFadeAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                pinAlpha = (Float) a.getAnimatedValue();
-                invalidate();
-            }
-        });
-        final android.animation.ValueAnimator fadeAnim = pinFadeAnim;
-        pinFadeAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                if (pinFadeAnim != fadeAnim) return;
-                pinFadeAnim = null;
-            }
-        });
-        pinFadeAnim.start();
         invalidate();
     }
 
@@ -868,7 +588,7 @@ public class WaveSeekView extends View {
 
     public void setOnWaveSeekListener(OnWaveSeekListener l) { listener = l; }
     public int getMax() { return max; }
-    public void setMax(int m) { max = Math.max(0, m); if (progress > max) progress = max; snappedBookmarkMs = -1; cancelPinGlide(); invalidate(); }
+    public void setMax(int m) { max = Math.max(0, m); if (progress > max) progress = max; snappedBookmarkMs = -1; invalidate(); }
     public int getProgress() { return progress; }
     public void setProgress(int p) {
         int np = Math.max(0, Math.min(max, p));
@@ -895,7 +615,7 @@ public class WaveSeekView extends View {
         float bw = (w - gap * (BARS - 1)) / BARS;
         if (bw <= 0) bw = 1;
         float playedFrac = max > 0 ? (float) progress / max : 0f;
-        float bufferedFrac = bufferedShown / 100f; // v4.06 + v15.28: the shown (gliding) value, not the target — the tint edge creeps between polls instead of stepping; at rest shown == target, so a settled wave paints exactly as before
+        float bufferedFrac = bufferedPercent / 100f; // v4.06
         float swell = swellScale; // v2.53: animated swell, not a dragging snap
         // v2.52: travelling ripple while playing, frozen when paused.
         // v2.76: the frozen phase is the accumulated one, not 0, so
@@ -927,7 +647,7 @@ public class WaveSeekView extends View {
         // started (progress > 0 with a known range); dragging keeps
         // working because this is paint only, never touch handling.
         if (max > 0 && progress > 0) {
-            // v15.27 (slice 1798): the playhead dot swells under the finger — the bars swell (v2.53) and the readout fades in (v14.18) on a drag, but the scrubber head itself sat at a constant 3.5dp, the one still element left in the scrub (Spotify grows its head on drag). The radius now rides the bars' own animated swellScale: 3.5dp at rest (factor exactly 1, pixel-identical), 5.6dp at full drag swell (1.6x), easing over the same 120ms-in / 200ms-out DecelerateInterpolator with zero new animator or state. The v11.91 clamp below already uses dotR, so the swollen dot still stays a full circle inside the view; the readout baseline sits at h/2 - 8dp while the biggest dot top is h/2 - 5.6dp, so the time never overlaps the head. TalkBack never drags (swell 1.0, dot unchanged); CANCEL / POINTER_UP ease the swell out so the dot shrinks back with the bars; detach resets swellScale to 1.
+            // v15.27 (slice 1798): the playhead dot swells under the finger — the bars swell (v2.53) and the readout shows on a drag, but the scrubber head itself sat at a constant 3.5dp, the one still element left in the scrub (Spotify grows its head on drag). The radius now rides the bars' own animated swellScale: 3.5dp at rest (factor exactly 1, pixel-identical), 5.6dp at full drag swell (1.6x), easing over the same 120ms-in / 200ms-out DecelerateInterpolator with zero new animator or state. The v11.91 clamp below already uses dotR, so the swollen dot still stays a full circle inside the view; the readout baseline sits at h/2 - 8dp while the biggest dot top is h/2 - 5.6dp, so the time never overlaps the head. TalkBack never drags (swell 1.0, dot unchanged); CANCEL / POINTER_UP ease the swell out so the dot shrinks back with the bars; detach resets swellScale to 1.
             float dotR = 3.5f * getResources().getDisplayMetrics().density
                     * (1f + 2.4f * (swellScale - 1f));
             // v11.80: the dot used to sit at playedFrac * w
@@ -948,20 +668,10 @@ public class WaveSeekView extends View {
         // below owns the tap, and the pins never dim with pause
         // (they are marks, not playback state), so they read in a
         // still whether the talk is playing or paused.
-        // v15.32 (slice 1832): the paint reads the leaving set too
-        // — bookmarks while pins live, fadingBookmarks while they
-        // fade out, so a clear glides the pins off instead of
-        // popping them. Touch still reads bookmarks only (below):
-        // a leaving pin takes no tap-snap.
-        java.util.List<Integer> pinsToPaint = (bookmarks != null ? bookmarks : fadingBookmarks);
-        if (max > 0 && pinsToPaint != null) {
+        if (max > 0 && bookmarks != null) {
             float density = getResources().getDisplayMetrics().density;
             float d = 4.5f * density;
-            // v15.32 (slice 1827): the arrival fade — the paint
-            // carries pinAlpha, restored to 255 after the loop so
-            // no later use inherits a faded alpha.
-            bookmarkPaint.setAlpha((int) (255 * pinAlpha));
-            for (int ms : pinsToPaint) {
+            for (int ms : bookmarks) {
                 float frac = Math.max(0f, Math.min(1f, (float) ms / max));
                 float cx = frac * w;
                 if (cx < d) cx = d;
@@ -976,7 +686,6 @@ public class WaveSeekView extends View {
                 bookmarkPath.close();
                 canvas.drawPath(bookmarkPath, bookmarkPaint);
             }
-            bookmarkPaint.setAlpha(255);
         }
         // v4.13: drag readout — while a finger scrubs, the exact
         // scrub time floats above the playhead (Spotify-style), so
@@ -985,11 +694,7 @@ public class WaveSeekView extends View {
         // the bar colours are untouched, and the readout vanishes
         // with the finger (dragging clears on UP/CANCEL). Clamped
         // inside the view so edge drags never clip the text.
-        // v14.18: it fades, not pops — the draw keys on
-        // readoutAlpha (animateReadout, 120ms in / 200ms out), so
-        // the time melts away at the scrub target after the lift
-        // instead of vanishing in one frame.
-        if (readoutAlpha > 0.01f && max > 0) {
+        if (dragging && max > 0) {
             String t = fmtDragTime(progress);
             float tw = dragTextPaint.measureText(t);
             float cx = playedFrac * w;
@@ -1015,69 +720,6 @@ public class WaveSeekView extends View {
         if (max <= 0 || getWidth() <= 0) return;
         float frac = Math.max(0f, Math.min(1f, x / getWidth()));
         scrubToMs(Math.round(frac * max));
-    }
-
-    // v15.36 (slice 1852): bookmark pin-tap glide — the pin
-    // landing used to jump the bar to the pin in one frame
-    // (v12.64 scrubTo on DOWN) while every other wave move
-    // glides (poll glide v2.20, buffered tint v15.28, pin fades
-    // v15.32). A tap landing within 14dp of a pin now glides
-    // the playhead to that exact minute over 200ms Decelerate
-    // (the swell-out rhythm, v2.53), so the jump reads as the
-    // bar sliding to the mark the finger chose. The glide writes
-    // through scrubToMs per frame, so the elapsed / remaining
-    // clocks glide with the bar (the onProgressChanged channel,
-    // same as a drag); the Room's 500ms poll can never fight
-    // it — seeking is true from onStartTrackingTouch (fired
-    // before the snap) and the poll's bar writes are
-    // !seeking-guarded. A MOVE cancels it (the finger owns the
-    // bar from there); UP / POINTER_UP finish it first, so the
-    // release commit (seekTarget = getProgress()) always reads
-    // the pin exactly, never a mid-glide value; CANCEL, a new
-    // pin set, a track change (setMax) and a detach all cancel
-    // it. A tap already on the pin (from == target) skips the
-    // animator and lands at once — no movement, no glide. The
-    // end listener is identity-guarded the v3.65 way; finish
-    // nulls the field BEFORE cancelling, so a synchronous end
-    // drops instead of clearing state the finish already owns.
-    private void startPinGlide(int targetMs) {
-        cancelPinGlide();
-        if (targetMs == progress) { scrubToMs(targetMs); return; }
-        pinGlideTargetMs = targetMs;
-        final int from = progress;
-        android.animation.ValueAnimator g = android.animation.ValueAnimator.ofInt(from, targetMs);
-        g.setDuration(200);
-        g.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        g.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                scrubToMs(((Integer) a.getAnimatedValue()).intValue());
-            }
-        });
-        final android.animation.ValueAnimator self = g;
-        g.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                if (pinGlideAnim != self) return;
-                pinGlideAnim = null;
-            }
-        });
-        pinGlideAnim = g;
-        g.start();
-    }
-
-    private void cancelPinGlide() {
-        if (pinGlideAnim == null) return;
-        android.animation.ValueAnimator g = pinGlideAnim;
-        pinGlideAnim = null;
-        g.cancel();
-    }
-
-    private void finishPinGlide() {
-        if (pinGlideAnim == null) return;
-        int target = pinGlideTargetMs;
-        android.animation.ValueAnimator g = pinGlideAnim;
-        pinGlideAnim = null;
-        g.cancel();
-        scrubToMs(target);
     }
 
     // v11.91: TalkBack support — the view extends plain View, so
@@ -1129,20 +771,15 @@ public class WaveSeekView extends View {
                 activePointerId = e.getPointerId(0);
                 dragging = true;
                 animateSwell(1.25f, 120); // v2.53: swell eases in, no pop
-                animateReadout(1f, 120); // v14.18: readout fades in with the swell
                 if (listener != null) listener.onStartTrackingTouch(this);
                 // v12.64: a tap landing within 14dp of a bookmark pin
-                // glides the scrub to that exact minute (v15.36,
-                // slice 1852 — the landing used to snap there in
-                // one frame) — the pin is a one-tap jump, not a
-                // near-miss scrub. The snapped value rides the
-                // normal release commit (the glide is finished on
-                // UP, so the bar sits exactly at the pin), and the
+                // snaps the scrub to that exact minute — the pin
+                // is a one-tap jump, not a near-miss scrub. The
+                // snapped value rides the normal release commit, and the
                 // Room toasts the time from consumeSnappedBookmark;
                 // a MOVE clears it, so a drag away from the pin
                 // never toasts.
                 snappedBookmarkMs = -1;
-                cancelPinGlide(); // v15.36 (slice 1852): a stale glide can never survive a new DOWN
                 float downX = e.getX();
                 if (max > 0 && bookmarks != null) {
                     float snapPx = 14f * getResources().getDisplayMetrics().density;
@@ -1158,7 +795,7 @@ public class WaveSeekView extends View {
                         downX = (float) bestMs / max * getWidth();
                     }
                 }
-                if (snappedBookmarkMs >= 0) startPinGlide(snappedBookmarkMs);
+                if (snappedBookmarkMs >= 0) scrubToMs(snappedBookmarkMs);
                 else scrubTo(downX);
                 // v15.49 (slice 1963): arm the wave long-press —
                 // the minute under the finger (the snapped pin's
@@ -1188,7 +825,6 @@ public class WaveSeekView extends View {
                 int moveIdx = e.findPointerIndex(activePointerId);
                 if (moveIdx < 0) return true;
                 snappedBookmarkMs = -1; // v12.64: a drag away from the pin is a scrub, not a bookmark tap
-                cancelPinGlide(); // v15.36 (slice 1852): the finger owns the bar from here
                 scrubTo(e.getX(moveIdx));
                 // v15.49 (slice 1963): a MOVE past touch slop is a
                 // scrub, not a hold — the pending long-press dies
@@ -1222,13 +858,12 @@ public class WaveSeekView extends View {
                 dragging = false;
                 activePointerId = -1;
                 animateSwell(1f, 200); // v2.53: swell eases out, no snap
-                animateReadout(0f, 200); // v14.18: readout melts out with the swell
+                invalidate();
                 // v11.80: the clickable-view contract — a consumed
                 // UP must offer performClick() (no OnClickListener
                 // is attached, so this is a no-op that keeps
                 // TalkBack activation working).
                 performClick();
-                finishPinGlide(); // v15.36 (slice 1852): land exactly on the pin before the commit reads progress
                 if (wasDragging && listener != null) listener.onStopTrackingTouch(this);
                 return true;
             case MotionEvent.ACTION_POINTER_UP:
@@ -1248,9 +883,8 @@ public class WaveSeekView extends View {
                 dragging = false;
                 activePointerId = -1;
                 animateSwell(1f, 200);
-                animateReadout(0f, 200); // v14.18: readout melts out with the swell
+                invalidate();
                 performClick();
-                finishPinGlide(); // v15.36 (slice 1852): land exactly on the pin before the commit reads progress
                 if (listener != null) listener.onStopTrackingTouch(this);
                 return true;
             case MotionEvent.ACTION_CANCEL:
@@ -1262,8 +896,8 @@ public class WaveSeekView extends View {
                 longPressArmed = false;
                 longPressFired = false;
                 // v7.99: cancelled, not released — see the
-                // onCancelTrackingTouch contract above. Swell and
-                // readout still settle exactly like a lift, but
+                // onCancelTrackingTouch contract above. Swell still
+                // settles exactly like a lift, but
                 // the listener must NOT commit the preview seek.
                 // v13.20: the listener fires only while a drag
                 // is still open (the ACTION_UP v11.91 rule, in
@@ -1278,9 +912,8 @@ public class WaveSeekView extends View {
                 dragging = false;
                 activePointerId = -1;
                 snappedBookmarkMs = -1; // v12.64: a cancelled tap is not a bookmark jump either
-                cancelPinGlide(); // v15.36 (slice 1852): a cancelled tap glides nowhere
                 animateSwell(1f, 200);
-                animateReadout(0f, 200); // v14.18: readout melts out with the swell
+                invalidate();
                 if (wasDraggingCancel && listener != null) listener.onCancelTrackingTouch(this);
                 return true;
         }
