@@ -562,15 +562,6 @@ public class MainActivity extends Activity {
         // v12.95: returning from the unknown-sources Settings page —
         // if install is now allowed, continue the pending update.
         UpdateChecker.onResume(this);
-        // v15.43 (slice 1927): "What's new" — first launch after an
-        // update shows the release note once (maybeShowWhatsNew
-        // below owns the gate + dialog). Delayed 900ms so it lands
-        // after the 240ms entrance and after the update gate has
-        // usually resolved; the fire-time guard re-checks the gate,
-        // so a blocking update dialog always wins the screen.
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
-            @Override public void run() { maybeShowWhatsNew(); }
-        }, 900);
         // v1.81: count this screen as on top (see AppForeground).
         AppForeground.activityResumed();
         // v10.49: keep-screen-on was honoured on the Room, the Talks
@@ -1665,63 +1656,6 @@ public class MainActivity extends Activity {
         syncStripPhoto("room".equals(kind) ? sp.getString("lastName", "")
                 : ("lib".equals(kind) ? Fx.stripLibSayadaw(MainActivity.this, sp) : null));
         Fx.showStrip(strip);
-    }
-
-    // v15.43 (slice 1927): "What's new" — the once-per-version
-    // release note (Spotify / YouTube Music / Apple Music all
-    // announce the new version on first launch after an update).
-    // The gate is WhatsNew.shouldShow: a stored code exists (not
-    // a fresh install — a first install seeds silently, never
-    // shows) and is older than the running build. The record lands
-    // in the dialog's dismiss listener, so a back-press, the OK
-    // button and a rotation all count as shown exactly once per
-    // version; a kill before the dialog appears leaves the code
-    // unrecorded, so the note still shows on the next launch.
-    // The update gate wins the screen: when the blocking update
-    // dialog is visible this returns without showing. The 900ms
-    // post in onResume lands after the 240ms entrance and after
-    // the update check has usually resolved; if the check is still
-    // in flight the block dialog simply appears over this one and
-    // the note waits for the next launch — the record is written
-    // only on dismiss, so nothing is lost.
-    private boolean whatsNewShowing = false;
-
-    private void maybeShowWhatsNew() {
-        if (isFinishing() || isDestroyed() || whatsNewShowing) return;
-        if (UpdateChecker.isBlockVisible()) return;
-        int current = UpdateChecker.installedCode(this);
-        if (current <= 0) return;
-        android.content.SharedPreferences sp = getSharedPreferences("dhamma", MODE_PRIVATE);
-        int stored = sp.getInt(WhatsNew.PREF_KEY, 0);
-        if (!WhatsNew.shouldShow(stored, current)) {
-            if (stored == 0) sp.edit().putInt(WhatsNew.PREF_KEY, current).apply();
-            return;
-        }
-        whatsNewShowing = true;
-        final int showCode = current;
-        // v16.63 (slice 2943, D5): dialog-answer adoption
-        // on Main -- the what's-new dialog is the last
-        // AlertDialog in the app; its OK button squashes +
-        // tap-blips through Fx.dialogAnswer (see D1 Fx).
-        // dialogAnswer takes only the show slot pre-show,
-        // so the dismiss listener below keeps its slot.
-        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(MainActivity.this)
-                .setTitle(Lang.t(MainActivity.this, WhatsNew.TITLE_KEY))
-                .setMessage(Lang.t(MainActivity.this, WhatsNew.bodyKey(current)))
-                .setPositiveButton(Lang.t(MainActivity.this, WhatsNew.OK_KEY), new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int which) { d.dismiss(); }
-                })
-                .create();
-        dlg.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
-            @Override public void onDismiss(android.content.DialogInterface d) {
-                whatsNewShowing = false;
-                try {
-                    getSharedPreferences("dhamma", MODE_PRIVATE).edit().putInt(WhatsNew.PREF_KEY, showCode).apply();
-                } catch (Exception ignored) {}
-            }
-        });
-        Fx.dialogAnswer(dlg);
-        dlg.show();
     }
 
     private void startMainSyncTick() {
