@@ -443,8 +443,11 @@ public class FavouritesActivity extends Activity {
         if (headerTitle != null)
         // v17.08 (slice 3217, D2): the header counts
         // its downloaded share after the total time
+        // v17.09 (slice 3222, D2): the header names
+        // its remaining time after the total, before
+        // the downloaded share (helper below).
         // (helper below), zero keeps today's line.
-            headerTitle.setText(favTotal36 >= 1 ? Lang.t(this, "hs_fav_talks") + " (" + favTotal36 + ")" + qTotalHeaderSuf2306() + favDlHeaderSuf3217() : Lang.t(this, "hs_fav_talks"));
+            headerTitle.setText(favTotal36 >= 1 ? Lang.t(this, "hs_fav_talks") + " (" + favTotal36 + ")" + qTotalHeaderSuf2306() + favRemainHeaderSuf3222() + favDlHeaderSuf3217() : Lang.t(this, "hs_fav_talks"));
         applyFavSearch();
     }
 
@@ -2658,6 +2661,41 @@ public class FavouritesActivity extends Activity {
         return "";
     }
 
+    // v17.09 (slice 3222, D2): header remaining
+    // time -- Talks (v16.09) and Downloaded
+    // headers name the list's remaining time
+    // after the total; this header named count +
+    // total + downloaded share while its rows
+    // name per-talk remaining, so how long the
+    // whole list still runs needed a row-by-row
+    // sum. Same population the header count/total
+    // read, summed through the row duration +
+    // resume-spot snapshot resolvers (never a
+    // per-row Prefs parse); a spot at or below
+    // 5s counts unstarted (full duration, the
+    // 2327/2328 rule), unknown duration skipped,
+    // duplicates count per row like the header
+    // total; shown only when 0 < remaining <
+    // total -- untouched or finished lists keep
+    // today's header, never a guessed time.
+    private String favRemainHeaderSuf3222() {
+        if (favAllItems == null || favAllItems.isEmpty()) return "";
+        long tot3222 = 0;
+        long rem3222 = 0;
+        for (FavTalkRail.Card r3222 : favAllItems) {
+            if (r3222 == null) continue;
+            int dur3222 = favRowDurMs(r3222.e);
+            if (dur3222 <= 0) continue;
+            tot3222 += dur3222;
+            int pos3222 = r3222.posMs;
+            if (pos3222 <= 5000) rem3222 += dur3222;
+            else if (dur3222 > pos3222) rem3222 += dur3222 - pos3222;
+        }
+        if (rem3222 > 0 && rem3222 < tot3222)
+            return " \u00B7 " + qTotalFmtDur2306(rem3222 / 1000) + " left";
+        return "";
+    }
+
     private boolean favRowDl(Prefs.HistEntry e) {
         if (e == null) return false;
         String stream95 = favStreamUrlFor(e);
@@ -3250,8 +3288,11 @@ public class FavouritesActivity extends Activity {
             // -- a landing under the open list moves
             // it within a second; steady ticks touch
             // nothing (change-only block above).
+            // v17.09 (slice 3222, D2): remaining
+            // repaints with it -- a spot moving under
+            // the open list moves the sum.
             if (headerTitle != null)
-                headerTitle.setText(favTotal36 >= 1 ? Lang.t(this, "hs_fav_talks") + " (" + favTotal36 + ")" + qTotalHeaderSuf2306() + favDlHeaderSuf3217() : Lang.t(this, "hs_fav_talks"));
+                headerTitle.setText(favTotal36 >= 1 ? Lang.t(this, "hs_fav_talks") + " (" + favTotal36 + ")" + qTotalHeaderSuf2306() + favRemainHeaderSuf3222() + favDlHeaderSuf3217() : Lang.t(this, "hs_fav_talks"));
             // v15.67 (slice 2060): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.
             refreshFavJumpTarget();
             paintFavJumpBtnFromList();

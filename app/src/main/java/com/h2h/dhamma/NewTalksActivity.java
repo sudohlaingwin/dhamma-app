@@ -111,6 +111,8 @@ public class NewTalksActivity extends Activity {
     private java.util.Map<String, Integer> newDlProgress3207 = new java.util.HashMap<String, Integer>();
     // v15.86 (slice 2176): the total-duration snapshot for the rows — newDurCache is the per-talk total durations (Prefs.talkDurMap, one parse per refresh, never talkDurGet per row per bind, the v13.97 rule); refreshed on refresh() and on the strip tick's change detector, so a length landing while the list sits open rebinds the rows here.
     private java.util.Map<String, Integer> newDurCache = new java.util.HashMap<String, Integer>();
+    // v17.09 (slice 3222, D4): the resume-spot snapshot for the header remaining sum, beside the duration snapshot.
+    private java.util.Map<String, Integer> newPosCache = new java.util.HashMap<String, Integer>();
     // v15.64 (slice 2045): search on this screen — the field, the
     // clear ✕, the live query and the keystroke flag (the
     // Downloaded dlSearchField / dlClearBtn / dlQuery /
@@ -436,12 +438,16 @@ public class NewTalksActivity extends Activity {
         refreshNewFavSet(); // v15.85 (slice 2169): the star snapshot fresh on first paint, beside the playing marks
         refreshNewDlSet(); // v15.89 (slice 2196): the badge snapshot fresh on first paint, beside the star snapshot — the rows read the snapshot, never a per-row store test
         refreshNewDurCache(); // v15.86 (slice 2176): the duration snapshot fresh on first paint, beside the star snapshot
+        refreshNewPosCache(); // v17.09 (slice 3222, D4): the resume-spot snapshot fresh on first paint, beside the duration snapshot
         // v15.96 (slice 2237): the header carries its total — the drawer header's own idiom, now on the full-list screen: the count sits beside the title in parens, ASCII digits; an empty list keeps the bare title, so the count never shows (0).
         if (headerTitle != null)
         // v17.08 (slice 3217, D4): the header counts
         // its downloaded share after the total time
+        // v17.09 (slice 3222, D4): the header names
+        // its remaining time after the total, before
+        // the downloaded share (helper below).
         // (helper below), zero keeps today's line.
-            headerTitle.setText(newTotal37 >= 1 ? Lang.t(this, "hs_new_talks") + " (" + newTotal37 + ")" + qTotalHeaderSuf2307() + newDlHeaderSuf3217() : Lang.t(this, "hs_new_talks"));
+            headerTitle.setText(newTotal37 >= 1 ? Lang.t(this, "hs_new_talks") + " (" + newTotal37 + ")" + qTotalHeaderSuf2307() + newRemainHeaderSuf3222() + newDlHeaderSuf3217() : Lang.t(this, "hs_new_talks"));
         applyNewSearch();
     }
 
@@ -2348,6 +2354,90 @@ public class NewTalksActivity extends Activity {
         return "";
     }
 
+    // v17.09 (slice 3222, D4): the resume-spot
+    // snapshot this screen lacked (its rows never
+    // named remaining) -- the Bookmarks 2202 shape:
+    // newPosCacheNow parses the saved-spot store
+    // once, identity-keyed, first line per identity
+    // winning; refreshNewPosCache adopts it;
+    // newRowPosMs resolves the row's stream URL
+    // through newStreamUrlFor and reads its spot,
+    // falling through to the row's own URL when
+    // the stream spot is at or below 5s (a
+    // downloaded row's spot banked under its path
+    // form). Unknown spot reads 0, never guessed.
+    private java.util.Map<String, Integer> newPosCacheNow() {
+        java.util.Map<String, Integer> out = new java.util.HashMap<String, Integer>();
+        try {
+            String raw = getSharedPreferences("dhamma", MODE_PRIVATE).getString("talkPosMap", "");
+            if (raw != null && raw.length() > 0) {
+                for (String line : raw.split("\n")) {
+                    int t = line.indexOf('\t');
+                    if (t <= 0) continue;
+                    String id = SiteHttp.identityUrl(line.substring(0, t));
+                    if (id == null || out.containsKey(id)) continue;
+                    try {
+                        int pos = Integer.parseInt(line.substring(t + 1));
+                        if (pos > 0) out.put(id, Integer.valueOf(pos));
+                    } catch (Exception ignored) {}
+                }
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    private void refreshNewPosCache() { newPosCache = newPosCacheNow(); }
+
+    private int newRowPosMs(Prefs.HistEntry e) {
+        if (e == null || newPosCache == null) return 0;
+        int p3222 = 0;
+        String stream = newStreamUrlFor(e);
+        if (stream != null && stream.length() > 0) {
+            Integer p = newPosCache.get(SiteHttp.identityUrl(stream));
+            if (p != null) p3222 = p.intValue();
+        }
+        if (p3222 <= 5000 && e.url != null) {
+            Integer q = newPosCache.get(e.url);
+            if (q != null) p3222 = q.intValue();
+        }
+        return p3222;
+    }
+
+    // v17.09 (slice 3222, D4): header remaining
+    // time -- Talks (v16.09) and Downloaded
+    // headers name the list's remaining time
+    // after the total; this header named count +
+    // total + downloaded share while its rows
+    // name per-talk remaining, so how long the
+    // whole list still runs needed a row-by-row
+    // sum. Same population the header count/total
+    // read, summed through the row duration +
+    // resume-spot snapshot resolvers (never a
+    // per-row Prefs parse); a spot at or below
+    // 5s counts unstarted (full duration, the
+    // 2327/2328 rule), unknown duration skipped,
+    // duplicates count per row like the header
+    // total; shown only when 0 < remaining <
+    // total -- untouched or finished lists keep
+    // today's header, never a guessed time.
+    private String newRemainHeaderSuf3222() {
+        if (newAllItems == null || newAllItems.isEmpty()) return "";
+        long tot3222 = 0;
+        long rem3222 = 0;
+        for (NewTalkRail.Card r3222 : newAllItems) {
+            if (r3222 == null) continue;
+            int dur3222 = newRowDurMs(r3222.e);
+            if (dur3222 <= 0) continue;
+            tot3222 += dur3222;
+            int pos3222 = newRowPosMs(r3222.e);
+            if (pos3222 <= 5000) rem3222 += dur3222;
+            else if (dur3222 > pos3222) rem3222 += dur3222 - pos3222;
+        }
+        if (rem3222 > 0 && rem3222 < tot3222)
+            return " \u00B7 " + qTotalFmtDur2307(rem3222 / 1000) + " left";
+        return "";
+    }
+
     private boolean newRowDl(Prefs.HistEntry e) {
         if (e == null) return false;
         String stream96 = newStreamUrlFor(e);
@@ -2923,6 +3013,8 @@ public class NewTalksActivity extends Activity {
         // v15.86 (slice 2176): the duration snapshot joins the change detector — a length
         // landing while the list sits open (a talk just prepared banks its duration) rebinds the rows here.
         java.util.Map<String, Integer> newDurNow76 = newDurCacheNow();
+        // v17.09 (slice 3222, D4): the resume-spot snapshot joins the change detector -- a spot moving under the open list repaints the header remaining.
+        java.util.Map<String, Integer> newPosNow3222 = newPosCacheNow();
         if (adapter != null && (!newPlayingUrl.equals(newRowPlayingUrl == null ? "" : newRowPlayingUrl)
                 || !newPlayingLibUrl.equals(newRowPlayingLibUrl == null ? "" : newRowPlayingLibUrl)
                 || !newPlayingLibPath.equals(newRowPlayingLibPath == null ? "" : newRowPlayingLibPath)
@@ -2936,7 +3028,8 @@ public class NewTalksActivity extends Activity {
                 || !newDlNow96.equals(newDlSet96)
                 || !newDlQueuedNow3207.equals(newDlQueued3207)
                 || !newDlProgressNow3207.equals(newDlProgress3207)
-                || !newDurNow76.equals(newDurCache))) {
+                || !newDurNow76.equals(newDurCache)
+                || !newPosNow3222.equals(newPosCache))) {
             newRowPlayingUrl = newPlayingUrl;
             newRowPlayingLibUrl = newPlayingLibUrl;
             newRowPlayingLibPath = newPlayingLibPath;
@@ -2949,14 +3042,18 @@ public class NewTalksActivity extends Activity {
             newDlQueued3207 = newDlQueuedNow3207;
             newDlProgress3207 = newDlProgressNow3207;
             newDurCache = newDurNow76;
+            newPosCache = newPosNow3222;
             adapter.notifyDataSetChanged();
             // v17.08 (slice 3217, D4): the header
             // downloaded count repaints with the rows
             // -- a landing under the open list moves
             // it within a second; steady ticks touch
             // nothing (change-only block above).
+            // v17.09 (slice 3222, D4): remaining
+            // repaints with it -- a spot moving under
+            // the open list moves the sum.
             if (headerTitle != null)
-                headerTitle.setText(newTotal37 >= 1 ? Lang.t(this, "hs_new_talks") + " (" + newTotal37 + ")" + qTotalHeaderSuf2307() + newDlHeaderSuf3217() : Lang.t(this, "hs_new_talks"));
+                headerTitle.setText(newTotal37 >= 1 ? Lang.t(this, "hs_new_talks") + " (" + newTotal37 + ")" + qTotalHeaderSuf2307() + newRemainHeaderSuf3222() + newDlHeaderSuf3217() : Lang.t(this, "hs_new_talks"));
             // v15.67 (slice 2061): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.
             refreshNewJumpTarget();
             paintNewJumpBtnFromList();
