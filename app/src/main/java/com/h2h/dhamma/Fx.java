@@ -3375,7 +3375,7 @@ public class Fx {
     // unknown-duration rule (empty, never a stale fraction).
     public static String stripClockSuffix(int posMs, int durMs, boolean remaining) {
         if (durMs <= 0 || posMs < 0) return "";
-        if (remaining) return " \u00b7 \u2212" + stripFmtTime(Math.max(0, durMs - posMs));
+        // v17.27 cleanup: remaining-time mode removed (elderly-first) — clock is always elapsed / total.
         // v13.51: clamp the elapsed position to the duration — no
         // live writer can overshoot today, but a future one must
         // never show "65:01 / 65:00" for a tick.

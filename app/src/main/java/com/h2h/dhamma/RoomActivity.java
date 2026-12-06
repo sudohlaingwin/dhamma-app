@@ -9389,7 +9389,6 @@ if (snd68 >= 0) currentIndex = snd68;
         // silently flipped the total back to the full length (the
         // 500ms poll rewrites the total from this flag, so the
         // restore in onCreate below lands before the first tick).
-        outState.putBoolean("showRemaining", showRemaining);
         // v3.88: save the living-scene state with the photo index
         // (see RoomView.restoreScene) — without it a rotation
         // while playing rebuilt the shrine dark and relit it.
@@ -9569,7 +9568,6 @@ if (snd68 >= 0) currentIndex = snd68;
             // the rotation state (see onSaveInstanceState) — early
             // in onCreate, before the clock wiring and the poll, so
             // the first total rewrite already shows remaining time.
-            showRemaining = savedInstanceState.getBoolean("showRemaining", false);
             pendingNext = savedInstanceState.getBoolean("pendingNext", false);
             pendingPrev = savedInstanceState.getBoolean("pendingPrev", false); // v4.23
             pendingQueue = savedInstanceState.getBoolean("pendingQueue", false); // v4.76
@@ -9955,56 +9953,12 @@ if (snd68 >= 0) currentIndex = snd68;
         // correct it anyway, but the toggle must feel instant); a
         // talk with no known duration keeps the plain total, and a
         // drag in flight is untouched (this never touches the wave).
-        android.view.View.OnClickListener clockToggle = new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(RoomActivity.this);
-                showRemaining = !showRemaining;
-                try {
-                    if (service != null && service.hasTrack()) {
-                        int d = service.getDuration();
-                        if (d > 0) {
-                            totalText.setText(showRemaining
-                                    ? "−" + formatTime(Math.max(0, d - service.getPosition()))
-                                    : formatTime(d));
-                            // v16.67 (slice 2981, D3): the flip
-                            // lands with a morph beat -- the
-                            // poll fade never fired after the
-                            // toggle (text already written),
-                            // while remainText melts. Morph,
-                            // not fadeIn: remaining mode ticks
-                            // per second.
-                            Fx.morph(totalText);
-                        }
-                    }
-                } catch (Exception ignored) {}
-            }
-        };
-        if (elapsedText != null) elapsedText.setOnClickListener(clockToggle);
-        if (totalText != null) totalText.setOnClickListener(clockToggle);
         // v4.16: long-press either clock resets it to elapsed
         // (tap toggles elapsed/remaining; a listener who flipped
         // to remaining gets one gesture back instead of a
         // second toggle tap). The 500ms poll rewrites the total
         // from showRemaining anyway, so the flag is the whole fix;
         // the immediate set below just lands it without a tick.
-        android.view.View.OnLongClickListener clockReset = new android.view.View.OnLongClickListener() {
-            @Override public boolean onLongClick(android.view.View v) {
-                Fx.tap(RoomActivity.this);
-                showRemaining = false;
-                try {
-                    if (service != null && service.hasTrack()) {
-                        int d = service.getDuration();
-                        if (d > 0) {
-                            totalText.setText(formatTime(d));
-                            Fx.morph(totalText); // v16.67 (slice 2981, D3)
-                        }
-                    }
-                } catch (Exception ignored) {}
-                return true;
-            }
-        };
-        if (elapsedText != null) elapsedText.setOnLongClickListener(clockReset);
-        if (totalText != null) totalText.setOnLongClickListener(clockReset);
         // v16.67 (slice 2981, D3): both clock texts consume
         // their tap (toggle / long-press reset), so they
         // answer the finger themselves -- press squash on

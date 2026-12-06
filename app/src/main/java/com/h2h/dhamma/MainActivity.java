@@ -2484,25 +2484,6 @@ public class MainActivity extends Activity {
                 // fling listener (swipe from the clock line
                 // was dead); that listener now carries the
                 // press squash itself, flip untouched.
-                stripSub.setOnClickListener(new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        // v13.12 (M7, sim1324): the flip is a live-mode
-                        // affordance only — a resume strip shows no
-                        // clock, so a flip there was invisible at tap
-                        // time and silently re-timed the next live
-                        // session. In resume mode (same live recheck
-                        // as the dismiss branch, v12.59) the tap is a
-                        // deliberate no-op instead of a silent mutation.
-                        if (resumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) return;
-                        Prefs.setStripClockRemaining(MainActivity.this, !Prefs.stripClockRemaining(MainActivity.this));
-                        Fx.tap(MainActivity.this);
-                        Fx.morph(v);
-                        syncNowStrip();
-                    }
-                });
-                stripSub.setOnLongClickListener(new View.OnLongClickListener() {
-                    @Override public boolean onLongClick(View v) { return nowStrip.performLongClick(); }
-                });
             }
             nowStrip.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {

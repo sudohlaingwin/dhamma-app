@@ -7821,7 +7821,7 @@ public class AudioService extends Service {
         // fallback card stay plain (v16.45 precedent). Rides
         // the card's existing rebuilds -- no new timer, no new
         // Lang key, plain card only.
-        if (dur > 0 && pos >= 0) sub = who + cardQueuePos81 + (Prefs.stripClockRemaining(this) ? " · −" + fmtTime(Math.max(0, dur - pos)) : " · " + fmtTime(pos) + " / " + fmtTime(dur)) + Fx.sleepEndOfTalkSuffix2804(this) + " · " + stateText;
+        if (dur > 0 && pos >= 0) sub = who + cardQueuePos81 + (" · " + fmtTime(pos) + " / " + fmtTime(dur)) + Fx.sleepEndOfTalkSuffix2804(this) + " · " + stateText;
         // v5.39: sleep countdown on the plain card — the Room line
         // (\"😴 mm:ss\" / \"😴 ⏸ mm:ss\" / end-of-talk) and the strips
         // both show it, but the shade/lock-screen card never did, so

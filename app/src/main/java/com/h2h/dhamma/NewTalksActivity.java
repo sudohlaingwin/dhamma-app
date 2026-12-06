@@ -3579,25 +3579,6 @@ public class NewTalksActivity extends Activity {
                 // here -- stripSwipe's sub-line listener
                 // carries the press squash + fling; a
                 // separate press would clobber the fling.
-                stripSub.setOnClickListener(new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        // v13.82 (Talks F1, sim1412): the flip is a live-mode
-                        // affordance only — a resume strip shows no
-                        // clock, so a flip there was invisible at tap
-                        // time and silently re-timed the next live
-                        // session. In resume mode (same live recheck
-                        // as the dismiss branch, v12.57) the tap is a
-                        // deliberate no-op instead of a silent mutation.
-                        // Mirror of Main's v13.12 M7 guard.
-                        if (newResumeStripMode || !AudioService.liveSession || !AudioService.liveHasTrack) return;
-                        Prefs.setStripClockRemaining(NewTalksActivity.this, !Prefs.stripClockRemaining(NewTalksActivity.this));
-                        Fx.tap(NewTalksActivity.this);
-                        syncNewTalksStrip();
-                    }
-                });
-                stripSub.setOnLongClickListener(new View.OnLongClickListener() {
-                    @Override public boolean onLongClick(View v) { return nowStrip.performLongClick(); }
-                });
             }
             nowStrip.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
