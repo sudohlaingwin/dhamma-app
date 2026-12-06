@@ -33,18 +33,6 @@
         android:textColor="@color/ink"
         android:textSize="11sp"
         android:textStyle="bold" />
-    <!-- v16.13 (slice 2401, D5): the sounding card names its talk — one small line under the name, the talk title (11sp, muted gold, single line, ellipsize=end), shown while that card's sayadaw sounds, GONE otherwise. GONE at rest, so the card keeps exactly today's height and geometry until it sounds. -->
-    <TextView
-        android:id="@+id/playingTitle2401"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:ellipsize="end"
-        android:gravity="center"
-        android:maxLines="1"
-        android:textColor="#A68B3C"
-        android:textSize="11sp"
-        android:visibility="gone" />
     <TextView
         android:id="@+id/group"
         android:layout_width="match_parent"

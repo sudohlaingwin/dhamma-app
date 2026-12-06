@@ -176,8 +176,6 @@ public class MainActivity extends Activity {
     // resume) until the next flip. Tracked beside the other
     // tick trackers; steady ticks never touch the grid.
     private boolean mainGridPlaying = false;
-    // v16.13 (slice 2401, D5): the title the grid rows were last bound against (null = no card shows one) — the v12.38/v14.05/v15.33 twin for the title class: a talk can change under the same sayadaw (auto-advance), which moves no sounding name / ended / error / buffering / playing flag, so the tick never rebound and the card's title would go stale until the next scroll. Tracked beside the other tick trackers; steady ticks never touch the grid.
-    private String mainGridTitle2401 = null;
     // v15.41 (slice 1921): Main-grid new-talk dot — the pageUrls
     // whose card wears a ● before the name: sayadaws with new
     // talks since the last visit that nobody started or
@@ -546,7 +544,6 @@ public class MainActivity extends Activity {
         mainGridFailed = AudioService.liveTrackError; // v14.05
         mainGridBuffering = AudioService.liveBuffering; // v14.06
         mainGridPlaying = AudioService.livePlaying; // v15.33 (slice 1838)
-        mainGridTitle2401 = mainGridSounding == null ? null : AudioService.liveTitle; // v16.13 (slice 2401, D5)
         // v15.98 (slice 2254): the jump button is gone on his order.
     }
 
@@ -1675,22 +1672,17 @@ public class MainActivity extends Activity {
                     // tracked beside it; a change rebinds once,
                     // steady ticks still never touch the grid.
                     String sndNow38 = AudioService.liveEnded ? null : soundingSayadawNameVisual();
-                    // v16.13 (slice 2401, D5): the title the sounding card would show — a talk can change under the same sayadaw (auto-advance), which moves no sounding name / ended / error / buffering / playing flag, so without this leg the card's title would go stale until the next scroll; null when nothing sounds, so the hide leg is the same comparison.
-                    String titleNow2401 = sndNow38 == null ? null : AudioService.liveTitle;
                     if (AudioService.liveEnded != mainGridEnded
                             || (sndNow38 == null ? mainGridSounding != null
                                     : !sndNow38.equals(mainGridSounding))
                             || AudioService.liveTrackError != mainGridFailed
                             || AudioService.liveBuffering != mainGridBuffering
-                            || AudioService.livePlaying != mainGridPlaying
-                            || (titleNow2401 == null ? mainGridTitle2401 != null
-                                    : !titleNow2401.equals(mainGridTitle2401))) {
+                            || AudioService.livePlaying != mainGridPlaying) {
                         mainGridEnded = AudioService.liveEnded;
                         mainGridSounding = sndNow38;
                         mainGridFailed = AudioService.liveTrackError;
                         mainGridBuffering = AudioService.liveBuffering;
                         mainGridPlaying = AudioService.livePlaying;
-                        mainGridTitle2401 = titleNow2401;
                         // v15.42 (slice 1926): a finished new talk
                         // drops its sayadaw from the dot set, so the
                         // card loses its dot on the rebind below.
@@ -3574,32 +3566,6 @@ public class MainActivity extends Activity {
                     : (night ? Color.parseColor("#FFF6E0") : Color.parseColor("#3B2314")));
             if (nameView != null) nameView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, GridViewMode.nameSizeSp(false, cachedNameSize));
             if (nameView != null) nameView.setAlpha(1f); // v17.34 cleanup: sounding name is static gold, no pulse
-            // v16.13 (slice 2401, D5): the sounding card names its talk — the strip below names it, the card never did. The title rides AudioService.liveTitle (the static mirror, set in play() beside liveUrl/currentTitle and cleared on stop, read with no bind like the other live* statics; room AND lib sessions both go through play(), so both kinds name their talk — NOT the prefs lastTitle/lastLibTitle, which persist as "last" after a stop while liveTitle nulls). Shown only while gridPlaying (the same boolean as the tile and the mark, so they can never disagree); a failed or buffering talk still shows its title (the card still marks the sayadaw, the strip shows the title with its mark too) and a paused session still shows it (liveSession counts paused as live). Change-only text (the heardCount2384 idiom); visibility set on every bind, so a recycled card rebinds its line and a title can never leak onto another sayadaw. The 1s tick rebinds on a title change (mainGridTitle2401), so an auto-advance under the same sayadaw renames the card within a tick.
-            // v16.66 (slice 2971, D3): the card's two sub-lines
-            // melt like the tile/name beside them
-            // instead of snapping VISIBLE/GONE. Identity-
-            // guarded: each line's tag carries the sayadaw it
-            // last bound, so a same-sayadaw rebind melts via
-            // Fx.crossfadeStripBtn while a recycled card
-            // rebound to another sayadaw seeds instantly via
-            // Fx.seedStripBtn -- a title/count can never fade
-            // across sayadaws. Text writes stay instant and
-            // land before the melt.
-            String cardId2971 = (s.url != null && s.url.length() > 0) ? s.url : s.name;
-            android.widget.TextView playingTitle2401 = v.findViewById(R.id.playingTitle2401);
-            if (playingTitle2401 != null) {
-                String title2401 = (gridPlaying && AudioService.liveTitle != null && AudioService.liveTitle.length() > 0)
-                        ? AudioService.liveTitle : null;
-                if (title2401 != null
-                        && !title2401.equals(playingTitle2401.getText().toString()))
-                    playingTitle2401.setText(title2401);
-                if (cardId2971 != null && cardId2971.equals(playingTitle2401.getTag())) {
-                    Fx.crossfadeStripBtn(playingTitle2401, title2401 != null);
-                } else {
-                    playingTitle2401.setTag(cardId2971);
-                    Fx.seedStripBtn(playingTitle2401, title2401 != null);
-                }
-            }
             String g = s.group == null ? "" : s.group;
             // v1.92: the tap guard below already refuses a literal
             // "null" page_url, but this suffix missed it — such a
