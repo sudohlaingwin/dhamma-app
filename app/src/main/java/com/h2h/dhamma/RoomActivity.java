@@ -42,9 +42,6 @@ public class RoomActivity extends Activity {
     private List<Talk> talks = new ArrayList<Talk>();
     private TalkAdapter adapter;
     private ListView roomList;
-    // v15.99 (slice 2259): the Room drawer back-to-top button — the floating gold up-arrow at the drawer's bottom-end corner (the Talks 1940 / Downloaded 2003 / Bookmarks 2110 shape): the header tap (v4.13) already jumps to the top, but v12.93 removed it — an accidental tap must never change state — and the header is off-screen exactly when the jump is needed. GONE until the list has scrolled past eight rows (ScrollTop.THRESHOLD).
-    private android.view.View roomTopBtn = null;
-    private boolean roomTopShown = false;
     private RoomView roomView;
     private Button btnRetry;
     // v2.78: the retry fade-out animator (see hideRetry) — kept in a
@@ -8611,49 +8608,6 @@ if (snd65 >= 0) currentIndex = snd65;
         return p != null && p.getVisibility() == View.VISIBLE;
     }
 
-    // v15.99 (slice 2259): wire the drawer back-to-top button — one tap glides the open list to the top (the Talks 1940 / Downloaded 2003 shape: the tap needs no gate — the button only shows past row 8, so a tap always has somewhere to go; no keyboard to hide — the drawer search box was removed v10.41, so the 2003 hideKeyboard line has nothing to hide from). A missing button simply never wires; a missing list never scrolls.
-    private void wireRoomTopBtn() {
-        // v16.62 (slice 2932, D3): the back-to-top button
-        // morphs on click but never squashed under the
-        // finger -- the gold circle read dead on DOWN.
-        // Fx.press wires the shared DOWN squash / UP
-        // spring-back; the click morph is untouched (it
-        // returns false) and the fade owns alpha only.
-        roomTopBtn = findViewById(R.id.roomTopBtn);
-        if (roomTopBtn != null) Fx.press(roomTopBtn);
-        if (roomTopBtn != null) roomTopBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Fx.tap(RoomActivity.this);
-                Fx.morph(v);
-                if (roomList != null) roomList.smoothScrollToPosition(0);
-            }
-        });
-    }
-
-    // v15.99 (slice 2259): the back-to-top state — shown once the first visible row passes ScrollTop's threshold, hidden at the top (the 1940 Talks / 2003 Downloaded shape verbatim: ScrollTop.visible, THRESHOLD 8 — about one screen of rows). The change gate keeps steady scrolls and the open/restore repaints from re-touching the button; the show/hide melts (Fx.fadeIn/fadeOut, 180ms) instead of snapping, and a cancelled fade never strands it half-transparent (the v2.62 gen guard, the 1940 shape).
-    private void paintRoomTopBtn(int firstVisible) {
-        if (roomTopBtn == null) return;
-        boolean want = ScrollTop.visible(firstVisible);
-        if (want == roomTopShown) return;
-        roomTopShown = want;
-        if (want) {
-            roomTopBtn.setVisibility(android.view.View.VISIBLE);
-            Fx.fadeIn(roomTopBtn, 180);
-        } else {
-            Fx.fadeOut(roomTopBtn, 180);
-        }
-    }
-
-    // v15.99 (slice 2259): repaint from the list's own position after a scroll-less change — the drawer open jumps straight to the playing talk (setSelection on a fresh open, smoothScroll on a mid-close reopen) and the rotation restore re-lands the list the same way, so read the position after layout and paint from it. Posted, because the first visible row is only valid once the list has laid out (the 1940 shape).
-    private void paintRoomTopBtnFromList() {
-        if (roomList == null) return;
-        roomList.post(new Runnable() {
-            @Override public void run() {
-                if (roomList == null) return;
-                paintRoomTopBtn(roomList.getFirstVisiblePosition());
-            }
-        });
-    }
     private void setPlayListPanel(boolean show) {
         final android.view.View panel = findViewById(R.id.roomPlayListPanel);
         if (panel == null) return;
@@ -8911,8 +8865,6 @@ if (snd68 >= 0) currentIndex = snd68;
             // notify is now diff-guarded when the marks are
             // unchanged — a real mark change still rebinds first
             // and pours, as it did before.
-            // v15.99 (slice 2259): repaint the back-to-top button from the post-open position — the open jumps straight to the playing talk (setSelection on a fresh open, smoothScroll on a mid-close reopen), so the list can land deep without a scroll event; the posted read sees the post-open position.
-            paintRoomTopBtnFromList();
         } else {
             // v3.05: close cascade, mirroring the v2.10 open cascade —
             // the drawer used to slide out as one opaque block while
@@ -10275,14 +10227,6 @@ if (snd67n >= 0) currentIndex = snd67n;
                 return roomSwipeOnTouch46(ev);
             }
         });
-        // v15.99 (slice 2259): the drawer list's own scroll listener — the back-to-top button paints on the same scroll (the 2003 Downloaded shape: its only show rule is the first visible row, so no laid-out-window guard; the threshold keeps it hidden until row 8 anyway). Beside the swipe's touch listener — the two never fight: touch owns the gesture, scroll owns the position.
-        if (roomList != null) roomList.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
-            @Override public void onScrollStateChanged(android.widget.AbsListView v, int state) {}
-            @Override public void onScroll(android.widget.AbsListView v, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
-                paintRoomTopBtn(firstVisibleItem);
-            }
-        });
-        wireRoomTopBtn();
         if (roomList != null) roomList.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
                 // v7.12: foreign queue row tap — a foreign row has
@@ -12886,8 +12830,6 @@ if (snd67q >= 0) currentIndex = snd67q;
                             roomList.setSelection(sp);
                     }
                 }
-                // v15.99 (slice 2259): repaint the back-to-top button from the restored position — the restore above re-lands the list on the playing talk (or the saved scroll talk / position) without a scroll event; the posted read sees the post-restore position.
-                paintRoomTopBtnFromList();
                 // v1.69: the data-gate question interrupted by rotation
                 // — ask it again now that the list is back, so the tap
                 // is not silently lost (the old dialog died with the

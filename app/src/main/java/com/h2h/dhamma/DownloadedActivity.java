@@ -84,25 +84,6 @@ public class DownloadedActivity extends Activity {
     // overwrites it, and it must come back when the filter clears.
     private String origEmptyText = null;
     private ListView dlListView;
-    // v15.57 (slice 2002): jump-to-playing-file button state — the cached shelf + display indices of the live file (the 1994 Talks shape, restated for the library's two views: shelf order vs shown order differ under sort, and the queue-only view has no shelf row at all) and the change gate that keeps steady scrolls from re-touching the button.
-    private android.view.View dlPlayingBtn = null;
-    private int dlPlayingShelfIdx = -1;
-    private int dlPlayingDisplayIdx = -1;
-    private boolean dlPlayingShown = false;
-    // v15.58 (slice 2007): "Jump to the first unheard file"
-    // — the floating gold ↓ stacked above the ▶; dlUnheardShown
-    // is the last-painted state for the painter's change gate,
-    // and dlUnheardTargetIdx is the cached DISPLAY position of
-    // the first unheard file (recomputed on rebuild / mark /
-    // sounding change, never on scroll — the 2002 pattern
-    // with a display cache, so a fling never pays a mark-
-    // cache scan per scroll event).
-    private android.view.View dlUnheardBtn = null;
-    private boolean dlUnheardShown = false;
-    private int dlUnheardTargetIdx = -1;
-    // v15.57 (slice 2003): back-to-top button state — the button + the change gate that keeps steady scrolls from re-touching it (the 1940 Talks shape; the gate is the only state — the show rule is ScrollTop.visible, no cached target).
-    private android.view.View dlTopBtn = null;
-    private boolean dlTopShown = false;
     // v15.47 (slice 1950): Downloaded row swipe — the live drag
     // state. The card is what translates (cardInner); the row is
     // what getView must not reset mid-drag; the entry/path are the
@@ -1784,231 +1765,6 @@ public class DownloadedActivity extends Activity {
             }
     }
 
-    // v15.57 (slice 2002): "Jump to the playing file" — the Downloaded list's floating gold ▶ button that glides to the sounding file when it has scrolled off-screen. The jump already existed two ways, both hidden or conditional — the header long-press (v4.15) and the fresh-open landing (v3.95) — but while browsing with a live session, a listener who scrolled away from the playing row had no visible way back: the header is off-screen exactly when the jump is needed, the same visible, reachable-form class as the Talks back-to-top (1940) and jump-to-playing (1994) buttons. The button sits at the list's bottom-end corner (88dp above the ↑, the Talks stacking — slice 2003). Pure index logic lives in DlJumpPlaying; the Activity owns the button, the scroll listener, the glide and the fade.
-    private void wireDlPlayingBtn() {
-        // v16.65 (slice 2960, D2): the floating jump
-        // button morphs on click but never squashed
-        // under the finger -- the gold circle read dead
-        // on DOWN beside the back-to-top twin that
-        // already squashes (v16.62 D3). Fx.press wires
-        // the shared DOWN squash / UP spring-back; the
-        // click morph is untouched (it returns false)
-        // and the fade owns alpha only.
-        dlPlayingBtn = findViewById(R.id.dlPlayingBtn);
-        if (dlPlayingBtn != null) Fx.press(dlPlayingBtn);
-        if (dlPlayingBtn != null) dlPlayingBtn.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                // v10.43: bound-trackless stop — liveSession stays true but the mirror is false, so toast instead of gliding to a stopped file (the v4.15 guard verbatim: no_file_playing, the library's own word).
-                if (dlListView == null || libDisplayCount() == 0 || !AudioService.liveSession || !AudioService.liveHasTrack) {
-                    android.widget.Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "no_file_playing"), android.widget.Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                try {
-                    String livePath = libRowPlayingPath;
-                    if (livePath == null || livePath.length() == 0) {
-                        android.widget.Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "no_file_playing"), android.widget.Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    // Tap-time re-resolution over the fresh shelf (the v13.13 rule): the button can sit visible across a rebuild, so the cached shelf index may have moved; the display index is re-read from the live view below (the v4.58 mapping, so queue-only view reads queue order).
-                    java.util.ArrayList<String> shelfPaths02 = new java.util.ArrayList<String>();
-                    for (Entry e02 : entries) shelfPaths02.add(e02 == null ? null : e02.file.getAbsolutePath());
-                    int shelf02 = DlJumpPlaying.findIndex(shelfPaths02, livePath);
-                    if (shelf02 < 0) {
-                        android.widget.Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "no_file_playing"), android.widget.Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    java.util.ArrayList<String> dispPaths02 = new java.util.ArrayList<String>();
-                    for (int i02 = 0; i02 < libDisplayCount(); i02++) {
-                        Entry de02 = libEntryAtDisplay(i02);
-                        dispPaths02.add(de02 == null ? null : de02.file.getAbsolutePath());
-                    }
-                    int disp02 = DlJumpPlaying.findIndex(dispPaths02, livePath);
-                    // v12.54: a shown target glides to its display position with the view untouched; only a target filtered OUT of the shown list (or hidden by the queue-only view — the playing file is never queued, v4.58) clears search/filter first, so the shelf index means something again. The clear mirrors the ✕ long-press reset (v4.19/v4.95): filter mode back to All with its hint, query cleared, queue view exited — no sort reset (sort never hides a row, the 1994 rule).
-                    if (DlJumpPlaying.needsClear(disp02, shelf02)) {
-                        if (libQueueOnly) libQueueOnly = false;
-                        boolean filterWas02 = dlFilterMode != 0;
-                        if (dlFilterMode != 0) { dlFilterMode = 0; refreshDlFavHint(); }
-                        if (dlSearchField != null && dlSearchField.getText().length() > 0) dlSearchField.setText("");
-                        if (filterWas02) { dlFilterChange = true; applyDlFilter(); updateTotal(); }
-                        else applyDlFilter();
-                    }
-                    Fx.tap(DownloadedActivity.this);
-                    Fx.morph(v);
-                    // v4.28: same keyboard rule as the header tap — a successful glide moves the list, so the keyboard hides with it; a refusal above keeps it, like the v4.22 empty-list refusals.
-                    hideKeyboard(v);
-                    glideToDlPath(livePath);
-                } catch (Exception ignored) {}
-            }
-        });
-        if (dlListView != null) dlListView.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
-            @Override public void onScrollStateChanged(android.widget.AbsListView v, int state) {}
-            @Override public void onScroll(android.widget.AbsListView v, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
-                // v15.57 (slice 2003): the top button paints on the same scroll (the 1940 Talks shape — its only show rule is the first visible row, so no laid-out-window guard; the threshold keeps it hidden until row 8 anyway).
-                paintDlTopBtn(firstVisibleItem);
-                // v15.57 (slice 2002): the jump button paints on the same scroll — off-screen is its only show rule, so a laid-out window is required (count 0 means no layout yet; the 1994 Talks shape).
-                if (visibleItemCount > 0) paintDlPlayingBtn(firstVisibleItem, firstVisibleItem + visibleItemCount - 1);
-                // v15.58 (slice 2007): the ↓ button paints on the same scroll — off-screen is its only show rule, so the same laid-out-window guard.
-                if (visibleItemCount > 0) paintDlUnheardBtn(firstVisibleItem, firstVisibleItem + visibleItemCount - 1);
-            }
-        });
-    }
-
-    // v15.57 (slice 2002): refresh the jump button's cached target — the shelf index and the display index of the live file, from the tick-fresh libRowPlayingPath (a live lib session for a shelf file, or the v13.17 Room-session mirror — a streamed talk has no shelf row, so both stay -1). Runs on rebuild / sounding change only, never on scroll; -1 while nothing live plays a shelf file.
-    private void refreshDlPlayingTarget() {
-        dlPlayingShelfIdx = -1;
-        dlPlayingDisplayIdx = -1;
-        if (libRowPlayingPath == null || libRowPlayingPath.length() == 0) return;
-        java.util.ArrayList<String> shelfPaths = new java.util.ArrayList<String>();
-        for (Entry e : entries) shelfPaths.add(e == null ? null : e.file.getAbsolutePath());
-        dlPlayingShelfIdx = DlJumpPlaying.findIndex(shelfPaths, libRowPlayingPath);
-        if (dlPlayingShelfIdx < 0) return;
-        java.util.ArrayList<String> dispPaths = new java.util.ArrayList<String>();
-        for (int i = 0; i < libDisplayCount(); i++) {
-            Entry de = libEntryAtDisplay(i);
-            dispPaths.add(de == null ? null : de.file.getAbsolutePath());
-        }
-        dlPlayingDisplayIdx = DlJumpPlaying.findIndex(dispPaths, libRowPlayingPath);
-    }
-
-    // v15.57 (slice 2002): the jump-to-playing-file state — shown only while a live shelf file has a cached target AND that row is off-screen (above or below the visible window), or hidden from the shown list by a filter or the queue-only view (then the tap clears first — the 1994 shape). The change gate keeps steady scrolls and the rebuild/restore repaints from re-touching the button; the show/hide melts (Fx.fadeIn/fadeOut, 180ms) instead of snapping, and a cancelled fade never strands it half-transparent (the v2.62 gen guard, the 1940 shape). A stop clears libRowPlayingPath on the next tick, so the button hides within a tick of the session ending.
-    private void paintDlPlayingBtn(int firstVisible, int lastVisible) {
-        if (dlPlayingBtn == null) return;
-        boolean want = DlJumpPlaying.showFor(dlPlayingDisplayIdx, dlPlayingShelfIdx, firstVisible, lastVisible);
-        if (want == dlPlayingShown) return;
-        dlPlayingShown = want;
-        if (want) {
-            dlPlayingBtn.setVisibility(android.view.View.VISIBLE);
-            Fx.fadeIn(dlPlayingBtn, 180);
-        } else {
-            Fx.fadeOut(dlPlayingBtn, 180);
-        }
-    }
-
-    // v15.57 (slice 2002): repaint from the list's own position after a scroll-less change — a rebuild (load / search / filter / sort), a rotation restore, or a sounding change can move the playing row off-screen with no scroll event, so read the position after layout and paint from it. Posted, because the first / last visible rows are only valid once the list has laid out (the 1940 shape).
-    private void paintDlPlayingBtnFromList() {
-        if (dlListView == null) return;
-        dlListView.post(new Runnable() {
-            @Override public void run() {
-                if (dlListView == null) return;
-                paintDlPlayingBtn(dlListView.getFirstVisiblePosition(), dlListView.getLastVisiblePosition());
-            }
-        });
-    }
-
-    // v15.58 (slice 2007): wire the ↓ button — one tap glides
-    // to the first unheard file (not finished, not started past
-    // 5s, not sounding — the 1920 dot gate minus the new-set,
-    // restated for the library's own machinery: finished is a
-    // filename in libListenedFiles, started is a spot in
-    // libResumeMap, sounding is libRowPlayingPath). The tap
-    // re-resolves everything fresh — the display paths, the
-    // first index — so a finish or a mark while the button sat
-    // visible can never glide to a stale row; the target is by
-    // construction in the shown list, so no search/filter clear
-    // is ever needed (unlike 2002). Any guard failure toasts
-    // all_listened (the 1926 word), never scrolls nowhere. A
-    // missing button simply never wires.
-    private void wireDlUnheardBtn() {
-        // v16.65 (slice 2960, D2): the floating jump
-        // button morphs on click but never squashed
-        // under the finger -- the gold circle read dead
-        // on DOWN beside the back-to-top twin that
-        // already squashes (v16.62 D3). Fx.press wires
-        // the shared DOWN squash / UP spring-back; the
-        // click morph is untouched (it returns false)
-        // and the fade owns alpha only.
-        dlUnheardBtn = findViewById(R.id.dlUnheardBtn);
-        if (dlUnheardBtn != null) Fx.press(dlUnheardBtn);
-        if (dlUnheardBtn != null) dlUnheardBtn.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                if (dlListView == null || libDisplayCount() == 0) {
-                    android.widget.Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "all_listened"), android.widget.Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                try {
-                    refreshDlUnheardTarget();
-                    if (dlUnheardTargetIdx < 0) {
-                        android.widget.Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "all_listened"), android.widget.Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    Entry target07 = libEntryAtDisplay(dlUnheardTargetIdx);
-                    if (target07 == null || target07.file == null) {
-                        android.widget.Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "all_listened"), android.widget.Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    Fx.tap(DownloadedActivity.this);
-                    Fx.morph(v);
-                    // v4.28: same keyboard rule as the header tap — a successful glide moves the list, so the keyboard hides with it (the 1940 Talks tap has no keyboard to hide; this screen's search field does).
-                    hideKeyboard(v);
-                    glideToDlPath(target07.file.getAbsolutePath());
-                } catch (Exception ignored) {}
-            }
-        });
-    }
-
-    // v15.58 (slice 2007): refresh the ↓ button's cached target
-    // — the display position of the first unheard file, from the
-    // per-load mark caches (libListenedFiles + libResumeMap,
-    // refreshLibMarkCache) + the sounding exclusion
-    // (libRowPlayingPath, exact-path equality — the DlJumpPlaying
-    // world, no URL twins: the library queue holds paths, never
-    // URLs). Runs on rebuild / mark / sounding change only, never
-    // on scroll; -1 while every shown file is finished, started,
-    // or sounding. The scan is over DISPLAY positions
-    // (libDisplayCount / libEntryAtDisplay order), so the cached
-    // index is the glide position directly — no shelf/display
-    // split and no needsClear, unlike 2002: the target is by
-    // construction in the shown list.
-    private void refreshDlUnheardTarget() {
-        dlUnheardTargetIdx = -1;
-        if (libDisplayCount() == 0) return;
-        java.util.ArrayList<String> dispPaths07 = new java.util.ArrayList<String>();
-        for (int i07 = 0; i07 < libDisplayCount(); i07++) {
-            Entry de07 = libEntryAtDisplay(i07);
-            dispPaths07.add(de07 == null ? null : de07.file.getAbsolutePath());
-        }
-        dlUnheardTargetIdx = DlJumpUnheard.firstIndex(dispPaths07, libListenedFiles, libResumeMap, libRowPlayingPath);
-    }
-
-    // v15.58 (slice 2007): the ↓ state — shown only while a
-    // first unheard file exists AND its row is off-screen (above
-    // or below the visible window, the REUSED DlJumpPlaying.
-    // wantShown gate). The change gate keeps steady scrolls and
-    // the rebuild/restore repaints from re-touching the button;
-    // the show/hide melts (Fx.fadeIn/fadeOut, 180ms), the 1940
-    // shape. A finish moves the target on the next change tick,
-    // so the button hides within a tick of the last fresh file
-    // being heard.
-    private void paintDlUnheardBtn(int firstVisible, int lastVisible) {
-        if (dlUnheardBtn == null) return;
-        boolean want = dlUnheardTargetIdx >= 0
-                && DlJumpPlaying.wantShown(dlUnheardTargetIdx, firstVisible, lastVisible);
-        if (want == dlUnheardShown) return;
-        dlUnheardShown = want;
-        if (want) {
-            dlUnheardBtn.setVisibility(android.view.View.VISIBLE);
-            Fx.fadeIn(dlUnheardBtn, 180);
-        } else {
-            Fx.fadeOut(dlUnheardBtn, 180);
-        }
-    }
-
-    // v15.58 (slice 2007): repaint from the list's own position
-    // after a scroll-less change — a rebuild (load / search /
-    // filter / sort), a rotation restore, or a sounding change
-    // can move the first unheard row off-screen with no scroll
-    // event. Posted, because the first / last visible rows are
-    // only valid once the list has laid out (the 1940 shape).
-    private void paintDlUnheardBtnFromList() {
-        if (dlListView == null) return;
-        dlListView.post(new Runnable() {
-            @Override public void run() {
-                if (dlListView == null) return;
-                paintDlUnheardBtn(dlListView.getFirstVisiblePosition(), dlListView.getLastVisiblePosition());
-            }
-        });
-    }
-
     // v16.00 (slice 2266): "Continue listening" row — the one-tap
     // return to this library's most recently listened half-heard
     // file (saved spot over 5s, not finished, not the sounding
@@ -2204,52 +1960,6 @@ public class DownloadedActivity extends Activity {
         } else if (dlContinueRow.getAlpha() < 0.999f) {
             Fx.fadeIn(dlContinueRow, 250);
         }
-    }
-
-    // v15.57 (slice 2003): "Back to top" — the Downloaded list's floating gold ↑ button, the 1940 Talks mirror: the header tap (v4.13) already jumps to the top, but the header is off-screen exactly when the jump is needed, so deep in a long library the listener had to drag all the way back by hand. The button sits at the list's bottom-end corner (16dp, the Talks 1940 slot) and the ▶ jump button moves up to 88dp above it (the Talks stacking). Pure threshold logic lives in ScrollTop; the Activity owns the button, the scroll listener, the glide and the fade.
-    private void wireDlTopBtn() {
-        // v16.62 (slice 2932, D3): the back-to-top button
-        // morphs on click but never squashed under the
-        // finger -- the gold circle read dead on DOWN.
-        // Fx.press wires the shared DOWN squash / UP
-        // spring-back; the click morph is untouched (it
-        // returns false) and the fade owns alpha only.
-        dlTopBtn = findViewById(R.id.dlTopBtn);
-        if (dlTopBtn != null) Fx.press(dlTopBtn);
-        if (dlTopBtn != null) dlTopBtn.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(DownloadedActivity.this);
-                Fx.morph(v);
-                // v4.28: same keyboard rule as the header tap — a successful glide moves the list, so the keyboard hides with it (the 1940 Talks tap has no keyboard to hide; this screen's search field does).
-                hideKeyboard(v);
-                if (dlListView != null) dlListView.smoothScrollToPosition(0);
-            }
-        });
-    }
-
-    // v15.57 (slice 2003): the back-to-top state — shown once the first visible row passes ScrollTop's threshold, hidden at the top (the 1940 Talks shape verbatim: ScrollTop.visible, THRESHOLD 8 — about one screen of rows). The change gate keeps steady scrolls and the rebuild/restore repaints from re-touching the button; the show/hide melts (Fx.fadeIn/fadeOut, 180ms) instead of snapping, and a cancelled fade never strands it half-transparent (the v2.62 gen guard).
-    private void paintDlTopBtn(int firstVisible) {
-        if (dlTopBtn == null) return;
-        boolean want = ScrollTop.visible(firstVisible);
-        if (want == dlTopShown) return;
-        dlTopShown = want;
-        if (want) {
-            dlTopBtn.setVisibility(android.view.View.VISIBLE);
-            Fx.fadeIn(dlTopBtn, 180);
-        } else {
-            Fx.fadeOut(dlTopBtn, 180);
-        }
-    }
-
-    // v15.57 (slice 2003): repaint from the list's own position after a scroll-less change — a rebuild (load / search / filter / sort) or a rotation restore can land the list deep without a scroll event, so read the position after layout and paint from it. Posted, because the first visible row is only valid once the list has laid out (the 1940 shape). The rotation restore needs no separate hook: it setSelections inside loadList right after applyDlFilter(), whose tail already posts this repaint — the posted read sees the post-restore position.
-    private void paintDlTopBtnFromList() {
-        if (dlListView == null) return;
-        dlListView.post(new Runnable() {
-            @Override public void run() {
-                if (dlListView == null) return;
-                paintDlTopBtn(dlListView.getFirstVisiblePosition());
-            }
-        });
     }
 
     // v3.95: fresh-open glide to the playing file — the mirror of
@@ -5618,12 +5328,6 @@ public class DownloadedActivity extends Activity {
                 lastDlFailed = AudioService.liveTrackError;
                 if (soundTarget49.length() > 0) { dlSoundFadePath = soundTarget49; fadeSoundingDlRow(); }
                 if (prevSoundTarget61.length() > 0) { dlPrevSoundFadePath = prevSoundTarget61; fadePrevSoundDlRow(); }
-                // v15.57 (slice 2002): the sounding change above moves the playing file (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button (the 1994 Talks shape).
-                refreshDlPlayingTarget();
-                paintDlPlayingBtnFromList();
-                // v15.58 (slice 2007): a finish moves the first unheard file too (the finished row leaves the pick) — refresh the ↓ button's cached target and repaint it. Change-only: steady ticks never touch the button.
-                refreshDlUnheardTarget();
-                paintDlUnheardBtnFromList();
             }
             // v4.66: a Next landing while the shelf sits open used
             // to leave the footer's Up Next line pointing at the
@@ -7050,9 +6754,6 @@ public class DownloadedActivity extends Activity {
                 return true;
             }
         });
-        wireDlPlayingBtn(); // v15.57 (slice 2002): jump-to-playing-file button on this list
-        wireDlTopBtn(); // v15.57 (slice 2003): back-to-top button on this list
-        wireDlUnheardBtn(); // v15.58 (slice 2007): jump-to-first-unheard button on this list
         // v2.19: premium library header entrance — the header used
         // to sit flat while the rows cascaded below it (v2.12), the
         // same top-dead pattern the Talks title (v2.16), Main header
@@ -8732,14 +8433,6 @@ public class DownloadedActivity extends Activity {
         if (tops84 != null) postDlSetGlide(tops84);
         // v15.33 (slice 1837): the ✕ follows the query on every filter pass — a watcher keystroke animates (dlSearchKeystroke is set only by the search watcher), sort/delete/loadList/rotation passes land instantly.
         refreshDlClear(dlSearchKeystroke);
-        // v15.57 (slice 2002): a rebuild can move the playing file (new list, new filter) — refresh the jump button's cached target, then repaint it from the new position (the 1994 Talks shape).
-        refreshDlPlayingTarget();
-        paintDlPlayingBtnFromList();
-        // v15.58 (slice 2007): a rebuild can also move the first unheard file (new list, new filter, a mark) — refresh the ↓ button's cached target, then repaint it from the new position.
-        refreshDlUnheardTarget();
-        paintDlUnheardBtnFromList();
-        // v15.57 (slice 2003): a rebuild can also land the list deep (new list, new filter) — repaint the top button from the new position too (the 1940 Talks shape; the same posted read covers the rotation restore, which setSelections right after this filter pass in loadList).
-        paintDlTopBtnFromList();
         // v16.04 (slice 2294): the Play-all button names its count — the
         // same text the restyle block sets, repainted here because
         // applyTheme runs only on create/return while applyDlFilter

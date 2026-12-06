@@ -397,7 +397,6 @@
              view, or while searching). -->
         <!-- v16.84 (slice 3097, D3) activity_room.xml: drawer filter-chip row clipChildren=false so the selected pill lift shadow shows; visual only. -->
         
-        <!-- v15.99 (slice 2259): back-to-top button — the floating gold up-arrow at the drawer's bottom-end corner (the Talks 1940 / Downloaded 2003 / Bookmarks 2110 shape verbatim: same 56dp oval, same maroon glyph, 16dp off the corner): the header tap (v4.13) already jumps to the top, but v12.93 removed it — an accidental tap must never change state — and the header is off-screen exactly when the jump is needed. GONE until the list has scrolled past eight rows. -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -412,22 +411,6 @@
                 android:fastScrollEnabled="true"
                 android:fastScrollThumbDrawable="@drawable/fastscroll_thumb_gold"
                 android:scrollbarThumbVertical="@drawable/scrollbar_thumb_gold" />
-            <!-- v16.80 (slice 3077, D3) activity_room.xml: floating gold discs get domed top_btn_bg + elevation 8dp (real shadow); visual only. -->
-            <TextView
-                android:id="@+id/roomTopBtn"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="16dp"
-                android:layout_marginBottom="16dp"
-                android:background="@drawable/top_btn_bg"
-            android:elevation="8dp"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:text="↑"
-                android:textColor="@color/maroon"
-                android:textSize="24sp"
-                android:visibility="gone" />
         </FrameLayout>
         <!-- v12.92 (user order 2026-11-06 ~21:32 +07: drawer bottom "ရုပ်ဆိုးနေတယ်"): a finished bottom edge — gold divider, centre handle, and a full-width glass close button, so the list ends cleanly instead of running off the screen edge. -->
         <View
