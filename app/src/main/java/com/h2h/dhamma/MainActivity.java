@@ -128,15 +128,6 @@ public class MainActivity extends Activity {
     private Button themeToggle;
     private EditText searchField;
     private GridView gridView;
-    // v16.13 (slice 2400, D4): pull-to-refresh on Main — the one gesture every streaming app has, which this grid never offered (zero pull-refresh widgets in the tree, and none is available: the manual build links android.jar only, no support libraries). A custom at-top drag: the grid follows the finger down with resistance, the gold spinner (activity_main.xml, first child of the grid frame, GONE at rest so it can never peek through the card gaps) is revealed at the top, and releasing past the threshold runs the EXISTING reload — all.clear() + loadCatalog() + applyFilter(false) — never a second fetch path; a reload already in flight is a no-op, not a second reload. Silent pass (allowToast false): no pour reset, no scroll-to-top, no toast, no empty-state change — the query in the field is kept and the shown set is rebuilt from the re-read catalog.
-    private android.widget.ProgressBar pullSpinner2400;
-    private boolean pullRefreshing2400 = false;
-    private boolean pullDragging2400 = false;
-    private float pullStartY2400 = 0f;
-    private float pullOffset2400 = 0f;
-    private int pullThreshold2400 = 0;
-    private int pullMax2400 = 0;
-    private int pullSlop2400 = 0;
     // v2.03: row-bind cache — getView used to read SharedPreferences
     // (isNight + three size lookups, each a fontSize() call) for
     // every row on every scroll bind. applyThemeAndFont() already
@@ -2568,7 +2559,6 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        bindPullRefresh2400();
         loadCatalog();
 
         // v12.45: re-read favs after the catalog load — loadCatalog
@@ -3680,114 +3670,6 @@ public class MainActivity extends Activity {
 
     private void refreshGridNewDots() {
         gridNewSayadawUrls = computeNewDotUrls(shown);
-    }
-
-    // v16.13 (slice 2400, D4): pull-to-refresh — see the fields above.
-    private void bindPullRefresh2400() {
-        pullSpinner2400 = findViewById(R.id.pullRefreshSpinner2400);
-        float density = getResources().getDisplayMetrics().density;
-        pullThreshold2400 = (int) (120 * density + 0.5f);
-        pullMax2400 = (int) (200 * density + 0.5f);
-        pullSlop2400 = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
-        if (gridView == null) return;
-        gridView.setOnTouchListener(new android.view.View.OnTouchListener() {
-            @Override public boolean onTouch(android.view.View v, android.view.MotionEvent ev) {
-                if (pullRefreshing2400) return false;
-                if (gridView == null || gridView.getVisibility() != android.view.View.VISIBLE) return false;
-                int action = ev.getActionMasked();
-                if (action == android.view.MotionEvent.ACTION_DOWN) {
-                    gridView.animate().cancel(); // a glide home still running must not fight the drag
-                    Fx.cancelFade(pullSpinner2400); // v16.65 (slice 2962, D4): nor may its spinner fade -- the drag owns the alpha again
-                    pullStartY2400 = ev.getY();
-                    pullDragging2400 = false;
-                    pullOffset2400 = 0f;
-                    return false;
-                }
-                if (action == android.view.MotionEvent.ACTION_MOVE) {
-                    float dy = ev.getY() - pullStartY2400;
-                    if (!pullDragging2400) {
-                        int slop = pullSlop2400;
-                        if (dy > slop && gridAtTop2400()) {
-                            pullDragging2400 = true;
-                        } else {
-                            return false;
-                        }
-                    }
-                    float offset = (dy - pullSlop2400) * 0.5f;
-                    if (offset < 0f) offset = 0f;
-                    if (offset > pullMax2400) offset = pullMax2400;
-                    pullOffset2400 = offset;
-                    gridView.setTranslationY(offset);
-                    if (pullSpinner2400 != null) {
-                        // v16.65 (slice 2962, D4): a spinner fade
-                        // from the last glide home must not fight
-                        // the drag alpha set here (its end action
-                        // would GONE the spinner mid-pull).
-                        Fx.cancelFade(pullSpinner2400);
-                        pullSpinner2400.setVisibility(android.view.View.VISIBLE);
-                        pullSpinner2400.setAlpha(Math.min(1f, offset / (float) pullThreshold2400));
-                    }
-                    return true;
-                }
-                if (action == android.view.MotionEvent.ACTION_UP) {
-                    if (pullDragging2400) {
-                        pullDragging2400 = false;
-                        boolean fire = pullOffset2400 >= pullThreshold2400;
-                        pullOffset2400 = 0f;
-                        if (fire) {
-                            pullRefreshing2400 = true;
-                            if (pullSpinner2400 != null) pullSpinner2400.setAlpha(1f);
-                            all.clear(); // loadCatalog only ever appends — a second load without this doubles the grid
-                            loadCatalog();
-                            applyFilter(false);
-                            // v16.65 (slice 2962, D4): the spinner
-                            // fades out alongside the 250ms glide
-                            // home instead of sitting at full alpha
-                            // then snapping GONE at its end
-                            // (Fx.fadeOut owns the GONE + alpha
-                            // restore now).
-                            Fx.fadeOut(pullSpinner2400, 250);
-                            gridView.animate().translationY(0f).setDuration(250)
-                                    .withEndAction(new Runnable() {
-                                        @Override public void run() {
-                                            pullRefreshing2400 = false;
-                                        }
-                                    }).start();
-                        } else {
-                            // v16.65 (slice 2962, D4): spinner
-                            // fades with the 200ms glide home
-                            // (Fx.fadeOut owns GONE + alpha).
-                            Fx.fadeOut(pullSpinner2400, 200);
-                            gridView.animate().translationY(0f).setDuration(200).start();
-                        }
-                        return true;
-                    }
-                    return false;
-                }
-                if (action == android.view.MotionEvent.ACTION_CANCEL) {
-                    if (pullDragging2400) {
-                        pullDragging2400 = false;
-                        pullOffset2400 = 0f;
-                        // v16.65 (slice 2962, D4): spinner fades
-                        // with the 200ms glide home (Fx.fadeOut
-                        // owns GONE + alpha restore).
-                        Fx.fadeOut(pullSpinner2400, 200);
-                        gridView.animate().translationY(0f).setDuration(200).start();
-                        return true;
-                    }
-                    return false;
-                }
-                return false;
-            }
-        });
-    }
-
-    // v16.13 (slice 2400, D4): at-top for the pull — first row fully in view (or an empty grid, which has no first child and is always at its top).
-    private boolean gridAtTop2400() {
-        if (gridView == null) return false;
-        if (gridView.getFirstVisiblePosition() != 0) return false;
-        android.view.View first = gridView.getChildAt(0);
-        return first == null || first.getTop() >= 0;
     }
 
     private class SayadawAdapter extends BaseAdapter {

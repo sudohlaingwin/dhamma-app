@@ -152,30 +152,6 @@
         android:orientation="vertical"
         android:padding="12dp"
         android:visibility="gone" />
-    <!-- v16.51 (slice 2826, D5): pull-to-refresh header — 0dp + GONE until a downward pull at the top of the list grows it (see DownloadedActivity dlPullOnTouch2826, the Talks v15.34 shape); the label reuses Lang "retry" (set in wireDlPull2826), no new strings; the small spinner is gold like the strip progress. -->
-    <LinearLayout
-        android:id="@+id/dlPullHeader2826"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:visibility="gone">
-        <ProgressBar
-            android:id="@+id/dlPullSpinner2826"
-            style="?android:attr/progressBarStyleSmall"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:indeterminateTint="@color/gold"
-            android:visibility="gone" />
-        <TextView
-            android:id="@+id/dlPullLabel2826"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="↻ ပြန်ဆွဲထုတ်မယ်"
-            android:textColor="@color/muted"
-            android:textSize="14sp" />
-    </LinearLayout>
     <!-- v15.57 (slice 2002): the list now sits in a FrameLayout so the jump-to-playing-file button can float over its bottom-end corner (the Talks 1994 shape) — the ListView keeps its id, divider and fast-scroll; the weight + top margin move to the frame, so the strip below still pins the same way. -->
     <FrameLayout
         android:layout_width="match_parent"

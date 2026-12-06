@@ -2859,19 +2859,6 @@ public class TalksActivity extends Activity {
     private String cachedLang = null;
     private ListView talkList;
     private ProgressBar progress;
-    // v15.34 (slice 1841): pull-to-refresh state — the header
-    // views, the finger tracking, the armed/refreshing flags
-    // and the one height animator (settle + collapse share it,
-    // identity-guarded like talksRetryFade above).
-    private View pullHeader;
-    private ProgressBar pullSpinner;
-    private TextView pullLabel;
-    private float pullStartY = -1f;
-    private float pullLastY = -1f;
-    private boolean pullTracking = false;
-    private boolean pullArmed = false;
-    private boolean pullRefreshing = false;
-    private android.animation.ValueAnimator pullHeightAnim;
     // v4.14: share-chooser guard for the long-press share above —
     // mirrors the Room's suppressBgPause (see there).
     private boolean suppressSharePause = false;
@@ -3295,7 +3282,6 @@ public class TalksActivity extends Activity {
         // Guarded in the file's own if (x != null) shape; a missing
         // list simply never wires, the search box still does.
         if (list != null) list.setAdapter(adapter);
-        wirePullRefresh(); // v15.34 (slice 1841): pull-to-refresh on this list
         wireSearchBox(); // v4.93: talk title search under the header
         if (list != null) list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
@@ -7218,184 +7204,6 @@ public class TalksActivity extends Activity {
         talksRetryFade.start();
     }
 
-    // v15.34 (slice 1841): pull-to-refresh on the Talks list —
-    // the chooser had no way to re-fetch a sayadaw's talks without
-    // leaving and re-entering (the retry button only appears after
-    // a failed load). A downward pull at the very top of the list
-    // now grows a small gold header ("↻ ပြန်ဆွဲထုတ်မယ်" — the
-    // retry button's own text, no new strings) and, past the
-    // threshold, reloads the list through the same loadTalks() the
-    // retry uses. The header IS the load indicator while it runs:
-    // loadTalks keeps the central spinner down (see its guard), so
-    // the two never stack. The listener never consumes an event —
-    // row taps, long-press share and the queue pick-up/drop move
-    // (v5.77) all keep working; a pull simply never starts while
-    // a queue move is held. Damped 0.5, threshold 72dp, cap 144dp,
-    // settle 56dp, collapse 200ms Decelerate — the app's own melt
-    // rhythm (v2.60/v2.79). Rotation restores the list, never a
-    // pull in flight (v1.53): the fresh instance starts GONE.
-    private void wirePullRefresh() {
-        pullHeader = findViewById(R.id.pullRefreshHeader);
-        pullSpinner = findViewById(R.id.pullRefreshSpinner);
-        pullLabel = findViewById(R.id.pullRefreshLabel);
-        if (talkList == null || pullHeader == null) return;
-        talkList.setOnTouchListener(new View.OnTouchListener() {
-            @Override public boolean onTouch(View v, android.view.MotionEvent ev) {
-                return pullOnTouch(ev);
-            }
-        });
-    }
-
-    private boolean pullAtTop() {
-        if (talkList == null) return false;
-        if (talkList.getFirstVisiblePosition() != 0) return false;
-        View first = talkList.getChildAt(0);
-        return first == null || first.getTop() >= 0;
-    }
-
-    private int pullDp(float dp) {
-        return Math.round(dp * getResources().getDisplayMetrics().density);
-    }
-
-    private int pullMutedColor() {
-        return android.graphics.Color.parseColor(Prefs.isNight(TalksActivity.this) ? "#C9BBA3" : "#7A6A58");
-    }
-
-    private void pullSetHeight(int px) {
-        if (pullHeader == null) return;
-        android.view.ViewGroup.LayoutParams lp = pullHeader.getLayoutParams();
-        lp.height = px;
-        pullHeader.setLayoutParams(lp);
-        pullHeader.setVisibility(px > 0 ? View.VISIBLE : View.GONE);
-    }
-
-    private void pullSetArmed(boolean armed) {
-        if (pullArmed == armed) return;
-        pullArmed = armed;
-        if (pullLabel == null) return;
-        Fx.crossfadeTextColor(pullLabel, armed
-                ? android.graphics.Color.parseColor("#C9A227")
-                : pullMutedColor());
-    }
-
-    private void pullHeightTo(int px, long durationMs) {
-        if (pullHeader == null) return;
-        if (pullHeightAnim != null) pullHeightAnim.cancel();
-        final int start = pullHeader.getHeight();
-        if (start == px) return;
-        final android.animation.ValueAnimator anim =
-                android.animation.ValueAnimator.ofInt(start, px);
-        pullHeightAnim = anim;
-        anim.setDuration(durationMs);
-        anim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                pullSetHeight((Integer) a.getAnimatedValue());
-            }
-        });
-        anim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                if (pullHeightAnim == anim) pullHeightAnim = null;
-            }
-        });
-        anim.start();
-    }
-
-    private void pullCollapse() {
-        if (pullHeader == null || pullHeader.getVisibility() != View.VISIBLE) return;
-        pullHeightTo(0, 200);
-    }
-
-    private void pullFinish() {
-        if (!pullRefreshing) return;
-        pullRefreshing = false;
-        // v16.65 (slice 2962, D4): the spinner melts out with
-        // the 200ms header collapse instead of snapping GONE
-        // while the header is still closing (Fx.fadeOut ends
-        // GONE with alpha restored, generation-guarded, so a
-        // re-pull mid-fade supersedes it cleanly).
-        if (pullSpinner != null) Fx.fadeOut(pullSpinner, 200);
-        if (pullLabel != null) Fx.setTextColorNow(pullLabel, pullMutedColor());
-        pullCollapse();
-    }
-
-    private boolean pullOnTouch(android.view.MotionEvent ev) {
-        if (talkList == null || pullHeader == null) return false;
-        int action = ev.getActionMasked();
-        if (action == android.view.MotionEvent.ACTION_DOWN) {
-            if (pullRefreshing) return false;
-            if (progress != null && progress.getVisibility() == View.VISIBLE) return false;
-            if (!pullAtTop()) return false;
-            pullStartY = ev.getY();
-            pullLastY = ev.getY();
-            pullTracking = true;
-            return false;
-        }
-        if (action == android.view.MotionEvent.ACTION_MOVE) {
-            float y = ev.getY();
-            if (!pullTracking) {
-                // Scrolled up to the top inside this same gesture:
-                // arm here, so a continuous scroll-then-pull works
-                // like the platform pull (no lift needed).
-                if (pullRefreshing) { pullLastY = y; return false; }
-                if (progress != null && progress.getVisibility() == View.VISIBLE) { pullLastY = y; return false; }
-                if (pullAtTop() && y > pullLastY) {
-                    pullStartY = y;
-                    pullTracking = true;
-                }
-                pullLastY = y;
-                return false;
-            }
-            pullLastY = y;
-            float dy = y - pullStartY;
-            if (dy <= 0) {
-                pullSetHeight(0);
-                pullSetArmed(false);
-                return false;
-            }
-            if (pullHeightAnim != null) { pullHeightAnim.cancel(); pullHeightAnim = null; }
-            int h = Math.min((int) (dy * 0.5f), pullDp(144));
-            pullSetHeight(h);
-            pullSetArmed(h >= pullDp(72));
-            return false;
-        }
-        if (action == android.view.MotionEvent.ACTION_UP
-                || action == android.view.MotionEvent.ACTION_CANCEL) {
-            if (!pullTracking) return false;
-            pullTracking = false;
-            pullStartY = -1f;
-            pullLastY = -1f;
-            if (action == android.view.MotionEvent.ACTION_CANCEL || !pullArmed) {
-                pullSetArmed(false);
-                pullCollapse();
-                return false;
-            }
-            pullArmed = false;
-            pullRefreshing = true;
-            // v16.65 (slice 2962, D4): the spinner fades in
-            // over the same 200ms the header settles to its
-            // hold height, instead of snapping VISIBLE at
-            // full alpha on release (fadeIn leaves visibility
-            // to the caller, hence VISIBLE first; a re-pull
-            // during the finish fade re-targets from the
-            // alpha the spinner actually has).
-            if (pullSpinner != null) {
-                pullSpinner.setVisibility(View.VISIBLE);
-                Fx.fadeIn(pullSpinner, 200);
-            }
-            pullHeightTo(pullDp(56), 200);
-            loadTalks();
-            return false;
-        }
-        return false;
-    }
-
-
-
-
-
-
-
     private void loadTalks() {
         final int mySeq = ++loadSeq;
         // v12.56: a new load invalidates the clean-empty state — the
@@ -7440,12 +7248,7 @@ public class TalksActivity extends Activity {
         // progress field bare — a missing R.id.progress NPEd every
         // load, right after open. Guard the whole block; the load
         // itself proceeds without a spinner.
-        // v15.34 (slice 1841): a pull-refresh load already shows
-        // its own spinner in the pull header — the central spinner
-        // stays down, so the two never stack. pullRefreshing is
-        // only ever true between the pull's release and this
-        // load's landing, so every other caller is untouched.
-        if (progress != null && !pullRefreshing) {
+        if (progress != null) {
         if (progress.getVisibility() != View.VISIBLE) {
             progress.setVisibility(View.VISIBLE);
             Fx.fadeIn(progress, 250);
@@ -7643,7 +7446,6 @@ public class TalksActivity extends Activity {
                         // branch in loadTalks, and the end action
                         // never runs on a cancelled animator.
                         Fx.fadeOut(progress, 250);
-                        pullFinish(); // v15.34 (slice 1841): a pull-refresh load settles its header here — success or failure, the same landing owns both
                         talks.clear();
                         talks.addAll(found);
                         // v15.41 (slice 1920): the bg thread just
