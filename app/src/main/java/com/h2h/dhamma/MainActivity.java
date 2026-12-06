@@ -1188,7 +1188,6 @@ public class MainActivity extends Activity {
         boolean night = cachedNight;
         int navText = night ? android.graphics.Color.parseColor("#FFF6E0")
                 : android.graphics.Color.parseColor("#3B2314");
-        int gold = android.graphics.Color.parseColor("#C9A227");
         // v13.03: real liquid glass — GlassBlur blurs the content behind this surface.
         GlassBlur.attach(strip, night);
         android.widget.TextView tx = findViewById(R.id.nowStripText);
