@@ -1720,28 +1720,6 @@ public class MainActivity extends Activity {
         // exact-name catalog match, never a guessed face.
         syncStripPhoto("room".equals(kind) ? sp.getString("lastName", "")
                 : ("lib".equals(kind) ? Fx.stripLibSayadaw(MainActivity.this, sp) : null));
-        // v16.44 (slice 2750, D4): mini-player strip EQ badge — the
-        // v15.33 grid-card twin on the strip photo's bottom-right
-        // corner: the same bars view dances while the talk sounds
-        // and rests low and equal while paused (the twin's 180ms
-        // ease-down on pause), and melts in/out through the
-        // crossfade helper — GONE unless a live session is showing
-        // AND the strip photo is showing (the photo gate reads the
-        // photo-name field, the same gate the photo sync already
-        // carries, so a text-only strip never wears a stray pill).
-        // The two calls ride every 1s tick in the live branch beside
-        // the glyph flip above, in the twin's order; the dance call
-        // is idempotent, so a tick rebind never restarts the dance,
-        // and the crossfade no-ops on the state already showing.
-        // The resume branch calls neither — a resume strip has no
-        // sounding talk. Display-only: no queue add, no playback
-        // call, no strip show/hide change, no glyph change; the
-        // crossfade helper owns the badge's visibility, never a
-        // direct visibility write here.
-        android.view.View stripEqBadge = findViewById(R.id.stripEqBadge);
-        com.h2h.dhamma.EqBarsView stripEqBars = stripEqBadge == null ? null : (com.h2h.dhamma.EqBarsView) stripEqBadge.findViewById(R.id.stripEqBars);
-        if (stripEqBars != null) stripEqBars.setPlaying(AudioService.livePlaying);
-        if (stripEqBadge != null) Fx.crossfadeEqBadge(stripEqBadge, AudioService.liveSession && stripPhotoName != null);
         Fx.showStrip(strip);
     }
 
@@ -3124,15 +3102,6 @@ public class MainActivity extends Activity {
                 // sayadaw loads "" and ImageLoader paints
                 // the initials fallback. The wrap takes
                 // the sister rows' exact size + 8dp margin.
-                // v17.03 (slice 3192, D2): the sounding
-                // hit's EQ badge on the cover -- the
-                // sister rows' badge verbatim (v16.99:
-                // eq_badge_bg pill, 3dp padding,
-                // EqBarsView 20x18dp bottom|end, 2dp
-                // margin), driven below by the same
-                // hitPlaying boolean as mark/title/tile;
-                // dances only while livePlaying, rests
-                // paused. Recycled rows rebind both.
                 float d3192 = getResources().getDisplayMetrics().density;
                 android.widget.LinearLayout topRow3192 = new android.widget.LinearLayout(MainActivity.this);
                 topRow3192.setOrientation(android.widget.LinearLayout.HORIZONTAL);
@@ -3148,20 +3117,6 @@ public class MainActivity extends Activity {
                 coverWrap3192.addView(cover3192, new android.widget.FrameLayout.LayoutParams(
                         android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                         android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-                android.widget.FrameLayout eqBadge3192 = new android.widget.FrameLayout(MainActivity.this);
-                eqBadge3192.setBackgroundResource(R.drawable.eq_badge_bg);
-                int eqPad3192 = (int) (3 * d3192);
-                eqBadge3192.setPadding(eqPad3192, eqPad3192, eqPad3192, eqPad3192);
-                EqBarsView eqBars3192 = new EqBarsView(MainActivity.this);
-                eqBadge3192.addView(eqBars3192, new android.widget.FrameLayout.LayoutParams(
-                        (int) (20 * d3192), (int) (18 * d3192)));
-                android.widget.FrameLayout.LayoutParams eqBadgeLp3192 =
-                        new android.widget.FrameLayout.LayoutParams(
-                                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                                android.view.Gravity.BOTTOM | android.view.Gravity.END);
-                eqBadgeLp3192.setMargins(0, 0, (int) (2 * d3192), (int) (2 * d3192));
-                coverWrap3192.addView(eqBadge3192, eqBadgeLp3192);
                 topRow3192.addView(coverWrap3192);
                 android.widget.LinearLayout col3192 = new android.widget.LinearLayout(MainActivity.this);
                 col3192.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -3172,7 +3127,7 @@ public class MainActivity extends Activity {
                 topRow3192.addView(col3192, new android.widget.LinearLayout.LayoutParams(
                         0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
                 row2353.addView(topRow3192);
-                holder2353 = new Object[]{title2353, sub2353, cover3192, eqBadge3192, eqBars3192};
+                holder2353 = new Object[]{title2353, sub2353, cover3192};
                 row2353.setTag(holder2353);
                 // v16.69 (slice 3002, D3): the result row
                 // answers the finger on DOWN like the grid
@@ -3236,19 +3191,14 @@ public class MainActivity extends Activity {
                     + (talkDlSet3182.contains(hitId2789) ? "\u2B07 " : "")
                     + (hitPlayed3182 ? "\u2713 " : "");
             String title2789 = hit2353.title == null ? "" : hit2353.title;
-            // v17.03 (slice 3192, D1/D2): bind the cover
-            // + EQ badge on every bind (recycled rows
-            // can never leak another sayadaw's photo or
-            // a stale dance); the badge rides the same
-            // hitPlaying boolean as mark/title/tile,
-            // dances only while livePlaying.
+            // v17.03 (slice 3192, D1): bind the cover on
+            // every bind (recycled rows can never leak
+            // another sayadaw's photo).
             String coverSd3192 = hit2353.sayadaw == null ? "" : hit2353.sayadaw;
             String coverPhoto3192 = talkPhotoMap3192.get(coverSd3192);
             ImageLoader.load(MainActivity.this,
                     coverPhoto3192 == null ? "" : coverPhoto3192, coverSd3192,
                     (CircleImageView) holder2353[2]);
-            ((EqBarsView) holder2353[4]).setPlaying(hitPlaying3182 && AudioService.livePlaying);
-            Fx.crossfadeEqBadge((android.view.View) holder2353[3], hitPlaying3182);
             // v17.03 (slice 3192, D3/D4/D5): the partly-heard hit
             // names where it resumes and how much is left
             // (">5s" gate; unknown duration keeps today's text).
@@ -3994,9 +3944,10 @@ public class MainActivity extends Activity {
             // melts, v15.31 — the v14.16 settled decision bars
             // fading the label, never interpolating its colour).
             Fx.crossfadeCardTile(v, gridPlaying ? R.drawable.main_card_playing : (night ? R.drawable.card_bg_night : R.drawable.card_bg));
-            // v15.33 (slice 1838): the EQ badge below owns the sounding mark now — the "▶ " text prefix retires on this card (the chooser/drawer rows keep theirs: there the bars replace the number slot, not the ▶). The ⚠ / buffering word still ride as text: the badge cannot say failed or loading.
+            // v17.40 cleanup: EQ badge removed — the plain
+            // sounding mark (▶ / ⚠ / buffering word) shows
+            // again beside the gold tile + gold name.
             String gridMark = Fx.soundingRowMark(gridPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(MainActivity.this, "notif_state_buffering") : "", "\u25B6");
-            if (gridPlaying && !AudioService.liveTrackError && !AudioService.liveBuffering) gridMark = "";
             // v15.41 (slice 1921): Main-grid new-talk dot — the
             // card wears a ● before the name while its sayadaw
             // has new talks nobody started or finished (the
@@ -4037,14 +3988,9 @@ public class MainActivity extends Activity {
                     : (night ? Color.parseColor("#FFF6E0") : Color.parseColor("#3B2314")));
             if (nameView != null) nameView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, GridViewMode.nameSizeSp(false, cachedNameSize));
             if (nameView != null) nameView.setAlpha(1f); // v17.34 cleanup: sounding name is static gold, no pulse
-            // v15.33 (slice 1838): live EQ badge on the sounding card's photo — the last now-playing surface with a static mark: the chooser rows dance their bars (v15.29/15.30), the drawer rows dance theirs, the Library row pulses (v2.25) and the Room breathes (v3.99), but the grid card only ever wore a static "▶ " prefix + gold name. The badge is the same EqBarsView (gold, 3 bars, 180ms ramp in, 180ms ease-down on pause — v15.32) in a dark pill on the photo's bottom-right corner, like the playing indicator on album art: it dances while the talk sounds, rests low and equal while paused, and melts in/out with the sounding flip through Fx.crossfadeEqBadge (the v15.25 crossfadeEqSlot record pattern, single view — no number to swap here). setPlaying is idempotent, so a tick rebind of the same sounding card never restarts the dance; the badge owns only its own alpha/visibility, so the entrance pour (alpha+scale on the card), the press squash (scale on the card root) and the tile crossfade (background) never fight it. A recycled card rebinds its badge on every bind, so the badge can never leak onto another sayadaw.
-            android.view.View eqBadge = v.findViewById(R.id.eqBadge);
-            com.h2h.dhamma.EqBarsView eqBars = eqBadge == null ? null : (com.h2h.dhamma.EqBarsView) eqBadge.findViewById(R.id.eqBars);
-            if (eqBars != null) eqBars.setPlaying(gridPlaying && AudioService.livePlaying);
-            if (eqBadge != null) Fx.crossfadeEqBadge(eqBadge, gridPlaying);
-            // v16.13 (slice 2401, D5): the sounding card names its talk — the strip below names it, the card never did. The title rides AudioService.liveTitle (the static mirror, set in play() beside liveUrl/currentTitle and cleared on stop, read with no bind like the other live* statics; room AND lib sessions both go through play(), so both kinds name their talk — NOT the prefs lastTitle/lastLibTitle, which persist as "last" after a stop while liveTitle nulls). Shown only while gridPlaying (the same boolean as the tile, the mark and the EQ badge, so the four can never disagree); a failed or buffering talk still shows its title (the card still marks the sayadaw, the strip shows the title with its mark too) and a paused session still shows it (liveSession counts paused as live). Change-only text (the heardCount2384 idiom); visibility set on every bind, so a recycled card rebinds its line and a title can never leak onto another sayadaw. The 1s tick rebinds on a title change (mainGridTitle2401), so an auto-advance under the same sayadaw renames the card within a tick.
+            // v16.13 (slice 2401, D5): the sounding card names its talk — the strip below names it, the card never did. The title rides AudioService.liveTitle (the static mirror, set in play() beside liveUrl/currentTitle and cleared on stop, read with no bind like the other live* statics; room AND lib sessions both go through play(), so both kinds name their talk — NOT the prefs lastTitle/lastLibTitle, which persist as "last" after a stop while liveTitle nulls). Shown only while gridPlaying (the same boolean as the tile and the mark, so they can never disagree); a failed or buffering talk still shows its title (the card still marks the sayadaw, the strip shows the title with its mark too) and a paused session still shows it (liveSession counts paused as live). Change-only text (the heardCount2384 idiom); visibility set on every bind, so a recycled card rebinds its line and a title can never leak onto another sayadaw. The 1s tick rebinds on a title change (mainGridTitle2401), so an auto-advance under the same sayadaw renames the card within a tick.
             // v16.66 (slice 2971, D3): the card's two sub-lines
-            // melt like the tile/name/EQ/hairline beside them
+            // melt like the tile/name beside them
             // instead of snapping VISIBLE/GONE. Identity-
             // guarded: each line's tag carries the sayadaw it
             // last bound, so a same-sayadaw rebind melts via

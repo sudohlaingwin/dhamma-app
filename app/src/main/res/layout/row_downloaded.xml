@@ -74,21 +74,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop" />
-            <FrameLayout
-                android:id="@+id/dlEqBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="2dp"
-                android:layout_marginBottom="2dp"
-                android:background="@drawable/eq_badge_bg"
-                android:padding="3dp"
-                android:visibility="gone">
-                <com.h2h.dhamma.EqBarsView
-                    android:id="@+id/dlEqBars"
-                    android:layout_width="20dp"
-                    android:layout_height="18dp" />
-            </FrameLayout>
         </FrameLayout>
         <LinearLayout
             android:layout_width="0dp"

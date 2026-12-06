@@ -140,21 +140,6 @@
                     android:scaleType="centerCrop"
                     android:transitionName="roomSayadawPhoto"
                     android:visibility="gone" />
-                <!-- v16.44 (slice 2750, D4): mini-player strip EQ badge — the sounding mark on the strip photo's bottom-right corner, dancing while the talk sounds and resting while paused (the v15.33 grid-card twin). GONE unless a live session with a photo is showing; MainActivity syncNowStrip owns the swap. -->
-                <FrameLayout
-                    android:id="@+id/stripEqBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="bottom|end"
-                    android:layout_margin="2dp"
-                    android:background="@drawable/eq_badge_bg"
-                    android:padding="3dp"
-                    android:visibility="gone">
-                    <com.h2h.dhamma.EqBarsView
-                        android:id="@+id/stripEqBars"
-                        android:layout_width="20dp"
-                        android:layout_height="18dp" />
-                </FrameLayout>
             </FrameLayout>
             <LinearLayout
                 android:layout_width="0dp"

@@ -5487,18 +5487,6 @@ public class TalksActivity extends Activity {
                 Fx.crossfadeRing(ring, ringing ? R.drawable.shelf_ring_playing : 0);
             }
         }
-        // v16.50 (slice 2817, D5): strip EQ badge parity --
-        // Main's strip dances its bars on the photo corner
-        // (v16.44); this strip now wears the same pill. The
-        // bind rides the photo sync, which runs at every
-        // visibility edge, so resume/ended/hidden can never
-        // strand it. Shown on the ring's sounding predicate,
-        // dancing only while livePlaying, resting paused.
-        android.view.View stripEqBadge2817 = findViewById(R.id.stripEqBadge);
-        com.h2h.dhamma.EqBarsView stripEqBars2817 = stripEqBadge2817 == null ? null
-                : (com.h2h.dhamma.EqBarsView) stripEqBadge2817.findViewById(R.id.stripEqBars);
-        if (stripEqBars2817 != null) stripEqBars2817.setPlaying(ringing && AudioService.livePlaying);
-        if (stripEqBadge2817 != null) Fx.crossfadeEqBadge(stripEqBadge2817, ringing);
         if (name == null || name.length() == 0) {
             talksStripPhotoName = null;
             if (ring != null) ring.setVisibility(android.view.View.GONE);
@@ -7007,32 +6995,12 @@ public class TalksActivity extends Activity {
             if (card != null) Fx.crossfadeCardTile(card, (rowPlaying || rowPlayingLib)
                     ? R.drawable.talks_row_playing
                     : (cachedNight ? R.drawable.card_bg_night : R.drawable.card_bg));
-            // v15.29 (slice 1813): the sounding row's EQ bars — the
-            // one standard streaming motion the chooser lacked (see
-            // EqBarsView): the number slot becomes three dancing
-            // gold bars while the talk sounds and rests, low and
-            // equal, while it is paused (livePlaying counts
-            // buffering as playing, so the bars dance while the
-            // talk is on its way, matching the strip's pause icon).
-            // Set on every bind so a recycled row rebinds its
-            // number/bars here and a dance can never leak onto the
-            // next talk; setPlaying is idempotent, so a tick rebind
-            // of the same sounding row never restarts the dance.
-            // The ▶ prefix + gold name stay instant per the v14.16
-            // settled decision — the EQ is an added live indicator,
-            // not a mark swap. Library rows keep their pulse
-            // (v2.25); the drawer keeps its title pulse (v2.27).
-            com.h2h.dhamma.EqBarsView eqBars = v.findViewById(R.id.eqBars);
-            if (indexView != null && eqBars != null) {
-                boolean eqSounding = rowPlaying || rowPlayingLib;
-                // v15.30 (slice 1819): the slot crossfades (see
-                // Fx.crossfadeEqSlot) instead of snapping the number
-                // and the bars — the last snap in the sounding-row
-                // transition (card v15.24, hairline v15.25, clock
-                // v15.26). The helper owns both views' visibility +
-                // alpha from here; the raw setVisibility swap is gone.
-                Fx.crossfadeEqSlot(indexView, eqBars, eqSounding);
-                eqBars.setPlaying(eqSounding && AudioService.livePlaying);
+            // v17.40 cleanup: EQ bars removed — the row
+            // number always shows plainly, sounding or not
+            // (gold card + playing mark carry the state).
+            if (indexView != null) {
+                indexView.setVisibility(android.view.View.VISIBLE);
+                indexView.setAlpha(1f);
             }
             // v4.47: queue menu button — the chooser's rows could only
             // be tapped (open in Room) or long-pressed (share); a queue

@@ -15803,25 +15803,12 @@ if (snd67q >= 0) currentIndex = snd67q;
                     // v14.32 (slice 1687): the tile used to snap on a sounding flip — the 500ms poll rebinds the drawer on a resync (currentIndex = resync59 + notifyDataSetChanged) and every open/queue/download rebind re-set the background in one frame, so a talk advancing, ending or handing over with the drawer open flashed the gold tile from one row to the next. It now crossfades through the v14.31 helper (same TransitionDrawable model: 250ms, crossFade on, recorded target, no-op when unchanged, instant seed on a fresh view) — the ▸/★/✓/⬇ marks and the title text stay instant per the v14.16 settled decision (its colour melts, v15.30).
                     android.view.View fRowCard = v.findViewById(R.id.rowCard);
                     if (fRowCard != null) Fx.crossfadeCardTile(fRowCard, fSounding ? R.drawable.drawer_row_playing : R.drawable.drawer_row);
-                    // v16.49 (slice 2808, D5): the sounding foreign
-                    // row dances — the Talks EQ slot (v15.29 bars,
-                    // v15.30 crossfade) on the drawer row: the
-                    // queue-position number melts out and three
-                    // gold bars dance in its 48dp slot while the
-                    // talk sounds, resting low and equal while
-                    // paused (livePlaying counts buffering as
-                    // playing, matching the strip's pause icon).
-                    // Bound on every bind so a recycled row
-                    // rebinds its number/bars here and a dance can
-                    // never leak onto the next talk; setPlaying is
-                    // idempotent, so a poll rebind of the same
-                    // sounding row never restarts the dance. The
-                    // gold tile + title colour above melt on the
-                    // same flip; marks stay instant per v14.16.
-                    com.h2h.dhamma.EqBarsView fEqBars2808 = v.findViewById(R.id.eqBars);
-                    if (fIdx != null && fEqBars2808 != null) {
-                        Fx.crossfadeEqSlot(fIdx, fEqBars2808, fSounding);
-                        fEqBars2808.setPlaying(fSounding && AudioService.livePlaying);
+                    // v17.40 cleanup: EQ bars removed — the
+                    // queue number always shows plainly,
+                    // sounding or not (gold tile + mark).
+                    if (fIdx != null) {
+                        fIdx.setVisibility(android.view.View.VISIBLE);
+                        fIdx.setAlpha(1f);
                     }
                     // v15.97 (slice 2246): the swipe strip labels — the words the gold strip shows as the card travels: the remove word on the left (revealed by a right drag, always the remove word — a queue row is queued by construction) and the mark/un-mark word on the right (revealed by a left drag, flipping with the row's own listened state, the same cache the check renders from). Painted on every bind so a recycled row can never keep the previous talk's verb; the labels are invisible at rest (the opaque card covers them) and the touch-time gates decide whether a drag ever starts.
                     android.widget.TextView swLeft46 = v.findViewById(R.id.roomSwipeLeft46);
@@ -15909,24 +15896,12 @@ if (snd67q >= 0) currentIndex = snd67q;
                 // v15.26 (slice 1793): the stale-slot grip hide — the v13.73 top-of-bind reset's job, moved here beside the hairline/clock hides: a recycled grip-showing row rebound to a stale slot must never keep its gold ↕ — but through Fx.crossfadeMoveGrip, so the recorded target follows the paint: a bare setVisibility(GONE) here would leave gripShown recording shown while the view hides, and the next show bind would no-op and strand the row gripless while queued. The hide melts out over 250ms on a stale slot; the next tick prunes the slot.
                 android.view.View gripStale73 = v.findViewById(R.id.moveGrip);
                 if (gripStale73 != null) Fx.crossfadeMoveGrip(gripStale73, false);
-                // v16.49 (slice 2808, D5): the stale-slot EQ hide —
-                // beside the hairline/clock/grip hides above: a
-                // recycled sounding row rebound to a stale slot
-                // must never keep its dancing bars — but through
-                // Fx.crossfadeEqSlot, so the recorded target
-                // follows the paint: a bare GONE stamp here
-                // would leave eqSlotSounding recording
-                // sounding while the bars hide, and the next
-                // silent bind would no-op and strand the row
-                // numberless. The bars melt out and the number
-                // melts back over 250ms on a stale slot; the
-                // next tick prunes the slot. setPlaying(false)
-                // stops the dance under the fade-out.
+                // v17.40 cleanup: EQ bars removed — a stale
+                // slot keeps its number plainly visible.
                 android.widget.TextView staleIdx2808 = v.findViewById(R.id.index);
-                com.h2h.dhamma.EqBarsView staleEq2808 = v.findViewById(R.id.eqBars);
-                if (staleIdx2808 != null && staleEq2808 != null) {
-                    Fx.crossfadeEqSlot(staleIdx2808, staleEq2808, false);
-                    staleEq2808.setPlaying(false);
+                if (staleIdx2808 != null) {
+                    staleIdx2808.setVisibility(android.view.View.VISIBLE);
+                    staleIdx2808.setAlpha(1f);
                 }
                 // v15.97 (slice 2246): the swipe offset is row STATE too — a recycled mid-swipe view rebound to a stale slot kept its card translated on an empty row until the next tick prune dropped the slot. The live swipe row can never be stale (its talk is on screen), so no guard is needed here, unlike the normal bind above. Labels cleared with the rest of the content.
                 android.view.View staleCard46 = v.findViewById(R.id.rowCard);
@@ -16092,24 +16067,12 @@ if (snd67q >= 0) currentIndex = snd67q;
             // v14.32 (slice 1687): same crossfade as the foreign branch above — the tile used to snap on a sounding flip while the drawer sat open; now it melts through Fx.crossfadeCardTile (v14.31 helper: 250ms, crossFade on, recorded target, no-op when unchanged, instant seed on a fresh view). Marks and title text stay instant per the v14.16 settled decision (its colour melts, v15.30).
             android.view.View rowCard = v.findViewById(R.id.rowCard);
             if (rowCard != null) Fx.crossfadeCardTile(rowCard, rowPlaying116 ? R.drawable.drawer_row_playing : R.drawable.drawer_row);
-            // v16.49 (slice 2808, D5): the playing drawer row
-            // dances — the Talks EQ slot (v15.29 bars, v15.30
-            // crossfade) on the in-list row, mirroring the
-            // foreign branch above: the number melts out and
-            // three gold bars dance in its 48dp slot while the
-            // talk sounds, resting low and equal while paused
-            // (livePlaying counts buffering as playing,
-            // matching the strip's pause icon). Bound on every
-            // bind so a recycled row rebinds its number/bars
-            // here and a dance can never leak onto the next
-            // talk; setPlaying is idempotent, so a poll rebind
-            // of the same playing row never restarts the dance.
-            // The gold tile + title colour above melt on the
-            // same flip; marks stay instant per v14.16.
-            com.h2h.dhamma.EqBarsView eqBars2808 = v.findViewById(R.id.eqBars);
-            if (idxView != null && eqBars2808 != null) {
-                Fx.crossfadeEqSlot(idxView, eqBars2808, rowPlaying116);
-                eqBars2808.setPlaying(rowPlaying116 && AudioService.livePlaying);
+            // v17.40 cleanup: EQ bars removed — the row
+            // number always shows plainly, sounding or not
+            // (gold tile + playing mark carry the state).
+            if (idxView != null) {
+                idxView.setVisibility(android.view.View.VISIBLE);
+                idxView.setAlpha(1f);
             }
             // v15.97 (slice 2246): the swipe strip labels — the words the gold strip shows as the card travels: the remove word on the left (revealed by a right drag, always the remove word — a queue row is queued by construction) and the mark/un-mark word on the right (revealed by a left drag, flipping with the row's own listened state, the same cache the check renders from). Painted on every bind so a recycled row can never keep the previous talk's verb; the labels are invisible at rest (the opaque card covers them) and the touch-time gates decide whether a drag ever starts.
             android.widget.TextView swLeft46 = v.findViewById(R.id.roomSwipeLeft46);
