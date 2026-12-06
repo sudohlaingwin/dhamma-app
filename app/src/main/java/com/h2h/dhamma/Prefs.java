@@ -2767,16 +2767,6 @@ public class Prefs {
         else sp(c).edit().putStringSet("autoDlChosen47", new java.util.HashSet<String>(v)).apply();
     }
 
-    // Epoch ms of the last completed check, 0 when never checked.
-    public static long autoDlLastRun(Context c) {
-        return sp(c).getLong("autoDlLastRun", 0);
-    }
-
-    // New talks the last check downloaded, 0 when none / never.
-    public static int autoDlLastNew(Context c) {
-        return sp(c).getInt("autoDlLastNew", 0);
-    }
-
     public static void autoDlSetLastRun(Context c, long runMs, int newCount) {
         sp(c).edit().putLong("autoDlLastRun", runMs)
                 .putInt("autoDlLastNew", Math.max(0, newCount)).apply();

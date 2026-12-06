@@ -137,20 +137,6 @@ public class SettingsActivity extends Activity {
     // compares against these so it rewrites only on a real change (see below).
     private String lastBlockedChan88 = null;
     private boolean blockedChanKnown88 = false;
-    // v14.67 (slice 1724): whether refreshAutoDlNote79() has drawn
-    // the auto-download note once yet — the first fill on create /
-    // rotation just appears, never melts on top of the entrance
-    // (the blockedChanKnown88 first-read adoption above); a check
-    // landing after that melts, 250ms via Fx.fadeIn.
-    private boolean autoDlNoteKnown67 = false;
-    // v14.68 (slice 1725): whether refreshDataSaverButton54() has
-    // drawn the data-saver network note once yet — the first fill
-    // on create / rotation just appears, never melts on top of the
-    // entrance (the autoDlNoteKnown67 first-read adoption above);
-    // a network flip after that melts, 250ms via Fx.fadeIn, and a
-    // connection loss fades the note out 200ms via Fx.fadeOut.
-    private boolean dataSaverNoteKnown68 = false;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -2760,8 +2746,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 try {
                     syncSettingsStrip();
                     refreshDownloadedButton53(true); // v7.53: button counts follow the strip tick; v14.94: the tick owns the label melt
-                    refreshDataSaverButton54(); // v7.54: network note follows the strip tick
-                    refreshAutoDlNote79(); // v13.80: check-now result lands on the note live
+                    refreshDataSaverButton54(); // data-saver toggle follows the strip tick
                     refreshBlockedChannelMark88(); // v11.88: ⚠ mark follows the strip tick
                 } finally {
                     if (stripTick != null) stripHandler.postDelayed(this, 1000);
@@ -3103,46 +3088,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         if (b != null) b.setText(Lang.t(this, key));
     }
 
-    // v4.13: live network note for the data-saver button (see
-    // refresh()). ACCESS_NETWORK_STATE is already in the manifest
-    // (v1.58); getActiveNetworkInfo is deprecated on newer APIs
-    // but still returns the live type here, and any failure just
-    // yields a blank note, never a wrong one.
-    private String dataSaverNetworkNote() {
-        try {
-            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
-            android.net.NetworkInfo ni = cm != null ? cm.getActiveNetworkInfo() : null;
-            if (ni == null || !ni.isConnected()) return "";
-            if (ni.getType() == android.net.ConnectivityManager.TYPE_WIFI) return " · Wi-Fi";
-            if (ni.getType() == android.net.ConnectivityManager.TYPE_VPN) {
-                // v10.80: last VPN-blind Wi-Fi site (v10.78/79 fixed the
-                // three gating copies only). A VPN active network hides
-                // the underlying Wi-Fi from this legacy-type read, so
-                // the note went blank on VPN-on-Wi-Fi while the gates
-                // correctly treated it as Wi-Fi. Same rule as v10.79:
-                // only a CONNECTED TYPE_WIFI network counts, so a merely
-                // tracked Wi-Fi object cannot fake the note; no connected
-                // Wi-Fi falls through to the mobile suffix (v12.09),
-                // never a wrong claim.
-                try {
-                    for (android.net.Network n : cm.getAllNetworks()) {
-                        android.net.NetworkInfo ni2 = cm.getNetworkInfo(n);
-                        if (ni2 != null && ni2.isConnected()
-                                && ni2.getType() == android.net.ConnectivityManager.TYPE_WIFI)
-                            return " · Wi-Fi";
-                    }
-                } catch (Exception ignored) {}
-                // v12.09: a VPN with no connected Wi-Fi underneath is gated as mobile, so
-                // the note says mobile instead of going blank (same for the fallthrough
-                // below); only a missing/disconnected network still reads blank.
-                return Lang.t(SettingsActivity.this, "net_mobile_suffix");
-            }
-            if (ni.getType() == android.net.ConnectivityManager.TYPE_MOBILE) return Lang.t(SettingsActivity.this, "net_mobile_suffix");
-        } catch (Exception ignored) {}
-        // v12.09: any other connected transport (Ethernet, ...) is gated as mobile too.
-        return Lang.t(SettingsActivity.this, "net_mobile_suffix");
-    }
-
     // v7.53: the downloaded-library button's live counts, extracted
     // verbatim from refresh()'s v4.24 file count ("... (N)") and v4.27
     // in-progress count ("... \u23f3 N") so the 1s strip tick can
@@ -3179,77 +3124,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 dlBtn.setText(label);
                 if (melt) Fx.fadeIn(dlBtn, 250);
             }
-        } catch (Exception ignored) {}
-    }
-
-    // v12.68: the auto-download status note — "not yet checked"
-    // before the first run, else "last check <date time> · N new
-    // talks" (Latin digits, like the app's timers). A failed or
-    // Wi-Fi-less run never updates the stored stamp, so the note
-    // always names a real completed check.
-    private String autoDlStatusLine() {
-        try {
-            long last = Prefs.autoDlLastRun(this);
-            if (last <= 0) return Lang.t(this, "ad_never");
-            String when = new java.text.SimpleDateFormat("dd/MM HH:mm",
-                    java.util.Locale.US).format(new java.util.Date(last));
-            return Lang.t(this, "ad_last") + " " + when + " · "
-                    + Prefs.autoDlLastNew(this) + " " + Lang.t(this, "ad_new");
-        } catch (Exception ignored) { return Lang.t(this, "ad_never"); }
-    }
-
-    // v13.80 (slice 1072): the auto-download note's live refresh —
-    // refresh() runs only on create/return/choice taps, while the
-    // seed check a "check now" tap schedules lands up to a minute
-    // later and writes a new last-run stamp; without this the note
-    // kept the old time until the next return. Change-only write,
-    // the refreshDataSaverButton54 pattern, so steady ticks never
-    // touch the view; refresh() calls this too, so there is one
-    // writer for the note.
-    private void refreshAutoDlNote79() {
-        try {
-            android.widget.TextView adn = findViewById(R.id.autoDlNote);
-            if (adn == null) return;
-            String line = autoDlStatusLine();
-            CharSequence cur = adn.getText();
-            if (cur == null || !line.equals(cur.toString())) {
-                // v14.67 (slice 1724): the note melts on a structural
-                // change instead of snapping — a completed auto-download
-                // check landing while Settings sits open used to jump
-                // the "not yet checked" / old "last check ..." line to
-                // the new stamp + count in one frame. The note has no
-                // live-ticking part (the stamp moves only when a check
-                // completes; the in-progress state lives on the "check
-                // now" row, untouched), so any change IS the structure
-                // and melts 250ms via Fx.fadeIn, the settled idiom of
-                // the downloaded-size note (v14.66) and the sleep value
-                // (v14.65): melt only when the view is VISIBLE and
-                // settled (alpha >= 0.999f) and already holds real text,
-                // and only after the first write has recorded the
-                // baseline (autoDlNoteKnown67 — the layout default is
-                // real text, so without it the first fill on create
-                // would melt on top of the entrance; the same first-read
-                // adoption as refreshBlockedChannelMark88's
-                // blockedChanKnown88). A second check landing inside
-                // 250ms restarts the fade instead of stranding it
-                // (Fx.fadeIn is restart-safe (v3.52)); the 1s tick's
-                // steady passes never touch the view (change-only
-                // guard). refresh()'s call runs inside
-                // Fx.themeDip when a choice changes the theme — the dip
-                // animates the ROOT's alpha, so the note's own alpha
-                // stays 1.0 and the settled gate does not block a melt
-                // there; a language change / return with a landed check
-                // may melt the note while the root rises back, which is
-                // harmless (no end-action, no strand) and the same
-                // exposure the v14.66 size note already carries from
-                // refresh()'s own call.
-                boolean melt67 = autoDlNoteKnown67 && cur != null && cur.length() > 0
-                        && adn.getVisibility() == android.view.View.VISIBLE
-                        && adn.getAlpha() >= 0.999f;
-                adn.setText(line);
-                if (melt67) Fx.fadeIn(adn, 250);
-            }
-            autoDlNoteKnown67 = true;
         } catch (Exception ignored) {}
     }
 
@@ -3391,31 +3265,12 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         } else Fx.fadeOut(widgetValue, 200);
     }
 
-    // v7.54: the data-saver button's live network note, extracted
-    // verbatim from refresh()'s v4.13 line (base Lang label + on/off
-    // + dataSaverNetworkNote()) so the 1s strip tick can refresh it
-    // too: refresh() runs only on create/return/choice taps, while a
-    // Wi-Fi/mobile switch (or a loss/regain of connection) while
-    // Settings sits foreground left the button's note stale --
-    // "· Wi-Fi" after moving to mobile data, or a note lingering
-    // after going offline -- until the next return, the same split
-    // the v7.53 Downloaded button fixed on this same screen. The
-    // label is rebuilt from the base Lang text every call, so the
-    // note never stacks, and the text is only written when it
-    // actually changed, so steady ticks never touch the button
-    // (and never disturb the sleep countdown text, which is why
-    // the whole refresh() is NOT put on the tick -- only this one
-    // button, like v7.53). The network lookup itself is unchanged
-    // (dataSaverNetworkNote's existing call, failure = blank note).
+    // Plain data-saver toggle sync (cleanup v17.70): the loop-added
+    // live network note ("\u00b7 Wi-Fi" / "\u00b7 mobile") under the switch is
+    // gone \u2014 the row just names the setting, as his base. Label +
+    // checked writes stay change-only so steady 1s ticks never touch
+    // the switch.
     private void refreshDataSaverButton54() {
-        // v12.94: the switch holds the label + checked state (set in
-        // refresh()); this method owns only the live network note,
-        // now a subtext line under the switch ("· Wi-Fi" / "· မိုဘိုင်း",
-        // hidden when unknown) — the v7.54 change-only write, same as before.
-        // v13.35: the label + checked writes were NOT change-only —
-        // setText/setChecked ran on every 1s tick even when nothing
-        // changed. Guard both against the live view state, the same
-        // pattern as the note below it.
         try {
             if (btnDataSaver == null) return;
             String dsLabel = Lang.t(this, "data_saver");
@@ -3423,81 +3278,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
             if (dsCur == null || !dsLabel.equals(dsCur.toString())) btnDataSaver.setText(dsLabel);
             boolean dsOn = Prefs.dataSaver(this);
             if (btnDataSaver.isChecked() != dsOn) btnDataSaver.setChecked(dsOn);
-            String note = dataSaverNetworkNote();
-            android.widget.TextView dn = findViewById(R.id.dataSaverNote);
-            if (dn != null) {
-                CharSequence cur = dn.getText();
-                if (cur == null || !note.equals(cur.toString())) {
-                    // v14.68 (slice 1725): the note melts on a
-                    // structural change instead of snapping — walking
-                    // out of Wi-Fi range (or back in) while Settings
-                    // sits open used to jump " · Wi-Fi" <-> " · မိုဘိုင်း"
-                    // in one frame, a lost connection snapped the
-                    // note away, and a regained connection snapped
-                    // it back in. The structural-vs-live split
-                    // (slice 1724's open question) resolves cleanly:
-                    // the note has NO live-ticking part —
-                    // dataSaverNetworkNote() re-reads the live
-                    // network type on every 1s tick, but the text
-                    // only changes when the network actually flips
-                    // (Wi-Fi/mobile/loss/regain), at most a few
-                    // times per session, and the change-only guard
-                    // means steady ticks never touch the view — so
-                    // every change IS the structure, the same class
-                    // as the auto-dl note (v14.67), the size note
-                    // (v14.66) and the sleep value (v14.65). Three
-                    // edges, the settled idiom throughout: a flip
-                    // (non-empty -> non-empty, VISIBLE + settled)
-                    // melts 250ms via Fx.fadeIn; an appear ("" ->
-                    // non-empty, GONE -> VISIBLE) fades in 250ms
-                    // via Fx.fadeIn — including a regain landing
-                    // mid-fadeOut, where the view is still VISIBLE
-                    // but half-transparent: fadeIn cancels the
-                    // fadeOut animator and bumps the fade gen, so
-                    // the stale fadeOut end-action can never GONE
-                    // the re-shown view (the v14.14 strip-slide
-                    // family guarantee; a flip landing mid-fade
-                    // flows back up from its current alpha the same
-                    // way); a vanish (non-empty -> "", VISIBLE)
-                    // fades out 200ms via Fx.fadeOut, whose
-                    // gen-guarded end-action sets GONE and restores
-                    // alpha to 1, so a later appear starts clean.
-                    // The baseline flag's real job is the appear
-                    // edge: the layout default is "" + GONE, so
-                    // without it the first fill on create would
-                    // fade the note in on top of the entrance (the
-                    // autoDlNoteKnown67 first-read adoption; the
-                    // empty-current-text check alone already blocks
-                    // a flip melt on the first fill). refresh()'s
-                    // call runs inside Fx.themeDip when a choice
-                    // changes the theme — the dip animates the
-                    // ROOT's alpha, so the note's own alpha stays
-                    // 1.0 and the settled gate does not block a
-                    // melt there; a network flip landing inside a
-                    // dip may melt the note while the root rises
-                    // back, which is harmless (no end-action, no
-                    // strand) and the same exposure the v14.66 /
-                    // v14.67 notes already carry from refresh()'s
-                    // own call.
-                    boolean wasVisible68 = dn.getVisibility() == android.view.View.VISIBLE;
-                    boolean settled68 = dn.getAlpha() >= 0.999f;
-                    boolean melt68 = dataSaverNoteKnown68 && cur != null && cur.length() > 0
-                            && note.length() > 0 && wasVisible68 && settled68;
-                    boolean appear68 = dataSaverNoteKnown68 && note.length() > 0
-                            && (!wasVisible68 || !settled68);
-                    boolean vanish68 = dataSaverNoteKnown68 && note.length() == 0 && wasVisible68;
-                    dn.setText(note);
-                    if (melt68 || appear68) {
-                        if (!wasVisible68) dn.setVisibility(android.view.View.VISIBLE);
-                        Fx.fadeIn(dn, 250);
-                    } else if (vanish68) {
-                        Fx.fadeOut(dn, 200);
-                    } else {
-                        dn.setVisibility(note.length() == 0 ? android.view.View.GONE : android.view.View.VISIBLE);
-                    }
-                }
-                dataSaverNoteKnown68 = true;
-            }
         } catch (Exception ignored) {}
     }
 
@@ -3555,8 +3335,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
             // the existing blockedChanKnown88: the layout default
             // is "" + GONE, so without the first-read adoption
             // the first fill on create would fade the note in on
-            // top of the entrance (the dataSaverNoteKnown68
-            // first-read adoption). This method is now the single
+            // top of the entrance (the first-read adoption). This method is now the single
             // writer of the mark + note (see refresh()): refresh()
             // used to plain-write both itself, so a block landing
             // while Settings sat in the back stack snapped in on
@@ -3725,7 +3504,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         for (int id : labelIds) { TextView lv = findViewById(id); if (lv != null) { lv.setTextColor(ink); lv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, lbl); } }
         // v12.94: section headers — small muted caps, not card titles.
         for (int id : new int[]{R.id.secAppearance, R.id.secPlayback, R.id.secNoti, R.id.secData, R.id.secAbout}) { TextView hv = findViewById(id); if (hv != null) { hv.setTextColor(muted); hv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note); } }
-        for (int id : new int[]{R.id.notiNote, R.id.autoDlNote, R.id.dataSaverNote, R.id.aboutSrc}) { TextView nv = findViewById(id); if (nv != null) { nv.setTextColor(muted); nv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note); } }
+        for (int id : new int[]{R.id.notiNote, R.id.aboutSrc}) { TextView nv = findViewById(id); if (nv != null) { nv.setTextColor(muted); nv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note); } }
         // v13.35: no second Prefs.fontSize read here — fs above is reused below (was int f).
         // v14.69 (slice 1726): refreshBlockedChannelMark88() is now
         // the single writer of the ⚠ mark + note — refresh() used
@@ -3754,14 +3533,8 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         int sl = Prefs.sleepMinutes(this);
         if (btnSleep != null) btnSleep.setText(sl == 0 ? Lang.t(this, "off") : sl + Lang.t(this, "sleep_min"));
         if (btnFx != null) { btnFx.setText(Lang.t(this, "fx")); btnFx.setChecked(Prefs.fxEnabled(this)); }
-        refreshDataSaverButton54(); // v7.54: extracted verbatim, see below
-        // v12.68: Wi-Fi auto-download toggle + status line — the
-        // data-saver shape (label + on/off on the button, live note
-        // under it): the note says when the last background check
-        // ran and how many new talks it downloaded, or that no
-        // check has run yet.
+        refreshDataSaverButton54();
         if (btnAutoDl != null) { btnAutoDl.setText(Lang.t(this, "ad_auto_dl")); btnAutoDl.setChecked(Prefs.autoDlEnabled(this)); }
-        refreshAutoDlNote79(); // v13.80: one writer for the note (see above)
         // v13.80: the "check now" action line — visible only while
         // the toggle is ON (the job cannot run while off); gold like
         // the strip title, at the button text step so it reads as a
@@ -3774,14 +3547,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
             // v15.27 (slice 1794): the line melts in/out instead of popping — the last raw visibility flip in refresh(), now through Fx.crossfadeCheckNow: the toggle tap morphs the switch and dips the root, refresh() runs at the dip bottom (root alpha 0.55), and the gold line used to appear/vanish in one frame under the tapped toggle while the screen rose back. The text / colour / size above stay instant (values, not appearance changes, per the v14.16 settled decision); the tap routing (:500 listener, scheduleSoon/cancel, toasts) is untouched — the melt changes appearance only.
             Fx.crossfadeCheckNow(adCheck, Prefs.autoDlEnabled(this));
         }
-        // v4.13: live network note on the existing data-saver
-        // button (Spotify-style context, no new view): the gate
-        // only matters on mobile data, so the button now says
-        // which network the phone is actually on right now
-        // ("· Wi-Fi" / "· မိုဘိုင်း", blank when unknown).
-        // refresh() runs on every onResume, so the note follows
-        // a Wi-Fi/mobile switch without reopening Settings; a
-        // lookup failure never changes the on/off value itself.
         // v1.96 (cont.): every choice/action button on this screen,
         // including the ones only wired in onCreate, at the same step.
         Button[] allBtns = {btnNoti, btnAutoplay, btnShuffle, btnBackground, btnKeepScreen, btnThemeAuto, btnFx, btnDataSaver, btnAutoDl};
