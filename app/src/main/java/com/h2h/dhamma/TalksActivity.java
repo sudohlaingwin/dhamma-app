@@ -196,6 +196,15 @@ public class TalksActivity extends Activity {
     // caches, so a mark added in the Room repaints on
     // return (and within a tick foreground).
     private java.util.Map<String, Integer> talkBmCount3237 = new java.util.HashMap<String, Integer>();
+    // v17.13 (slice 3242, D1): playlist list-counts by talk
+    // identity for the chooser rows -- one parse per
+    // refreshTalkRowMarks (Prefs.playlistCountsByIdentity),
+    // beside talkBmCount3237, so getView paints the mark
+    // from a map lookup, never a prefs parse per bind. The
+    // tick snapshots it with the other mark caches, so a
+    // talk filed from the Room or the shelf repaints on
+    // return (and within a tick foreground).
+    private java.util.Map<String, Integer> talkPlCount3242 = new java.util.HashMap<String, Integer>();
     private long talkDlCacheAt = 0;
     // v11.57: filenames owned by a live DownloadManager job (RUNNING/
     // PAUSED/PENDING) — the Talks mirror of the Room's v11.56
@@ -560,6 +569,7 @@ public class TalksActivity extends Activity {
         // talkDurGet per row.
         talkDurCache = Prefs.talkDurMap(TalksActivity.this);
         talkBmCount3237 = Prefs.bookmarkCountsByIdentity(TalksActivity.this); // v17.12 (slice 3237, D1)
+        talkPlCount3242 = Prefs.playlistCountsByIdentity(TalksActivity.this); // v17.13 (slice 3242, D1)
         try {
             java.util.Set<String> q = new java.util.HashSet<String>();
             org.json.JSONArray arr = new org.json.JSONArray(
@@ -24945,6 +24955,7 @@ public class TalksActivity extends Activity {
         java.util.Set<String> marksDl44 = new java.util.HashSet<String>(talkDlCache);
         java.util.Map<String, Integer> marksDlProg44 = new java.util.HashMap<String, Integer>(talkDlProgress);
         java.util.Map<String, Integer> marksBm3237 = new java.util.HashMap<String, Integer>(talkBmCount3237); // v17.12 (slice 3237, D1)
+        java.util.Map<String, Integer> marksPl3242 = new java.util.HashMap<String, Integer>(talkPlCount3242); // v17.13 (slice 3242, D1)
         java.util.ArrayList<String> marksQueue44 = new java.util.ArrayList<String>(talkQueue);
         refreshTalksQueuePreview(); // v4.87: tick head — every early return below still refreshes it
         // v14.97 (slice 1755): the changed ★/✓ set for the sync melt
@@ -24980,6 +24991,7 @@ public class TalksActivity extends Activity {
                 || !marksDl44.equals(talkDlCache)
                 || !marksDlProg44.equals(talkDlProgress)
                 || !marksBm3237.equals(talkBmCount3237)
+                || !marksPl3242.equals(talkPlCount3242)
                 || !marksQueue44.equals(talkQueue);
         // v4.89: rebind the rows exactly when the playing talk
         // changes under the chooser — auto-advance while
@@ -26475,6 +26487,15 @@ public class TalksActivity extends Activity {
             // tick and before the new dot, the drawer order.
             Integer bmN3237 = talkBmCount3237.get(SiteHttp.identityUrl(rowUrl));
             String bmMark3237 = bmN3237 != null && bmN3237.intValue() > 0 ? "🔖" + bmN3237.intValue() + " " : "";
+            // v17.13 (slice 3242, D1): the playlist list
+            // count -- which talks sit in the listener's own
+            // lists was named nowhere on this screen (the
+            // chooser tick names one list at add time, the
+            // Settings total counts lists). Cache lookup by
+            // identity, hidden when 0, after the bookmark
+            // count and before the new dot, the drawer order.
+            Integer plN3242 = talkPlCount3242.get(SiteHttp.identityUrl(rowUrl));
+            String plMark3242 = plN3242 != null && plN3242.intValue() > 0 ? "📋" + plN3242.intValue() + " " : "";
             // v15.96 (slice 2239): the swipe underlay labels — the words the gold strip shows as the card travels: the queue-next word on the left (revealed by a right drag, flipping with the row's queued state) and the mark/un-mark word on the right (revealed by a left drag, flipping with the row's own listened state, the same cache the check renders from). Painted on every bind so a recycled row can never keep the previous talk's verb; the labels are invisible at rest (the opaque card covers them) and the touch-time gates decide whether a drag ever starts.
             android.widget.TextView swLeft39 = v.findViewById(R.id.talkSwipeLeft);
             if (swLeft39 != null) swLeft39.setText(Lang.t(TalksActivity.this, talkQueueHas(rowUrl) ? "menu_play_next" : "menu_add_next"));
@@ -26493,7 +26514,7 @@ public class TalksActivity extends Activity {
             String newMark = (!rowPlaying && !rowPlayingLib && !rowListened && resumeMark.length() == 0
                     && newTalkUrls != null && newTalkUrls.contains(SiteHttp.identityUrl(rowUrl))) ? "● " : "";
             // v16.13 (slice 2399, D3): the search-match highlight — the matched query substring inside the talk title turns gold (Fx.highlightQueryIn, a translucent-gold wash), on every bind, so a recycled row rebinds its spans here and a highlight can never leak onto the next talk. Only the title region is spanned: the prefix (held / sounding / queue / fav / download / played / new marks) is measured from the same concatenation, so the span can never swallow a mark, and the resume/remaining/% suffixes behind the title stay plain. String.valueOf keeps the old null-title rendering ("null") instead of NPEing on the length.
-            String prefix99 = (held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying || rowPlayingLib, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(TalksActivity.this, "notif_state_buffering") : "", "\u25B6") + qMark + favMark + offMark + playedMark + bmMark3237 + newMark; // v17.12 (slice 3237, D1)
+            String prefix99 = (held ? "✋ " : "") + Fx.soundingRowMark(rowPlaying || rowPlayingLib, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(TalksActivity.this, "notif_state_buffering") : "", "\u25B6") + qMark + favMark + offMark + playedMark + bmMark3237 + plMark3242 + newMark; // v17.13 (slice 3242, D1)
             String title99 = String.valueOf(talks.get(talkIdx).title);
             if (titleView != null) titleView.setText(Fx.highlightQueryIn(prefix99 + title99 + resumeMark + remSuf2322 + pctSuf2336, prefix99.length(), prefix99.length() + title99.length(), searchQuery));
             // v1.52: rows fade + rise in once when first shown

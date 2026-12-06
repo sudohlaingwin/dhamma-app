@@ -271,6 +271,15 @@ public class MainActivity extends Activity {
     // unvisited sayadaw (no cached list) shows nothing.
     // Absent means hidden.
     private java.util.Map<String, Integer> gridBookmarkCount3237 = new java.util.HashMap<String, Integer>();
+    // v17.13 (slice 3242, D4): playlist list-counts for the
+    // grid card's group line -- sayadaw pageUrl -> list
+    // memberships on his cached talks (Prefs.
+    // playlistCountsByIdentity summed over the cached list
+    // in the same computeGridListenedFrac2360 pass). Same
+    // honesty gate as starred/downloaded: an unvisited
+    // sayadaw (no cached list) shows nothing. Absent means
+    // hidden.
+    private java.util.Map<String, Integer> gridPlaylistCount3242 = new java.util.HashMap<String, Integer>();
     // v4.60: is the mini strip currently showing the resume mode
     // (dead session + saved spot) instead of a live session? The
     // strip's toggle and long-press read it, so a resume tap
@@ -4258,6 +4267,7 @@ public class MainActivity extends Activity {
         gridDownloadingCount3232.clear(); // v17.11 (slice 3232, D1)
         gridQueueCount3232.clear(); // v17.11 (slice 3232, D2)
         gridBookmarkCount3237.clear(); // v17.12 (slice 3237, D4)
+        gridPlaylistCount3242.clear(); // v17.13 (slice 3242, D4)
         try {
             java.util.Set<String> played = getSharedPreferences("dhamma", MODE_PRIVATE)
                     .getStringSet("playedTalks", null);
@@ -4278,6 +4288,11 @@ public class MainActivity extends Activity {
             // Settings-total dedup), summed per sayadaw
             // over his cached talks below.
             java.util.Map<String, Integer> bmById3237 = Prefs.bookmarkCountsByIdentity(this);
+            // v17.13 (slice 3242, D4): identity playlist
+            // list-counts parsed once for the whole pass,
+            // summed per sayadaw over his cached talks
+            // below.
+            java.util.Map<String, Integer> plById3242 = Prefs.playlistCountsByIdentity(this);
             java.io.File dlDir2824 = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
                     android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
             // v17.11 (slice 3232, D2): the sounding identity
@@ -4309,6 +4324,7 @@ public class MainActivity extends Activity {
                     int downloaded2824 = 0;
                     int downloading3232 = 0; // v17.11 (slice 3232, D1)
                     int bookmarks3237 = 0; // v17.12 (slice 3237, D4)
+                    int playlists3242 = 0; // v17.13 (slice 3242, D4)
                     for (String[] p : cached) {
                         if (p == null || p.length < 2 || p[1] == null) continue;
                         String id = SiteHttp.identityUrl(p[1]);
@@ -4333,11 +4349,16 @@ public class MainActivity extends Activity {
                         // saved marks join his card count.
                         Integer bmN3237 = bmById3237.get(id);
                         if (bmN3237 != null) bookmarks3237 += bmN3237.intValue();
+                        // v17.13 (slice 3242, D4): this talk's
+                        // list memberships join his card count.
+                        Integer plN3242 = plById3242.get(id);
+                        if (plN3242 != null) playlists3242 += plN3242.intValue();
                     }
                     if (starred2778 > 0) gridStarredCount2778.put(s.url, Integer.valueOf(starred2778));
                     if (downloaded2824 > 0) gridDownloadedCount2824.put(s.url, Integer.valueOf(downloaded2824));
                     if (downloading3232 > 0) gridDownloadingCount3232.put(s.url, Integer.valueOf(downloading3232)); // v17.11 (slice 3232, D1)
                     if (bookmarks3237 > 0) gridBookmarkCount3237.put(s.url, Integer.valueOf(bookmarks3237)); // v17.12 (slice 3237, D4)
+                    if (playlists3242 > 0) gridPlaylistCount3242.put(s.url, Integer.valueOf(playlists3242)); // v17.13 (slice 3242, D4)
                     float f = (float) heard / (float) s.talks;
                     if (f > 1f) f = 1f;
                     if (f <= 0f) continue;
@@ -4539,7 +4560,8 @@ public class MainActivity extends Activity {
             Integer downloadingCount3232 = gridDownloadingCount3232.get(s.url);
             Integer queueCount3232 = gridQueueCount3232.get(s.url);
             Integer bookmarkCount3237 = gridBookmarkCount3237.get(s.url); // v17.12 (slice 3237, D4)
-            if (groupView != null) groupView.setText(g + (s.talks > 0 ? " · " + s.talks + " talks" : "") + (starredCount2778 != null && starredCount2778.intValue() > 0 ? " · ★ " + starredCount2778.intValue() : "") + (downloadedCount2824 != null && downloadedCount2824.intValue() > 0 ? " · ⬇ " + downloadedCount2824.intValue() : "") + (downloadingCount3232 != null && downloadingCount3232.intValue() > 0 ? " · ⏳ " + downloadingCount3232.intValue() : "") + (queueCount3232 != null && queueCount3232.intValue() > 0 ? " · ◈ " + queueCount3232.intValue() : "") + (bookmarkCount3237 != null && bookmarkCount3237.intValue() > 0 ? " · 🔖 " + bookmarkCount3237.intValue() : "")); // v17.12 (slice 3237, D4)
+            Integer playlistCount3242 = gridPlaylistCount3242.get(s.url); // v17.13 (slice 3242, D4)
+            if (groupView != null) groupView.setText(g + (s.talks > 0 ? " · " + s.talks + " talks" : "") + (starredCount2778 != null && starredCount2778.intValue() > 0 ? " · ★ " + starredCount2778.intValue() : "") + (downloadedCount2824 != null && downloadedCount2824.intValue() > 0 ? " · ⬇ " + downloadedCount2824.intValue() : "") + (downloadingCount3232 != null && downloadingCount3232.intValue() > 0 ? " · ⏳ " + downloadingCount3232.intValue() : "") + (queueCount3232 != null && queueCount3232.intValue() > 0 ? " · ◈ " + queueCount3232.intValue() : "") + (bookmarkCount3237 != null && bookmarkCount3237.intValue() > 0 ? " · 🔖 " + bookmarkCount3237.intValue() : "") + (playlistCount3242 != null && playlistCount3242.intValue() > 0 ? " · 📋 " + playlistCount3242.intValue() : "")); // v17.13 (slice 3242, D4)
             if (groupView != null) groupView.setTextColor(night ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58"));
             if (groupView != null) groupView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, GridViewMode.groupSizeSp(false, cachedGroupSize));
             // v16.11 (slice 2360, C5): the card's listened-progress hairline — the Favourites :743-761 shape: the track (faint gold, XML) holds a solid-gold fill + space split by weight from gridListenedFrac2360, the O(1) map refreshGridNewDots recomputed beside the dot set (no prefs/cache work per card, v1.57/v5.69). Set on every bind, so a recycled card rebinds its weights and its visibility and a bar can never leak onto another sayadaw: fraction present and > 0 shows the track with fill weight = fraction, space weight = 1 - fraction; absent (unvisited sayadaw, fraction unknown) or 0 hides it (GONE). Direct visibility, not a crossfade — the tick rebinds this card on every sounding flip and a melt would replay there. Grid + list modes share this one row layout, so both gain the bar.

@@ -3171,6 +3171,97 @@ public class Prefs {
             return bookmarkCountsByIdentityPure(sp(c).getString(BOOKMARK_KEY, ""), rev);
         } catch (Exception ignored) { return new java.util.HashMap<String, Integer>(); }
     }
+    // Playlist counts by talk (v17.13, slice 3242): identity
+    // -> DISTINCT list count, for the row/card marks on the
+    // reachable screens (Talks / Downloaded / Room drawer +
+    // now-playing / Main card). Membership was named nowhere
+    // reachable -- the Settings total counts LISTS, the
+    // chooser tick names one list at add time. Within one
+    // list the collapse is playlistItemsPure's exact shape
+    // (exact-url seen + path/stream filename cross-form, first
+    // row kept), so a talk filed in both forms in one list
+    // counts once for that list; a path-form item resolves
+    // through the dlMap reverse like bookmarkCountsByIdentity,
+    // and an unresolved path keys by its full path (the
+    // Downloaded row's own form). The store is capped at
+    // PLAYLIST_MAX_LISTS lists / PLAYLIST_MAX_ITEMS items, so
+    // one parse per refresh pass is cheap; callers cache the
+    // map beside their mark caches, never per bind.
+    // Malformed lines skipped, fail-open empty.
+    public static java.util.Map<String, Integer> playlistCountsByIdentityPure(String raw,
+            java.util.Map<String, String> fileToUrl) {
+        java.util.Map<String, Integer> out = new java.util.HashMap<String, Integer>();
+        if (raw == null || raw.length() == 0) return out;
+        java.util.Map<String, java.util.List<String>> byList =
+                new java.util.HashMap<String, java.util.List<String>>();
+        String cur = null;
+        for (String line : raw.split("\n")) {
+            if (line == null) continue;
+            if (line.startsWith("LIST\t")) { cur = playlistClean(line.substring(5)); continue; }
+            if (!line.startsWith("ITEM\t") || cur == null || cur.length() == 0) continue;
+            String rest = line.substring(5);
+            int t1 = rest.indexOf('\t');
+            if (t1 <= 0) continue;
+            String url = rest.substring(0, t1);
+            if (url.length() == 0) continue;
+            java.util.List<String> items = byList.get(cur);
+            if (items == null) {
+                items = new java.util.ArrayList<String>();
+                byList.put(cur, items);
+            }
+            items.add(url);
+        }
+        for (java.util.List<String> items : byList.values()) {
+            java.util.Set<String> seen = new java.util.HashSet<String>();
+            java.util.Set<String> seenStreamFn = new java.util.HashSet<String>();
+            java.util.Set<String> seenPathFn = new java.util.HashSet<String>();
+            java.util.Set<String> ids = new java.util.HashSet<String>();
+            for (String url : items) {
+                if (seen.contains(url)) continue;
+                boolean isPath = url.startsWith("/");
+                String fn = playlistFileName(url);
+                if (fn.length() > 0
+                        && (isPath ? seenStreamFn.contains(fn) : seenPathFn.contains(fn))) continue;
+                seen.add(url);
+                if (fn.length() > 0) {
+                    if (isPath) seenPathFn.add(fn); else seenStreamFn.add(fn);
+                }
+                String id = url;
+                if (isPath) {
+                    String stream = fileToUrl == null ? null : fileToUrl.get(fn);
+                    if (stream != null && stream.length() > 0) {
+                        String ident = SiteHttp.identityUrl(stream);
+                        id = ident == null ? stream : ident;
+                    }
+                } else {
+                    String ident = SiteHttp.identityUrl(url);
+                    if (ident != null && ident.length() > 0) id = ident;
+                }
+                ids.add(id);
+            }
+            for (String id : ids) {
+                Integer n = out.get(id);
+                out.put(id, Integer.valueOf(n == null ? 1 : n.intValue() + 1));
+            }
+        }
+        return out;
+    }
+    public static java.util.Map<String, Integer> playlistCountsByIdentity(Context c) {
+        try {
+            java.util.Map<String, String> rev = new java.util.HashMap<String, String>();
+            try {
+                org.json.JSONObject map = new org.json.JSONObject(
+                        sp(c).getString("dlMap", "{}"));
+                java.util.Iterator<String> keys = map.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    String fn = map.optString(k, "");
+                    if (fn.length() > 0 && !rev.containsKey(fn)) rev.put(fn, k);
+                }
+            } catch (Exception ignored) {}
+            return playlistCountsByIdentityPure(playlistRaw(c), rev);
+        } catch (Exception ignored) { return new java.util.HashMap<String, Integer>(); }
+    }
     // Seconds listened on one "yyyy-MM-dd" day, or 0 for an invalid
     // day (v16.11, slice 2358: the stats rows read single days through
     // this, never the raw store — the pure core stays sim-mirrorable
