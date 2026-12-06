@@ -1019,7 +1019,14 @@ public class FavouritesActivity extends Activity {
         // v16.11 (slice 2360, C6): the "% listened" number rides the hairline's own fraction — computed once here, above the title, from the clock's duration read (hoisted from below so the fraction exists before the title paints; the clock below reuses the same read, so the row gains no extra duration lookup), and reused by the hairline below, so the number and the bar can never disagree.
         int favRowDur98 = favRowDurMs(e);
         float favHairFrac98 = favRowPlaying ? 0f : RailHair.fraction(c.posMs, favRowDur98);
-        String favPrefix3162 = Fx.soundingRowMark(favRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(FavouritesActivity.this, "notif_state_buffering") : "", "\u25B6") + favDlMark3207(e, favRowDl95) + (favRowPlayed71 ? "\u2713 " : "") + (c.posMs > 0 ? "\u21BA " + FavTalkRail.fmtTime(c.posMs) + " \u00b7 " + qTotalRemainSuf2314(favRemMs14) + favPctSuf2360(favHairFrac98) : "");
+        // v17.18 (slice 3267, D2): the row names its
+        // bookmark/playlist counts after the tick --
+        // Talks/Downloaded/drawer rows have since
+        // v17.12/v17.13, this screen stopped at the tick.
+        // Identity via favStreamUrlFor (exactly-one
+        // claimant), hidden when 0, before the resume
+        // segment.
+        String favPrefix3162 = Fx.soundingRowMark(favRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(FavouritesActivity.this, "notif_state_buffering") : "", "\u25B6") + favDlMark3207(e, favRowDl95) + (favRowPlayed71 ? "\u2713 " : "") + Fx.bookmarkPlaylistPrefix3267(FavouritesActivity.this, getSharedPreferences("dhamma", MODE_PRIVATE), favStreamUrlFor(e)) + (c.posMs > 0 ? "\u21BA " + FavTalkRail.fmtTime(c.posMs) + " \u00b7 " + qTotalRemainSuf2314(favRemMs14) + favPctSuf2360(favHairFrac98) : "");
         String favTitle3162 = String.valueOf(e.title);
         tv.setText(Fx.highlightQueryIn(favPrefix3162 + favTitle3162, favPrefix3162.length(), favPrefix3162.length() + favTitle3162.length(), favQuery));
         tv.setTextColor(favRowPlaying ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));

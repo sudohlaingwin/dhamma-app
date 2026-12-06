@@ -1044,7 +1044,14 @@ public class BookmarksActivity extends Activity {
             if (bmRowDur15 > 0) bmRemMs15 = (long) bmRowDur15 - bmRowPos11;
             if (bmRemMs15 < 0) bmRemMs15 = 0;
         }
-        String bmPrefix3162 = Fx.soundingRowMark(bmRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(BookmarksActivity.this, "notif_state_buffering") : "", "\u25B6") + (bmRowFav68 ? "\u2605 " : "") + bmDlMark3207(e, bmRowDl94) + (bmRowPlayed70 ? "\u2713 " : "") + bmResume11 + qTotalRemainSuf2315(bmRemMs15) + BmRail.fmtTime(r.posMs) + " \u00b7 ";
+        // v17.18 (slice 3267, D1): the row names its
+        // bookmark/playlist counts after the tick --
+        // Talks/Downloaded/drawer rows have since
+        // v17.12/v17.13, this screen stopped at the tick.
+        // Identity via streamUrlFor (exactly-one
+        // claimant), hidden when 0, before the resume
+        // spot and the mark minute.
+        String bmPrefix3162 = Fx.soundingRowMark(bmRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(BookmarksActivity.this, "notif_state_buffering") : "", "\u25B6") + (bmRowFav68 ? "\u2605 " : "") + bmDlMark3207(e, bmRowDl94) + (bmRowPlayed70 ? "\u2713 " : "") + Fx.bookmarkPlaylistPrefix3267(BookmarksActivity.this, getSharedPreferences("dhamma", MODE_PRIVATE), streamUrlFor(e)) + bmResume11 + qTotalRemainSuf2315(bmRemMs15) + BmRail.fmtTime(r.posMs) + " \u00b7 ";
         String bmTitle3162 = String.valueOf(e.title);
         tv.setText(Fx.highlightQueryIn(bmPrefix3162 + bmTitle3162, bmPrefix3162.length(), bmPrefix3162.length() + bmTitle3162.length(), bmQuery));
         tv.setTextColor((bmRowPlaying || bmRowFav68) ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));

@@ -1107,10 +1107,18 @@ public class HistoryActivity extends Activity {
         // leading separator.
         float hsPctFrac17 = hsRowPlaying ? 0f : RailHair.fraction(hsRowPos07, hsRowDur13);
         String hsResume07 = hsRowPos07 > 5000 ? "↺ " + FavTalkRail.fmtTime(hsRowPos07) + " · " + qTotalRemainSuf2313(hsRemMs13) : "";
+        // v17.18 (slice 3267, D3): the row names its
+        // bookmark/playlist counts after the tick --
+        // Talks/Downloaded/drawer rows have since
+        // v17.12/v17.13, this screen stopped at the tick.
+        // Identity via histStreamUrlFor (exactly-one
+        // claimant), hidden when 0, before the resume
+        // segment.
         String hsPrefix77 = Fx.soundingRowMark(hsRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(HistoryActivity.this, "notif_state_buffering") : "", "\u25B6")
                 + (histRowFav(e) ? "★ " : "")
                 + hsDlMark3207(e, hsRowDl93)
                 + (hsRowPlayed72 ? "✓ " : "")
+                + Fx.bookmarkPlaylistPrefix3267(HistoryActivity.this, getSharedPreferences("dhamma", MODE_PRIVATE), histStreamUrlFor(e))
                 + hsResume07
                 + qTotalPctSuf2417(hsPctFrac17);
         // v16.97 (slice 3162, D3): the search-match highlight --

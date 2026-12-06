@@ -909,7 +909,15 @@ public class NewTalksActivity extends Activity {
         boolean newRowFav69 = newRowFav(e);
         // v15.89 (slice 2196): the downloaded row says so — the badge after the star when both apply (this screen's order: play first, star second, badge third), so a new talk already on the phone reads as offline at a glance. The row reads the snapshot the refresh filled; a row whose stream address sits in the set is downloaded. The badge alone does not gold the row — only a sounding or favourited row turns gold. The sounding row badges too — downloaded is a property of the talk, not a state.
         boolean newRowDl96 = newRowDl(e);
-        String newPrefix3162 = Fx.soundingRowMark(newRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(NewTalksActivity.this, "notif_state_buffering") : "", "\u25B6") + (newRowFav69 ? "\u2605 " : "") + newDlMark3207(e, newRowDl96);
+        // v17.18 (slice 3267, D4): the row names its
+        // bookmark/playlist counts after the download
+        // mark -- Talks/Downloaded/drawer rows have
+        // since v17.12/v17.13, this screen stopped at
+        // the badge (no tick here: a new talk is
+        // unheard by definition). Identity via
+        // newStreamUrlFor (exactly-one claimant),
+        // hidden when 0.
+        String newPrefix3162 = Fx.soundingRowMark(newRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(NewTalksActivity.this, "notif_state_buffering") : "", "\u25B6") + (newRowFav69 ? "\u2605 " : "") + newDlMark3207(e, newRowDl96) + Fx.bookmarkPlaylistPrefix3267(NewTalksActivity.this, getSharedPreferences("dhamma", MODE_PRIVATE), newStreamUrlFor(e));
         String newTitle3162 = String.valueOf(e.title);
         tv.setText(Fx.highlightQueryIn(newPrefix3162 + newTitle3162, newPrefix3162.length(), newPrefix3162.length() + newTitle3162.length(), newQuery));
         tv.setTextColor((newRowPlaying || newRowFav69) ? goldColor() : android.graphics.Color.parseColor("#7A6A58"));

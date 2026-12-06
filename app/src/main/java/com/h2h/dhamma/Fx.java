@@ -4253,6 +4253,20 @@ public class Fx {
                 : bookmarkPlaylistSuffixForIdentity3262(ctx, sp, url);
     }
 
+    // v17.18 (slice 3267, D1-D5): the row-prefix form of
+    // the count suffix above -- Talks/Downloaded/drawer
+    // rows prefix their titles with the counts
+    // (v17.12/v17.13) while the five list screens' rows
+    // stopped at the tick/badge. Same cached maps, same
+    // hidden-when-0 rule; only the shape differs
+    // (trailing space, no leading space), so list rows
+    // agree with every other row.
+    public static String bookmarkPlaylistPrefix3267(Context ctx,
+            android.content.SharedPreferences sp, String identity) {
+        String s = bookmarkPlaylistSuffixForIdentity3262(ctx, sp, identity);
+        return s.length() == 0 ? "" : s.trim() + " ";
+    }
+
     // v5.45: the downloaded talk's sayadaw — a library file never
     // carried one (stripShareText's own comment said so: no
     // sayadaw in prefs, and a wrong name is worse than none, the

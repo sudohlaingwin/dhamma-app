@@ -659,7 +659,15 @@ public class PlaylistActivity extends Activity {
                 + plRemainSuf3187(plRowDur3187 > plRowPos08 ? plRowDur3187 - plRowPos08 : 0)
                 + plPctSuf3187(plHairFrac3187) : "";
         boolean plRowDl97 = plRowDl(qe);
-        LinearLayout col = textRows(Fx.soundingRowMark(plRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(PlaylistActivity.this, "notif_state_buffering") : "", "\u25B6") + (plRowFav66 ? "★ " : "") + (plRowPlayed74 ? "✓ " : "") + plDlMark3207(qe, plRowDl97) + plResume08 + title, qe.sayadaw, plRowPlaying || plRowFav66);
+        // v17.18 (slice 3267, D5): the detail row names
+        // its bookmark/playlist counts after the
+        // download mark -- Talks/Downloaded/drawer rows
+        // have since v17.12/v17.13, this screen stopped
+        // at the badge, so a talk in three lists read
+        // like a talk in one. Identity via plShareUrlFor
+        // (exactly-one claimant), hidden when 0, before
+        // the resume segment.
+        LinearLayout col = textRows(Fx.soundingRowMark(plRowPlaying, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(PlaylistActivity.this, "notif_state_buffering") : "", "\u25B6") + (plRowFav66 ? "★ " : "") + (plRowPlayed74 ? "✓ " : "") + plDlMark3207(qe, plRowDl97) + Fx.bookmarkPlaylistPrefix3267(PlaylistActivity.this, getSharedPreferences("dhamma", MODE_PRIVATE), plShareUrlFor(qe)) + plResume08 + title, qe.sayadaw, plRowPlaying || plRowFav66);
         col.setPadding(0, (int) (10 * d), (int) (12 * d), (int) (10 * d));
         // v17.00 (slice 3177, D4): the finished row's
         // title recedes -- Talks (v13.83), Downloaded
