@@ -1789,12 +1789,6 @@ public class DownloadedActivity extends Activity {
     private android.widget.TextView dlContinueTitle = null;
     private String dlContinuePickKey = "";
     private String dlContinuePickPath = null;
-// v16.07 (slice 2312): the Continue row gains its remaining time — the row already names its sayadaw (2272), its star (2287) and its resume position ("sayadaw · title ★ · mm:ss"); this appends the time still to go (" · 1h 20m left", remaining = total length − position) over the SAME pick (path66 — the DlContinuePick pick), resolved with the 2301 single-get idiom (libDurMap.get(path66), null/<=0 skipped — the two-leg resolve is already folded into libDurMap at build time, ~lines 448–461) and formatted by the EXISTING qTotalFmtDur2301 (the 2295 idiom — "2h 15m" with hs_hour/hs_min/hs_sec, Myanmar digits in Burmese), so no new formatter and no new Lang key; hidden-when-0, an unknown length or a remaining <= 0 keeps exactly today's text, never a guessed time, never "· 0:00", never "left" with no number; one paint site (refreshDlContinueRow(), beside the position) — the remaining rides the change key (key66), so a duration arriving after the first paint repaints the row on the next tick instead of waiting for a new pick; the 2301 footer total (the whole shown list) and the 2308 Play-new total stay untouched.
-    private String qTotalRemainSuf2312(long remMs66) {
-        if (remMs66 > 0) return " · " + qTotalFmtDur2301(remMs66 / 1000) + " left";
-        return "";
-    }
-
     private void refreshDlContinueRow() {
         String path66 = null;
         int posMs66 = 0;
@@ -1845,14 +1839,7 @@ public class DownloadedActivity extends Activity {
             Integer plN66 = libPlCount3242.get(DlContinuePick.fileName(path66));
             if (plN66 != null && plN66.intValue() > 0) pl66 = plN66.intValue();
         }
-        // v16.07 (slice 2312): the remaining time — total length minus the resume position, via the 2301 single-get idiom; null/<=0/overrun all read 0, so the row keeps today's text.
-        long remMs66 = 0;
-        if (path66 != null) {
-            Integer durMs66 = libDurMap == null ? null : libDurMap.get(path66);
-            if (durMs66 != null && durMs66.intValue() > 0) remMs66 = (long) durMs66.intValue() - posMs66;
-            if (remMs66 < 0) remMs66 = 0;
-        }
-        String key66 = path66 == null ? "" : path66 + "|" + posMs66 + "|" + sd66 + "|" + (fav66 ? "1" : "0") + "|" + remMs66 + "|" + bm66 + "|" + pl66; // v17.16 (slice 3257, D6)
+        String key66 = path66 == null ? "" : path66 + "|" + posMs66 + "|" + sd66 + "|" + (fav66 ? "1" : "0") + "|" + bm66 + "|" + pl66; // v17.16 (slice 3257, D6)
         if (key66.equals(dlContinuePickKey)) return;
         dlContinuePickKey = key66;
         dlContinuePickPath = path66;
@@ -1868,7 +1855,7 @@ public class DownloadedActivity extends Activity {
         // mm:ss", the v5.48 preview-row order. sd66 is "" when
         // unknown, so the row keeps today's text exactly.
         if (dlContinueTitle != null && e66 != null)
-            dlContinueTitle.setText((sd66.length() > 0 ? sd66 + " · " : "") + e66.title + " · " + Fx.fmtTime(posMs66) + qTotalRemainSuf2312(remMs66)); // v17.16 (slice 3257, D6)
+            dlContinueTitle.setText((sd66.length() > 0 ? sd66 + " · " : "") + e66.title + " · " + Fx.fmtTime(posMs66)); // v17.16 (slice 3257, D6)
         if (dlContinueRow.getVisibility() != android.view.View.VISIBLE) {
             dlContinueRow.setVisibility(android.view.View.VISIBLE);
             Fx.fadeIn(dlContinueRow, 250);
@@ -8460,20 +8447,6 @@ public class DownloadedActivity extends Activity {
         scanDlProgress();
     }
 
-    // v16.05 (slice 2301): the Downloaded footer's list-total formatter — the Room pair (2295) restated here: h/m with Myanmar digits on the Burmese UI, Latin digits otherwise; seconds-only past the minute floor read as seconds, like History.
-    private String qTotalNum2301(long n) {
-        String s = Long.toString(n);
-        return Lang.index(this) == 0 ? Prefs.statsDigitsPure(s) : s;
-    }
-
-    private String qTotalFmtDur2301(long sec) {
-        long h = sec / 3600, m = (sec % 3600) / 60, s = sec % 60;
-        if (h > 0) return qTotalNum2301(h) + " " + Lang.t(this, "hs_hour")
-                + " " + qTotalNum2301(m) + " " + Lang.t(this, "hs_min");
-        if (m > 0) return qTotalNum2301(m) + " " + Lang.t(this, "hs_min");
-        return qTotalNum2301(s) + " " + Lang.t(this, "hs_sec");
-    }
-
     // v3.01: the v1.94 search-box sizing, extracted unchanged so
     // both the instant path and the themeDip swap in onResume
     // apply it — the swap must size the box at the dip, not leave
@@ -10371,13 +10344,6 @@ public class DownloadedActivity extends Activity {
                 .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
     }
 
-// v16.08 (slice 2321): the Downloaded row gains its remaining time — the row already names its resume spot (v5.35) and its total length (v13.99, durText99); this appends the time still to go (" · 29:41 left", remaining = total length − resume spot) over the SAME bind, resolved from the caches already in scope (durMs99 from libDurMap, resumeMs from libResumeMap) and formatted by the EXISTING static fmtDlTime (the resume hint's own formatter, mm:ss / h:mm:ss — the 2312 precedent, so no new formatter and no new Lang key); hidden-when-0, an unknown total, a spot at or below 5s, or a remaining <= 0 keeps exactly today's text, never a guessed time, never "· 0:00", never "left" with no number; never the playing row (its live clock overwrites this line while it plays, the hairline's own gate); one paint site (getView's size.setText, beside the total + resume hint); the 2301 footer total, the 2308 Play-new total, the 2312 Continue remaining and the 2319 Play-all total stay untouched.
-    private String qTotalRemainSuf2321(long remMs99) {
-        if (remMs99 > 0) return " · " + fmtDlTime((int) remMs99) + " left";
-        return "";
-    }
-
-
     // v16.55 (slice 2861, D2): the footer Up Next line names
     // the next file's own length -- Room's lines carry it
     // (upNextDurSuf2386, v16.12) after the marks, before the
@@ -10393,12 +10359,6 @@ public class DownloadedActivity extends Activity {
         Integer d2861 = libDurMap == null ? null : libDurMap.get(path);
         if (d2861 == null || d2861.intValue() <= 0) return "";
         return " · " + fmtDlTime(d2861.intValue());
-    }
-
-// v16.09 (slice 2327): the Downloaded footer's Up Next line carries the shown list's remaining time too (" · 2h 15m left") — the same population as the 2301 total (the SHOWN list — libDisplayCount / libEntryAtDisplay), remaining = total − resume spot per entry, summed with the 2301 single-get idiom (libDurMap.get(path), null/<=0 skipped; libResumeMap.get(path), a spot <= 5000ms counts as unstarted and contributes its full duration, the 2320–2323 row rule); unknown duration skipped, a remaining <= 0 contributes 0; hidden unless 0 < remaining < total — when nothing was started the total already says the whole length, and when nothing is left there is nothing to say, never "· 0:00", never "left" with no number; one paint site (the Up Next line's setText, beside qTotSuf2301); the 2301 footer total, the 2308 Play-new total, the 2312 Continue remaining and the 2319 Play-all total stay untouched.
-    private String qTotalRemainSuf2327(long remMs27, long totMs27) {
-        if (remMs27 > 0 && remMs27 < totMs27) return " · " + qTotalFmtDur2301(remMs27 / 1000) + " left";
-        return "";
     }
 
     private class DlAdapter extends BaseAdapter {
@@ -10788,16 +10748,9 @@ public class DownloadedActivity extends Activity {
             Integer durMs99 = libDurMap.get(e.file.getAbsolutePath());
             if (durMs99 != null && durMs99.intValue() > 0)
                 durText99 = " · " + fmtDlTime(durMs99.intValue());
-            // v16.08 (slice 2321): the remaining time — total length minus the resume spot, the hairline's own gate (!rowPlaying, spot > 5s); unknown total / overrun read 0, so the row keeps today's text.
-            long remMs99 = 0;
-            if (!rowPlaying && resumeMs != null && resumeMs.intValue() > 5000
-                    && durMs99 != null && durMs99.intValue() > 0) {
-                remMs99 = (long) durMs99.intValue() - resumeMs.intValue();
-                if (remMs99 < 0) remMs99 = 0;
-            }
             if (size != null) size.setText((rowSd != null ? rowSd + " · " : "")
                     + String.format("%.1f MB · %s", mb,
-                    android.text.format.DateFormat.format("dd/MM/yyyy", e.mod)) + durText99 + resumeHint + qTotalRemainSuf2321(remMs99));
+                    android.text.format.DateFormat.format("dd/MM/yyyy", e.mod)) + durText99 + resumeHint);
             if (size != null) size.setTextColor(night ? android.graphics.Color.parseColor("#C9BBA3")
                     : android.graphics.Color.parseColor("#7A6A58"));
             // v1.96: the size+date line stayed at a fixed 13sp while

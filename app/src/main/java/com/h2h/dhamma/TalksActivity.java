@@ -2576,19 +2576,6 @@ public class TalksActivity extends Activity {
     // helper — the refresh body sits beside the filter-mode
     // setter because it reads the same visibleHits gate.
 
-// v16.08 (slice 2320): the Talks Continue row gains its remaining time — the row already names its resume spot (1932, "title ★ · 12:34"); this appends the time still to go (" · 29:41 left", remaining = total length − position) over the SAME pick (ContinuePick.pick — the in-progress talk), resolved with the 2302 two-leg idiom (talkDurCache.get(url), downloaded-path fallback via talkDlCache/talkDlFileCache, null/<=0 skipped) and formatted by the EXISTING Fx.fmtTime (the resume spot's own formatter, mm:ss — the 2313 precedent, so no new formatter and no new Lang key); hidden-when-0, an unknown length or a remaining <= 0 keeps exactly today's text, never a guessed time, never "· 0:00", never "left" with no number; one paint site (refreshContinueRow(), beside the position) — the remaining rides the change key (key32, remMs32 in it, the 2312 precedent), so a duration banking after the first paint repaints the row on the next tick instead of waiting for a new pick; the 2302 Play-all total and the 2311 Play-new total stay untouched.
-    private String qTotalRemainSuf2320(long remMs32) {
-        if (remMs32 > 0) return " · " + Fx.fmtTime((int) remMs32) + " left";
-        return "";
-    }
-
-// v16.08 (slice 2322): the Talks chooser row gains its remaining time — the row already names its resume spot (v5.34, "↺ mm:ss") and its total length (v13.99, the right-edge talkDur clock); this appends the time still to go (" · 29:41 left", remaining = total length − resume spot) over the SAME bind, resolved from the duration already in scope (durI, the hairline's two-leg idiom: talkDurCache.get(url), downloaded-path fallback via talkDlCache/talkDlFileCache, null/<=0 skipped) and formatted by the EXISTING Fx.fmtTime (the resume mark's own formatter, mm:ss — the 2313 precedent, so no new formatter and no new Lang key); hidden-when-0, an unknown total, a spot at or below 5s, or a remaining <= 0 keeps exactly today's text, never a guessed time, never "· 0:00", never "left" with no number; never the playing row (its live position is on the strip, the hairline's own gate); one paint site (getView's title setText, beside the resume mark); the 2300 chooser header total, the 2302 Play-all total, the 2311 Play-new total and the 2320 Continue remaining stay untouched.
-    private String qTotalRemainSuf2322(long remMs) {
-        if (remMs > 0) return " · " + Fx.fmtTime((int) remMs) + " left";
-        return "";
-    }
-
-
     // v15.43 (slice 1932): "Continue listening" row — the one-tap
     // return to this sayadaw's in-progress talk (saved spot over
     // 5s, not finished, not the sounding talk). Rides
@@ -2605,7 +2592,6 @@ public class TalksActivity extends Activity {
     private void refreshContinueRow() {
         int idx = -1;
         int posMs = 0;
-        long remMs32 = 0;
         String key32 = "";
         boolean fav32 = false;
         int bm32 = 0, pl32 = 0; // v17.16 (slice 3257, D5)
@@ -2649,22 +2635,7 @@ public class TalksActivity extends Activity {
                 if (bmN32 != null && bmN32.intValue() > 0) bm32 = bmN32.intValue();
                 Integer plN32 = id32 == null ? null : talkPlCount3242.get(id32);
                 if (plN32 != null && plN32.intValue() > 0) pl32 = plN32.intValue();
-                // v16.08 (slice 2320): the remaining time — total length minus the resume position, via the 2302 two-leg idiom; null/<=0/overrun all read 0, so the row keeps today's text.
-                Talk t32 = talks.get(idx);
-                if (t32 != null && t32.url != null) {
-                    Integer durMs32 = talkDurCache == null ? null : talkDurCache.get(t32.url);
-                    if (durMs32 == null && talkDurCache != null && talkDlCache.contains(t32.url)) {
-                        String dlFn32 = talkDlFileCache.get(t32.url);
-                        if (dlFn32 != null) {
-                            String dlPath32 = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
-                                    android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma/" + dlFn32).getAbsolutePath();
-                            durMs32 = talkDurCache.get(dlPath32);
-                        }
-                    }
-                    if (durMs32 != null && durMs32.intValue() > 0) remMs32 = (long) durMs32.intValue() - posMs;
-                    if (remMs32 < 0) remMs32 = 0;
-                }
-                key32 = id32 + "|" + posMs + "|" + (fav32 ? "1" : "0") + "|" + remMs32 + "|" + bm32 + "|" + pl32; // v17.16 (slice 3257, D5)
+                key32 = id32 + "|" + posMs + "|" + (fav32 ? "1" : "0") + "|" + bm32 + "|" + pl32; // v17.16 (slice 3257, D5)
             }
         }
         if (key32.equals(continuePickKey)) return;
@@ -2677,7 +2648,7 @@ public class TalksActivity extends Activity {
         }
         Talk t = talks.get(idx);
         if (talkContinueTitle != null && t != null)
-            talkContinueTitle.setText(t.title + " · " + Fx.fmtTime(posMs) + qTotalRemainSuf2320(remMs32)); // v17.16 (slice 3257, D5)
+            talkContinueTitle.setText(t.title + " · " + Fx.fmtTime(posMs)); // v17.16 (slice 3257, D5)
         if (talkContinueRow.getVisibility() != android.view.View.VISIBLE) {
             talkContinueRow.setVisibility(android.view.View.VISIBLE);
             Fx.fadeIn(talkContinueRow, 250);
@@ -6864,7 +6835,6 @@ public class TalksActivity extends Activity {
             // talkDlCache membership guard keeps a stale cache
             // entry from marking a deleted file.
             String resumeMark = "";
-            String remSuf2322 = "";
             // v11.06: a library-sounding row is a playing row for
             // ↺ purposes too — its checkpoint spot is stale the
             // moment it plays, so it must not read as half-heard
@@ -6884,26 +6854,6 @@ public class TalksActivity extends Activity {
                     }
                 }
                 if (rp > 5000) resumeMark = " ↺ " + Fx.fmtTime(rp);
-                // v16.08: remaining-time denominator — the per-load
-                // duration cache, stream form first, then the
-                // downloaded path form (same two legs as rp).
-                if (rp > 5000) {
-                    Integer durI = talkDurCache.get(rUrl);
-                    if (durI == null && talkDlCache.contains(rUrl)) {
-                        String dlFn = talkDlFileCache.get(rUrl);
-                        if (dlFn != null) {
-                            String dlPath = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
-                                    android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma/" + dlFn).getAbsolutePath();
-                            durI = talkDurCache.get(dlPath);
-                        }
-                    }
-                    if (durI != null && durI.intValue() > 0) {
-                        // v16.08 (slice 2322): the remaining time — total length minus the resume spot, (never the playing row, spot > 5s); unknown total / overrun read 0, so the row keeps today's text.
-                        long remMs2322 = (long) durI.intValue() - rp;
-                        if (remMs2322 < 0) remMs2322 = 0;
-                        remSuf2322 = qTotalRemainSuf2322(remMs2322);
-                    }
-                }
             }
             // v5.49: drawer marks on chooser rows (see the cache
             // comment above refreshTalkRowMarks) — ★/⬇/⏳/✓ in
@@ -6972,7 +6922,7 @@ public class TalksActivity extends Activity {
             // v16.13 (slice 2399, D3): the search-match highlight — the matched query substring inside the talk title turns gold (Fx.highlightQueryIn, a translucent-gold wash), on every bind, so a recycled row rebinds its spans here and a highlight can never leak onto the next talk. Only the title region is spanned: the prefix (held / sounding / queue / fav / download / played / new marks) is measured from the same concatenation, so the span can never swallow a mark, and the resume/remaining/% suffixes behind the title stay plain. String.valueOf keeps the old null-title rendering ("null") instead of NPEing on the length.
             String prefix99 = Fx.soundingRowMark(rowPlaying || rowPlayingLib, AudioService.liveTrackError, AudioService.liveBuffering ? Lang.t(TalksActivity.this, "notif_state_buffering") : "", "\u25B6") + favMark + offMark + playedMark + bmMark3237 + plMark3242 + newMark; // v17.13 (slice 3242, D1)
             String title99 = String.valueOf(talks.get(talkIdx).title);
-            if (titleView != null) titleView.setText(Fx.highlightQueryIn(prefix99 + title99 + resumeMark + remSuf2322, prefix99.length(), prefix99.length() + title99.length(), searchQuery));
+            if (titleView != null) titleView.setText(Fx.highlightQueryIn(prefix99 + title99 + resumeMark, prefix99.length(), prefix99.length() + title99.length(), searchQuery));
             // v1.52: rows fade + rise in once when first shown
             v.clearAnimation(); // v17.32 cleanup: entrance cascade removed
             int tf = cachedFont;

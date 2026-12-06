@@ -202,76 +202,6 @@ public class MainActivity extends Activity {
     // every grid rebind, so getView reads it in O(1) and does
     // no prefs work per card (v1.57/v5.69 one-parse rule).
     private java.util.Set<String> gridNewSayadawUrls = new java.util.HashSet<String>();
-    // v16.12 (slice 2385, D3): the unseen-new counts the v15.41 dot
-    // hides — sayadaw pageUrl -> number of new talks nobody started
-    // or finished (the hasUnseenNew gate, counted). Same lifecycle
-    // as the dot set: recomputed by refreshGridNewDots() in the
-    // same computeNewDotUrls pass, entry present exactly when the
-    // dot is present, absent means hidden (0 or unknown — never a
-    // guessed count).
-    private java.util.Map<String, Integer> gridNewCount2385 = new java.util.HashMap<String, Integer>();
-    // v16.12 (slice 2384, D2): the heard integers the C5 pass counts
-    // then discards — sayadaw pageUrl -> talks heard (played ∪
-    // resumeKeys>5s, the same gate as the fraction). Same lifecycle
-    // as the fraction map: recomputed by refreshGridNewDots(), entry
-    // present exactly when the fraction entry is present, absent
-    // means hidden (0 or unknown — never a guessed count).
-    private java.util.Map<String, Integer> gridHeardCount2384 = new java.util.HashMap<String, Integer>();
-    // v16.46 (slice 2778, D3): starred-talk counts for the grid
-    // card's group line — sayadaw pageUrl -> talks of his in
-    // favTalks (identity-URL membership, the Talks header fc
-    // loop's exact test), counted in the same
-    // computeGridCounts2360 pass that counts heard. Same
-    // lifecycle as the heard map: recomputed by
-    // refreshGridNewDots(), absent means hidden (0, unvisited,
-    // or unknown — never a guessed count). Text on the existing
-    // group line, NOT the banned favStar badge: no new view.
-    private java.util.Map<String, Integer> gridStarredCount2778 = new java.util.HashMap<String, Integer>();
-    // v16.51 (slice 2824, D3): downloaded-talk counts for the
-    // grid card's group line -- sayadaw pageUrl -> talks of his
-    // saved offline (dlMap filename present in Downloads/Dhamma,
-    // length > 0, not an in-progress job: the Talks header
-    // isTalkDownloaded honesty gate), counted in the same
-    // computeGridCounts2360 pass that counts heard and
-    // starred. Same lifecycle as the starred map: recomputed by
-    // refreshGridNewDots(), absent means hidden (0, unvisited,
-    // or unknown -- never a guessed count). Text on the
-    // existing group line, no new view.
-    private java.util.Map<String, Integer> gridDownloadedCount2824 = new java.util.HashMap<String, Integer>();
-    // v17.11 (slice 3232, D1): downloading-talk counts for
-    // the grid card's group line -- sayadaw pageUrl -> talks
-    // of his still downloading (dlMap filename in the
-    // in-progress set), counted in the same
-    // computeGridCounts2360 pass that counts
-    // downloaded. Same lifecycle: recomputed by
-    // refreshGridNewDots(), absent means hidden.
-    private java.util.Map<String, Integer> gridDownloadingCount3232 = new java.util.HashMap<String, Integer>();
-    // v17.11 (slice 3232, D2): queued-talk counts for the
-    // grid card's group line -- sayadaw pageUrl -> waiting
-    // talks in his saved hand queue (Prefs.savedQueue +
-    // waitingQueueCountPure sounding-skip, the Talks header
-    // rule), counted in the same pass; the queue store
-    // needs no cached talk list, so an unvisited sayadaw
-    // with a queue still counts. Absent means hidden.
-    private java.util.Map<String, Integer> gridQueueCount3232 = new java.util.HashMap<String, Integer>();
-    // v17.12 (slice 3237, D4): bookmark counts for the
-    // grid card's group line -- sayadaw pageUrl -> saved
-    // marks on his cached talks (Prefs.
-    // bookmarkCountsByIdentity summed over the cached
-    // list in the same computeGridCounts2360 pass).
-    // Same honesty gate as starred/downloaded: an
-    // unvisited sayadaw (no cached list) shows nothing.
-    // Absent means hidden.
-    private java.util.Map<String, Integer> gridBookmarkCount3237 = new java.util.HashMap<String, Integer>();
-    // v17.13 (slice 3242, D4): playlist list-counts for the
-    // grid card's group line -- sayadaw pageUrl -> list
-    // memberships on his cached talks (Prefs.
-    // playlistCountsByIdentity summed over the cached list
-    // in the same computeGridCounts2360 pass). Same
-    // honesty gate as starred/downloaded: an unvisited
-    // sayadaw (no cached list) shows nothing. Absent means
-    // hidden.
-    private java.util.Map<String, Integer> gridPlaylistCount3242 = new java.util.HashMap<String, Integer>();
     // v4.60: is the mini strip currently showing the resume mode
     // (dead session + saved spot) instead of a live session? The
     // strip's toggle and long-press read it, so a resume tap
@@ -3173,19 +3103,6 @@ public class MainActivity extends Activity {
 
     // v15.33 (slice 1835): the empty-search view — a search matching no sayadaw used to leave a blank grid with only a transient toast (slice 1830); every streaming app names the empty state in place. The view fades in 250ms (the app's settled Fx.fadeIn) when a gesture-driven filter pass empties the grid, and fades out 200ms (the v14.33 sleep-line rhythm) when results return; silent passes (rotation / restore) land instantly, the v1.53 rule. Shown only for a real typed query over a loaded catalogue (the key arrives from applyFilter; null hides) — a still-loading or failed catalogue never reads "not found". The text is re-set only when the key changes, so a steady no-match query never rebinds the line; a mid-fadeOut re-show flows back on from its current alpha (Fx.fadeIn is restart-safe, v3.52, and its gen bump stands the fade-out's end action down, so it can never strand the view GONE), and a silent pass on a mid-fadeOut view parks it at full alpha instead.
     // v16.11 (slice 2353): the talk-results rows — title over sayadaw name, built in code (no new row layout); sizes follow the font-size setting, colours follow the night theme (the grid bind's own #C9BBA3 / #7A6A58 muted pair for the sub-line, WHITE / #3B2314 for the title). Rows are recycled through a two-TextView holder on the row's tag; sizes are re-applied on every bind, so a font-size change on return repaints recycled rows too.
-    // v17.03 (slice 3192, D4/D5): the search row's
-    // remaining + percent suffixes -- the Favourites
-    // shapes verbatim (qTotalRemainSuf2314 /
-    // favPctSuf2360, Playlist plRemainSuf3187 /
-    // plPctSuf3187): "30:00 left - " and "47% - ",
-    // each hidden-when-0, trailing separator only so
-    // the row reads "resume - left - % - title" with
-    // no doubled separator.
-    private String hitRemainSuf3192(long remMs3192) {
-        if (remMs3192 > 0) return FavTalkRail.fmtTime((int) remMs3192) + " left \u00B7 ";
-        return "";
-    }
-
     private class TalkResultsAdapter2353 extends android.widget.BaseAdapter {
         @Override public int getCount() { return talkHits2353.size(); }
         @Override public Object getItem(int p) { return talkHits2353.get(p); }
@@ -3348,7 +3265,7 @@ public class MainActivity extends Activity {
             int hitDur3192 = dur2789 == null ? 0 : dur2789.intValue();
             String hitResume3192 = hitPos3192 > 5000
                     ? "\u21BA " + FavTalkRail.fmtTime(hitPos3192) + " \u00B7 "
-                    + hitRemainSuf3192(hitDur3192 > hitPos3192 ? hitDur3192 - hitPos3192 : 0) : "";
+                    : "";
             ((android.widget.TextView) holder2353[0]).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, talkTitleSp2353);
             ((android.widget.TextView) holder2353[0]).setText(Fx.highlightQueryIn(mark2789 + hitResume3192 + title2789, mark2789.length() + hitResume3192.length(), mark2789.length() + hitResume3192.length() + title2789.length(), query)); // v16.13 (slice 2399, D3): the matched query substring turns gold in the result title (the same helper as the Talks rows; the sayadaw sub-line below matches the same way).
             // v17.01 (slice 3182, D1): the title colour
@@ -3851,7 +3768,6 @@ public class MainActivity extends Activity {
     // never per row.
     private java.util.Set<String> computeNewDotUrls(java.util.List<Sayadaw> list) {
         java.util.Set<String> dots = new java.util.HashSet<String>();
-        gridNewCount2385.clear();
         try {
             java.util.Set<String> played = getSharedPreferences("dhamma", MODE_PRIVATE)
                     .getStringSet("playedTalks", null);
@@ -3870,7 +3786,6 @@ public class MainActivity extends Activity {
                     }
                     if (newCount2385 > 0) {
                         dots.add(s.url);
-                        gridNewCount2385.put(s.url, Integer.valueOf(newCount2385));
                     }
                 }
             }
@@ -3880,7 +3795,6 @@ public class MainActivity extends Activity {
 
     private void refreshGridNewDots() {
         gridNewSayadawUrls = computeNewDotUrls(shown);
-        computeGridCounts2360(shown);
     }
 
     // v16.13 (slice 2400, D4): pull-to-refresh — see the fields above.
@@ -3991,112 +3905,6 @@ public class MainActivity extends Activity {
         return first == null || first.getTop() >= 0;
     }
 
-    // v16.11 (slice 2360, C5): the Main-grid counts pass — one pass over the shown sayadaws per rebind cycle (computeNewDotUrls shape): playedTalks + talk-position blob parsed once, one cache load per sayadaw, plain membership per cached talk. A talk counts as heard when its identity URL is in playedTalks (finished) OR the resume-keys set (saved spot over 5s). Unvisited sayadaw (no cached list) gets no entries — counts unknown, hidden, never guessed.
-    private void computeGridCounts2360(java.util.List<Sayadaw> list) {
-        gridHeardCount2384.clear();
-        gridStarredCount2778.clear();
-        gridDownloadedCount2824.clear();
-        gridDownloadingCount3232.clear(); // v17.11 (slice 3232, D1)
-        gridQueueCount3232.clear(); // v17.11 (slice 3232, D2)
-        gridBookmarkCount3237.clear(); // v17.12 (slice 3237, D4)
-        gridPlaylistCount3242.clear(); // v17.13 (slice 3242, D4)
-        try {
-            java.util.Set<String> played = getSharedPreferences("dhamma", MODE_PRIVATE)
-                    .getStringSet("playedTalks", null);
-            java.util.Set<String> resumeKeys = Prefs.talkPosKeysOver(this, 5000);
-            java.util.Set<String> fav2778 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
-            // v16.51 (slice 2824, D3): dlMap parsed once for the
-            // whole pass (never per card); a dlMap failure leaves
-            // the downloaded counts hidden, heard/starred intact.
-            org.json.JSONObject dlMap2824 = null;
-            java.util.Set<String> inProg2824 = java.util.Collections.emptySet();
-            try {
-                android.content.SharedPreferences sp2824 = getSharedPreferences("dhamma", MODE_PRIVATE);
-                dlMap2824 = new org.json.JSONObject(sp2824.getString("dlMap", "{}"));
-                inProg2824 = Fx.stripInProgressDlFilenames(this, sp2824);
-            } catch (Exception ignored) {}
-            // v17.12 (slice 3237, D4): identity bookmark
-            // counts parsed once for the whole pass (the
-            // Settings-total dedup), summed per sayadaw
-            // over his cached talks below.
-            java.util.Map<String, Integer> bmById3237 = Prefs.bookmarkCountsByIdentity(this);
-            // v17.13 (slice 3242, D4): identity playlist
-            // list-counts parsed once for the whole pass,
-            // summed per sayadaw over his cached talks
-            // below.
-            java.util.Map<String, Integer> plById3242 = Prefs.playlistCountsByIdentity(this);
-            java.io.File dlDir2824 = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
-                    android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
-            // v17.11 (slice 3232, D2): the sounding identity
-            // for the queue count's waiting-only skip, read
-            // once for the whole pass.
-            String qLastName3232 = "";
-            String qLastUrl3232 = "";
-            try {
-                android.content.SharedPreferences qsp3232 = getSharedPreferences("dhamma", MODE_PRIVATE);
-                qLastName3232 = qsp3232.getString("lastName", "");
-                qLastUrl3232 = qsp3232.getString("lastUrl", "");
-            } catch (Exception ignored) {}
-            if (list != null) {
-                for (Sayadaw s : list) {
-                    if (s == null || s.url == null || s.url.length() == 0 || s.talks <= 0) continue;
-                    // v17.11 (slice 3232, D2): his waiting queue
-                    // -- counted before the cached-list gate,
-                    // the saved queue needs no talk list.
-                    try {
-                        int qn3232 = Prefs.waitingQueueCountPure(
-                                Prefs.savedQueue(this, s.name),
-                                s.name != null && s.name.equals(qLastName3232) ? qLastUrl3232 : "");
-                        if (qn3232 > 0) gridQueueCount3232.put(s.url, Integer.valueOf(qn3232));
-                    } catch (Exception ignored) {}
-                    java.util.List<String[]> cached = TalkListCache.load(this, s.url);
-                    if (cached == null || cached.isEmpty()) continue;
-                    int heard = 0;
-                    int starred2778 = 0;
-                    int downloaded2824 = 0;
-                    int downloading3232 = 0; // v17.11 (slice 3232, D1)
-                    int bookmarks3237 = 0; // v17.12 (slice 3237, D4)
-                    int playlists3242 = 0; // v17.13 (slice 3242, D4)
-                    for (String[] p : cached) {
-                        if (p == null || p.length < 2 || p[1] == null) continue;
-                        String id = SiteHttp.identityUrl(p[1]);
-                        if (id == null) id = p[1];
-                        if ((played != null && played.contains(id))
-                                || (resumeKeys != null && resumeKeys.contains(id))) heard++;
-                        if (fav2778 != null && fav2778.contains(id)) starred2778++;
-                        String fn2824 = dlMap2824 == null ? "" : dlMap2824.optString(id, "");
-                        if (fn2824.length() == 0 && dlMap2824 != null) fn2824 = dlMap2824.optString(p[1], "");
-                        if (fn2824.length() > 0 && !inProg2824.contains(fn2824)) {
-                            java.io.File f2824 = new java.io.File(dlDir2824, fn2824);
-                            if (f2824.exists() && f2824.length() > 0) downloaded2824++;
-                        }
-                        // v17.11 (slice 3232, D1): the same
-                        // filename in the in-progress set is a
-                        // downloading talk of this sayadaw --
-                        // the downloaded branch above already
-                        // excludes it, so the two counts can
-                        // never double-name one talk.
-                        if (fn2824.length() > 0 && inProg2824.contains(fn2824)) downloading3232++;
-                        // v17.12 (slice 3237, D4): this talk's
-                        // saved marks join his card count.
-                        Integer bmN3237 = bmById3237.get(id);
-                        if (bmN3237 != null) bookmarks3237 += bmN3237.intValue();
-                        // v17.13 (slice 3242, D4): this talk's
-                        // list memberships join his card count.
-                        Integer plN3242 = plById3242.get(id);
-                        if (plN3242 != null) playlists3242 += plN3242.intValue();
-                    }
-                    if (starred2778 > 0) gridStarredCount2778.put(s.url, Integer.valueOf(starred2778));
-                    if (downloaded2824 > 0) gridDownloadedCount2824.put(s.url, Integer.valueOf(downloaded2824));
-                    if (downloading3232 > 0) gridDownloadingCount3232.put(s.url, Integer.valueOf(downloading3232)); // v17.11 (slice 3232, D1)
-                    if (bookmarks3237 > 0) gridBookmarkCount3237.put(s.url, Integer.valueOf(bookmarks3237)); // v17.12 (slice 3237, D4)
-                    if (playlists3242 > 0) gridPlaylistCount3242.put(s.url, Integer.valueOf(playlists3242)); // v17.13 (slice 3242, D4)
-                    if (heard > 0) gridHeardCount2384.put(s.url, Integer.valueOf(heard));
-                }
-            }
-        } catch (Exception ignored) {}
-    }
-
     private class SayadawAdapter extends BaseAdapter {
         // v15.98 (slice 2249): one row layout — photo cards only.
         @Override public int getViewTypeCount() { return GridViewMode.TYPE_COUNT; }
@@ -4196,11 +4004,7 @@ public class MainActivity extends Activity {
             // every other text mark (v14.16 idiom); rebound on
             // every bind, so a recycled card can never carry
             // the dot onto another sayadaw.
-            // v16.12 (slice 2385, D3): the new-talk count the ● hid — "● 3 new " before the name, the number the dot never said. Count from gridNewCount2385, the same computeNewDotUrls pass that owns the dot (one loadNewSet load per sayadaw, count > 0 <=> dot present). The dot-only fallback keeps today's ● if the count entry is ever missing; hidden when 0/unknown (no map entry). The name view is maxLines=2 + ellipsize=end, so the longer prefix rides safely at large text sizes — the name ellipsizes, the count never wraps off. No new view, no layout change, no new Lang key (" new" rides the card's existing English number words, like "· 59 talks" and "12 heard"). Set on every bind, so a recycled card rebinds its prefix and a count can never leak onto another sayadaw.
-            Integer newCount2385 = gridNewCount2385.get(s.url);
-            String newDot = (newCount2385 != null && newCount2385.intValue() > 0)
-                    ? "● " + newCount2385.intValue() + " new "
-                    : (gridNewSayadawUrls.contains(s.url) ? "● " : "");
+            String newDot = gridNewSayadawUrls.contains(s.url) ? "● " : ""; // v17.37 cleanup: new-talk count removed, plain dot kept
             // v16.97 (slice 3162, D5): the search-match highlight
             // on the grid card -- Main search filters this grid by
             // sayadaw name/group, but the matched name never
@@ -4271,55 +4075,9 @@ public class MainActivity extends Activity {
             // refused with no visible reason. Same condition both places.
             if (s.url == null || s.url.length() == 0 || "null".equals(s.url)) g += Lang.t(MainActivity.this, "sayadaw_no_link_suffix");
             TextView groupView = v.findViewById(R.id.group);
-            // v16.10 (slice 2339): the group line gains the talk count — " · 59 talks" when talks > 0, else exactly today's text.
-            // v16.46 (slice 2778, D3): the group line gains the starred-talk count — " · ★ 5" appended after the talk total when he has starred talks of this sayadaw, hidden when 0/unvisited (no map entry). Count from gridStarredCount2778, banked by the heard pass in refreshGridNewDots, so a star toggled in Talks shows on return to Main; set on every bind, so a recycled card rebinds its line and a count can never leak onto another sayadaw. Text only, no new view — not the banned favStar badge. No new Lang key (glyph + number, the header/footer idiom).
-            Integer starredCount2778 = gridStarredCount2778.get(s.url);
-            // v16.51 (slice 2824, D3): the group line gains the downloaded-talk count -- " · ⬇ N" appended after the starred count when he has talks of this sayadaw saved offline, hidden when 0/unvisited (no map entry). Count from gridDownloadedCount2824, banked by the heard pass in refreshGridNewDots with the Talks header file-exists honesty gate, so a download landing while Main sits open shows on the next rebind; set on every bind, so a recycled card rebinds its line and a count can never leak onto another sayadaw. Text only, no new view, no new Lang key (glyph + number, the ★ idiom).
-            Integer downloadedCount2824 = gridDownloadedCount2824.get(s.url);
-            // v17.11 (slice 3232, D1+D2): the group line gains
-            // the downloading count after downloaded and the
-            // waiting-queue count after that -- the Talks
-            // header order; hidden when 0/unvisited (no map
-            // entry), set on every bind so a recycled card
-            // can never leak a count onto another sayadaw.
-            // Text only, no new view, no new Lang key.
-            Integer downloadingCount3232 = gridDownloadingCount3232.get(s.url);
-            Integer queueCount3232 = gridQueueCount3232.get(s.url);
-            Integer bookmarkCount3237 = gridBookmarkCount3237.get(s.url); // v17.12 (slice 3237, D4)
-            Integer playlistCount3242 = gridPlaylistCount3242.get(s.url); // v17.13 (slice 3242, D4)
-            if (groupView != null) groupView.setText(g); // v17.13 (slice 3242, D4)
+            if (groupView != null) groupView.setText(g); // v17.37 cleanup: card count marks removed
             if (groupView != null) groupView.setTextColor(night ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58"));
             if (groupView != null) groupView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, GridViewMode.groupSizeSp(false, cachedGroupSize));
-            // v16.12 (slice 2384, D2): the heard count the C5 bar hides — "12 heard" under the hairline, same gate as the bar (fraction present and > 0, so the count map entry exists); the group line above already carries the total ("· 59 talks"), so the two lines read as "heard X of Y". Change-only text (the tick rebinds this card on every sounding flip); set on every bind, so a recycled card rebinds its text and visibility and a count can never leak onto another sayadaw. Colour follows the group line (night #C9BBA3 / day #7A6A58), size stays the XML 9sp sub-caption.
-            TextView heardCount2384 = v.findViewById(R.id.heardCount);
-            Integer heard2384 = gridHeardCount2384.get(s.url);
-            if (heardCount2384 != null) {
-                if (heard2384 != null && heard2384.intValue() > 0) {
-                    // v16.52 (slice 2833, D2): the heard line names
-                    // its percent -- "12 heard · 20%", the number
-                    // behind the hairline, as Talks/Downloaded rows
-                    // have named theirs since v16.10. From heard /
-                    // talks, NOT the sliver-clamped f2360 (which
-                    // would claim 3% for 1 of 500); clamped 1..100
-                    // so heard > 0 never reads 0% and a cache longer
-                    // than the baked count never reads over 100%.
-                    // No new Lang key.
-                    String heardWant2384 = heard2384.intValue() + " heard"; // v17.26 cleanup: heard % removed
-                    if (!heardWant2384.equals(heardCount2384.getText().toString()))
-                        heardCount2384.setText(heardWant2384);
-                    heardCount2384.setTextColor(night ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58"));
-                }
-                // v16.66 (slice 2971, D3): heard line melts on
-                // the same identity guard as the title line.
-                boolean showHeard2971 = heard2384 != null
-                        && heard2384.intValue() > 0;
-                if (cardId2971 != null && cardId2971.equals(heardCount2384.getTag())) {
-                    Fx.crossfadeStripBtn(heardCount2384, showHeard2971);
-                } else {
-                    heardCount2384.setTag(cardId2971);
-                    Fx.seedStripBtn(heardCount2384, showHeard2971);
-                }
-            }
             // v2.07: staggered grid entrance — portraits fade + grow
             // in one after another, cascading across the grid.
             v.clearAnimation(); // v17.32 cleanup: entrance cascade removed

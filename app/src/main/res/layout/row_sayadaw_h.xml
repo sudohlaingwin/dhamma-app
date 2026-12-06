@@ -74,20 +74,4 @@
         android:maxLines="1"
         android:textColor="@color/muted"
         android:textSize="10sp" />
-    <!-- v16.12 (slice 2384, D2): heard count — "12 heard" under the group line,
-         muted 9sp, gone when nothing heard yet. The group line
-         above already carries the total ("· 59 talks"), so this
-         line is the numerator only — "heard X of Y" reads across
-         the two. Grid + list modes share this row layout. -->
-    <TextView
-        android:id="@+id/heardCount"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:ellipsize="end"
-        android:gravity="center"
-        android:maxLines="1"
-        android:textColor="@color/muted"
-        android:textSize="9sp"
-        android:visibility="gone" />
 </LinearLayout>
