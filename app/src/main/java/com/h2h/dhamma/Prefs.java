@@ -98,14 +98,6 @@ public class Prefs {
         sp(c).edit().putBoolean("shuffleOn", v).apply();
     }
 
-    // v15.43 (slice 1931): Talks list sort — persisted, so
-    // one tap survives reopening the chooser; default false
-    // = the site's own order (newest first on dated pages,
-    // series order on series pages). True = oldest first.
-    public static boolean talksSortOldest(Context c) {
-        return sp(c).getBoolean("talksSortOldest", false);
-    }
-
     // v4.37: hand queue persistence, per sayadaw — one key per
     // sayadaw name, so opening sayadaw B's Room can never clobber
     // sayadaw A's saved queue (a single shared key would). URLs are
@@ -1453,14 +1445,6 @@ public class Prefs {
         sp(c).edit().putBoolean("autoplay", v).apply();
     }
 
-    // v15.44 (slice 1936): the Main grid's shape — true is
-    // the one-column list, false the 4-column photo grid
-    // (default). Stored raw; the GridViewMode core is the
-    // single gate for what the shape means.
-    public static boolean mainGridList(Context c) {
-        return sp(c).getBoolean("mainGridList", false);
-    }
-
     public static boolean backgroundEnabled(Context c) {
         return sp(c).getBoolean("backgroundEnabled", true);
     }
@@ -1646,21 +1630,6 @@ public class Prefs {
     public static int hsSortMode(Context c) {
         android.content.SharedPreferences s = sp(c);
         if (s.contains("hsSortMode")) { int v = s.getInt("hsSortMode", 0); return v < 0 || v > 2 ? 0 : v; }
-        return 0;
-    }
-
-    // v15.77 (slice 2120): Playlist lists-screen sort choice,
-    // kept across reopenings — the History hsSortMode shape
-    // (v15.68, slice 2068, itself the Favourites favSortMode
-    // shape, v15.66 slice 2056, itself the Bookmarks bmSortMode
-    // shape, v15.65 slice 2051, itself the downloaded-library
-    // dlSortMode shape, v1.47): 0 creation order, 1 newest
-    // first, 2 name A-Z. No legacy migration (a fresh pref); a
-    // corrupt stored value clamps to 0 (the v11.89 dlSortMode
-    // clamp class).
-    public static int plSortMode(Context c) {
-        android.content.SharedPreferences s = sp(c);
-        if (s.contains("plSortMode")) { int v = s.getInt("plSortMode", 0); return v < 0 || v > 2 ? 0 : v; }
         return 0;
     }
 
@@ -2489,7 +2458,6 @@ public class Prefs {
     private static final int STATS_MAX_RECENT = 30;
     private static final int STATS_MAX_DAYS = 400;
     private static final int STATS_MAX_SAYADAWS = 100;
-    private static final int STATS_STREAK_MIN_SEC = 60;
 
     public static class HistEntry {
         public String url, sayadaw, title;
@@ -2530,27 +2498,6 @@ public class Prefs {
         return 31;
     }
 
-    // The calendar day before the given one, or null for an
-    // invalid input. Manual month math (no Calendar) so the sim
-    // mirrors it exactly. v13.51: Locale.US — the bare %02d
-    // followed the phone language, so on a Burmese phone the key
-    // came back in Myanmar digits and never matched the ASCII
-    // store, freezing the History day-streak at 1.
-    static String statsPrevDayPure(String day) {
-        if (!statsDayValidPure(day)) return null;
-        int y = Integer.parseInt(day.substring(0, 4));
-        int m = Integer.parseInt(day.substring(5, 7));
-        int d = Integer.parseInt(day.substring(8, 10));
-        d--;
-        if (d < 1) {
-            m--;
-            if (m < 1) { m = 12; y--; }
-            d = statsDaysInMonthPure(y, m);
-        }
-        return String.format(java.util.Locale.US, "%04d-%02d-%02d",
-                Integer.valueOf(y), Integer.valueOf(m), Integer.valueOf(d));
-    }
-
     // ASCII digits to Myanmar digits (U+1040-U+1049); every other
     // character passes through unchanged. The History screen applies
     // it only when the UI language is Burmese — other languages
@@ -2575,127 +2522,6 @@ public class Prefs {
             } catch (Exception ignored) { return 0; }
         }
         return 0;
-    }
-
-    static long statsDaySecondsPure(String raw, String day) {
-        if (raw == null || raw.length() == 0) return 0;
-        if (!statsDayValidPure(day)) return 0;
-        long out = 0;
-        for (String line : raw.split("\n")) {
-            if (!line.startsWith("DAY\t")) continue;
-            String rest = line.substring(4);
-            int t = rest.indexOf('\t');
-            if (t <= 0) continue;
-            if (!day.equals(rest.substring(0, t))) continue;
-            try { out += Math.max(0, Long.parseLong(rest.substring(t + 1).trim())); }
-            catch (Exception ignored) {}
-        }
-        return out;
-    }
-
-    // Consecutive qualifying days ending today — or ending
-    // yesterday when today has not qualified yet (a streak does
-    // not die at midnight before the first listen of the day).
-    static int statsStreakPure(String raw, String today) {
-        if (!statsDayValidPure(today)) return 0;
-        String d = today;
-        if (statsDaySecondsPure(raw, d) < STATS_STREAK_MIN_SEC)
-            d = statsPrevDayPure(d);
-        int n = 0;
-        while (d != null
-                && statsDaySecondsPure(raw, d) >= STATS_STREAK_MIN_SEC) {
-            n++;
-            d = statsPrevDayPure(d);
-        }
-        return n;
-    }
-
-    // Longest run of consecutive qualifying days (>= 60 listened
-    // seconds) anywhere in the DAY store — the record behind the
-    // current streak (statsStreakPure only walks back from today).
-    // Same rule, same threshold, no new storage: the DAY lines are
-    // scanned, qualifying days collected into a sorted set
-    // (yyyy-MM-dd sorts chronologically), and runs counted with
-    // the statsPrevDayPure step. Ties need no tie-break (only the
-    // length is returned); an empty store, no qualifying day, or
-    // a malformed DAY line reads 0. Duplicate DAY lines for one
-    // day sum (statsDaySecondsPure), so a hand-edited store with
-    // two lines for one day still counts that day once it
-    // qualifies. The 400-day store cap (STATS_MAX_DAYS) lives on
-    // the write path — this scan reads whatever lines are banked.
-    static int statsLongestStreakPure(String raw) {
-        if (raw == null || raw.length() == 0) return 0;
-        java.util.TreeSet<String> days = new java.util.TreeSet<String>();
-        for (String line : raw.split("\n")) {
-            if (!line.startsWith("DAY\t")) continue;
-            String rest = line.substring(4);
-            int t = rest.indexOf('\t');
-            if (t <= 0) continue;
-            String d = rest.substring(0, t);
-            if (!statsDayValidPure(d)) continue;
-            if (statsDaySecondsPure(raw, d) >= STATS_STREAK_MIN_SEC) days.add(d);
-        }
-        int best = 0;
-        int run = 0;
-        String prev = null;
-        for (String d : days) {
-            if (prev != null && prev.equals(statsPrevDayPure(d))) run++;
-            else run = 1;
-            if (run > best) best = run;
-            prev = d;
-        }
-        return best;
-    }
-
-    // {name, seconds} of the most-listened sayadaw, or null when
-    // nothing has been listened to yet. Ties keep the first SAY
-    // line in the store (most-listened first after a re-emit).
-    static String[] statsTopSayadawPure(String raw) {
-        if (raw == null || raw.length() == 0) return null;
-        String best = null;
-        long bestSec = 0;
-        for (String line : raw.split("\n")) {
-            if (!line.startsWith("SAY\t")) continue;
-            String rest = line.substring(4);
-            int t = rest.indexOf('\t');
-            if (t <= 0) continue;
-            String name = playlistClean(rest.substring(0, t));
-            if (name.length() == 0) continue;
-            long v;
-            try { v = Long.parseLong(rest.substring(t + 1).trim()); }
-            catch (Exception ignored) { continue; }
-            if (v > bestSec) { bestSec = v; best = name; }
-        }
-        if (best == null) return null;
-        return new String[]{best, Long.toString(bestSec)};
-    }
-
-    // v16.15 (slice 2426): seconds listened to ONE sayadaw, or 0
-    // when no SAY line names them — the info sheet's "listened
-    // Xh" line. The name is playlistClean'd like the stored key,
-    // and the match is case-insensitive (the D5/R2 grouping
-    // precedent — equalsIgnoreCase, the sort's
-    // compareToIgnoreCase) so a renamed sayadaw still finds its
-    // banked seconds. Duplicates SUM, like the add path's own
-    // parse: a hand-edited store can hold two SAY lines for one
-    // sayadaw, and both were listened.
-    static long statsSayadawSecondsPure(String raw, String name) {
-        if (raw == null || raw.length() == 0) return 0;
-        String want = playlistClean(name);
-        if (want.length() == 0) return 0;
-        long total = 0;
-        for (String line : raw.split("\n")) {
-            if (!line.startsWith("SAY\t")) continue;
-            String rest = line.substring(4);
-            int t = rest.indexOf('\t');
-            if (t <= 0) continue;
-            String n = playlistClean(rest.substring(0, t));
-            if (n.length() == 0) continue;
-            if (!n.equalsIgnoreCase(want)) continue;
-            try { total += Long.parseLong(rest.substring(t + 1).trim()); }
-            catch (Exception ignored) {}
-        }
-        return Math.max(0, total);
     }
 
     static java.util.List<HistEntry> statsRecentPure(String raw) {
@@ -2899,17 +2725,6 @@ public class Prefs {
         try { return statsTotalPure(statsRaw(c)); }
         catch (Exception ignored) { return 0; }
     }
-
-    public static int statsStreak(Context c) {
-        try { return statsStreakPure(statsRaw(c), statsDayString()); }
-        catch (Exception ignored) { return 0; }
-    }
-
-    // {name, seconds} of the most-listened sayadaw, or null.
-    public static String[] statsTopSayadaw(Context c) {
-        try { return statsTopSayadawPure(statsRaw(c)); }
-        catch (Exception ignored) { return null; }
-    }
     // Talks heard (v16.15, slice 2428, D3): the count of finished
     // talks — the playedTalks set's size, or 0 for a null set (a
     // fresh install, or a cleared list). The Settings stats row
@@ -2934,37 +2749,10 @@ public class Prefs {
         try { return statsStarredCountPure(sp(c).getStringSet("favTalks", null)); }
         catch (Exception ignored) { return 0; }
     }
-    // Seconds listened on one "yyyy-MM-dd" day, or 0 for an invalid
-    // day (v16.11, slice 2358: the stats rows read single days through
-    // this, never the raw store — the pure core stays sim-mirrorable
-    // and callers stay on the public readers, the statsTotal /
-    // statsStreak / statsTopSayadaw idiom).
-    public static long statsDaySeconds(Context c, String day) {
-        try { return statsDaySecondsPure(statsRaw(c), day); }
-        catch (Exception ignored) { return 0; }
-    }
 
     public static java.util.List<HistEntry> statsRecent(Context c) {
         try { return statsRecentPure(statsRaw(c)); }
         catch (Exception ignored) { return new java.util.ArrayList<HistEntry>(); }
-    }
-
-    // v15.44 (slice 1937): recent Main searches — the last five
-    // committed sayadaw searches, most-recent-first, one string
-    // pref ("recentSearches", \n-joined; the RecentSearches pure
-    // core owns the shape, Prefs only reads/writes the string).
-    // Recorded only on a commit (keyboard Search key with
-    // results, or a grid tap under a query) — never per
-    // keystroke — so the row shows searches that actually led
-    // somewhere. add/remove write only when the list changes.
-    public static java.util.List<String> recentSearches(Context c) {
-        try { return RecentSearches.load(sp(c).getString("recentSearches", "")); }
-        catch (Exception ignored) { return new java.util.ArrayList<String>(); }
-    }
-
-    public static void statsClear(Context c) {
-        try { sp(c).edit().remove(STATS_KEY).apply(); }
-        catch (Exception ignored) {}
     }
 
     // v13.77 (slice 1069): remove ONE recent row — the History
