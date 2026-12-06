@@ -1366,8 +1366,6 @@ public class RoomActivity extends Activity {
                 // (v17.12/v17.13) but this line stopped at the
                 // check. Existing drawer caches by identity,
                 // hidden when 0, before the resume mark.
-                Integer fxBm3257 = drawerBmCount3237.get(SiteHttp.identityUrl(fxUp.url));
-                Integer fxPl3257 = drawerPlCount3242.get(SiteHttp.identityUrl(fxUp.url));
                 int fxRp = Prefs.talkPosGet(RoomActivity.this, fxUp.url);
                 if (fxRp <= 5000 && isDownloadedFile(fxUp.url)) {
                     String fxDlName = downloadedFileName(fxUp.url);
@@ -1376,7 +1374,7 @@ public class RoomActivity extends Activity {
                                 downloadsFile(fxDlName).getAbsolutePath());
                 }
                 if (fxRp > 5000) fxMark += " ↺ " + formatTime(fxRp);
-                want = Lang.t(RoomActivity.this, "next_prefix") + (fxUp.title.length() > 0 ? fxUp.title : fxUp.url) + " · " + fxUp.sayadaw + fxMark + upNextDurSuf2386(fxUp.url);
+                want = Lang.t(RoomActivity.this, "next_prefix") + (fxUp.title.length() > 0 ? fxUp.title : fxUp.url) + " · " + fxUp.sayadaw + fxMark; // v17.39 cleanup: next-talk duration suffix removed
                 wantUrl3004 = fxUp.url;
             } else {
                 int nx = peekNextIndex();
@@ -1390,8 +1388,6 @@ public class RoomActivity extends Activity {
                     // v17.16 (slice 3257, D1): in-list twin of
                     // the foreign branch above -- same caches,
                     // same order, hidden when 0.
-                    Integer nxBm3257 = drawerBmCount3237.get(SiteHttp.identityUrl(nxTalk.url));
-                    Integer nxPl3257 = drawerPlCount3242.get(SiteHttp.identityUrl(nxTalk.url));
                     int nxRp = Prefs.talkPosGet(RoomActivity.this, nxTalk.url);
                     if (nxRp <= 5000 && isDownloadedFile(nxTalk.url)) {
                         String nxDlName = downloadedFileName(nxTalk.url);
@@ -1400,39 +1396,12 @@ public class RoomActivity extends Activity {
                                     downloadsFile(nxDlName).getAbsolutePath());
                     }
                     if (nxRp > 5000) nxMark += " ↺ " + formatTime(nxRp);
-                    want = Lang.t(RoomActivity.this, "next_prefix") + nxTalk.title + nxMark + upNextDurSuf2386(nxTalk.url);
+                    want = Lang.t(RoomActivity.this, "next_prefix") + nxTalk.title + nxMark; // v17.39 cleanup: next-talk duration suffix removed
                     wantUrl3004 = nxTalk.url;
                 }
             }
         }
-        // v16.05 (slice 2298): the Room main Up Next line carries
-        // the queue's total time too ("· 2h 15m") — the drawer header
-        // gained it in 2295, but the drawer sits one tap away,
-        // invisible from the main screen, and the main line restates
-        // the drawer line (2291 fold list). Same sum, same population
-        // (talks), same two legs (stream form, then the downloaded
-        // path form — the v5.59 legs, same as the hairline), same
-        // qTotalFmtDur2295 formatter, same hidden-when-0 rule; rides
-        // the same 500ms poll + change-only guard as the line itself
-        // (v15.99), so the total lands within one tick and steady
-        // ticks no-op. The want != null guard appends only when a
-        // next talk exists (the line is visible); talks != null is
-        // implied by want != null, kept as cheap defence.
-        if (want != null && talks != null) {
-            long qTotMs2298 = 0;
-            for (int i = 0; i < talks.size(); i++) {
-                String qTotUrl2298 = talks.get(i).url;
-                Integer qTotDur2298 = drawerDurCache == null ? null : drawerDurCache.get(qTotUrl2298);
-                if (qTotDur2298 == null && drawerDurCache != null && isDownloadedFile(qTotUrl2298)) {
-                    String qTotDl2298 = downloadedFileName(qTotUrl2298);
-                    if (qTotDl2298 != null)
-                        qTotDur2298 = drawerDurCache.get(downloadsFile(qTotDl2298).getAbsolutePath());
-                }
-                if (qTotDur2298 != null && qTotDur2298.intValue() > 0) qTotMs2298 += qTotDur2298.intValue();
-            }
-
-            if (qTotMs2298 > 0) want += " · " + qTotalFmtDur2295(qTotMs2298 / 1000); // v17.38 cleanup: queue remaining-time suffix removed
-        }
+        // v17.39 cleanup: queue-total suffix removed from the Up Next line (elderly-first).
         // v16.69 (slice 3004, D5): structural melt -- when the
         // next talk itself changes while the line is visible
         // with settled text, the new line melts in (dip 90ms,
@@ -8404,18 +8373,6 @@ if (snd65 >= 0) currentIndex = snd65;
     // reads "1:05:23" like a clock, so a long talk's length is clear.
     // v13.51: Locale.US on the %02d calls — same Burmese-phone
     // mixed-digit defect as Fx.fmtTime.
-    // v16.12 (slice 2386, D4): the Up Next lines gain the next talk's OWN duration — the lines named the next talk + its marks (◈/⬇/⏳/★/✓/↺) + the QUEUE totals (· 2h 15m, · X left) but never the next talk's own length, the one number a listener wants before tapping Next. The drawer rows already carry each talk's duration (drawerDurCache, the v13.99/14.00 right-edge clock), so the source exists; the line just never asked for it. Resolved with the v5.59 two-leg idiom (drawerDurCache.get(url), downloaded-path fallback via downloadedFileName + downloadsFile) and formatted by the EXISTING formatTime (mm:ss, h:mm:ss past the hour — the rows' formatter, the 2313 precedent), so the line and the rows can never disagree on a talk's length. Hidden when unknown (null or <= 0 returns "") — never "· 0:00", never a guessed time. No % on the line (the rows already carry it). Four paint sites, one piece: the drawer header line (foreign-head + in-list) and its main-screen restatement (refreshRoomUpNext, foreign + in-list) — the main line restates the drawer line by definition (v15.99), and the v16.03/v16.05 precedents keep the two in lockstep, so a duration on one and not the other would leave the lines disagreeing. The suffix rides AFTER the marks in all four lines (the marks describe the talk; the length is its last attribute, before the queue-wide totals that follow the line). The change-only guards on both sites own the write, so a duration landing from a probe appears within one 500ms tick and steady ticks no-op.
-    private String upNextDurSuf2386(String url) {
-        if (url == null) return "";
-        Integer d2386 = drawerDurCache == null ? null : drawerDurCache.get(url);
-        if (d2386 == null && drawerDurCache != null && isDownloadedFile(url)) {
-            String dl2386 = downloadedFileName(url);
-            if (dl2386 != null) d2386 = drawerDurCache.get(downloadsFile(dl2386).getAbsolutePath());
-        }
-        if (d2386 == null || d2386.intValue() <= 0) return "";
-        return " · " + formatTime(d2386.intValue());
-    }
-
     private static String formatTime(int ms) {
         int total = Math.max(0, ms / 1000);
         if (total >= 3600)
