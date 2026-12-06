@@ -876,9 +876,13 @@ public class PlaylistActivity extends Activity {
         // (v15.40) is preserved -- onResume repaints
         // through here, so a length landing in the
         // Room re-totals on return.
+        // v17.08 (slice 3217, D5): the header counts
+        // its downloaded share after the total time
+        // (helper below), zero keeps today's line.
         refreshPlDurCache();
+        refreshPlDlSet(); // the badge snapshot fresh before the header counts it, like its sisters
         meltHeader40(headerTitle, items.isEmpty() ? name
-                : name + " (" + items.size() + ")" + qTotalHeaderSuf3187());
+                : name + " (" + items.size() + ")" + qTotalHeaderSuf3187() + plDlHeaderSuf3217());
         meltHeader40(headerBtn, Lang.t(this, "back"));
         // v17.04 (slice 3197, D5): the Play-all
         // button names its run -- Talks and
@@ -2050,6 +2054,29 @@ public class PlaylistActivity extends Activity {
                 listened3212);
     }
 
+    // v17.08 (slice 3217, D5): header downloaded
+    // count -- the Room drawer header counts its
+    // offline share (v4.24) and Talks/Downloaded
+    // headers aggregate their row marks; this
+    // header named only the row count + total
+    // time while its rows badge the landed
+    // download, so the offline share needed a
+    // row-by-row count. Same population the
+    // header count/total read, same row predicate
+    // the badge paints over the adopted snapshot,
+    // so header and badges can never disagree;
+    // duplicate rows count per row, like the
+    // header (N); zero keeps today's header
+    // exactly, never a guessed share.
+    private String plDlHeaderSuf3217() {
+        if (items == null || items.isEmpty()) return "";
+        int n3217 = 0;
+        for (QueueEntry r3217 : items)
+            if (r3217 != null && plRowDl(r3217)) n3217++;
+        if (n3217 > 0) return " \u00B7 \u2B07 " + n3217;
+        return "";
+    }
+
     private boolean plRowDl(QueueEntry qe) {
         if (qe == null) return false;
         String stream97 = plShareUrlFor(qe);
@@ -2855,6 +2882,14 @@ public class PlaylistActivity extends Activity {
             plDlProgress3207 = plDlProgressNow3207;
             plPosCache = plPosNow05;
             adapter.notifyDataSetChanged();
+            // v17.08 (slice 3217, D5): the header
+            // downloaded count repaints with the rows
+            // -- a landing under the open list moves
+            // it within a second; steady ticks touch
+            // nothing (change-only block above).
+            if (curList != null && headerTitle != null && items != null)
+                headerTitle.setText(items.isEmpty() ? curList
+                        : curList + " (" + items.size() + ")" + qTotalHeaderSuf3187() + plDlHeaderSuf3217());
             // v15.74 (slice 2103): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.
             refreshPlJumpTarget();
             paintPlJumpBtnFromList();

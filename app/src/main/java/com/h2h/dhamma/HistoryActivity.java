@@ -813,7 +813,10 @@ public class HistoryActivity extends Activity {
         }
         // v15.96 (slice 2234): the header carries its total — the drawer header's own idiom, now on the full-list screen: the count sits beside the title in parens, ASCII digits; an empty list keeps the bare title, so the count never shows (0).
         if (headerTitle != null)
-            headerTitle.setText(hsTotal34 >= 1 ? Lang.t(this, "hs_title") + " (" + hsTotal34 + ")" + qTotalHeaderSuf2304() : Lang.t(this, "hs_title"));
+        // v17.08 (slice 3217, D3): the header counts
+        // its downloaded share after the total time
+        // (helper below), zero keeps today's line.
+            headerTitle.setText(hsTotal34 >= 1 ? Lang.t(this, "hs_title") + " (" + hsTotal34 + ")" + qTotalHeaderSuf2304() + hsDlHeaderSuf3217() : Lang.t(this, "hs_title"));
         hsStatsKnown40 = true;
         refreshHistoryPlayingMarks(); // v13.55: mark right on first paint, not one tick late
         applyHsSearch();
@@ -2382,6 +2385,29 @@ public class HistoryActivity extends Activity {
                 listened3212);
     }
 
+    // v17.08 (slice 3217, D3): header downloaded
+    // count -- the Room drawer header counts its
+    // offline share (v4.24) and Talks/Downloaded
+    // headers aggregate their row marks; this
+    // header named only the row count + total
+    // time while its rows badge the landed
+    // download, so the offline share needed a
+    // row-by-row count. Same population the
+    // header count/total read, same row predicate
+    // the badge paints over the adopted snapshot,
+    // so header and badges can never disagree;
+    // duplicate rows count per row, like the
+    // header (N); zero keeps today's header
+    // exactly, never a guessed share.
+    private String hsDlHeaderSuf3217() {
+        if (hsAllItems == null || hsAllItems.isEmpty()) return "";
+        int n3217 = 0;
+        for (Prefs.HistEntry r3217 : hsAllItems)
+            if (r3217 != null && histRowDl(r3217)) n3217++;
+        if (n3217 > 0) return " \u00B7 \u2B07 " + n3217;
+        return "";
+    }
+
     private boolean histRowDl(Prefs.HistEntry e) {
         if (e == null) return false;
         String stream93 = histStreamUrlFor(e);
@@ -3336,6 +3362,13 @@ public class HistoryActivity extends Activity {
             hsDlProgress3207 = hsDlProgressNow3207;
             histPosCache = hsPosNow04;
             adapter.notifyDataSetChanged();
+            // v17.08 (slice 3217, D3): the header
+            // downloaded count repaints with the rows
+            // -- a landing under the open list moves
+            // it within a second; steady ticks touch
+            // nothing (change-only block above).
+            if (headerTitle != null)
+                headerTitle.setText(hsTotal34 >= 1 ? Lang.t(this, "hs_title") + " (" + hsTotal34 + ")" + qTotalHeaderSuf2304() + hsDlHeaderSuf3217() : Lang.t(this, "hs_title"));
             // v15.67 (slice 2063): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.
             refreshHsJumpTarget();
             paintHsJumpBtnFromList();

@@ -477,7 +477,10 @@ public class BookmarksActivity extends Activity {
         refreshBmPosCache(); // v15.90 (slice 2202): the pos snapshot fresh on first paint, beside the duration snapshot
         // v15.96 (slice 2235): the header carries its total — the drawer header's own idiom, now on the full-list screen: the count sits beside the title in parens, ASCII digits; an empty list keeps the bare title, so the count never shows (0).
         if (headerTitle != null)
-            headerTitle.setText(bmTotal35 >= 1 ? Lang.t(this, "bm_title") + " (" + bmTotal35 + ")" + qTotalHeaderSuf2305() : Lang.t(this, "bm_title"));
+        // v17.08 (slice 3217, D1): the header counts
+        // its downloaded share after the total time
+        // (helper below), zero keeps today's line.
+            headerTitle.setText(bmTotal35 >= 1 ? Lang.t(this, "bm_title") + " (" + bmTotal35 + ")" + qTotalHeaderSuf2305() + bmDlHeaderSuf3217() : Lang.t(this, "bm_title"));
         applyBmSearch();
     }
 
@@ -2833,6 +2836,29 @@ public class BookmarksActivity extends Activity {
                 listened3212);
     }
 
+    // v17.08 (slice 3217, D1): header downloaded
+    // count -- the Room drawer header counts its
+    // offline share (v4.24) and Talks/Downloaded
+    // headers aggregate their row marks; this
+    // header named only the row count + total
+    // time while its rows badge the landed
+    // download, so the offline share needed a
+    // row-by-row count. Same population the
+    // header count/total read, same row predicate
+    // the badge paints over the adopted snapshot,
+    // so header and badges can never disagree;
+    // duplicate rows count per row, like the
+    // header (N); zero keeps today's header
+    // exactly, never a guessed share.
+    private String bmDlHeaderSuf3217() {
+        if (bmAllItems == null || bmAllItems.isEmpty()) return "";
+        int n3217 = 0;
+        for (BmAll.Row r3217 : bmAllItems)
+            if (r3217 != null && bmRowDl(r3217.e)) n3217++;
+        if (n3217 > 0) return " \u00B7 \u2B07 " + n3217;
+        return "";
+    }
+
     private boolean bmRowDl(Prefs.HistEntry e) {
         if (e == null) return false;
         String stream94 = streamUrlFor(e);
@@ -3335,6 +3361,13 @@ public class BookmarksActivity extends Activity {
             bmDurCache = bmDurNow99;
             bmPosCache = bmPosNow99;
             adapter.notifyDataSetChanged();
+            // v17.08 (slice 3217, D1): the header
+            // downloaded count repaints with the rows
+            // -- a landing under the open list moves
+            // it within a second; steady ticks touch
+            // nothing (change-only block above).
+            if (headerTitle != null)
+                headerTitle.setText(bmTotal35 >= 1 ? Lang.t(this, "bm_title") + " (" + bmTotal35 + ")" + qTotalHeaderSuf2305() + bmDlHeaderSuf3217() : Lang.t(this, "bm_title"));
             // v15.67 (slice 2062): the sounding change above moves the playing talk (advance, stop, or a new session while browsing) — refresh the jump button's cached target and repaint it. Change-only: steady ticks never touch the button.
             refreshBmJumpTarget();
             paintBmJumpBtnFromList();
