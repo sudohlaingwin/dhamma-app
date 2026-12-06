@@ -22,7 +22,6 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -1283,7 +1282,6 @@ public class DownloadedActivity extends Activity {
     // melt, never a shimmer. Consume-once: a track change landing
     // while the shelf is empty (the fade-out branch) consumes the
     // arm harmlessly.
-    private boolean dlFooterTrackChange59 = false;
     // v15.40 (slice 1911): the playing row's live-suffix key —
     // see the tick below. dlRowSufKey40 is the structural class
     // of the sleep / ended suffixes ("-"/"C"/"S"/"F" +
@@ -1346,25 +1344,19 @@ public class DownloadedActivity extends Activity {
     // (count + every title + every pct); dlProgJobsPainted98 is
     // the last signature painted (null = never painted, so a
     // theme flip repaints by clearing it).
-    // v17.52 cleanup: title + pct only -- the MB figures and
-    // paused mark are gone from the row (elderly-first).
+    // v17.73 cleanup: title only -- the percent bar is gone
+    // too (elderly-first); the row just names the talk under
+    // the plain downloading header.
     private static class DlProgJob98 {
         final String title;
-        final int pct;
-        DlProgJob98(String t, int p) {
-            title = t; pct = p;
+        DlProgJob98(String t) {
+            title = t;
         }
     }
     private java.util.List<DlProgJob98> dlProgJobs98 =
             new java.util.ArrayList<DlProgJob98>();
     private String dlProgJobsSig98 = "";
     private String dlProgJobsPainted98 = null;
-    // v16.53 (slice 2841, D1): last painted fill fraction per
-    // downloading job title, so a rebuilt row glides its bar
-    // from where the last paint left it instead of snapping;
-    // cleared when the section empties.
-    private java.util.Map<String, Float> dlProgFrac2841 =
-            new java.util.HashMap<String, Float>();
     private String dlDirPendingSig = null;
     private int dlDirPendingTicks = 0;
     private boolean dlLiveArrival = false;
@@ -4119,11 +4111,6 @@ public class DownloadedActivity extends Activity {
             // rebinds on that signal alone (one DownloadManager
             // query per track change, never per tick).
             if (trackChanged) {
-                // v14.59 (slice 1716): arm the footer melt — the
-                // Up Next line below is about to move to the next
-                // talk (see updateTotal's else branch); the
-                // sounding row melts on this same signal (v14.49).
-                dlFooterTrackChange59 = true;
                 try { updateTotal(); } catch (Exception ignored) {}
             }
             // v3.93: library playing-row live position — the playing
@@ -4393,8 +4380,6 @@ public class DownloadedActivity extends Activity {
                     int uriCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_LOCAL_URI);
                     int srcCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_URI);
                     int titleCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_TITLE);
-                    int doneCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
-                    int totalCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
                     while (c.moveToNext()) {
                         int st = statusCol >= 0 ? c.getInt(statusCol) : -1;
                         if (st != android.app.DownloadManager.STATUS_RUNNING
@@ -4406,13 +4391,10 @@ public class DownloadedActivity extends Activity {
                                 || (src != null && dlUrls != null && (dlUrls.contains(src) || dlUrls.contains(SiteHttp.identityUrl(src))));
                         if (!ours) continue;
                         count++;
-                        // v16.13 (slice 2398, D2): one section row per job — the title is the DownloadManager title (the talk title the enqueue set, the footer's own source); an empty title falls back to the filename (local URI basename, else the dlMap name for the source URL), decoded the Entry way, so the row still names its talk. The pct is the footer's own done/total, -1 while the total is unknown (a PENDING job whose headers have not arrived) — the row then shows no number and no bar, the footer's bare-⏳ rule.
+                        // v16.13 (slice 2398, D2): one section row per job — the title is the DownloadManager title (the talk title the enqueue set, the footer's own source); an empty title falls back to the filename (local URI basename, else the dlMap name for the source URL), decoded the Entry way, so the row still names its talk.
                         String jobTitle98 = titleCol >= 0 && c.getString(titleCol) != null ? c.getString(titleCol) : "";
-                        long jobDone98 = doneCol >= 0 ? c.getLong(doneCol) : -1;
-                        long jobTot98 = totalCol >= 0 ? c.getLong(totalCol) : -1;
-                        int jobPct98 = (jobDone98 >= 0 && jobTot98 > 0) ? (int) (jobDone98 * 100 / jobTot98) : -1;
                         if (jobTitle98.length() == 0) jobTitle98 = dlProgJobTitle98(local, src);
-                        jobs98.add(new DlProgJob98(jobTitle98, jobPct98));
+                        jobs98.add(new DlProgJob98(jobTitle98));
                     }
                 } finally { c.close(); }
             }
@@ -4421,11 +4403,11 @@ public class DownloadedActivity extends Activity {
         boolean changed = !sig.equals(dlProgSig);
         dlProgSig = sig;
         dlProgCount = count;
-        // v16.13 (slice 2398, D2): publish the jobs + their own signature — the section refresh gates on this (count + every title + every pct), so a second job's percent ticking repaints the section even when the footer's first-job sig above did not change. A failed query leaves jobs98 empty, so the section hides — the fail-open rule.
+        // v16.13 (slice 2398, D2): publish the jobs + their own signature — the section refresh gates on this (count + every title). A failed query leaves jobs98 empty, so the section hides — the fail-open rule.
         dlProgJobs98 = jobs98;
         StringBuilder sig98 = new StringBuilder();
         sig98.append(count);
-        for (DlProgJob98 j98 : jobs98) sig98.append('|').append(j98.title).append('|').append(j98.pct);
+        for (DlProgJob98 j98 : jobs98) sig98.append('|').append(j98.title);
         dlProgJobsSig98 = sig98.toString();
         return changed;
     }
@@ -4445,7 +4427,6 @@ public class DownloadedActivity extends Activity {
                 section.getVisibility() != android.view.View.VISIBLE;
         g98.removeAllViews();
         if (dlProgJobs98 == null || dlProgJobs98.isEmpty()) {
-            dlProgFrac2841.clear(); // v16.53 (slice 2841, D1): no jobs, no remembered fractions -- the next download grows in fresh
             section.setVisibility(android.view.View.GONE);
             return;
         }
@@ -4467,22 +4448,7 @@ public class DownloadedActivity extends Activity {
         if (dlSectionWasHidden2952) Fx.fadeIn(section, 250);
     }
 
-    // v16.13 (slice 2398, D2): one downloading row — title (15sp, the Play-new / Continue row size; single line, ellipsised) + live "N%" in gold beside it, over a thin gold bar (the v13.97 listened-hairline shape: 3dp track #33C9A227, gold fill weighted pct/100). An unknown pct (PENDING, no total yet) shows no number and no bar — the footer's bare-⏳ rule — never a guessed 0%.
-    // v16.47 (slice 2790, D5): the MB a delete confirmation will
-    // free, as a numeric suffix (" \u00B7 123.4 MB", the footer's own
-    // "%.1f MB" shape) -- every delete confirm named only a talk
-    // count (or, single-row, just the title), so freeing space
-    // meant guessing which delete actually buys room. The sum is
-    // Entry.len (scan-time size, the row's own figure) over exactly
-    // the population that confirm will delete, deduped by path so
-    // a duplicated display row can never double-count a file.
-    // Zero/unknown bytes stay silent -- never a guessed size. No
-    // new Lang key (numeric suffix, the slice-2777 idiom).
-    private static String dlFreedSuffix2790(long bytes2790) {
-        return bytes2790 > 0
-                ? " \u00B7 " + String.format("%.1f MB", bytes2790 / 1048576.0) : "";
-    }
-
+    // v16.13 (slice 2398, D2): one downloading row — plain title (15sp, single line, ellipsised). v17.73 cleanup: the percent bar is gone (elderly-first).
     private android.view.View dlProgRow98(DlProgJob98 job98, boolean night, float d98) {
         android.widget.LinearLayout row98 = new android.widget.LinearLayout(this);
         row98.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -4498,65 +4464,6 @@ public class DownloadedActivity extends Activity {
         android.widget.LinearLayout.LayoutParams lp98 = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         line98.addView(t98, lp98);
         row98.addView(line98);
-        if (job98.pct >= 0) {
-            android.widget.LinearLayout track98 = new android.widget.LinearLayout(this);
-            track98.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-            track98.setWeightSum(1f);
-            // v16.53 (slice 2841, D1): the bar is a pill and it
-            // glides -- track and fill were square
-            // setBackgroundColor blocks and the fill snapped a
-            // whole percent step per repaint, the last snapping
-            // progress surface (the strip glides, the week bars
-            // grow). Same colours, 2dp corners on the 3dp bar;
-            // the fill weight eases from the job's last painted
-            // fraction to the new one over 350ms Decelerate,
-            // growing in from 0 on a first sighting. A steady
-            // repaint starts no animator, and a superseded
-            // glide only writes a detached row's layoutParams.
-            android.graphics.drawable.GradientDrawable trackBg2841 =
-                    new android.graphics.drawable.GradientDrawable();
-            trackBg2841.setColor(android.graphics.Color.parseColor("#33C9A227"));
-            trackBg2841.setCornerRadius(2f * d98);
-            track98.setBackground(trackBg2841);
-            android.widget.LinearLayout.LayoutParams tp98 = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (3 * d98));
-            tp98.topMargin = (int) (4 * d98);
-            float frac98 = job98.pct / 100f;
-            if (frac98 < 0f) frac98 = 0f;
-            if (frac98 > 1f) frac98 = 1f;
-            android.view.View fill98 = new android.view.View(this);
-            android.graphics.drawable.GradientDrawable fillBg2841 =
-                    new android.graphics.drawable.GradientDrawable();
-            fillBg2841.setColor(android.graphics.Color.parseColor("#C9A227"));
-            fillBg2841.setCornerRadius(2f * d98);
-            fill98.setBackground(fillBg2841);
-            Float prev2841 = dlProgFrac2841.get(job98.title);
-            final float from2841 = prev2841 == null ? 0f : prev2841.floatValue();
-            dlProgFrac2841.put(job98.title, frac98);
-            final android.widget.LinearLayout.LayoutParams fillLp2841 =
-                    new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, from2841);
-            final android.widget.LinearLayout.LayoutParams spaceLp2841 =
-                    new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f - from2841);
-            track98.addView(fill98, fillLp2841);
-            android.view.View space98 = new android.view.View(this);
-            track98.addView(space98, spaceLp2841);
-            if (from2841 != frac98) {
-                final android.widget.LinearLayout track2841 = track98;
-                android.animation.ValueAnimator glide2841 =
-                        android.animation.ValueAnimator.ofFloat(from2841, frac98);
-                glide2841.setDuration(350);
-                glide2841.setInterpolator(new android.view.animation.DecelerateInterpolator());
-                glide2841.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-                    @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                        float f2841 = ((Float) a.getAnimatedValue()).floatValue();
-                        fillLp2841.weight = f2841;
-                        spaceLp2841.weight = 1f - f2841;
-                        track2841.requestLayout();
-                    }
-                });
-                glide2841.start();
-            }
-            row98.addView(track98, tp98);
-        }
         return row98;
     }
 
@@ -4865,16 +4772,6 @@ public class DownloadedActivity extends Activity {
                 // Settings toggle tap); only the nothing-to-delete
                 // refusal above skips it.
                 Fx.morph(v);
-                // v16.47 (slice 2790, D5): the confirm names the MB it
-                // frees -- Entry.len summed over the whole entries
-                // shelf, exactly the population the deletion loop
-                // below removes (and the storage bar's own
-                // population). Live jobs delete-all cancels are not
-                // landed files, so their partial bytes are never
-                // counted: the figure is the landed library freed,
-                // never an overstatement.
-                long freed2790 = 0;
-                for (Entry e2790 : entries) if (e2790.len > 0) freed2790 += e2790.len;
                 // v16.63 (slice 2941, D3): dialog-answer adoption
                 // on Downloaded -- every dialog here (delete-all,
                 // row menu, shown/subset deletes, playlist
@@ -4884,7 +4781,7 @@ public class DownloadedActivity extends Activity {
                 // list rows stay platform rows, buttons only.
                 Fx.answered(new android.app.AlertDialog.Builder(DownloadedActivity.this)
                         .setTitle(Lang.t(DownloadedActivity.this, "del_all_title"))
-                        .setMessage(Lang.t(DownloadedActivity.this, "del_all_msg_head") + entries.size() + Lang.t(DownloadedActivity.this, "del_all_msg_tail") + dlFreedSuffix2790(freed2790))
+                        .setMessage(Lang.t(DownloadedActivity.this, "del_all_msg_head") + entries.size() + Lang.t(DownloadedActivity.this, "del_all_msg_tail") )
                         .setPositiveButton(Lang.t(DownloadedActivity.this, "del_all_btn"), new android.content.DialogInterface.OnClickListener() {
                             @Override public void onClick(android.content.DialogInterface d, int which) {
                                 // v2.93: premium delete-all list fade-out —
@@ -8532,7 +8429,7 @@ public class DownloadedActivity extends Activity {
                     Fx.morph(view);
                     Fx.answered(new android.app.AlertDialog.Builder(DownloadedActivity.this)
                             .setTitle(Lang.t(DownloadedActivity.this, "del_one_title"))
-                            .setMessage(e.title + dlFreedSuffix2790(e.len)) // v16.47 (slice 2790, D5): the single-row confirm names the MB this one file frees beside its title (e.len, the row's own size figure; zero stays silent).
+                            .setMessage(e.title)
                             .setPositiveButton(Lang.t(DownloadedActivity.this, "del_one_btn"), new android.content.DialogInterface.OnClickListener() {
                                 @Override public void onClick(android.content.DialogInterface d, int which) {
                                 // v2.92: premium single-row delete fade-out —
