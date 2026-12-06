@@ -2064,68 +2064,6 @@ public class RoomActivity extends Activity {
                 : Lang.t(RoomActivity.this, "already_in_queue"), Toast.LENGTH_SHORT).show();
         if (!anchorSounds53) playIndex(anchorTi53, savedPosFor(dt.url));
     }
-
-    private void showNewPlaylistDialog(final String url, final String title, final String sd) {
-        final android.widget.EditText et = new android.widget.EditText(this);
-        et.setHint(Lang.t(this, "pl_name_hint"));
-        et.setSingleLine(true);
-        // v16.60 (slice 2912, D3): the name field takes
-        // the title's own 24dp dialog inset (the platform
-        // custom panel pads nothing, so the bare field
-        // touched the dialog edges) and the search
-        // fields' font step (14/16/20).
-        int f51 = Prefs.fontSize(this);
-        et.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
-                f51 == 0 ? 14 : (f51 == 1 ? 16 : 20));
-        float d51 = getResources().getDisplayMetrics().density;
-        android.widget.FrameLayout wrap51 =
-                new android.widget.FrameLayout(this);
-        wrap51.setPadding((int) (24 * d51), (int) (8 * d51),
-                (int) (24 * d51), (int) (4 * d51));
-        wrap51.addView(et);
-        Fx.answered(new android.app.AlertDialog.Builder(this)
-                .setTitle(Lang.t(this, "pl_new"))
-                .setView(wrap51)
-                .setPositiveButton(Lang.t(this, "pl_create"),
-                        new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int which) {
-                        String name = et.getText().toString().trim();
-                        if (name.length() == 0) {
-                            android.widget.Toast.makeText(RoomActivity.this,
-                                    Lang.t(RoomActivity.this, "pl_name_hint"),
-                                    android.widget.Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        // Cap to the store's name length; create is
-                        // a no-op for an existing name, so a repeat
-                        // name just adds to that list.
-                        if (name.length() > 40) name = name.substring(0, 40);
-                        // v12.80: check the create result (sim1293
-                        // B2) — at the 20-list cap a new name used
-                        // to fall through to the add and toast a
-                        // play failure. A repeat name still adds
-                        // to the existing list.
-                        if (!Prefs.playlistCreate(RoomActivity.this, name)) {
-                            java.util.List<String> held =
-                                    Prefs.playlistNames(RoomActivity.this);
-                            if (!held.contains(name)) {
-                                android.widget.Toast.makeText(RoomActivity.this,
-                                        Lang.t(RoomActivity.this,
-                                                held.size() >= 20 ? "pl_limit" : "pl_no_create"),
-                                        android.widget.Toast.LENGTH_SHORT).show();
-                                return;
-                            }
-                        }
-                        int r = Prefs.playlistAdd(RoomActivity.this, name, url, sd, title);
-                        android.widget.Toast.makeText(RoomActivity.this,
-                                Lang.t(RoomActivity.this, r == 0 ? "pl_added"
-                                        : (r == 1 ? "pl_exists"
-                                        : (r == -2 ? "pl_full" : "pl_no_create"))),
-                                android.widget.Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
-    }
     // v7.71: scan-proven sounding index for the drawer row bind,
     // cached — the last unpatched reader in the v7.58
     // background-advance family. peekNextIndex and
