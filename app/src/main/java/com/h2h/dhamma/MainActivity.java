@@ -3353,8 +3353,7 @@ public class MainActivity extends Activity {
         return "";
     }
     private String hitPctSuf3192(float frac3192) {
-        if (frac3192 > 0f) return Math.round(frac3192 * 100) + "% \u00B7 ";
-        return "";
+        return ""; // v17.26 cleanup: % listened mark removed (elderly-first)
     }
 
     private class TalkResultsAdapter2353 extends android.widget.BaseAdapter {
@@ -4572,9 +4571,7 @@ public class MainActivity extends Activity {
                     // so heard > 0 never reads 0% and a cache longer
                     // than the baked count never reads over 100%.
                     // No new Lang key.
-                    String heardWant2384 = heard2384.intValue() + " heard"
-                            + (s.talks > 0 ? " · " + Math.max(1, Math.min(100,
-                                    Math.round(100f * heard2384.intValue() / s.talks))) + "%" : "");
+                    String heardWant2384 = heard2384.intValue() + " heard"; // v17.26 cleanup: heard % removed
                     if (!heardWant2384.equals(heardCount2384.getText().toString()))
                         heardCount2384.setText(heardWant2384);
                     heardCount2384.setTextColor(night ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58"));

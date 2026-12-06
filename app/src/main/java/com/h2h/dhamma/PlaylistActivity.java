@@ -2777,8 +2777,7 @@ public class PlaylistActivity extends Activity {
         return "";
     }
     private String plPctSuf3187(float frac3187) {
-        if (frac3187 > 0f) return Math.round(frac3187 * 100) + "% \u00B7 ";
-        return "";
+        return ""; // v17.26 cleanup: % listened mark removed (elderly-first)
     }
 
     private void refreshPlaylistPlayingMarks() {

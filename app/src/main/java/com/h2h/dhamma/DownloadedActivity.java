@@ -6208,8 +6208,8 @@ public class DownloadedActivity extends Activity {
     private static String dlProgDetail2788(DlProgJob98 job98) {
         String detail2788 = "";
         if (job98.done >= 0 && job98.total > 0)
-            detail2788 = String.format("%.1f / %.1f MB \u00B7 %d%%",
-                    job98.done / 1048576.0, job98.total / 1048576.0, job98.pct);
+            detail2788 = String.format("%.1f / %.1f MB", // v17.26 cleanup: download % removed
+                    job98.done / 1048576.0, job98.total / 1048576.0);
         else if (job98.done > 0)
             detail2788 = String.format("%.1f MB", job98.done / 1048576.0);
         if (job98.paused)
@@ -11011,8 +11011,7 @@ public class DownloadedActivity extends Activity {
 
     // v16.10 (slice 2337): the Downloaded row gains its "% listened" — the row already paints the listened fraction on the gold hairline (v13.97, slice 1092) and names the time left (v16.08 slice 2321); this appends the same fraction as a number (" · 47%") over the SAME bind, computed from the hairline's own hairFrac (clamped 0.03–1, the hairline's own gate: never the playing row, spot > 5s, known total), so the text and the bar can never disagree; hidden-when-0 (no fraction, unknown total, or a spot at or below 5s keeps exactly today's text — never " · 0%"); one paint site (getView's size setText, beside the remaining suffix); the 2321 remaining, the 2301 footer total, the 2308 Play-new total, the 2312 Continue remaining and the 2319 Play-all total stay untouched.
     private String qTotalPctSuf2337(float frac) {
-        if (frac > 0f) return " · " + Math.round(frac * 100) + "%";
-        return "";
+        return ""; // v17.26 cleanup: % listened mark removed (elderly-first)
     }
 
     // v16.55 (slice 2861, D2): the footer Up Next line names

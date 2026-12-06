@@ -4470,7 +4470,7 @@ public class Fx {
     public static String dlRowMark(boolean downloaded, boolean queued, Integer pct) {
         if (downloaded) return "⬇ ";
         if (!queued) return "";
-        return pct != null ? "⏳ " + pct.intValue() + "% " : "⏳ ";
+        return "⏳ "; // v17.26 cleanup: download % removed (elderly-first)
     }
 
     // v15.43 (slice 1928): the downloading row's hairline

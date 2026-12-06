@@ -1403,7 +1403,7 @@ public class RoomActivity extends Activity {
             if (fxUp != null) {
                 String fxMark = "";
                 if (isDownloadedFile(fxUp.url)) fxMark += " ⬇";
-                else if (dlProgress.containsKey(fxUp.url)) fxMark += " ⏳" + dlProgress.get(fxUp.url) + "%";
+                else if (dlProgress.containsKey(fxUp.url)) fxMark += " ⏳"; // v17.26 cleanup: download % removed
                 if (favSet.contains(SiteHttp.identityUrl(fxUp.url))) fxMark += " ★";
                 if (playedSet.contains(SiteHttp.identityUrl(fxUp.url))) fxMark += " ✓";
                 // v17.16 (slice 3257, D1): the main Up Next line
@@ -1430,7 +1430,7 @@ public class RoomActivity extends Activity {
                     Talk nxTalk = talks.get(nx);
                     String nxMark = "";
                     if (isDownloadedFile(nxTalk.url)) nxMark += " ⬇";
-                    else if (dlProgress.containsKey(nxTalk.url)) nxMark += " ⏳" + dlProgress.get(nxTalk.url) + "%";
+                    else if (dlProgress.containsKey(nxTalk.url)) nxMark += " ⏳"; // v17.26 cleanup: download % removed
                     if (favSet.contains(SiteHttp.identityUrl(nxTalk.url))) nxMark += " ★";
                     if (playedSet.contains(SiteHttp.identityUrl(nxTalk.url))) nxMark += " ✓";
                     // v17.16 (slice 3257, D1): in-list twin of
@@ -2475,11 +2475,7 @@ public class RoomActivity extends Activity {
 
     // v16.10 (slice 2346): the marks dialog rows gain the mark's position as % of the talk — today each row is a bare minute ("🔖 45:00"), so a mark in a 50-minute talk and one in a 2-hour talk read identically; this appends the same fraction as a number (" · 47%") over the SAME dialog, computed from the talk's duration captured once at open (the onBookmarkAdd / onBookmarkAddAt idiom for the same bookmarkTalkUrl() talk: service.getDuration(), the service URL wins inside bookmarkTalkUrl); hidden-when-0 (dur <= 0 or a mark outside [0, dur] keeps exactly today's text — never a guessed %); clamped 0–100; one paint site (getView's tv.setText); no new formatter (plain arithmetic + Latin digits, the 2336–2338 "%" rendering), no new Lang key, no layout change, no speed-row touch.
     private String bmPctSuf2346(int ms, int dur) {
-        if (dur <= 0 || ms < 0 || ms > dur) return "";
-        int pct = Math.round((float) ms * 100 / dur);
-        if (pct < 0) pct = 0;
-        if (pct > 100) pct = 100;
-        return " · " + pct + "%";
+        return ""; // v17.26 cleanup: bookmark % mark removed (elderly-first)
     }
 
     private void showBookmarkList() {
@@ -4243,7 +4239,7 @@ public class RoomActivity extends Activity {
                 if (isDownloadedFile(t.url)) off = "⬇ ";
                 else if (queuedDownloads != null && queuedDownloads.contains(t.url)) {
                     Integer pct = dlProgress != null ? dlProgress.get(t.url) : null;
-                    off = pct != null ? "⏳ " + pct + "% " : "⏳ ";
+                    off = "⏳ "; // v17.26 cleanup: download % removed
                 }
             } catch (Exception ignored) {}
         }
@@ -7136,7 +7132,7 @@ if (snd65 >= 0) currentIndex = snd65;
                     if (currentIndex >= 0 && currentIndex < talks.size()
                             && !isDownloadedFile(talks.get(currentIndex).url)) {
                         Integer pct = dlProgress.get(talks.get(currentIndex).url);
-                        if (pct != null) progMark = "⏳ " + pct + "% ";
+                        if (pct != null) progMark = "⏳ "; // v17.26 cleanup: download % removed
                         else if (queuedDownloads.contains(talks.get(currentIndex).url)) progMark = "⏳ ";
                     }
                     // v4.29: a finished talk used to read exactly
@@ -8778,8 +8774,7 @@ if (snd65 >= 0) currentIndex = snd65;
 
     // v16.10 (slice 2338): the Room drawer queue rows gain their "% listened" — the rows already paint the listened fraction on the gold hairline (v13.97/13.98) and name the time left (v16.08 slice 2323); this appends the same fraction as a number (" · 47%") over the SAME binds, computed from the hairline's own hairFrac (clamped 0.03–1, the hairline's own gate: never the sounding row, spot > 5s, known total), so the text and the bar can never disagree; hidden-when-0 (no fraction, unknown total, or a spot at or below 5s keeps exactly today's text — never " · 0%"); two paint sites (the foreign bind's title setText, beside fResume, and the in-list bind's title setText, beside resumeMark); the 2323 remaining, the 2295 drawer header total, the 2298 Room Up Next total, the hairlines and the clocks stay untouched.
     private String qTotalPctSuf2338(float frac) {
-        if (frac > 0f) return " · " + Math.round(frac * 100) + "%";
-        return "";
+        return ""; // v17.26 cleanup: % listened mark removed (elderly-first)
     }
 
     // v16.12 (slice 2386, D4): the Up Next lines gain the next talk's OWN duration — the lines named the next talk + its marks (◈/⬇/⏳/★/✓/↺) + the QUEUE totals (· 2h 15m, · X left) but never the next talk's own length, the one number a listener wants before tapping Next. The drawer rows already carry each talk's duration (drawerDurCache, the v13.99/14.00 right-edge clock), so the source exists; the line just never asked for it. Resolved with the v5.59 two-leg idiom (drawerDurCache.get(url), downloaded-path fallback via downloadedFileName + downloadsFile) and formatted by the EXISTING formatTime (mm:ss, h:mm:ss past the hour — the rows' formatter, the 2313 precedent), so the line and the rows can never disagree on a talk's length. Hidden when unknown (null or <= 0 returns "") — never "· 0:00", never a guessed time. No % on the line (the rows already carry it). Four paint sites, one piece: the drawer header line (foreign-head + in-list) and its main-screen restatement (refreshRoomUpNext, foreign + in-list) — the main line restates the drawer line by definition (v15.99), and the v16.03/v16.05 precedents keep the two in lockstep, so a duration on one and not the other would leave the lines disagreeing. The suffix rides AFTER the marks in all four lines (the marks describe the talk; the length is its last attribute, before the queue-wide totals that follow the line). The change-only guards on both sites own the write, so a duration landing from a probe appears within one 500ms tick and steady ticks no-op.
@@ -10646,7 +10641,7 @@ if (snd67n >= 0) currentIndex = snd67n;
                         if (favSet == null || playedSet == null) refreshMarkSets();
                         String fxMark63 = "";
                         if (isDownloadedFile(fxPrev63.url)) fxMark63 += " ⬇";
-                        else if (dlProgress.containsKey(fxPrev63.url)) fxMark63 += " ⏳" + dlProgress.get(fxPrev63.url) + "%";
+                        else if (dlProgress.containsKey(fxPrev63.url)) fxMark63 += " ⏳"; // v17.26 cleanup: download % removed
                         if (favSet.contains(SiteHttp.identityUrl(fxPrev63.url))) fxMark63 += " ★";
                         if (playedSet.contains(SiteHttp.identityUrl(fxPrev63.url))) fxMark63 += " ✓";
                         // v17.17 (slice 3262, D5): foreign
@@ -16403,7 +16398,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                     String fQueueMark = "";
                     if (!fDownloaded && queuedDownloads.contains(fe.url)) {
                         Integer pct = dlProgress.get(fe.url);
-                        fQueueMark = pct != null ? "⏳ " + pct + "% " : "⏳ ";
+                        fQueueMark = "⏳ "; // v17.26 cleanup: download % removed
                     }
                     // v11.36: a sounding foreign row IS the playing row —
                     // the v7.12 bind comment ("it can never be the
@@ -16780,7 +16775,7 @@ if (snd67q >= 0) currentIndex = snd67q;
             String queueMark = "";
             if (queued) {
                 Integer pct = dlProgress.get(t.url);
-                queueMark = pct != null ? "⏳ " + pct + "% " : "⏳ ";
+                queueMark = "⏳ "; // v17.26 cleanup: download % removed
             }
             // v4.32: queued rows carry their queue position ("◈1 ")
             // so the hand queue reads in the list itself, not just

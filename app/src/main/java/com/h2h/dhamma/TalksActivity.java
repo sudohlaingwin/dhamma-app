@@ -2974,8 +2974,7 @@ public class TalksActivity extends Activity {
 
     // v16.10 (slice 2336): the Talks chooser row gains its "% listened" — the row already paints the listened fraction on the gold hairline (v13.97) and names the time left (v16.08 slice 2322); this appends the same fraction as a number (" · 47%") over the SAME bind, computed from the hairline's own hairFrac (clamped 0.03–1, the hairline's own gate: never the playing row, spot > 5s, known total), so the text and the bar can never disagree; hidden-when-0 (no fraction, unknown total, or a spot at or below 5s keeps exactly today's text — never " · 0%"); one paint site (getView's title setText, beside the remaining suffix); the 2322 remaining, the 2300 chooser header total, the 2302 Play-all total, the 2311 Play-new total and the 2320 Continue remaining stay untouched.
     private String qTotalPctSuf2336(float frac) {
-        if (frac > 0f) return " · " + Math.round(frac * 100) + "%";
-        return "";
+        return ""; // v17.26 cleanup: % listened mark removed (elderly-first)
     }
 
     // v15.43 (slice 1932): "Continue listening" row — the one-tap

@@ -907,8 +907,7 @@ public class FavouritesActivity extends Activity {
 
     // v16.11 (slice 2360, C6): the Favourites row gains its "% listened" — the row already paints the listened fraction on the gold hairline (v15.90) and names the time left (the v16.07 remaining suffix); this appends the same fraction as a number ("47%") over the SAME row, computed from the hairline's own fraction (clamped 0.03–1, the hairline's own gate: never the playing row, spot > 5s, known total), so the text and the bar can never disagree; hidden-when-0 (no fraction, unknown total, or a spot at or below 5s keeps exactly today's text — never "0% · "); the remaining suffix ends with " · " (it sits before the title), so this suffix carries the same trailing separator ("47% · ") and NEVER a leading one, which would double the separator — the row reads "↺ mm:ss · 29:41 left · 47% · title"; one paint site (itemRow's title setText, beside the remaining suffix); the remaining suffix, the clock, the tick, the hairline and the header total stay untouched.
     private String favPctSuf2360(float frac) {
-        if (frac > 0f) return Math.round(frac * 100) + "% · ";
-        return "";
+        return ""; // v17.26 cleanup: % listened mark removed (elderly-first)
     }
 
     private View itemRow(final FavTalkRail.Card c) {

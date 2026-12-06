@@ -959,8 +959,7 @@ public class HistoryActivity extends Activity {
     // no new key; the 2313 remaining, the 2178 clock, the 2204
     // hairline and the 2163 sub-line stay untouched.
     private String qTotalPctSuf2417(float frac) {
-        if (frac > 0f) return Math.round(frac * 100) + "% · ";
-        return "";
+        return ""; // v17.26 cleanup: % listened mark removed (elderly-first)
     }
 
     private View itemRow(final Prefs.HistEntry e) {
