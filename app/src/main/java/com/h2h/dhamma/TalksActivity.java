@@ -734,40 +734,6 @@ public class TalksActivity extends Activity {
             }
         });
     }
-    // v14.55 (slice 1712): melt the new Up Next row in at its display
-    // position — the fadeSoundingTalkRow shape above, restated for the
-    // ▸ row (v13.85). The posted runnable runs after the branch's
-    // rebind, resolves the talk index with sameTalk and the display
-    // position through visibleHits (a search/filter narrows it, a
-    // filtered-out ▸ talk has no row), and fades 250ms (the v14.48
-    // rhythm); a scrolled-out row is skipped, never scrolled to. The
-    // v14.47 getView hygiene restores row alpha 1 on any rebind, so a
-    // fade cut short by a tick percent rebind, a return theme-dip swap
-    // or a filter/search change can never strand the row
-    // half-transparent; Fx.fadeIn is restart-safe (v3.52), so a
-    // sounding/landing melt on the same row in the same tick just
-    // restarts the glide. Consume-once: the field is nulled here.
-    private void fadeUpNextTalkRow() {
-        final String url = upNextFadeUrl;
-        upNextFadeUrl = null;
-        if (url == null || talkList == null) return;
-        talkList.post(new Runnable() {
-            @Override public void run() {
-                if (talkList == null || isFinishing() || isDestroyed()) return;
-                int ti = -1;
-                if (talks != null) for (int i = 0; i < talks.size(); i++) {
-                    if (talks.get(i) != null && SiteHttp.sameTalk(talks.get(i).url, url)) { ti = i; break; }
-                }
-                if (ti < 0) return;
-                int disp = (visibleHits != null) ? visibleHits.indexOf(Integer.valueOf(ti)) : ti;
-                if (disp < 0) return;
-                int first = talkList.getFirstVisiblePosition();
-                android.view.View row = talkList.getChildAt(disp - first);
-                if (row == null) return;
-                Fx.fadeIn(row, 250);
-            }
-        });
-    }
     // v14.75 (slice 1733): melt the just-marked row in at its display
     // position — the fadeLandedTalkRow shape (post after the rebind,
     // resolve fresh, fade 250ms). The display position resolves
@@ -1039,35 +1005,6 @@ public class TalksActivity extends Activity {
     // same tick (repeat-one re-sounds the same URL, so no change
     // arms at all), so the two fades never land on the same view.
     private String prevSoundFadeUrl = null;
-    // v14.55 (slice 1712): the Up Next talk's URL the melt below fades
-    // in — the chooser's ▸ row (v13.85), the v14.48 sounding-row melt's
-    // twin, restated for the imminent talk. The ▸ used to march to its
-    // new row in one frame on the tick's bare rebind — auto-advance /
-    // strip Next / notification Next while browsing, or a queue change
-    // from another screen — while the sounding row beside it already
-    // melts (v14.48) and the header line above already names it, so
-    // the row and the line moved a beat apart. upNextPrimed stays
-    // false until the first tick evaluation, so a load or rotation
-    // restore never arms a fade on top of the list pour (v14.23); a
-    // change discovered on a back-stack return melts the row as the
-    // return beat, like the sounding arm. Consumed by
-    // fadeUpNextTalkRow, which nulls it — a second tick without a new
-    // Up Next change is a no-op — and the sounding (soundingFadeUrl)
-    // and download-landing (dlLandFadeUrl) arms are separate fields,
-    // so the three melts never overwrite each other. No separate
-    // tracker field: the arm compares the fresh value against the
-    // snapshot taken in the branch just before refreshFavHeader
-    // rewrites it — the field always holds the last value a rebind
-    // could have bound (menu actions rebind with it at once), so a
-    // menu-driven ▸ move can never arm a stale melt on a later tick.
-    // The two refresh-without-rebind paths (list landing and mode-0
-    // return) only ever leave the field AHEAD of the rows, so a later
-    // branch run corrects the rows with no melt — a missed melt,
-    // never a shimmer. A removal (fresh value empty — foreign head
-    // waits, nothing resolves) arms nothing, like the sounding arm's
-    // stopped case.
-    private String upNextFadeUrl = null;
-    private boolean upNextPrimed = false;
     // v14.75 (slice 1733): the row-menu mark flip's melt URL — the
     // row-menu favourite toggle and the queue add/remove verbs used
     // to end in a bare notifyDataSetChanged, so the mark snapped
@@ -1153,8 +1090,6 @@ public class TalksActivity extends Activity {
     // sounding row's EQ bars (below) dancing after a pause until
     // the next rebind, while the strip already showed ▶.
     private boolean talkRowPlaying = false;
-    // v13.85 (slice 1077): the Up Next talk's URL the rows were last bound against — the chooser's Up Next ▸ mark (Room v4.13, in the chooser rows). Written only by refreshFavHeader, alongside the header line it mirrors (queued head / forward top / shuffle-gated list-next; empty when a foreign head waits or nothing resolves), and read only by TalkAdapter.getView; the tick's change branch refreshes the header BEFORE the rebind below, so a row never binds against a stale next talk. Cleared at the top of every header refresh, so an early return can never leave a stale crown.
-    private String upNextRowUrl = "";
     // v13.89 (slice 1081): chooser header photo ring — the last photo
     // surface naming a sounding sayadaw without the gold language
     // (Room header got its ring in v13.88, slice 1080; the shelf chip
@@ -4429,116 +4364,11 @@ public class TalksActivity extends Activity {
 
     private void refreshFavHeader() {
         updateChooserHeaderRing(); // v13.89 (slice 1081): the ring rides the header refresh, never a steady tick
-        // v13.85 (slice 1077): clear the Up Next row mark first — this method's two early returns below (empty list / no sayadaw / no header view) must not leave a stale upNextRowUrl crowning a row from a dead session.
-        upNextRowUrl = "";
         talkRefreshInProgressDlNames(false); // v11.57: header ⬇ count reads isTalkDownloaded fresh
         if (talks == null || talks.isEmpty() || sayadawName == null) return;
         android.widget.TextView ht = findViewById(R.id.title);
         if (ht == null) return;
         for (Talk t : talks) try { isTalkDownloaded(t.url); } catch (Exception ignored) {}
-        // v4.71: resolve the Up Next talk BEFORE the download
-        // query below, so the same single query can also capture
-        // that talk's live ⏳ percent (v4.65 resolved it after the
-        // query, when the percent was already out of reach). Same
-        // resolution as v4.65: queued head first (the playing talk
-        // is never queued, v4.56), else the forward-history top
-        // (v12.21, the Room's peekNextIndex order), else list-next
-        // after the sounding talk, wrapping; null unless a live
-        // Room session for THIS sayadaw sounds a talk in this list.
-        Talk nxTalk = null;
-        if (talkPlayingUrl != null && talkPlayingUrl.length() > 0 && talks.size() > 1) {
-            int playIdx = -1;
-            for (int i = 0; i < talks.size(); i++)
-                if (SiteHttp.sameTalk(talks.get(i).url, talkPlayingUrl)) { playIdx = i; break; }
-            if (playIdx >= 0) {
-                if (talkQueue != null) {
-                    for (String qu : talkQueue) {
-                        // v5.85: skip the talk now playing — the
-                        // v4.56 "never queued" claim holds for plays
-                        // through the Room, but a service-restart
-                        // play resumes from prefs without playIndex
-                        // dropping it, so the saved queue can still
-                        // hold the sounding talk (the v5.81 ◈ count
-                        // and the v4.87 preview on this very screen
-                        // already skip it). Before this, the scan
-                        // took it as the queued head and the Up Next
-                        // line named the talk already playing.
-                        // Skipping falls through to the next queued
-                        // head, or to the shuffle-gated list-next
-                        // fallback below — the same next talk the
-                        // Room's fixed peekNextIndex now returns.
-                        if (talkPlayingUrl != null && SiteHttp.sameTalk(qu, talkPlayingUrl)) continue;
-                        for (int i = 0; i < talks.size(); i++)
-                            if (SiteHttp.sameTalk(talks.get(i).url, qu)) { nxTalk = talks.get(i); break; }
-                        if (nxTalk != null) break;
-                    }
-                }
-                // v12.21: forward step — the Room's peekNextIndex (v8.26) plays the
-                // forward-history top after the hand queue and before shuffle/list-next,
-                // so after a Previous the Room's Next replays the back-stepped-to talk.
-                // This header resolved queue head -> list-next only, so in that window
-                // it named list-next while ⏭ played the forward talk — the same promise
-                // class as the v5.84 shuffle gap above (which this same header fixed for
-                // shuffle but never for forward). Read-only over the persisted
-                // forwardHistoryRaw (written on every Room mutation, v8.27, and by the
-                // service's background advance when it consumes a step): the topmost
-                // entry in this list that is not the sounding talk — the Room's own
-                // forwardTopIndex26 shape, minus the prune, because the Room owns the
-                // stack and a stale top here is merely skipped, never written away (a
-                // stack entry for another sayadaw's Room can never match this list, so
-                // the scan falls through exactly like an empty stack). Outranks shuffle
-                // exactly like the Room's peek, so the v5.84 gate below still guards
-                // only the list-next fallback; the ⏳ query and counts below are
-                // untouched (nxTalk non-null feeds them the same way).
-                if (nxTalk == null) {
-                    try {
-                        String fwdRaw21 = getSharedPreferences("dhamma", MODE_PRIVATE)
-                                .getString("forwardHistoryRaw", "");
-                        if (fwdRaw21 != null && fwdRaw21.length() > 0) {
-                            String[] fwdParts21 = fwdRaw21.split("\n");
-                            for (int fi21 = fwdParts21.length - 1; fi21 >= 0; fi21--) {
-                                String fu21 = fwdParts21[fi21];
-                                if (fu21 == null || fu21.length() == 0) continue;
-                                if (SiteHttp.sameTalk(fu21, talkPlayingUrl)) continue;
-                                for (int i = 0; i < talks.size(); i++)
-                                    if (SiteHttp.sameTalk(talks.get(i).url, fu21)) { nxTalk = talks.get(i); break; }
-                                if (nxTalk != null) break;
-                            }
-                        }
-                    } catch (Exception ignored) {}
-                }
-                // v5.84: no list-next fallback while shuffle is on with
-                // no queued head — the Room's real Next then plays a
-                // cached random pick (peekNextIndex, v4.36), which
-                // this chooser cannot know, so naming list-next
-                // promised a talk ⏭ would not play. The library
-                // footer already suppresses exactly this way, and
-                // this screen's own queue preview hides in the same
-                // state (v4.87, "order unknowable"). A queued head
-                // above still outranks shuffle, as in the Room, so
-                // only the fallback is gated; counts and the ⏳
-                // query are untouched (nxTalk null skips both).
-                if (nxTalk == null && !Prefs.shuffleOn(TalksActivity.this))
-                    nxTalk = talks.get((playIdx + 1) % talks.size());
-            }
-        }
-        // v4.27: the chooser header counts this sayadaw's talks
-        // still downloading ("· ⏳ M") — the Room drawer
-        // already marks queued rows, but a listener browsing
-        // this sayadaw's list had no pending cue at all.
-        // Source-URL match against the loaded talks, so only
-        // this sayadaw's jobs count; rebuilt from the name
-        // every time, like the ★ count, so it never stacks.
-        // v8.64: resolve the foreign head BEFORE the DownloadManager
-        // query so its live percent can be captured in that same
-        // single query — the foreign URL is not in this sayadaw's
-        // talkUrls, so the query below would otherwise never match
-        // it. Read-only: foreignQueueHead scans the saved queue and
-        // returns the first waiting foreign line, or null; the
-        // branch below reuses this value unchanged.
-        QueueEntry fxHead = foreignQueueHead();
-        // v13.85 (slice 1077): the row mark's source — the header's Up Next line, in row form. The line names the foreign head first when one waits (v7.22/v8.62 branch below), and a foreign head has no in-list row to crown (the drawer's v11.60 rule), so the field is empty then; else it is the resolved in-list next talk (queued head, forward top, or shuffle-gated list-next, the resolution above), or empty when none resolves (no live Room session, single-talk list, shuffle with no head). The rows read only this field, never the drawer's peek — the chooser never owned that machinery — and refreshFavHeader is the one place it is written, on every load, return, queue action and change-only tick.
-        upNextRowUrl = fxHead != null ? "" : (nxTalk != null ? nxTalk.url : "");
         String headerBefore31 = ht.getText().toString();
         ht.setText(sayadawName);
         if (headerFadePrimed && talksResumed && !sayadawName.equals(headerBefore31)) {
@@ -4933,37 +4763,7 @@ public class TalksActivity extends Activity {
             // (refreshTalksQueuePreview above, reads only), and
             // refreshFavHeader only sets the title text, rebuilt
             // from the name every time, so counts never stack.
-            // v14.55 (slice 1712): snapshot the Up Next URL the rows
-            // are currently bound against — BEFORE the refresh below
-            // rewrites it. This is the arm's baseline: the field
-            // always holds the last value a rebind could have bound
-            // (menu actions rebind with it at once), so the compare
-            // below can never mistake an already-▸ row for a new one.
-            String upNextBefore55 = upNextRowUrl;
-            // v15.31 (slice 1824): no header snapshot here any more
-            // — the header's melt arm moved into refreshFavHeader
-            // itself (its own before/after baseline, same
-            // stripHeaderLivePct strip), so the refresh below melts
-            // on a structural change whatever called it. The
-            // upNextBefore55 snapshot beside it stays: the ▸ row arm
-            // still compares against the last-bound value here.
-            // v13.85 (slice 1077): the refresh runs BEFORE the notify below — refreshFavHeader also refreshes upNextRowUrl, and the rebind reads it, so a notify-first order would bind every row against the previous next talk until the next change tick.
             try { refreshFavHeader(); } catch (Exception ignored) {}
-            // v14.55 (slice 1712): arm the new Up Next row's melt —
-            // only a change to a NEW non-empty URL, primed only. A
-            // marks-only change rebinds the same rows with no new
-            // imminent talk, an end / failure / buffering flip only
-            // strips or swaps the mark on the row already sounding,
-            // and a fresh value of "" (foreign head waits, nothing
-            // resolves) has no row to melt — none of them arms.
-            // The snapshot above is the last-bound value, so a ▸
-            // move that a menu action already bound (queue ⋮, move
-            // drop) reads equal here and never re-melts.
-            String upNextTarget55 = "";
-            if (upNextPrimed && upNextRowUrl != null && upNextRowUrl.length() > 0
-                    && !upNextRowUrl.equals(upNextBefore55 == null ? "" : upNextBefore55)) {
-                upNextTarget55 = upNextRowUrl;
-            }
             // v15.31 (slice 1824): the header's melt already fired
             // inside refreshFavHeader above when the rewrite changed
             // the structure — no second arm here (a second fadeIn on
@@ -4971,7 +4771,6 @@ public class TalksActivity extends Activity {
             adapter.notifyDataSetChanged();
             if (soundTarget48.length() > 0) { soundingFadeUrl = soundTarget48; fadeSoundingTalkRow(); }
             if (prevSoundTarget60.length() > 0) { prevSoundFadeUrl = prevSoundTarget60; fadePrevSoundTalkRow(); }
-            if (upNextTarget55.length() > 0) { upNextFadeUrl = upNextTarget55; fadeUpNextTalkRow(); }
             if (syncChanged97 != null && !syncChanged97.isEmpty()) { syncMarksFadeUrls97 = syncChanged97; fadeSyncMarkedTalkRows97(); }
         }
         // v14.48 (slice 1705): first tick evaluation adopts the
@@ -4979,10 +4778,6 @@ public class TalksActivity extends Activity {
         // OLD primed value, so a load / rotation restore never
         // melts on top of the entrance pour (v14.23).
         talkSoundPrimed = true;
-        // v14.55 (slice 1712): same first-tick adoption for the Up
-        // Next arm — a load / rotation restore never melts the ▸
-        // row on top of the entrance pour (v14.23).
-        upNextPrimed = true;
         // v15.31 (slice 1824): the header arm's first-paint
         // adoption moved into refreshFavHeader itself — the tick no
         // longer primes it.
@@ -5935,9 +5730,7 @@ public class TalksActivity extends Activity {
             // Up Next ▸ row below is exempted here, so a marked row
             // seeds at 1.0f on its first bind instead of melting up
             // from a just-seeded 0.6f.
-            boolean rowDimmed = rowListened
-                    && !(upNextRowUrl.length() > 0
-                    && SiteHttp.sameTalk(rowUrl, upNextRowUrl));
+            boolean rowDimmed = rowListened;
             if (titleView != null) Fx.crossfadeTitleDim(titleView, rowDimmed);
             // v13.99 (slice 1094): talk duration clock — the stored
             // total length (talkDurCache, v13.96) as a small muted
@@ -5973,15 +5766,6 @@ public class TalksActivity extends Activity {
                 Fx.crossfadeClock(durView, durI99 != null && durI99.intValue() > 0);
                 durView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, cachedFont == 0 ? 12 : (cachedFont == 1 ? 13 : 16));
                 durView.setTextColor(cachedNight ? android.graphics.Color.parseColor("#C9BBA3") : android.graphics.Color.parseColor("#7A6A58"));
-            }
-            // v13.85 (slice 1077): Up Next row mark — the Room drawer's v4.13 ▸, now on the chooser rows too: the row the header's Up Next line names carries a ▸ prefix at full alpha, even when already listened, so the imminent talk stands out in the long list instead of hiding behind its ✓ dim. The mark follows upNextRowUrl, the URL refreshFavHeader resolved alongside that line (queued head first, else forward-history top, else shuffle-gated list-next — the Room's peekNextIndex order, restated in the chooser), so the row and the line can never disagree. No ▸ when a foreign queue head waits (upNextRowUrl is empty then, the drawer's v11.60 rule — the foreign head has no row here), while shuffle is on with no head (order unknowable, v5.84), or with no live Room session for this sayadaw (the resolution gates on talkPlayingUrl). The playing row itself never carries it: the guard below, plus the resolution can never name the sounding talk. Set on every bind — the dim above already exempts the marked row (v15.36), so no alpha write lives here any more and the mark can never leak onto the next talk.
-            if (titleView != null && !rowPlaying && !rowPlayingLib
-                    && upNextRowUrl.length() > 0
-                    && SiteHttp.sameTalk(rowUrl, upNextRowUrl)) {
-                // v16.13 (slice 2399, D3): the Up Next mark keeps the highlight spans — a bare setText("▸ " + getText().toString()) strips every span the bind just painted, so the mark is inserted into a copy of the spanned text instead (spans shift by 2, none lost).
-                android.text.SpannableStringBuilder sb99 = new android.text.SpannableStringBuilder(titleView.getText());
-                sb99.insert(0, "▸ ");
-                titleView.setText(sb99);
             }
             android.view.View card = v.findViewById(R.id.cardInner);
             // v13.83 (slice 1075): the playing row is a raised gold

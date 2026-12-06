@@ -3072,24 +3072,13 @@ public class RoomActivity extends Activity {
     // portrait, gold initial circle when there is no photo (or no
     // name, "?"). Guarded by loadedSayadawPhotoKey so repeat calls
     // from the create/switch paths are no-ops.
-    // v16.46 (slice 2780, D5): the Room header line -- a leading
-    // star when the sounding sayadaw is one he favourited (the
-    // shared "favs" set Main's grid long-press toggles), so the
-    // screen he stares at longest finally names favourite state
-    // like every other sayadaw surface. One helper for all three
-    // header paths (fresh open, sayadaw switch, handover) so the
-    // star can never disagree between them; read fresh from prefs
-    // on every call, so a toggle in Talks shows on the next Room
-    // entry or switch. Text only, no new view -- not the banned
-    // Main-grid favStar badge. No new Lang key.
+    // v17.58 cleanup: the Room header line is the plain sayadaw
+    // name, as his original base -- the loop-added leading star
+    // (v16.46) and " \u00B7 group" suffix are gone (elderly-first,
+    // user order 2026-12-06). One helper for all three header
+    // paths (fresh open, sayadaw switch, handover).
     private String roomHeaderLine2780() {
-        boolean fav2780 = SayadawFav.isFav(
-                getSharedPreferences("dhamma", MODE_PRIVATE)
-                        .getStringSet("favs", null), sayadawName);
-        return (fav2780 ? "\u2605 " : "")
-                + (sayadawName == null ? "" : sayadawName)
-                + (sayadawGroup == null || sayadawGroup.length() == 0
-                        ? "" : " \u00B7 " + sayadawGroup);
+        return sayadawName == null ? "" : sayadawName;
     }
 
     private void refreshSayadawPhoto() {
