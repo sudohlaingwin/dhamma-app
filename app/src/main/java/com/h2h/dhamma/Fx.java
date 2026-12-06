@@ -671,21 +671,6 @@ public class Fx {
         }
     }
 
-    // v16.66 (slice 2971, D3): instant reseed for a recycled
-    // crossfadeStripBtn view rebound to different content --
-    // record, visibility and alpha land in one frame, and
-    // the fade generation bumps BEFORE the animator cancel
-    // (the v3.19 ordering) so a stale fadeOut end action
-    // can never hide the new content's line.
-    public static void seedStripBtn(final View btn, boolean show) {
-        if (btn == null) return;
-        bumpFadeGen(btn);
-        btn.animate().cancel();
-        stripBtnShown.put(btn, Boolean.valueOf(show));
-        btn.setVisibility(show ? View.VISIBLE : View.GONE);
-        btn.setAlpha(1f);
-    }
-
     // v15.29 (slice 1808): the held-row gold wash melts in/out
     // instead of snapping — the last still state arrival in the
     // Room drawer: arming a pick-up/drop move (grip tap, dialog
@@ -1616,24 +1601,9 @@ public class Fx {
     // beside the night-ink re-apply in dialogRows3122.
     private static void dialogControls3127(
             final android.app.AlertDialog dlg) {
-        android.widget.ListView lv = dlg.getListView();
-        if (lv != null) goldScroll3127(lv);
-        int sid3127 = dlg.getContext().getResources()
-                .getIdentifier("scrollView", "id",
-                        "android");
-        android.view.View sv = sid3127 == 0 ? null
-                : dlg.findViewById(sid3127);
-        if (sv != null) goldScroll3127(sv);
         if (!Prefs.isNight(dlg.getContext())) return;
         android.view.Window w = dlg.getWindow();
         if (w != null) nightControls3127(w.getDecorView());
-    }
-    private static void goldScroll3127(android.view.View v) {
-        goldEdge2851(v);
-        if (Build.VERSION.SDK_INT >= 29)
-            v.setVerticalScrollbarThumbDrawable(
-                    v.getContext().getDrawable(
-                            R.drawable.scrollbar_thumb_gold));
     }
     private static android.content.res.ColorStateList
             checkTint3127() {
@@ -3592,28 +3562,6 @@ public class Fx {
         if (old != null) old.cancel();
         meltTextAnims.remove(v);
         v.setAlpha(1f);
-    }
-
-    // v16.54 (slice 2851, D2): gold overscroll edge glow --
-    // no surface set an edge colour (setEdgeEffectColor = 0
-    // across the app), so every list edge glowed platform
-    // grey/blue on the pull, where Spotify / YouTube Music /
-    // Apple Music answer in their brand colour. The edge
-    // now glows the app gold #C9A227. setEdgeEffectColor is
-    // API 29 (on AbsListView and ScrollView, not View) and
-    // minSdk is 24, so older phones keep the platform glow
-    // untouched; a null view simply never wires, like the
-    // guarded binds at every call site.
-    public static void goldEdge2851(View v) {
-        if (v == null) return;
-        if (Build.VERSION.SDK_INT >= 29) {
-            if (v instanceof android.widget.AbsListView)
-                ((android.widget.AbsListView) v)
-                        .setEdgeEffectColor(0xFFC9A227);
-            else if (v instanceof android.widget.ScrollView)
-                ((android.widget.ScrollView) v)
-                        .setEdgeEffectColor(0xFFC9A227);
-        }
     }
 
 }

@@ -2275,9 +2275,6 @@ public class MainActivity extends Activity {
             });
         }
         gridView = findViewById(R.id.grid);
-        // v16.54 (slice 2851, D2): gold overscroll edge glow
-        // on the sayadaw grid (Fx.goldEdge2851).
-        Fx.goldEdge2851(gridView);
         // v15.98 (slice 2252): the shuffle row is gone on his order — no view to bind here.
         // v15.98 (slice 2251): the shelf + fav-new row are gone on his order — no views to bind here.
         // v15.98 (slice 2250): the five rows are gone on his order — no views to bind here.
@@ -2285,9 +2282,6 @@ public class MainActivity extends Activity {
         noResultsText = findViewById(R.id.noResultsText);
         // v16.11 (slice 2353): bind the talk-results list (see the fields above) — the header view carries the honesty note and must be added BEFORE setAdapter; the adapter rows are built in code (two TextViews, title over sayadaw), so no new row layout; a missing list simply never wires, like the guarded noResultsText bind above.
         talkResultsList2353 = findViewById(R.id.talkResultsList);
-        // v16.54 (slice 2851, D2): gold overscroll edge glow
-        // on the talk-results list (Fx.goldEdge2851).
-        Fx.goldEdge2851(talkResultsList2353);
         if (talkResultsList2353 != null) {
             talkResultsAdapter2353 = new TalkResultsAdapter2353();
             talkResultsList2353.setAdapter(talkResultsAdapter2353);

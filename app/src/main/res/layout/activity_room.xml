@@ -306,9 +306,7 @@
                 android:background="@android:color/transparent"
                 android:divider="@android:color/transparent"
                 android:dividerHeight="0dp"
-                android:fastScrollEnabled="true"
-                android:fastScrollThumbDrawable="@drawable/fastscroll_thumb_gold"
-                android:scrollbarThumbVertical="@drawable/scrollbar_thumb_gold" />
+                android:fastScrollEnabled="true" />
         </FrameLayout>
         <!-- v12.92 (user order 2026-11-06 ~21:32 +07: drawer bottom "ရုပ်ဆိုးနေတယ်"): a finished bottom edge — gold divider, centre handle, and a full-width glass close button, so the list ends cleanly instead of running off the screen edge. -->
         <View

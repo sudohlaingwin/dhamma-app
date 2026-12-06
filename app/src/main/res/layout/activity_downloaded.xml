@@ -118,9 +118,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:dividerHeight="1dp"
-            android:fastScrollEnabled="true"
-            android:fastScrollThumbDrawable="@drawable/fastscroll_thumb_gold"
-            android:scrollbarThumbVertical="@drawable/scrollbar_thumb_gold" />
+            android:fastScrollEnabled="true" />
     </FrameLayout>
     <!-- v4.40: real mini-player, the same strip as Main (v4.15/v4.30)
          and Talks (v4.31) — the library was the last playback

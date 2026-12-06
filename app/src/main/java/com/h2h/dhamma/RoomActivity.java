@@ -8569,9 +8569,6 @@ if (snd61 >= 0) currentIndex = snd61;
         // control row stays Forward | Play | Next, and a long-press
         // never advances anything, so it cannot mis-fire a skip.
         roomList = findViewById(R.id.roomList);
-        // v16.54 (slice 2851, D2): gold overscroll edge glow
-        // on the drawer list (Fx.goldEdge2851).
-        Fx.goldEdge2851(roomList);
         adapter = new TalkAdapter();
         if (roomList != null) roomList.setAdapter(adapter);
         if (roomList != null) roomList.setOnItemClickListener(new AdapterView.OnItemClickListener() {

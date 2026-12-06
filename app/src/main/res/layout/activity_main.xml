@@ -78,10 +78,8 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:fastScrollEnabled="true"
-            android:fastScrollThumbDrawable="@drawable/fastscroll_thumb_gold"
             android:horizontalSpacing="12dp"
             android:numColumns="4"
-            android:scrollbarThumbVertical="@drawable/scrollbar_thumb_gold"
             android:stretchMode="columnWidth"
             android:verticalSpacing="12dp" />
         <!-- v16.11 (slice 2353): the global talk search results — shown while a query returns index hits, grid GONE; no hits and the grid behaves exactly as today. -->
@@ -89,7 +87,6 @@
             android:id="@+id/talkResultsList"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:scrollbarThumbVertical="@drawable/scrollbar_thumb_gold"
             android:visibility="gone" />
         <TextView
             android:id="@+id/noResultsText"

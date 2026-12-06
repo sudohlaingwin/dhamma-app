@@ -5235,9 +5235,6 @@ public class DownloadedActivity extends Activity {
         });
         adapter = new DlAdapter();
         dlListView = findViewById(R.id.list);
-        // v16.54 (slice 2851, D2): gold overscroll edge glow
-        // on the downloaded list (Fx.goldEdge2851).
-        Fx.goldEdge2851(dlListView);
         if (dlListView != null) dlListView.setAdapter(adapter);
         wireDlStrip(); // v4.40: real mini-player on the library
         if (dlListView != null) dlListView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
