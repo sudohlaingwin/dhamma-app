@@ -21797,6 +21797,30 @@ public class DownloadedActivity extends Activity {
                 newCount++;
             }
             if (newCount > 0) newSuffix = " · ● " + newCount;
+            // v17.14 (slice 3247, D3+D4): the footer also
+            // totals the bookmark and playlist marks -- the
+            // shelf rows name them per file (v17.12/v17.13)
+            // but updateTotal counted every other state and
+            // never these two. Sums of the row marks over
+            // the shelf, from the libBmCount3237/
+            // libPlCount3242 per-load caches by filename, so
+            // the totals equal the visible row-mark sum by
+            // construction (dual-claim rule included) and
+            // lag exactly as the rows lag. After the new
+            // dot, before the sleep suffix, so
+            // stripDlFooterLive59 keeps them structural.
+            // Hidden when 0, like every guard in this footer.
+            String bmSuffix3247 = "";
+            String plSuffix3247 = "";
+            int bmTotal3247 = 0, plTotal3247 = 0;
+            for (Entry e3247 : entries) {
+                Integer bmN3247 = libBmCount3237.get(e3247.file.getName());
+                if (bmN3247 != null) bmTotal3247 += bmN3247.intValue();
+                Integer plN3247 = libPlCount3242.get(e3247.file.getName());
+                if (plN3247 != null) plTotal3247 += plN3247.intValue();
+            }
+            if (bmTotal3247 > 0) bmSuffix3247 = " · 🔖 " + bmTotal3247;
+            if (plTotal3247 > 0) plSuffix3247 = " · 📋 " + plTotal3247;
             // v16.01 (slice 2275): the footer names the sleep
             // countdown too — the Room drawer header carries it
             // (v4.25: " · 😴 M:SS" / " · 😴 ⏸ M:SS" / fading) and
@@ -22058,6 +22082,8 @@ public class DownloadedActivity extends Activity {
                     + playedSuffix
                     + resumeSuffix
                     + newSuffix
+                    + bmSuffix3247
+                    + plSuffix3247
                     + sleepSuffix
                     + upNextLine;
             if (newText.isEmpty() && !oldText.isEmpty()

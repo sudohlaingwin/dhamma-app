@@ -9026,6 +9026,32 @@ if (snd65 >= 0) currentIndex = snd65;
                         }
                     }
                     if (newCount > 0) want += " · ● " + newCount;
+                    // v17.14 (slice 3247, D5+D6): the drawer
+                    // header also totals the bookmark and
+                    // playlist marks -- the drawer rows name
+                    // them per talk (v17.12/v17.13) but this
+                    // header counted every other state and
+                    // never these two. Sums of the row marks
+                    // over the list (the Main card semantics),
+                    // from the drawerBmCount3237/
+                    // drawerPlCount3242 cached maps only, so
+                    // the 500ms poll does map lookups, never a
+                    // prefs parse; the want.equals guard below
+                    // keeps a steady list from repainting.
+                    // After the new dot, before the Up Next
+                    // line and the sleep suffix, so
+                    // stripDrawerHeaderLive58 keeps them
+                    // structural. Hidden when 0.
+                    int bmTotal3247 = 0, plTotal3247 = 0;
+                    for (int i3247 = 0; i3247 < talks.size(); i3247++) {
+                        String id3247 = SiteHttp.identityUrl(talks.get(i3247).url);
+                        Integer bmN3247 = drawerBmCount3237.get(id3247);
+                        if (bmN3247 != null) bmTotal3247 += bmN3247.intValue();
+                        Integer plN3247 = drawerPlCount3242.get(id3247);
+                        if (plN3247 != null) plTotal3247 += plN3247.intValue();
+                    }
+                    if (bmTotal3247 > 0) want += " · 🔖 " + bmTotal3247;
+                    if (plTotal3247 > 0) want += " · 📋 " + plTotal3247;
                     // v4.13: Up Next line — the talk a Next tap would
                     // jump to (wrapping at the last talk, exactly
                     // like the tap and the v4.12 long-press preview),

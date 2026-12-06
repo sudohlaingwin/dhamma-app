@@ -24281,6 +24281,29 @@ public class TalksActivity extends Activity {
         if (playedCount > 0) header += " · ✓ " + playedCount;
         if (resumeCount > 0) header += " · ↺ " + resumeCount;
         if (newCount > 0) header += " · ● " + newCount;
+        // v17.14 (slice 3247, D1+D2): the header also totals
+        // the bookmark and playlist marks -- the rows name
+        // them per talk (v17.12/v17.13), the Main card sums
+        // them per sayadaw, but this header counted every
+        // other state and never these two. Sums of the row
+        // marks over this list (the card semantics), read
+        // from the talkBmCount3237/talkPlCount3242 caches
+        // the 1s tick already refreshes and change-detects,
+        // so a bookmark filed in the Room repaints here
+        // within a tick with zero new parse. After the new
+        // dot, before the sleep suffix, so
+        // stripHeaderLivePct keeps them structural. Hidden
+        // when 0, like every guard above.
+        int bmTotal3247 = 0, plTotal3247 = 0;
+        if (talks != null) for (Talk t3247 : talks) {
+            String id3247 = SiteHttp.identityUrl(t3247.url);
+            Integer bmN3247 = talkBmCount3237.get(id3247);
+            if (bmN3247 != null) bmTotal3247 += bmN3247.intValue();
+            Integer plN3247 = talkPlCount3242.get(id3247);
+            if (plN3247 != null) plTotal3247 += plN3247.intValue();
+        }
+        if (bmTotal3247 > 0) header += " · 🔖 " + bmTotal3247;
+        if (plTotal3247 > 0) header += " · 📋 " + plTotal3247;
         // v16.01 (slice 2274): the chooser header names the sleep
         // countdown too — the Room drawer header carries it (v4.25:
         // " · 😴 M:SS" / " · 😴 ⏸ M:SS" / fading) but this header
