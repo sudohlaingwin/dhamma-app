@@ -805,7 +805,6 @@ public class SettingsActivity extends Activity {
                 for (String q59 : parsed59.searches) if (!merged59.contains(q59)) merged59.add(q59);
                 Prefs.setRecentSearches(SettingsActivity.this, merged59);
                 android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "restore_done"), android.widget.Toast.LENGTH_SHORT).show();
-                refreshStatsSection2292(); // v16.15 (slice 2428, D3): the restore can grow playedTalks — the Heard row repaints at once instead of waiting for a return
                 refreshBackupCount3023(); // v16.71 (slice 3023, D4): the restore can grow every list — the backup count melts up in place instead of waiting for a return refresh
             }
         });
@@ -1094,28 +1093,6 @@ public class SettingsActivity extends Activity {
             @Override public void onClick(View v) {
                 Fx.morph(v);
                 UpdateChecker.checkManual(SettingsActivity.this);
-            }
-        });
-        // v15.47 (slice 1948): About → "Share this app" row — one
-        // tap shares the app's public home (the GitHub repo, where
-        // the in-app updater reads releases) through the system
-        // share sheet, so the listener can hand the app to a friend.
-        // Same shape as the check-updates row above (Fx.morph on
-        // tap); the chooser title is the row's own label, and the
-        // display name is the manifest label — never a hardcoded
-        // string, so a renamed app still shares its own name.
-        android.view.View rowShareApp = findViewById(R.id.rowShareApp);
-        if (rowShareApp != null) Fx.press(rowShareApp);
-        if (rowShareApp != null) rowShareApp.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Fx.morph(v);
-                String appName48 = "";
-                try { appName48 = String.valueOf(getApplicationInfo().loadLabel(getPackageManager())); } catch (Exception e) { appName48 = ""; }
-                Intent send48 = new Intent(Intent.ACTION_SEND);
-                send48.setType("text/plain");
-                send48.putExtra(Intent.EXTRA_TEXT, ShareApp.shareText(appName48));
-                try { startActivity(Intent.createChooser(send48, Lang.t(SettingsActivity.this, "about_share_app"))); }
-                catch (Exception e) { android.widget.Toast.makeText(SettingsActivity.this, Lang.t(SettingsActivity.this, "open_failed"), android.widget.Toast.LENGTH_SHORT).show(); }
             }
         });
         // v4.19: long-press the dhammadownload.com credit line opens
@@ -1445,7 +1422,7 @@ android.view.View settingsStripPrev = findViewById(R.id.nowStripPrev);
                 R.id.btnKeepScreen, R.id.btnThemeAuto, R.id.rowSleep,
                 R.id.btnFx, R.id.btnDataSaver, R.id.btnAutoDl, R.id.autoDlCheckNow,
                 R.id.rowDownloaded, R.id.rowClearData, R.id.rowBackup, R.id.rowRestore, R.id.btnResetAll, R.id.rowTeam, R.id.rowPolicy, R.id.rowWidget,
-                R.id.rowAdChoose, R.id.rowCheckUpdate, R.id.rowShareApp}) {
+                R.id.rowAdChoose, R.id.rowCheckUpdate}) {
             View b = findViewById(id);
             if (b != null) Fx.press(b);
         }
@@ -1700,7 +1677,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                                 .remove("playedTalks").apply();
                         android.widget.Toast.makeText(SettingsActivity.this,
                                 Lang.t(SettingsActivity.this, "toast_played"), android.widget.Toast.LENGTH_SHORT).show();
-                        refreshStatsSection2292(); // v16.15 (slice 2428, D3): the clear wipes playedTalks — without this the new Heard row would keep the pre-clear count until the next return (the :3343 history-clear precedent)
                     }
                 })
                 .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
@@ -3757,7 +3733,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                         ? Lang.t(SettingsActivity.this, "toast_hist_live")
                         : Lang.t(SettingsActivity.this, "toast_hist"),
                 android.widget.Toast.LENGTH_SHORT).show();
-        refreshStatsSection2292(); // v16.04 (slice 2292): the clear wipes listenStats66 but never calls refresh() — without this the section would keep the pre-clear totals until the next return
     }
 
     private void setLabelText(int id, String key) {
@@ -3856,362 +3831,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 + " " + statsNum2292(m) + " " + Lang.t(this, "hs_min");
         if (m > 0) return statsNum2292(m) + " " + Lang.t(this, "hs_min");
         return statsNum2292(s) + " " + Lang.t(this, "hs_sec");
-    }
-
-    private void refreshStatsSection2292() {
-        long total2292 = Prefs.statsTotal(this);
-        int streak2292 = Prefs.statsStreak(this);
-        String[] top2292 = Prefs.statsTopSayadaw(this);
-        int fs2292 = Prefs.fontSize(this);
-        float btn2292 = fs2292 == 0 ? 14 : (fs2292 == 1 ? 16 : 18);
-        float note2292 = fs2292 == 0 ? 12 : (fs2292 == 1 ? 13 : 16);
-        TextView tl2292 = findViewById(R.id.lblStatsTotal);
-        if (tl2292 != null) tl2292.setText(Lang.t(this, "hs_total_label"));
-        TextView tv2292 = findViewById(R.id.statsTotalValue);
-        if (tv2292 != null) {
-            tv2292.setText(statsFmtDur2292(total2292));
-            tv2292.setTextColor(Color.parseColor("#C9A227"));
-            tv2292.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
-        }
-        TextView sl2292 = findViewById(R.id.lblStatsStreak);
-        if (sl2292 != null) sl2292.setText(Lang.t(this, "hs_streak_label"));
-        TextView sv2292 = findViewById(R.id.statsStreakValue);
-        if (sv2292 != null) {
-            sv2292.setText(statsNum2292(streak2292) + " " + Lang.t(this, "hs_days"));
-            sv2292.setTextColor(Color.parseColor("#C9A227"));
-            sv2292.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
-        }
-        // v16.16 (slice 2440, D2): "Longest streak" — the record
-        // behind the current streak row above: the longest run of
-        // consecutive qualifying days in the DAY store (the public
-        // statsLongestStreak reader — no new tracking), formatted
-        // with the section's own statsNum2292 + hs_days, the streak
-        // row's own value shape; always shown, even at 0 (the
-        // total/streak/today/heard rows show 0 the same way — a
-        // record that vanished at 0 would make the row count
-        // unstable across refreshes). The label is layout-static
-        // Burmese (derived from shipped fragments, never hand-typed
-        // — the D1 precedent): no Lang key carries "longest streak",
-        // so no code sets lblStatsLongest. Rides the same
-        // refreshStatsSection2292 funnel (fresh open, every onResume,
-        // every choice tap, clear), so no new call site is needed.
-        TextView lgV2440 = findViewById(R.id.statsLongestValue);
-        if (lgV2440 != null) {
-            lgV2440.setText(statsNum2292(Prefs.statsLongestStreak(this)) + " " + Lang.t(this, "hs_days"));
-            lgV2440.setTextColor(Color.parseColor("#C9A227"));
-            lgV2440.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
-        }
-        // v16.11 (slice 2358, C3): "listened today" — the fourth stat row:
-        // today's seconds from the same per-day store the streak reads
-        // (the public statsDaySeconds reader, no new tracking), formatted
-        // with the section's own statsFmtDur2292; always shown, even at 0
-        // (the total/streak rows show 0 the same way). Read through the
-        // public reader — never the raw store directly.
-        TextView tdL2358 = findViewById(R.id.lblStatsToday);
-        if (tdL2358 != null) tdL2358.setText(Lang.t(this, "hs_today_label"));
-        TextView tdV2358 = findViewById(R.id.statsTodayValue);
-        if (tdV2358 != null) {
-            tdV2358.setText(statsFmtDur2292(Prefs.statsDaySeconds(
-                    this, Prefs.statsDayString())));
-            tdV2358.setTextColor(Color.parseColor("#C9A227"));
-            tdV2358.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
-        }
-        // v16.15 (slice 2428, D3): "Talks heard" — the fifth stat row:
-        // the count of finished talks (playedTalks.size(), the public
-        // statsPlayedCount reader — no new tracking), formatted with
-        // the section's own statsNum2292; always shown, even at 0
-        // (the total/streak/today rows show 0 the same way).
-        TextView hdL2428 = findViewById(R.id.lblStatsHeard);
-        if (hdL2428 != null) hdL2428.setText(Lang.t(this, "hs_heard_label"));
-        TextView hdV2428 = findViewById(R.id.statsHeardValue);
-        if (hdV2428 != null) {
-            hdV2428.setText(statsNum2292(Prefs.statsPlayedCount(this)));
-            hdV2428.setTextColor(Color.parseColor("#C9A227"));
-            hdV2428.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
-        }
-        // v16.16 (slice 2441, D3): "Starred talks" — the
-        // starred-count row: the count of starred talks
-        // (favTalks.size(), the public statsStarredCount
-        // reader — no new tracking), formatted with the
-        // section's own statsNum2292, the Heard row's own
-        // value shape (a bare count, no unit word); always
-        // shown, even at 0 (the total/streak/today/heard rows
-        // show 0 the same way — a count that vanished at 0
-        // would make the row count unstable across refreshes).
-        // The label is layout-static Burmese (derived from
-        // shipped fragments, never hand-typed — the D1/D2
-        // precedent): no Lang key carries "starred talks",
-        // so no code sets lblStatsStarred. Rides the same
-        // refreshStatsSection2292 funnel (fresh open, every
-        // onResume, every choice tap, clear), so no new call
-        // site is needed.
-        TextView stV2441 = findViewById(R.id.statsStarredValue);
-        if (stV2441 != null) {
-            stV2441.setText(statsNum2292(Prefs.statsStarredCount(this)));
-            stV2441.setTextColor(Color.parseColor("#C9A227"));
-            stV2441.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
-        }
-        // v16.17 (slice 2454, D4): "Downloaded talks" — the
-        // downloaded-count row: the count of .mp3 files in
-        // Downloads/Dhamma (the public statsDownloadedCount
-        // reader — the dlDirSignature population, no new
-        // tracking), formatted with the section's own
-        // statsNum2292, the Heard row's own value shape (a
-        // bare count, no unit word); always shown, even at 0
-        // (the total/streak/today/heard/starred rows show 0
-        // the same way — a count that vanished at 0 would
-        // make the row count unstable across refreshes).
-        // The label is layout-static Burmese (derived from
-        // shipped fragments, never hand-typed — the D1/D2
-        // precedent): no Lang key carries "downloaded
-        // talks", so no code sets lblStatsDownloaded. Rides
-        // the same refreshStatsSection2292 funnel (fresh
-        // open, every onResume, every choice tap, clear), so
-        // no new call site is needed. The dir list is one
-        // listFiles call — the same scan the Downloaded
-        // footer does on its 1s tick.
-        TextView dlV2454 = findViewById(R.id.statsDownloadedValue);
-        if (dlV2454 != null) {
-            dlV2454.setText(statsNum2292(Prefs.statsDownloadedCount()));
-            dlV2454.setTextColor(Color.parseColor("#C9A227"));
-            dlV2454.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
-        }
-        // v17.11 (slice 3232, D4): "Bookmarks" -- the saved-
-        // mark count row (Prefs.statsBookmarkCount, both-
-        // forms deduped), label bm_title (12 languages),
-        // always shown even at 0 (the section rule).
-        TextView bmL3232 = findViewById(R.id.lblStatsBookmarks);
-        if (bmL3232 != null) bmL3232.setText(Lang.t(this, "bm_title"));
-        TextView bmV3232 = findViewById(R.id.statsBookmarksValue);
-        if (bmV3232 != null) {
-            bmV3232.setText(statsNum2292(Prefs.statsBookmarkCount(this)));
-            bmV3232.setTextColor(Color.parseColor("#C9A227"));
-            bmV3232.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
-        }
-        // v17.11 (slice 3232, D5): "Playlists" -- the own-
-        // lists count row (Prefs.statsPlaylistCount), label
-        // pl_title (12 languages), always shown even at 0.
-        TextView plL3232 = findViewById(R.id.lblStatsPlaylists);
-        if (plL3232 != null) plL3232.setText(Lang.t(this, "pl_title"));
-        TextView plV3232 = findViewById(R.id.statsPlaylistsValue);
-        if (plV3232 != null) {
-            plV3232.setText(statsNum2292(Prefs.statsPlaylistCount(this)));
-            plV3232.setTextColor(Color.parseColor("#C9A227"));
-            plV3232.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
-        }
-        TextView pl2292 = findViewById(R.id.lblStatsTop);
-        if (pl2292 != null) pl2292.setText(Lang.t(this, "hs_top_label"));
-        TextView pv2292 = findViewById(R.id.statsTopValue);
-        if (pv2292 != null) {
-            pv2292.setText(top2292 == null ? "—" : top2292[0]);
-            pv2292.setTextColor(Color.parseColor("#C9A227"));
-            pv2292.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
-        }
-        TextView ps2292 = findViewById(R.id.statsTopSub);
-        if (ps2292 != null) {
-            String sub2292 = "";
-            if (top2292 != null) {
-                try {
-                    long topSec2834 = Long.parseLong(top2292[1]);
-                    sub2292 = statsFmtDur2292(topSec2834)
-                            // v16.52 (slice 2834, D3): the sub names
-                            // the top sayadaw's share of the total --
-                            // "12h . 34%", the percent behind the
-                            // duration, total2292 already in scope.
-                            // Digits ride statsNum2292 like every
-                            // value in the section; clamped 1..100
-                            // so a real share never reads 0% and a
-                            // store inconsistency never over 100%.
-                            // No new Lang key.
-                            + (total2292 > 0 && topSec2834 > 0
-                                    ? " \u00B7 " + statsNum2292(Math.max(1, Math.min(100,
-                                            Math.round(100f * topSec2834 / total2292)))) + "%"
-                                    : "");
-                } catch (Exception ignored) {}
-            }
-            ps2292.setText(sub2292);
-            // muted, like the downloaded-size note under the Downloaded row
-            // (the sub is a note, not a stat value — only the three
-            // values above are gold).
-            ps2292.setTextColor(Prefs.isNight(this)
-                    ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58"));
-            ps2292.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note2292);
-        }
-        refreshStatsWeekChart2358();
-    }
-
-    // v16.12 (slice 2387, D5): the live 7-day bar grow-in animators —
-    // cancelled at the top of the next chart refresh (over a copy:
-    // cancelling fires onAnimationEnd, which removes from the list),
-    // so a stale animator can never write a height into a detached
-    // bar after the removeAllViews rebuild.
-    private java.util.List<android.animation.ValueAnimator> weekBarAnims2387 =
-            new java.util.ArrayList<android.animation.ValueAnimator>();
-
-    // v16.11 (slice 2358, C4): last-7-days listening bar chart — the
-    // only chart in the app (Spotify Replay / Apple Music listening-
-    // history precedent). Seven bars, oldest left, today rightmost;
-    // heights relative to the week's max, gold like the stat values;
-    // day labels are the EEE weekday in the app's own UI language
-    // (not the device locale). Data is the per-day store the streak
-    // already reads (the public statsDaySeconds reader + the pure
-    // statsPrevDayPure step, no new tracking). Hidden-when-empty:
-    // with nothing listened in 7 days the label and the row go GONE,
-    // so the section never shows an empty chart. Rebuilt on every
-    // refresh (fresh open, every onResume, every choice tap, clear).
-    private void refreshStatsWeekChart2358() {
-        android.widget.TextView wl2358 = findViewById(R.id.lblStatsWeek);
-        android.widget.LinearLayout wc2358 = findViewById(R.id.statsWeekChart);
-        if (wl2358 == null || wc2358 == null) return;
-        String[] days2358 = new String[7];
-        long[] secs2358 = new long[7];
-        long max2358 = 0;
-        String d2358 = Prefs.statsDayString();
-        for (int i = 6; i >= 0; i--) {
-            days2358[i] = d2358;
-            long s2358 = (d2358 == null || d2358.length() == 0) ? 0
-                    : Prefs.statsDaySeconds(this, d2358);
-            secs2358[i] = s2358;
-            if (s2358 > max2358) max2358 = s2358;
-            if (d2358 == null) break;
-            d2358 = Prefs.statsPrevDayPure(d2358);
-        }
-        if (max2358 <= 0) {
-            wl2358.setVisibility(android.view.View.GONE);
-            wc2358.setVisibility(android.view.View.GONE);
-            return;
-        }
-        wl2358.setVisibility(android.view.View.VISIBLE);
-        // v16.45 (slice 2763, D5): the chart label gains the week's total -- the chart was the only stats surface with no readable number (seven bars, weekday labels, no values, no scale) and no week total existed anywhere in the app. The sum is the already-computed 7-day array (the same reader the chart and the Today row use -- no new tracking); the formatter is the section's own duration formatter, so the total formats identically to the other duration stats. The setText sits after the max<=0 early return, so an empty week still shows no label and no total (the chart's own hidden-when-empty rule). No new view, no new Lang key, no layout change; a separate 9th gold row was rejected (it would duplicate the label).
-        long weekTotal2358 = 0;
-        for (int i = 0; i < 7; i++) weekTotal2358 += secs2358[i];
-        wl2358.setText(Lang.t(this, "hs_week_label") + " · " + statsFmtDur2292(weekTotal2358));
-        wc2358.setVisibility(android.view.View.VISIBLE);
-        for (android.animation.ValueAnimator a2387
-                : new java.util.ArrayList<android.animation.ValueAnimator>(weekBarAnims2387)) a2387.cancel();
-        weekBarAnims2387.clear();
-        wc2358.removeAllViews();
-        int fs2358 = Prefs.fontSize(this);
-        float note2358 = fs2358 == 0 ? 12 : (fs2358 == 1 ? 13 : 16);
-        int muted2358 = Prefs.isNight(this)
-                ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58");
-        java.util.Locale loc2358 = statsWeekLocale2358();
-        for (int i = 0; i < 7; i++) {
-            if (days2358[i] == null) continue;
-            android.widget.LinearLayout col2358 =
-                    new android.widget.LinearLayout(this);
-            col2358.setOrientation(android.widget.LinearLayout.VERTICAL);
-            col2358.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            col2358.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
-                    0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            android.widget.FrameLayout zone2358 =
-                    new android.widget.FrameLayout(this);
-            zone2358.setLayoutParams(
-                    new android.widget.LinearLayout.LayoutParams(
-                            android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                            dp2358(64f)));
-            android.view.View bar2358 = new android.view.View(this);
-            float h2358 = secs2358[i] * 64f / (float) max2358;
-            int minPx2387 = dp2358(2f);
-            int barPx2358 = Math.max(minPx2387, dp2358(h2358));
-            bar2358.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
-                    dp2358(20f), minPx2387,
-                    android.view.Gravity.BOTTOM
-                            | android.view.Gravity.CENTER_HORIZONTAL));
-            // v16.53 (slice 2842, D2): rounded bar tops -- the
-            // week bars were square setBackgroundColor blocks
-            // (GradientDrawable = 0 in this file) under the
-            // grow-in, hard square tops while the downloading
-            // bar just became a pill (D1). Top-only 4dp corners
-            // on the 20dp bar, bottom square on the baseline;
-            // same gold, same alpha split. The grow-in writes
-            // height only, so the shape rides the animation.
-            android.graphics.drawable.GradientDrawable barBg2842 =
-                    new android.graphics.drawable.GradientDrawable();
-            barBg2842.setColor(Color.parseColor("#C9A227"));
-            float barR2842 = dp2358(4f);
-            barBg2842.setCornerRadii(new float[]{barR2842, barR2842, barR2842, barR2842, 0f, 0f, 0f, 0f});
-            bar2358.setBackground(barBg2842); if (i < 6) bar2358.setAlpha(0.45f); // v16.49 (slice 2805, D2): past days stepped down, today (index 6) stays full gold
-            growWeekBar2387(bar2358, minPx2387, barPx2358, i);
-            zone2358.addView(bar2358);
-            col2358.addView(zone2358);
-            android.widget.TextView lab2358 = new android.widget.TextView(this);
-            lab2358.setText(statsWeekDay2358(days2358[i], loc2358));
-            lab2358.setTextColor(i == 6 ? 0xFFC9A227 : muted2358); if (i == 6) lab2358.setTypeface(null, android.graphics.Typeface.BOLD); // v16.49 (slice 2805, D2): today's weekday label gold + bold, past days muted
-            lab2358.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note2358);
-            lab2358.setGravity(android.view.Gravity.CENTER);
-            lab2358.setMaxLines(1);
-            lab2358.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            lab2358.setPadding(0, dp2358(4f), 0, 0);
-            col2358.addView(lab2358);
-            wc2358.addView(col2358);
-        }
-    }
-
-    // v16.12 (slice 2387, D5): grow one chart bar from the 2dp floor
-    // to its final height — 300ms Decelerate (the app's melt rhythm),
-    // ~40ms stagger per day (oldest first), so opening Settings plays
-    // the chart instead of flashing it static. A zero-second day sits
-    // at the floor already and gets no animator; the height is written
-    // through layoutParams + requestLayout each frame, so the bar
-    // keeps its BOTTOM|CENTER_HORIZONTAL gravity while it grows.
-    private void growWeekBar2387(final android.view.View bar,
-            int fromPx, int toPx, int dayIndex) {
-        if (bar == null || toPx <= fromPx) return;
-        final android.animation.ValueAnimator anim =
-                android.animation.ValueAnimator.ofInt(fromPx, toPx);
-        anim.setDuration(300);
-        anim.setStartDelay(dayIndex * 40);
-        anim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                bar.getLayoutParams().height = (Integer) a.getAnimatedValue();
-                bar.requestLayout();
-            }
-        });
-        anim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                weekBarAnims2387.remove(a);
-            }
-        });
-        weekBarAnims2387.add(anim);
-        anim.start();
-    }
-
-    // The EEE weekday for one "yyyy-MM-dd" day in the given locale;
-    // "" when the day cannot be parsed (never a crash on a bad store).
-    private String statsWeekDay2358(String day, java.util.Locale loc) {
-        try {
-            java.util.Date dt2358 = new java.text.SimpleDateFormat("yyyy-MM-dd",
-                    java.util.Locale.US).parse(day);
-            return new java.text.SimpleDateFormat("EEE", loc).format(dt2358);
-        } catch (Exception ignored) { return ""; }
-    }
-
-    // The weekday locale follows the app's own UI language (Lang.LANGS
-    // order), not the device locale — a Burmese-UI phone with an
-    // English device locale still shows Burmese day names.
-    private java.util.Locale statsWeekLocale2358() {
-        switch (Lang.index(this)) {
-            case 1: return java.util.Locale.ENGLISH;
-            case 2: return new java.util.Locale("th");
-            case 3: return java.util.Locale.CHINESE;
-            case 4: return new java.util.Locale("vi");
-            case 5: return new java.util.Locale("lo");
-            case 6: return new java.util.Locale("km");
-            case 7: return new java.util.Locale("ms");
-            case 8: return java.util.Locale.JAPANESE;
-            case 9: return java.util.Locale.KOREAN;
-            case 10: return new java.util.Locale("hi");
-            case 11: return new java.util.Locale("es");
-            default: return new java.util.Locale("my");
-        }
-    }
-
-    private int dp2358(float dp) {
-        return Math.round(android.util.TypedValue.applyDimension(
-                android.util.TypedValue.COMPLEX_UNIT_DIP, dp,
-                getResources().getDisplayMetrics()));
     }
 
     private void refreshDownloadedButton53(boolean melt94) {
@@ -4996,10 +4615,10 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // siblings go warm-white and 20sp. They join the loop;
         // day + normal font render exactly as before (the
         // layout values are the day values).
-        int[] labelIds = {R.id.labelLanguage, R.id.labelFont, R.id.labelAltar, R.id.lblRepeat, R.id.lblSleep, R.id.lblStatsTotal, R.id.lblStatsStreak, R.id.lblStatsTop, R.id.lblClearData, R.id.lblVersion, R.id.btnDownloaded, R.id.btnTeam, R.id.btnPolicy, R.id.btnWidget, R.id.labelAdChoose, R.id.lblBackup, R.id.lblRestore, R.id.btnCheckUpdate, R.id.btnShareApp};
+        int[] labelIds = {R.id.labelLanguage, R.id.labelFont, R.id.labelAltar, R.id.lblRepeat, R.id.lblSleep, R.id.lblClearData, R.id.lblVersion, R.id.btnDownloaded, R.id.btnTeam, R.id.btnPolicy, R.id.btnWidget, R.id.labelAdChoose, R.id.lblBackup, R.id.lblRestore, R.id.btnCheckUpdate};
         for (int id : labelIds) { TextView lv = findViewById(id); if (lv != null) { lv.setTextColor(ink); lv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, lbl); } }
         // v12.94: section headers — small muted caps, not card titles.
-        for (int id : new int[]{R.id.secAppearance, R.id.secPlayback, R.id.secStats, R.id.secNoti, R.id.secData, R.id.secAbout}) { TextView hv = findViewById(id); if (hv != null) { hv.setTextColor(muted); hv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note); } }
+        for (int id : new int[]{R.id.secAppearance, R.id.secPlayback, R.id.secNoti, R.id.secData, R.id.secAbout}) { TextView hv = findViewById(id); if (hv != null) { hv.setTextColor(muted); hv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note); } }
         for (int id : new int[]{R.id.notiNote, R.id.autoDlNote, R.id.dataSaverNote, R.id.downloadedSizeNote, R.id.aboutSrc}) { TextView nv = findViewById(id); if (nv != null) { nv.setTextColor(muted); nv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, note); } }
         // v13.35: no second Prefs.fontSize read here — fs above is reused below (was int f).
         // v14.69 (slice 1726): refreshBlockedChannelMark88() is now
@@ -5091,7 +4710,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // runs on create, on return and inside every choice dip).
         setLabelText(R.id.secAppearance, "sec_appearance");
         setLabelText(R.id.secPlayback, "sec_playback");
-        setLabelText(R.id.secStats, "hs_title"); // v16.04 (slice 2292): the stats section title reuses the History screen's own title — no new Lang key
         setLabelText(R.id.secNoti, "sec_noti");
         setLabelText(R.id.secData, "sec_data");
         setLabelText(R.id.secAbout, "sec_about");
@@ -5133,7 +4751,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // v16.67 (slice 2979, D1): the widget/backup/restore
         // chevrons join the recolour loop -- they kept day
         // muted-brown at night beside their now-warm labels.
-        for (int id : new int[]{R.id.fontChevron, R.id.langChevron, R.id.altarChevron, R.id.adChooseChevron, R.id.repeatChevron, R.id.sleepChevron, R.id.downloadedChevron, R.id.clearChevron, R.id.teamChevron, R.id.policyChevron, R.id.checkUpdateChevron, R.id.shareAppChevron, R.id.widgetChevron, R.id.backupChevron, R.id.restoreChevron}) { TextView cv = findViewById(id); if (cv != null) cv.setTextColor(muted); }
+        for (int id : new int[]{R.id.fontChevron, R.id.langChevron, R.id.altarChevron, R.id.adChooseChevron, R.id.repeatChevron, R.id.sleepChevron, R.id.downloadedChevron, R.id.clearChevron, R.id.teamChevron, R.id.policyChevron, R.id.checkUpdateChevron, R.id.widgetChevron, R.id.backupChevron, R.id.restoreChevron}) { TextView cv = findViewById(id); if (cv != null) cv.setTextColor(muted); }
         // v12.94: the long Android-rules paragraph is gone — the note
         // under the notification row appears ONLY while a block is live
         // (v10.86/v12.27), naming the fix; healthy phones see no note
@@ -5144,13 +4762,11 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // flight short on a return refresh, so it is gone.
         setBtnText(R.id.btnDownloaded, "downloaded");
         refreshDownloadedButton53(false); // v14.94: refresh() adopts instantly — themeDip owns the motion on toggle taps (v14.65 rule)
-        refreshStatsSection2292(); // v16.04 (slice 2292): the stats section refreshes with the rest of the screen (fresh open, every onResume, every choice tap)
         setBtnText(R.id.btnResetAll, "reset");
         setLabelText(R.id.aboutSrc, "footer_src");
         setBtnText(R.id.btnTeam, "team_btn");
         setBtnText(R.id.btnPolicy, "policy_btn");
         setBtnText(R.id.btnCheckUpdate, "upd_check");
-        setBtnText(R.id.btnShareApp, "about_share_app"); // v15.47 (slice 1948)
         setBtnText(R.id.btnWidget, "settings_add_widget"); // v15.51 (slice 1970)
         // v16.50 (slice 2814, D2): the widget row now says when
         // the widget already sits on the home screen -- a gold
