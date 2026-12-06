@@ -214,21 +214,6 @@ public class RoomActivity extends Activity {
     // reads it instead of the panel's mid-animation visibility.
     private android.animation.ObjectAnimator toggleDimAnim;
     private boolean drawerOpen = false;
-    // v2.27: Room sheet playing-row pulse — at most one row is ever
-    // playing, so a single animator + its title view is enough (same
-    // model as the library's v2.25 pulse). The poll re-resolves the
-    // visible playing row every 500ms, so a recycled view, a track
-    // change, a pause or a closed sheet is caught at the next tick.
-    private android.animation.ObjectAnimator roomPulse;
-    private android.view.View roomPulseView;
-    // v3.17: pulse-start settle flag — mirrors the v3.16 glow
-    // settle. A pulse title caught mid-fade (alpha < 1) must glide
-    // to 1 before the loop starts, or the loop's first keyframe
-    // (exactly 1f) snaps it there in one frame. While settling,
-    // roomPulseView already points at the title, so the poll's
-    // handover branch skips it and the settle's end action starts
-    // the loop; a pause or a leave clears the flag with the view.
-    private boolean roomPulseSettling = false;
 
     // v16.04 (slice 2296): the live-hairline tick guard — the
     // (url, fraction) the poll last painted on the sounding row,
@@ -284,20 +269,6 @@ public class RoomActivity extends Activity {
     // below the header through the flames, the playGlow and the
     // ▶/⏸ glyph, so the ring never has to carry transport state.
     private View headerPhotoRing;
-    // v15.35 (slice 1846): sounding header ring breath state —
-    // the fields the helpers below own. roomHeaderRingBreath is
-    // the running loop (null when still); roomHeaderRingBreathBg
-    // is the background drawable it writes (the photo is a
-    // child of the ring frame, so the breath animates the
-    // drawable's alpha, never the view's — the portrait stays
-    // solid); roomHeaderRingBreathPending marks a delayed start
-    // still waiting out the 250ms crossfade;
-    // roomHeaderRingBreathGen vetoes a stale delayed start after
-    // a state flip or an onPause cancel.
-    private android.animation.ValueAnimator roomHeaderRingBreath = null;
-    private android.graphics.drawable.Drawable roomHeaderRingBreathBg = null;
-    private boolean roomHeaderRingBreathPending = false;
-    private int roomHeaderRingBreathGen = 0;
     private boolean lastHeaderRing = false;
     // v14.05 (slice 1100): failed state the header ring was last bound
     // against — the ring is three-state now (gold / red / none), so the
@@ -6562,15 +6533,6 @@ if (snd65 >= 0) currentIndex = snd65;
                 if (headerRinging != lastHeaderRing || headerRingFailed != lastHeaderRingFailed) {
                     lastHeaderRing = headerRinging;
                     lastHeaderRingFailed = headerRingFailed;
-                    // v15.35 (slice 1846): the breath owns the outgoing
-                    // background's alpha — cancel it before the
-                    // background is replaced, or its animator would
-                    // keep writing to a detached drawable and the
-                    // restore below would land on the wrong drawable.
-                    // A no-op when no breath runs (first gold, fresh
-                    // instance); the restore puts the old drawable back
-                    // to full alpha for any later reuse.
-                    stopRoomHeaderRingBreath();
                     if (headerPhotoRing != null) {
                         // v14.16 (slice 1670): gold/red/none crossfades
                         // instead of snapping — see Fx.crossfadeRing.
@@ -6578,18 +6540,6 @@ if (snd65 >= 0) currentIndex = snd65;
                                 : headerRinging ? R.drawable.shelf_ring_playing : 0);
                     }
                 }
-                // v15.35 (slice 1846): arm the breath on a gold ring,
-                // stop it anywhere else — the change block above fires
-                // only on a state flip, so this unconditional arm is
-                // the re-arm after an onPause cancel (a hidden view must
-                // not keep animating, and an infinite animator would
-                // pin the dead activity): onResume restarts the 500ms
-                // poll, which re-runs this arm on every tick while the
-                // ring state never moved. A running breath or a pending
-                // start is a no-op; a failed (red) ring never breathes —
-                // an error state must read still, not alive.
-                if (headerRinging && !headerRingFailed) armRoomHeaderRingBreath();
-                else stopRoomHeaderRingBreath();
                 // v1.81: the shrine flames follow the same active
                 // rule as the button — a talk buffering towards play
                 // lights them like a playing one, instead of sitting
@@ -7596,10 +7546,8 @@ if (snd65 >= 0) currentIndex = snd65;
                 // resync had re-pointed the index — a visible
                 // flicker after every background auto-advance
                 // with the Room in the foreground. They now run
-                // here, after all three branches, like the v2.27
-                // pulse block below (whose own comment states
-                // the placement rule: currentIndex is already
-                // corrected here). Same four calls, change-only,
+                // here, after all three branches, so currentIndex
+                // is already corrected. Same four calls, change-only,
                 // nothing between them and the branches reads
                 // repeatMode / shuffleOn or the buttons' state,
                 // so the move changes no other tick behaviour;
@@ -7611,158 +7559,12 @@ if (snd65 >= 0) currentIndex = snd65;
                 refreshRoomFavBtn();
                 refreshRoomShareBtn();
                 refreshRoomRepeatShuffle();
-                // v2.27: Room sheet playing-row pulse — the sheet's
-                // playing row used to sit static in gold while the
-                // Room's own play control breathes (v2.07 glow +
-                // v2.20 pulse) and the library's playing row breathes
-                // (v2.25), so the one list open beside the shrine
-                // felt dead. The playing row's title now breathes
-                // 1.00->0.55 on the same 900ms reverse loop, alpha
-                // only, so the row never shifts. Placed after the
-                // stale/stop branches above, so currentIndex is
-                // already corrected when the service track differs
-                // or stops; driven by the poll's active rule (same
-                // as the button and the flames), not by getView, so
-                // a pause while the sheet sits open stops the pulse
-                // at the next tick without an extra rebind. A rebind
-                // of the still-playing row leaves the running pulse
-                // alone instead of restarting it mid-breath.
-                {
-                    android.view.View pulseTitle = null;
-                    if (roomList != null && roomList.getVisibility() == View.VISIBLE
-                            && active && currentIndex >= 0 && currentIndex < talks.size()) {
-                        int first = roomList.getFirstVisiblePosition();
-                        // v4.98: the pulse used the full-list index
-                        // as a display position, so in a queue-only,
-                        // filter or search view it breathed on the
-                        // wrong row — the display position is the
-                        // mapped one, and a talk with no row here
-                        // (searched out, queue-consumed) pulses
-                        // nothing instead of a stranger's title.
-                        int dpulse = drawerPosOfTalk(currentIndex);
-                        android.view.View row = dpulse >= 0 ? roomList.getChildAt(dpulse - first) : null;
-                        if (row != null) pulseTitle = row.findViewById(R.id.talkTitle);
-                    }
-                    if (pulseTitle != null) {
-                        if (roomPulseView != pulseTitle) {
-                            if (roomPulse != null) roomPulse.cancel();
-                            // v3.13: premium pulse-stop fade — the old
-                            // row's title used to snap back to alpha 1
-                            // from wherever it sat mid-breath (as low
-                            // as 0.55) the moment the track changed,
-                            // a visible pop beside the new row's
-                            // smooth pulse start. It now fades back
-                            // to 1 over 200ms (decelerate, alpha-only,
-                            // on the title alone, never the row), so
-                            // the breath hands over instead of
-                            // cutting. A quick A->B->A handover first
-                            // cancels any fade still running on the
-                            // new pulse title, so the fade (ending
-                            // at 1) never fights the pulse (1->0.55).
-                            // v3.19: clear a running pulse-start
-                            // settle BEFORE cancelling the old
-                            // title's animator — a cancelled
-                            // ViewPropertyAnimator still fires its
-                            // end action, and with the flag and the
-                            // view still set the settle's guard
-                            // passes and starts an infinite loop
-                            // on the stopped title, which the new
-                            // title's own settle guard (roomPulse
-                            // != null) then refuses to replace.
-                            // Clearing first makes that fired end
-                            // action return at once; the new
-                            // title's settle below re-arms the
-                            // flag for itself. The pause branch
-                            // already cleared first; the handover
-                            // and the leave resets did not.
-                            roomPulseSettling = false;
-                            if (roomPulseView != null) {
-                                roomPulseView.animate().cancel();
-                                roomPulseView.animate().alpha(1f).setDuration(200)
-                                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-                            }
-                            roomPulseView = pulseTitle;
-                            pulseTitle.animate().cancel();
-                            // v3.17: premium pulse-start settle — the
-                            // v3.13 handover cancels any fade still
-                            // running on this title (a quick A->B->A
-                            // change leaves it mid-fade back to 1),
-                            // and the loop below starts at exactly
-                            // 1f, so the title snapped from wherever
-                            // the fade had reached straight to 1 in
-                            // one frame — the same snap class v3.16
-                            // fixed on the glow ring. If the title
-                            // is already at 1 the loop starts at once
-                            // as before; otherwise it glides to 1
-                            // over 150ms (decelerate) and the loop
-                            // starts from the settle's end action,
-                            // guarded so a pause or a leave in
-                            // between (which clears the flag and the
-                            // view) never starts a stale loop. The
-                            // poll skips this branch while settling
-                            // because roomPulseView already points
-                            // at the title.
-                            if (pulseTitle.getAlpha() < 0.999f) {
-                                roomPulseSettling = true;
-                                final android.view.View settleTitle = pulseTitle;
-                                pulseTitle.animate().alpha(1f).setDuration(150)
-                                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                                        .withEndAction(new Runnable() {
-                                            @Override public void run() {
-                                                if (!roomPulseSettling || roomPulseView != settleTitle || roomPulse != null) return;
-                                                roomPulseSettling = false;
-                                                roomPulse = android.animation.ObjectAnimator.ofFloat(settleTitle, "alpha", 1f, 0.55f);
-                                                roomPulse.setDuration(900);
-                                                roomPulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-                                                roomPulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-                                                roomPulse.start();
-                                            }
-                                        }).start();
-                            } else {
-                                // v3.17: a settle cancelled by an
-                                // intervening handover must not leave
-                                // the flag true while a loop runs.
-                                roomPulseSettling = false;
-                                roomPulse = android.animation.ObjectAnimator.ofFloat(pulseTitle, "alpha", 1f, 0.55f);
-                                roomPulse.setDuration(900);
-                                roomPulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-                                roomPulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-                                roomPulse.start();
-                            }
-                        }
-                    } else if (roomPulseView != null) {
-                        if (roomPulse != null) roomPulse.cancel();
-                        roomPulse = null;
-                        // v3.13: same pulse-stop fade as the track
-                        // change above — pausing mid-breath used to
-                        // snap the title to 1 in one poll tick while
-                        // the play glow (v2.07) and the wave ripple
-                        // (v2.76) both settle softly. The fade runs
-                        // on the title alone; a closed drawer or a
-                        // scrolled-out row just ends it unseen at 1,
-                        // and onPause/onDestroy still reset instantly.
-                        // v3.17: a pause during a pulse-start settle
-                        // cancels the settle too (same animator
-                        // channel) and clears its flag, so the
-                        // settle's end action never starts a loop
-                        // for a paused row; the fade below still
-                        // lands the title softly at 1.
-                        roomPulseSettling = false;
-                        roomPulseView.animate().cancel();
-                        roomPulseView.animate().alpha(1f).setDuration(200)
-                                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-                        roomPulseView = null;
-                    }
-                }
                 // v16.04 (slice 2296): the sounding row's hairline
                 // is LIVE — the 500ms poll rebinds the drawer only
                 // on a resync/track change (v11.16: steady ticks
                 // never touch the adapter), so a getView-only lift
                 // would freeze the fill at the last rebind and jump
-                // on the next one. The poll already reaches the
-                // sounding row's visible child every tick for the
-                // pulse (v2.27, the block above — drawerPosOfTalk
-                // + getChildAt), so this block repaints the
+                // on the next one. This block repaints the
                 // hairline on the same tick, through the same
                 // mapping, for the foreign row too
                 // (drawerPosOfQueueUrl, the fadeDroppedQueueRow
@@ -8633,80 +8435,7 @@ if (snd65 >= 0) currentIndex = snd65;
         }
     };
 
-    // v15.35 (slice 1846): sounding header ring breath — the
-    // twin of the chooser ring breath (v15.34, slice 1845): the
-    // last sounding ring that sat static while its talk played
-    // (the Main grid card name breathes, v3.13/v3.17; the Room
-    // play glow breathes, v2.07/v2.20; the Library pause icon
-    // breathes, v2.25). The ring breathes 1.00->0.55 on a 900ms
-    // reverse loop, the Library rhythm, while this Room's talk
-    // sounds — visible the moment the user looks at the header
-    // while listening. The photo is a child of the ring frame,
-    // so the loop writes the background drawable's alpha, never
-    // the view's: crossfadeRing paints with a TransitionDrawable
-    // and never touches the view alpha, so the two never fight.
-    // The start waits 260ms (the crossfade is 250ms) so the
-    // breath never dims a fade-in, and the loop drops itself the
-    // moment the background is replaced.
-    private void armRoomHeaderRingBreath() {
-        if (roomHeaderRingBreath != null || roomHeaderRingBreathPending) return;
-        if (headerPhotoRing == null) return;
-        roomHeaderRingBreathPending = true;
-        final int myGen = roomHeaderRingBreathGen;
-        headerPhotoRing.postDelayed(new Runnable() {
-            @Override public void run() {
-                roomHeaderRingBreathPending = false;
-                if (myGen != roomHeaderRingBreathGen) return;
-                if (headerPhotoRing == null) return;
-                if (!lastHeaderRing || lastHeaderRingFailed) return;
-                android.graphics.drawable.Drawable bg = headerPhotoRing.getBackground();
-                if (bg == null) return;
-                roomHeaderRingBreathBg = bg;
-                android.animation.ValueAnimator breath = android.animation.ValueAnimator.ofInt(255, 140);
-                breath.setDuration(900);
-                breath.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-                breath.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-                breath.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-                    @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                        android.graphics.drawable.Drawable cur = roomHeaderRingBreathBg;
-                        if (cur == null || headerPhotoRing == null
-                                || headerPhotoRing.getBackground() != cur) {
-                            // Background replaced (a crossfade) —
-                            // drop the loop; the arm re-starts it
-                            // on the new background if the ring
-                            // is still gold. No gen bump: no
-                            // delayed start can exist while a
-                            // loop runs (the arm returns early).
-                            roomHeaderRingBreath = null;
-                            roomHeaderRingBreathBg = null;
-                            a.cancel();
-                            return;
-                        }
-                        cur.setAlpha(((Integer) a.getAnimatedValue()).intValue());
-                    }
-                });
-                roomHeaderRingBreath = breath;
-                breath.start();
-            }
-        }, 260);
-    }
 
-    private void stopRoomHeaderRingBreath() {
-        if (roomHeaderRingBreath == null && !roomHeaderRingBreathPending) return;
-        roomHeaderRingBreathGen++;
-        roomHeaderRingBreathPending = false;
-        if (roomHeaderRingBreath != null) roomHeaderRingBreath.cancel();
-        roomHeaderRingBreath = null;
-        if (roomHeaderRingBreathBg != null) {
-            // v15.37 (slice 1882): ease out, never snap — the
-            // ring glides back to opaque over 200ms (Fx
-            // easeRingAlphaToOpaque), which always lands
-            // before any re-arm's 260ms delayed start.
-            android.graphics.drawable.Drawable stoppedBg = roomHeaderRingBreathBg;
-            roomHeaderRingBreathBg = null;
-            Fx.easeRingAlphaToOpaque(stoppedBg);
-        }
-    }
 
     // v14.35 (slice 1690): seed the Room sleep line from the no-bind
     // live statics at resume, so a strip -> Room entry with a timer
@@ -13576,7 +13305,7 @@ if (snd67q >= 0) currentIndex = snd67q;
                 armed ? "#C9A227" : "#FFF6E0"));
         // v16.53 (slice 2845, D5): while armed the gold moon also
         // breathes -- alpha 1 <-> 0.65 on a 1200ms reverse loop
-        // (the roomPulse/glowPulse idiom, slower and shallower: a
+        // (the glowPulse idiom, slower and shallower: a
         // bedtime cue, not an alert), so an armed timer reads at a
         // glance even before the countdown line is found. Alpha is
         // a free channel here: the tint lives on the colour
@@ -13600,7 +13329,7 @@ if (snd67q >= 0) currentIndex = snd67q;
     }
 
     // v16.53 (slice 2845, D5): stop the moon breath and restore
-    // alpha 1 -- eased over 200ms on disarm (the roomPulse stop
+    // alpha 1 -- eased over 200ms on disarm (the pulse-stop
     // idiom, never a snap from 0.65), instant on lifecycle exit.
     // A steady disarmed tick (no breath, alpha already 1) is a
     // no-op, so the poll's every-tick disarm call stays free.
@@ -16218,12 +15947,6 @@ if (snd67q >= 0) currentIndex = snd67q;
             if (drawerQueueOnly && !drawerSearching()) {
                 QueueEntry fe = drawerForeignEntry(pos);
                 if (fe != null) {
-                    if (roomPulseView == v.findViewById(R.id.talkTitle)) {
-                        if (roomPulse != null) roomPulse.cancel();
-                        roomPulse = null;
-                        roomPulseSettling = false;
-                        roomPulseView = null;
-                    }
                     // v13.43: row views are looked up per bind — a missing row id skips the bind, never kills the list.
                     TextView fTitle = v.findViewById(R.id.talkTitle);
                     // v15.38 (slice 1888): the stamp is gone — the
@@ -16543,60 +16266,10 @@ if (snd67q >= 0) currentIndex = snd67q;
             if (idxView != null) idxView.setTextSize(
                     android.util.TypedValue.COMPLEX_UNIT_SP, tf == 0 ? 12 : (tf == 1 ? 14 : 16));
             TextView titleView = v.findViewById(R.id.talkTitle);
-            // v2.27: a pulsing title view recycled to another row
-            // must stop at once, not wait for the next 500ms poll
-            // tick — the poll re-arms the pulse on the true playing
-            // row if it is still visible.
-            if (titleView != null && roomPulseView == titleView && talkIdx != playIdx71) {
-                if (roomPulse != null) roomPulse.cancel();
-                roomPulse = null;
-                // v3.17: same flag clear as the pause branch — a
-                // settle on this title ends here with the view, so
-                // its end action must not start a loop later.
-                roomPulseSettling = false;
-                roomPulseView = null;
-                // v15.38 (slice 1888): no 1.0 stamp here any more —
-                // the dim line below (crossfadeTitleDim) owns the
-                // title's alpha now and melts it to the right
-                // target from wherever the cancelled pulse left
-                // it. A stamp would desync the helper's recorded
-                // target and restart the melt on the next rebind.
-            }
-            // v3.46: premium drawer recycled-title fade hygiene,
-            // extending the delivered v3.45 row hygiene to the
-            // channel it explicitly left untouched. The row cancel
-            // above never touches the title view, and the pulse
-            // branch above only handles a title the poll still
-            // tracks (roomPulseView): after a track handover the
-            // OLD title's stop-fade (v3.13, 200ms to alpha 1) runs
-            // untracked — roomPulseView already points at the new
-            // title — so a view recycled mid-fade (scroll inside
-            // that 200ms window) used to carry the fade onto the
-            // new talk: a static non-playing title faded in late
-            // on content that never asked for it, exactly the
-            // recycled-animation class v3.40/v3.45 fixed on the
-            // row channel. A rebind to a non-playing row now
-            // cancels any stale title animator and restores
-            // alpha 1. This never breaks the playing row's own
-            // motion: talkIdx == playIdx71 is skipped, so the
-            // poll's pulse (v2.27), settle (v3.17) and stop-fade
-            // (v3.13) keep owning that title, and a settle
-            // cancelled here already had its flag/view cleared
-            // above, so its end action returns without starting
-            // a loop. The stop-fade carries no end action, so
-            // cancelling it is clean. Visual only; the row
-            // motion, marks, colours and font sizes are untouched.
-            // v7.71: playing identity here is playIdx71 too (see above).
-            // v15.38 (slice 1888): the 1.0 stamp is gone — the
-            // dim line below (crossfadeTitleDim) is now the
-            // title's sole alpha writer. The stamp used to run on
-            // EVERY rebind of a non-playing row, so a melt after
-            // it would restart on the next poll rebind and the row
-            // would breathe 1.0 -> 0.6 forever. The cancel stays:
-            // it kills a stale stop-fade (v3.13) on a recycled
-            // title, and the dim line melts from the alpha the
-            // view actually has. The playing row is skipped here
-            // as before, so the pulse keeps owning its title.
+            // v15.38: the dim line below (crossfadeTitleDim) owns
+            // the title's alpha; cancel any stale title animator
+            // on a non-playing rebind so it cannot leak onto a
+            // recycled row, and let the dim melt from there.
             if (talkIdx != playIdx71 && titleView != null) {
                 titleView.animate().cancel();
             }
@@ -17904,23 +17577,10 @@ if (snd67q >= 0) currentIndex = snd67q;
         // onResume's dim re-arm (from drawerOpen) is never blocked
         // by a finished-then-cancelled entrance.
         if (toggleDimAnim != null) { toggleDimAnim.cancel(); toggleDimAnim = null; }
-        // v2.27: same for the sheet playing-row pulse — a detached
-        // title view must never keep breathing, and the restarted
-        // poll re-arms it on return.
-        if (roomPulse != null) { roomPulse.cancel(); roomPulse = null; }
-        if (roomPulseView != null) { android.view.View pvPause = roomPulseView; roomPulseView = null; roomPulseSettling = false; pvPause.animate().cancel(); pvPause.setAlpha(1f); } // v3.13: cancel a running pulse-stop fade too, so it never writes mid-fade values after the instant reset; v3.19: view + flag cleared BEFORE the cancel, or a cancelled settle's end action fires with its guards still passing and starts a loop on the detached view
         // v2.33: same for a mid-fade ring — a leave during the
         // fade-in/out must not strand it faded, and the restarted
         // poll re-arms it from the service state on return.
         if (playGlow != null) { playGlow.animate().cancel(); playGlow.setScaleX(1f); playGlow.setScaleY(1f); playGlow.setAlpha(1f); playGlow.setVisibility(View.GONE); glowFadingIn = false; glowFadingOut = false; }
-        // v15.35 (slice 1846): same for the header ring breath —
-        // a hidden view must not keep animating, and an infinite
-        // animator would pin the dead activity past a rotation.
-        // The restarted poll re-arms it on return (the
-        // unconditional arm after the ring change block). Every
-        // destroy path passes through onPause, so no separate
-        // onDestroy finish is needed (the retry-fade rule below).
-        stopRoomHeaderRingBreath();
         // v16.53 (slice 2845, D5): same for the sleep-moon breath
         // -- a hidden Room must not keep breathing, and the
         // infinite animator would pin the dead activity past a
@@ -18026,11 +17686,6 @@ if (snd67q >= 0) currentIndex = snd67q;
         // v3.82: defensive — same toggle-dim cancel on destroy, so
         // no dim animator outlives the activity.
         if (toggleDimAnim != null) { toggleDimAnim.cancel(); toggleDimAnim = null; }
-        // v2.27: defensive — the sheet pulse must not outlive the
-        // activity (onPause already cancels it on a normal leave;
-        // a finish without pause still ends it here).
-        if (roomPulse != null) { roomPulse.cancel(); roomPulse = null; }
-        if (roomPulseView != null) { android.view.View pvDestroy = roomPulseView; roomPulseView = null; roomPulseSettling = false; pvDestroy.animate().cancel(); pvDestroy.setAlpha(1f); } // v3.13: cancel a running pulse-stop fade too, so it never writes mid-fade values after the instant reset; v3.19: view + flag cleared BEFORE the cancel, same cancelled-settle end-action guard as onPause
         // v16.53 (slice 2845, D5): defensive -- the moon breath
         // must not outlive the activity (onPause already stops it
         // on a normal leave; a finish without pause still ends it

@@ -1603,20 +1603,6 @@ public class DownloadedActivity extends Activity {
     // the granted branch of onRequestPermissionsResult below, and
     // consumed by the loadList() it triggers (see there).
     private boolean dlPermGrantFade = false;
-    // v2.25: playing-row pulse — at most one row is ever playing,
-    // so a single animator + its view is enough; getView cancels
-    // it whenever that view is rebound non-active or recycled.
-    private android.animation.ObjectAnimator dlPulse = null;
-    private android.view.View dlPulseView = null;
-    // v3.18: pulse-start settle flag — mirrors the Room drawer's
-    // v3.17 settle. An icon caught mid-stop-fade (alpha < 1) must
-    // glide to 1 first, not jump to the pulse loop's first keyframe
-    // (exactly 1f) in one frame. While settling, dlPulseView
-    // already points at the icon, so a rebind of the still-playing
-    // row (dlPulseView == state) leaves it alone and the settle's
-    // end action starts the loop; a pause or a leave clears the
-    // flag with the view.
-    private boolean dlPulseSettling = false;
     // v15.31 (slice 1825): per-path last-shown state glyph — the
     // flip's "last" record, keyed by file path (not by view tag: a
     // recycled view's tag would lie about its file's glyph, so a
@@ -3168,21 +3154,6 @@ public class DownloadedActivity extends Activity {
     // re-loads a face.
     private String dlStripPhotoName = null;
     private boolean lastDlStripPhotoRing = false;
-    // v15.35 (slice 1850): sounding strip ring breath state —
-    // the fields the helpers below own. dlStripPhotoRingBreath
-    // is the running loop (null when still);
-    // dlStripPhotoRingBreathBg is the background drawable
-    // it writes (the photo is a child of the ring frame, so the
-    // breath animates the drawable's alpha, never the view's —
-    // the portrait stays solid);
-    // dlStripPhotoRingBreathPending marks a delayed start
-    // still waiting out the 250ms crossfade;
-    // dlStripPhotoRingBreathGen vetoes a stale delayed start
-    // after a state flip or an onPause cancel.
-    private android.animation.ValueAnimator dlStripPhotoRingBreath = null;
-    private android.graphics.drawable.Drawable dlStripPhotoRingBreathBg = null;
-    private boolean dlStripPhotoRingBreathPending = false;
-    private int dlStripPhotoRingBreathGen = 0;
 
     // v6.02: sayadaw portrait on the library strip — Main's v6.00
     // and Talks' v6.01 mirror, completing portrait parity across
@@ -3222,35 +3193,12 @@ public class DownloadedActivity extends Activity {
                 && AudioService.liveSession && AudioService.liveHasTrack && !AudioService.liveEnded;
         if (ringing != lastDlStripPhotoRing) {
             lastDlStripPhotoRing = ringing;
-            // v15.35 (slice 1850): the breath owns the outgoing
-            // background's alpha — cancel it before the
-            // background is replaced, or its animator would
-            // keep writing to a detached drawable and the
-            // restore below would land on the wrong drawable.
-            // A no-op when no breath runs (first gold, fresh
-            // instance); the restore puts the old drawable back
-            // to full alpha for any later reuse.
-            stopDlStripPhotoRingBreath();
             if (ring != null) {
                 // v14.16 (slice 1670): the ring crossfades in/out
                 // instead of snapping — see Fx.crossfadeRing.
                 Fx.crossfadeRing(ring, ringing ? R.drawable.shelf_ring_playing : 0);
             }
         }
-        // v15.35 (slice 1850): arm the breath on a gold ring,
-        // stop it anywhere else — the change block above fires
-        // only on a state flip, so this unconditional arm is
-        // the re-arm after an onPause cancel (a hidden view must
-        // not keep animating, and an infinite animator would
-        // pin the dead activity): onResume restarts the 1s
-        // refresh (v1.71), which re-runs syncDlStripPhoto on
-        // every tick while the ring state never moved. A running
-        // breath or a pending start is a no-op. The strip ring
-        // has no failed (red) state — gold while sounding,
-        // nothing otherwise — so the arm condition is the ringing
-        // predicate alone.
-        if (ringing) armDlStripPhotoRingBreath();
-        else stopDlStripPhotoRingBreath();
         // v16.50 (slice 2817, D5): strip EQ badge parity --
         // Main's strip dances its bars on the photo corner
         // (v16.44); this strip now wears the same pill. The
@@ -3284,84 +3232,7 @@ public class DownloadedActivity extends Activity {
         });
     }
 
-    // v15.35 (slice 1850): sounding strip ring breath — the
-    // twin of the Main strip ring breath (v15.35, slice 1847),
-    // the Talks strip ring breath (v15.35, slice 1848) and the
-    // Settings strip ring breath (v15.35, slice 1849): the
-    // Downloaded strip is the surface a listener stares at
-    // while browsing downloads mid-talk, and its gold ring only
-    // ever crossfaded in and sat still while its talk played.
-    // The ring now breathes 1.00->0.55 on a 900ms reverse loop,
-    // the Library rhythm, while the session sounds — visible
-    // the moment the user looks at the strip while browsing
-    // the library. The photo is a child of the ring frame, so
-    // the loop writes the background drawable's alpha, never
-    // the view's: crossfadeRing paints with a TransitionDrawable
-    // and never touches the view alpha, so the two never fight.
-    // The start waits 260ms (the crossfade is 250ms) so the
-    // breath never dims a fade-in, and the loop drops itself
-    // the moment the background is replaced. The strip ring has
-    // no failed (red) state — gold while sounding, nothing
-    // otherwise — so the breath condition is the ringing
-    // predicate alone.
-    private void armDlStripPhotoRingBreath() {
-        if (dlStripPhotoRingBreath != null || dlStripPhotoRingBreathPending) return;
-        final android.view.View ring = findViewById(R.id.nowStripPhotoRing);
-        if (ring == null) return;
-        dlStripPhotoRingBreathPending = true;
-        final int myGen = dlStripPhotoRingBreathGen;
-        ring.postDelayed(new Runnable() {
-            @Override public void run() {
-                dlStripPhotoRingBreathPending = false;
-                if (myGen != dlStripPhotoRingBreathGen) return;
-                if (!lastDlStripPhotoRing) return;
-                android.graphics.drawable.Drawable bg = ring.getBackground();
-                if (bg == null) return;
-                dlStripPhotoRingBreathBg = bg;
-                android.animation.ValueAnimator breath = android.animation.ValueAnimator.ofInt(255, 140);
-                breath.setDuration(900);
-                breath.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-                breath.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-                breath.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-                    @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                        android.graphics.drawable.Drawable cur = dlStripPhotoRingBreathBg;
-                        if (cur == null || ring.getBackground() != cur) {
-                            // Background replaced (a crossfade) —
-                            // drop the loop; the arm re-starts it
-                            // on the new background if the ring
-                            // is still gold. No gen bump: no
-                            // delayed start can exist while a
-                            // loop runs (the arm returns early).
-                            dlStripPhotoRingBreath = null;
-                            dlStripPhotoRingBreathBg = null;
-                            a.cancel();
-                            return;
-                        }
-                        cur.setAlpha(((Integer) a.getAnimatedValue()).intValue());
-                    }
-                });
-                dlStripPhotoRingBreath = breath;
-                breath.start();
-            }
-        }, 260);
-    }
 
-    private void stopDlStripPhotoRingBreath() {
-        if (dlStripPhotoRingBreath == null && !dlStripPhotoRingBreathPending) return;
-        dlStripPhotoRingBreathGen++;
-        dlStripPhotoRingBreathPending = false;
-        if (dlStripPhotoRingBreath != null) dlStripPhotoRingBreath.cancel();
-        dlStripPhotoRingBreath = null;
-        if (dlStripPhotoRingBreathBg != null) {
-            // v15.37 (slice 1882): ease out, never snap — the
-            // ring glides back to opaque over 200ms (Fx
-            // easeRingAlphaToOpaque), which always lands
-            // before any re-arm's 260ms delayed start.
-            android.graphics.drawable.Drawable stoppedBg = dlStripPhotoRingBreathBg;
-            dlStripPhotoRingBreathBg = null;
-            Fx.easeRingAlphaToOpaque(stoppedBg);
-        }
-    }
 
     // v4.40: real mini-player on the library, the same strip as
     // Main (v4.15/v4.30) and Talks (v4.31) — the library was the
@@ -4616,10 +4487,6 @@ public class DownloadedActivity extends Activity {
     // the title and the hairline melt beside it. The strip glyph
     // already flips (v14.20) and the Room play glyph already
     // dips/swaps/rises (v3.20).
-    // Returns true when a dip-swap-rise started (the pulse block
-    // below must then defer the pulse start to the rise end — the
-    // flip owns the icon's alpha until then, and the v2.25 pulse
-    // loop writing the same property would fight the dip).
     // First sighting of a path sets instantly (the list pour owns
     // the entrance) and cancels any flip still running on the
     // recycled view, so a stale dip can never swap a glyph onto
@@ -4632,8 +4499,8 @@ public class DownloadedActivity extends Activity {
     // A view whose text disagrees with a settled glyph (a flip
     // cancelled by a recycle mid-dip) is corrected instantly, but
     // never while a flip is running on that view.
-    private boolean flipDlStateGlyph(android.widget.TextView state, String path, boolean active) {
-        if (state == null) return false;
+    private void flipDlStateGlyph(android.widget.TextView state, String path, boolean active) {
+        if (state == null) return;
         String glyph = active ? "⏸" : "▶";
         String last = dlStateGlyphByPath.get(path);
         if (last == null) {
@@ -4641,45 +4508,17 @@ public class DownloadedActivity extends Activity {
             if (aObj instanceof android.animation.Animator) ((android.animation.Animator) aObj).cancel();
             state.setText(glyph);
             dlStateGlyphByPath.put(path, glyph);
-            return false;
+            return;
         }
         if (glyph.equals(last)) {
             Object aObj = state.getTag(R.id.dlStateGlyphAnim);
             boolean flipRunning = aObj instanceof android.animation.Animator;
             if (!flipRunning && !glyph.equals(state.getText().toString())) state.setText(glyph);
-            return false;
+            return;
         }
         dlStateGlyphByPath.put(path, glyph);
-        // The pulse loop (dlPulse) writes this same icon's alpha —
-        // cancel it before the dip starts, or the two
-        // ObjectAnimators fight per frame. Only when this view owns
-        // the pulse; the stopping / handover branches below repeat
-        // the cancel harmlessly. The v3.18 settle flag goes with it
-        // (the flip's rise is the settle now).
-        if (dlPulseView == state) {
-            if (dlPulse != null) dlPulse.cancel();
-            dlPulse = null;
-            dlPulseView = null;
-            dlPulseSettling = false;
-        }
-        final android.widget.TextView icon = state;
-        Fx.flipDlStateGlyph(state, glyph, new Runnable() {
-            @Override public void run() {
-                // Rise end: start the pulse loop, but only if this
-                // icon is still the claimed pulse view and no loop
-                // is running — a pause during the flip cleared the
-                // claim (stopping branch below), a handover claimed
-                // another icon, a leave/destroy cleared it too.
-                if (dlPulseView != icon || dlPulse != null) return;
-                dlPulseSettling = false;
-                dlPulse = android.animation.ObjectAnimator.ofFloat(icon, "alpha", 1f, 0.55f);
-                dlPulse.setDuration(900);
-                dlPulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-                dlPulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-                dlPulse.start();
-            }
-        });
-        return true;
+        Fx.flipDlStateGlyph(state, glyph, null);
+        return;
     }
 
     private void fadeSoundingDlRow() {
@@ -7915,34 +7754,11 @@ public class DownloadedActivity extends Activity {
         if (suppressDlSharePause || suppressPermPause92) AppForeground.scheduleBackgroundCheck(this, 10000);
         else AppForeground.scheduleBackgroundCheck(this);
         refreshHandler.removeCallbacks(refreshRunnable);
-        // v15.35 (slice 1850): same for the strip ring breath —
-        // a hidden view must not keep animating, and an infinite
-        // animator would pin the dead activity past a rotation.
-        // The restarted tick re-arms it on return (the
-        // unconditional arm after the ring change block in
-        // syncDlStripPhoto). Every destroy path passes
-        // through onPause, so no separate onDestroy finish is
-        // needed.
-        stopDlStripPhotoRingBreath();
         // v10.09: stop listening while hidden — onResume re-registers.
         if (libDlCompleteRegistered && libDlCompleteReceiver != null) {
             try { unregisterReceiver(libDlCompleteReceiver); } catch (Exception ignored) {}
             libDlCompleteRegistered = false;
         }
-        // v2.25: stop the playing-row pulse with the poll — a
-        // detached view must never keep breathing, and onResume's
-        // reload rebinds the playing row, which restarts it.
-        if (dlPulse != null) dlPulse.cancel();
-        dlPulse = null;
-        // v3.14: onPause still resets instantly (like the Room's
-        // v3.13 reset) but cancels a running stop-fade first, so no
-        // mid-fade value is ever written after the reset.
-        // v3.18: also clears a running pulse-start settle, so its
-        // end action never starts a loop on a detached view.
-        // v3.19: view + flag cleared BEFORE the cancel, or a
-        // cancelled settle's end action fires with its guards
-        // still passing and starts a loop on the detached view.
-        if (dlPulseView != null) { android.view.View pvPause = dlPulseView; dlPulseView = null; dlPulseSettling = false; pvPause.animate().cancel(); pvPause.setAlpha(1f); }
         // v1.73: background playback off pauses here too — the Room
         // has had this guard since v1.71, but leaving the library
         // kept playing even with the setting off. Same guard: not on
@@ -8000,16 +7816,6 @@ public class DownloadedActivity extends Activity {
         GlassBlur.detach(findViewById(R.id.nowStrip));
         GlassBlur.detach(findViewById(R.id.searchDl));
         refreshHandler.removeCallbacks(refreshRunnable);
-        // v2.25: same pulse stop as onPause (destroy without pause
-        // must not leak the infinite animator either).
-        if (dlPulse != null) dlPulse.cancel();
-        dlPulse = null;
-        // v3.14: cancel a running stop-fade with the pulse, so a
-        // destroy mid-fade never writes to a detached view.
-        // v3.18: also clears a running pulse-start settle.
-        // v3.19: view + flag cleared BEFORE the cancel, same
-        // cancelled-settle end-action guard as onPause.
-        if (dlPulseView != null) { android.view.View pvDestroy = dlPulseView; dlPulseView = null; dlPulseSettling = false; pvDestroy.animate().cancel(); }
         // v1.85: same guard as the Room's onDestroy — unbinding after
         // the service already died (onServiceDisconnected does not
         // clear bound) threw instead of ending quietly.
@@ -11446,11 +11252,8 @@ public class DownloadedActivity extends Activity {
                             || (service.isBuffering() && !service.isHoldPaused()))
                     && e.file.getAbsolutePath().equals(service.getCurrentUrl());
             // v15.31 (slice 1825): the state icon flips instead of
-            // snapping — see flipDlStateGlyph below. The returned flag
-            // drives the pulse block: a flip in flight owns the icon's
-            // alpha until its rise ends, so the pulse start waits.
-            boolean dlStateFlipped25 = state != null
-                    && flipDlStateGlyph(state, e.file.getAbsolutePath(), active);
+            // snapping — see flipDlStateGlyph below.
+            if (state != null) flipDlStateGlyph(state, e.file.getAbsolutePath(), active);
             // v2.01: the state icon sat at a fixed 22sp while the row
             // title (14/16/20) and size line (12/13/16) beside it
             // followed the font size — oversized on သေး, undersized
@@ -11462,143 +11265,6 @@ public class DownloadedActivity extends Activity {
             // Gold at night, maroon by day, like the main grid's star.
             if (state != null) state.setTextColor(night ? android.graphics.Color.parseColor("#C9A227")
                     : android.graphics.Color.parseColor("#7A2E1F"));
-            // v2.25: playing-row pulse — the library's playing row
-            // used to flip ▶/⏸ statically while the Room's playing
-            // control breathes (v2.07 glow + v2.20 pulse), so the one
-            // other surface showing a live playing state felt dead.
-            // The ⏸ icon now breathes 1.00→0.55 on a 900ms reverse
-            // loop (same language as the Room glow, text-safe: no
-            // scale, so the row never shifts). The 1s poll rebinds
-            // only on a playing/active change, so a pause or track
-            // change reaches this branch and stops the pulse; a
-            // recycled view is caught the same way, since its next
-            // bind runs here with a different active flag. A rebind
-            // of the still-playing row leaves the running pulse
-            // alone instead of restarting it mid-breath.
-            if (state != null && active) {
-                if (dlPulseView != state) {
-                    if (dlPulse != null) dlPulse.cancel();
-                    // v3.14: premium library pulse-stop fade, mirroring
-                    // the Room drawer's v3.13 fade — the old row's ⏸
-                    // icon used to snap back to alpha 1 from wherever
-                    // it sat mid-breath (as low as 0.55) the moment
-                    // the track changed, a visible pop beside the new
-                    // row's smooth pulse start. It now fades back to
-                    // 1 over 200ms (decelerate, alpha-only, icon
-                    // alone, never the row), so the breath hands over
-                    // instead of cutting. A quick A->B->A handover
-                    // first cancels any fade still running on the new
-                    // pulse icon before the pulse starts (below), so
-                    // the fade (ending at 1) never fights the pulse
-                    // (1->0.55). A fade running on an icon recycled
-                    // to another row simply settles to 1 within
-                    // 200ms, which is the resting alpha of every
-                    // non-playing icon anyway.
-                    // v3.19: same ordering fix as the Room
-                    // drawer's handover — clear a running
-                    // pulse-start settle BEFORE cancelling the
-                    // old icon's animator, or the cancelled
-                    // settle's end action fires with its guards
-                    // still passing and starts an infinite loop
-                    // on the stopped icon, which the new icon's
-                    // own settle guard (dlPulse != null) then
-                    // refuses to replace.
-                    dlPulseSettling = false;
-                    if (dlPulseView != null) {
-                        dlPulseView.animate().cancel();
-                        dlPulseView.animate().alpha(1f).setDuration(200)
-                                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-                    }
-                    state.animate().cancel();
-                    dlPulseView = state;
-                    // v15.31 (slice 1825): a flip in flight owns this
-                    // icon's alpha until its rise ends — the rise-end
-                    // runnable in flipDlStateGlyph (above) starts the
-                    // pulse loop there, so the settle / loop start
-                    // below must wait: starting the loop now would
-                    // write the same alpha property the dip is
-                    // animating. The flag marks the pulse as pending,
-                    // so a rebind of the still-playing row
-                    // (dlPulseView == state) leaves it alone and a
-                    // pause during the flip clears it (the stopping
-                    // branch below, via the flip method) before the
-                    // rise end can start a loop for a paused row.
-                    // A flip never fires on the first sighting of a
-                    // path (instant set), so the common fresh-play
-                    // path below runs exactly as before.
-                    if (!dlStateFlipped25) {
-                    // v3.18: premium library pulse-start settle,
-                    // mirroring the Room drawer's v3.17 settle — a
-                    // quick A->B->A file change leaves the
-                    // returning icon mid-stop-fade back to 1 (the
-                    // v3.14 fade runs 200ms), and the handover
-                    // above cancels that fade and used to start
-                    // the pulse loop whose first keyframe is
-                    // exactly 1f, so the icon snapped from
-                    // wherever the fade had reached straight to 1
-                    // in one frame. The icon now settles instead:
-                    // if it sits below 1 it glides to 1 over 150ms
-                    // (decelerate) and the loop starts from the
-                    // settle's end action; an icon already at 1
-                    // starts its loop at once as before, so the
-                    // common path gains no delay. Guards mirroring
-                    // v3.17: a rebind of the still-playing row
-                    // while settling does nothing (dlPulseView ==
-                    // state), a pause during the settle clears
-                    // the flag and still fades the icon softly to
-                    // 1, a recycled view or a leave clears the
-                    // settling flag with the view, and a second
-                    // handover mid-settle cancels the old settle
-                    // and either settles or starts the new icon
-                    // directly with the flag cleared.
-                    if (state.getAlpha() < 0.999f) {
-                        dlPulseSettling = true;
-                        final android.view.View settleIcon = state;
-                        state.animate().alpha(1f).setDuration(150)
-                                .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                                .withEndAction(new Runnable() {
-                                    @Override public void run() {
-                                        if (!dlPulseSettling || dlPulseView != settleIcon || dlPulse != null) return;
-                                        dlPulseSettling = false;
-                                        dlPulse = android.animation.ObjectAnimator.ofFloat(settleIcon, "alpha", 1f, 0.55f);
-                                        dlPulse.setDuration(900);
-                                        dlPulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-                                        dlPulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-                                        dlPulse.start();
-                                    }
-                                }).start();
-                    } else {
-                        dlPulseSettling = false;
-                        dlPulse = android.animation.ObjectAnimator.ofFloat(state, "alpha", 1f, 0.55f);
-                        dlPulse.setDuration(900);
-                        dlPulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-                        dlPulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-                        dlPulse.start();
-                    }
-                    } // v15.31 (slice 1825): end of the no-flip pulse start — a flip in flight defers it to the rise end (see the claim above).
-                }
-            } else if (state != null && dlPulseView == state) {
-                if (dlPulse != null) dlPulse.cancel();
-                dlPulse = null;
-                dlPulseView = null;
-                // v3.18: a pause during a pulse-start settle
-                // cancels the settle too (same animator
-                // channel) and clears its flag, so the
-                // settle's end action never starts a loop
-                // for a paused row; the fade below still
-                // lands the icon softly at 1.
-                dlPulseSettling = false;
-                // v3.14: same pulse-stop fade as the track change
-                // above — pausing mid-breath used to snap the icon
-                // to 1 in one rebind while the Room's play glow
-                // (v2.07) and wave ripple (v2.76) both settle softly.
-                // Runs once: dlPulseView is null after this, so a
-                // later rebind never restarts it, and a quick
-                // resume cancels it via the handover guard above.
-                state.animate().cancel();
-                state.animate().alpha(1f).setDuration(200)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-            }
             // v1.99: the per-row delete button kept its default size
             // while every other action button scaled in v1.98 — same
             // 14/16/18 action-button step as the header buttons.

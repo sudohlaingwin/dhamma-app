@@ -155,18 +155,8 @@ public class MainActivity extends Activity {
     // service bind: Main deliberately never binds (v1.81), and the
     // nav Player button already reads lastName/lastKind this way.
     private String mainReturnAnchorName = null;
-    // v3.99: sounding-card pulse state — the running animator + the
-    // name view it breathes on, so a recycled view never keeps
-    // another sayadaw's breath (same one-pulse model as the library
-    // row v2.25 / Room sheet v2.27). v11.78: the sayadaw-name field
-    // is gone — it was written, never read; identity is by view.
-    private android.animation.ObjectAnimator mainPulse = null;
-    private android.view.View mainPulseView = null;
-    // v15.32 (slice 1831): the pulse-start settle flag — see
-    // startMainPulseOn below (the Room v3.17 shape).
-    private boolean mainPulseSettling = false;
-    private android.os.Handler mainPulseHandler = new android.os.Handler();
-    private Runnable mainPulseTick = null;
+    private android.os.Handler mainSyncHandler = new android.os.Handler();
+    private Runnable mainSyncTick = null;
     // v11.15: ended state the grid rows were last bound against —
     // the tick never rebinds the grid, so without this the v11.15
     // mark gate above would only correct on a scroll/return
@@ -743,7 +733,7 @@ public class MainActivity extends Activity {
             applyThemeAndFont();
         }
         glideToChangedSayadawOnReturn();
-        startMainPulseTick();
+        startMainSyncTick();
         // v10.08: listen for download completions while foreground —
         // card-only hook (Main has no rows to rescan; its strip
         // already ticks every second). On fire, the guarded refresh
@@ -1115,130 +1105,9 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { return null; }
     }
 
-    // v15.32 (slice 1831): premium breath-stop ease + pulse-start
-    // settle — the Room's v3.13/v3.17 pair, restated for the Main
-    // grid. stopMainPulse used to cancel the 900ms breath and
-    // setAlpha(1f) in one frame, so a talk ending, a session
-    // clearing or a sayadaw switch while Main sat on top snapped
-    // the sounding card's name from wherever it sat mid-breath
-    // (as low as 0.55) straight to full alpha — a visible pop
-    // beside the tile crossfade (v14.31) and the name-colour melt
-    // (v15.31), which both move on that same beat. The stopped
-    // name now glides back to 1 over 200ms (decelerate,
-    // alpha-only, on the name alone), so the breath hands over
-    // instead of cutting. The start settle below closes the
-    // restart half: a loop starting on a name still mid-glide
-    // (a quick A->B->A handover) used to snap it to 1 through
-    // the loop's own first value. mainPulseSettling guards the
-    // settle's end action, so a stop in between never starts a
-    // stale loop; the flag is cleared BEFORE any animator cancel
-    // (the v3.19 ordering — a cancelled ViewPropertyAnimator
-    // still fires its end action). Visual only; the pulse shape
-    // (900ms, REVERSE, INFINITE, 1f->0.55f) and every stop/start
-    // call site are untouched.
-    private void startMainPulseOn(android.view.View v) {
-        mainPulseView = v;
-        mainPulseSettling = false;
-        v.animate().cancel();
-        if (v.getAlpha() < 0.999f) {
-            mainPulseSettling = true;
-            final android.view.View settleView = v;
-            v.animate().alpha(1f).setDuration(150)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                    .withEndAction(new Runnable() {
-                        @Override public void run() {
-                            if (!mainPulseSettling || mainPulseView != settleView || mainPulse != null) return;
-                            mainPulseSettling = false;
-                            mainPulse = android.animation.ObjectAnimator.ofFloat(settleView, "alpha", 1f, 0.55f);
-                            mainPulse.setDuration(900);
-                            mainPulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-                            mainPulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-                            mainPulse.start();
-                        }
-                    }).start();
-        } else {
-            mainPulseSettling = false;
-            mainPulse = android.animation.ObjectAnimator.ofFloat(v, "alpha", 1f, 0.55f);
-            mainPulse.setDuration(900);
-            mainPulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-            mainPulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-            mainPulse.start();
-        }
-    }
 
-    private void stopMainPulse() {
-        if (mainPulse != null) mainPulse.cancel();
-        mainPulse = null;
-        mainPulseSettling = false;
-        if (mainPulseView != null) {
-            android.view.View stopped = mainPulseView;
-            stopped.animate().cancel();
-            stopped.animate().alpha(1f).setDuration(200)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-        }
-        mainPulseView = null;
-    }
 
-    private void armMainPulseFor(android.view.View nameView, String name) {
-        // v4.29: a finished talk is not sounding — the card kept
-        // breathing after an autoplay-off end, because the v3.99
-        // rule counts a paused session as live. Gate the pulse
-        // only (glides still use soundingSayadawName untouched):
-        // a replay clears liveEnded and the breath resumes.
-        if (AudioService.liveEnded) {
-            if (mainPulseView == nameView) stopMainPulse();
-            return;
-        }
-        // v11.94: visual helper — a library session breathes
-        // its card too (see soundingSayadawNameVisual).
-        String sounding = soundingSayadawNameVisual();
-        if (sounding != null && sounding.equals(name)) {
-            if (mainPulseView != nameView) {
-                stopMainPulse();
-                startMainPulseOn(nameView);
-            }
-        } else if (mainPulseView == nameView) {
-            stopMainPulse();
-        }
-    }
 
-    private void syncMainPulseFromVisibleCards() {
-        // v4.29: same finished-talk pulse gate as armMainPulseFor
-        // above — the 1s tick stops a breath the bind cannot see
-        // ending (a talk finishing while Main sat on top).
-        if (AudioService.liveEnded) { stopMainPulse(); return; }
-        // v11.94: visual helper — the tick keeps a library
-        // session's breath alive, not only a Room one.
-        String sounding = soundingSayadawNameVisual();
-        if (sounding == null || gridView == null) { stopMainPulse(); return; }
-        android.view.View found = null;
-        for (int i = 0; i < gridView.getChildCount(); i++) {
-            android.view.View child = gridView.getChildAt(i);
-            if (child == null) continue;
-            android.view.View nv = child.findViewById(R.id.name);
-            if (nv instanceof android.widget.TextView) {
-                // v11.03: the playing card's name text carried the v5.44
-                // "▶ " mark until v15.33 (slice 1838 retired it — the
-                // EQ badge owns the sounding mark now), so a plain
-                // equals() here never matched the very card the bind
-                // had just armed — the first 1s tick then stopped the
-                // breath it was meant to keep alive, and the sounding
-                // card went still a second after it started pulsing
-                // until the next rebind. Strip the mark before
-                // comparing, so the tick keeps the pulse the bind
-                // armed; the strip stays as a defensive guard for
-                // the ⚠ / buffering word that still rides as text.
-                String t = ((android.widget.TextView) nv).getText().toString();
-                if (t.startsWith("▶ ")) t = t.substring(2);
-                if (sounding.equals(t)) { found = nv; break; }
-            }
-        }
-        if (found == null) { stopMainPulse(); return; }
-        if (mainPulseView != found) {
-            stopMainPulse();
-            startMainPulseOn(found);
-        }
-    }
 
     // v4.12: the Mp3 Player nav item glows gold while a Room session
     // is live (same live rule as the sounding-card breath: live
@@ -2005,13 +1874,12 @@ public class MainActivity extends Activity {
         dlg.show();
     }
 
-    private void startMainPulseTick() {
-        if (mainPulseTick != null) return;
-        mainPulseTick = new Runnable() {
+    private void startMainSyncTick() {
+        if (mainSyncTick != null) return;
+        mainSyncTick = new Runnable() {
             @Override public void run() {
-                if (mainPulseTick == null) return;
+                if (mainSyncTick == null) return;
                 try {
-                    syncMainPulseFromVisibleCards();
                     syncNavPlayerLiveTint(cachedNight ? android.graphics.Color.parseColor("#FFF6E0")
                             : android.graphics.Color.parseColor("#3B2314"),
                             android.graphics.Color.parseColor("#C9A227"));
@@ -2066,23 +1934,22 @@ public class MainActivity extends Activity {
                     }
                 } finally {
                     // v11.78: a throw above used to abort the re-post
-                    // and freeze the strip/pulse/nav tint for the rest
+                    // and freeze the strip/nav tint for the rest
                     // of the visible session (v11.76 Talks twin) —
                     // the re-post now always runs; the null guard
                     // keeps a tick stopped mid-run from resurrecting.
-                    if (mainPulseTick != null) mainPulseHandler.postDelayed(this, 1000);
+                    if (mainSyncTick != null) mainSyncHandler.postDelayed(this, 1000);
                 }
             }
         };
-        mainPulseHandler.post(mainPulseTick);
+        mainSyncHandler.post(mainSyncTick);
     }
 
-    private void stopMainPulseTick() {
-        if (mainPulseTick != null) {
-            mainPulseHandler.removeCallbacks(mainPulseTick);
-            mainPulseTick = null;
+    private void stopMainSyncTick() {
+        if (mainSyncTick != null) {
+            mainSyncHandler.removeCallbacks(mainSyncTick);
+            mainSyncTick = null;
         }
-        stopMainPulse();
     }
 
     // v1.81: report the leave + schedule the background check — this
@@ -2098,10 +1965,8 @@ public class MainActivity extends Activity {
         // and can never fire a glide on its onResume.
         mainReturnAnchorName = getSharedPreferences("dhamma", MODE_PRIVATE)
                 .getString("lastName", "");
-        // v3.99: never strand the sounding-card breath on a hidden
-        // view — the tick stops with the screen, like the library
-        // pulse stop on its onPause (v2.25).
-        stopMainPulseTick();
+        // The 1s sync tick stops with the screen.
+        stopMainSyncTick();
         // v15.98 (slice 2255): the strip ring is gone on his order — no breath to stop here.
         // v10.08: stop listening while hidden — onResume re-registers.
         if (mainDlCompleteRegistered && mainDlCompleteReceiver != null) {
@@ -4358,8 +4223,8 @@ public class MainActivity extends Activity {
             // already safe (ImageLoader.load null-guards its target).
             TextView nameView = v.findViewById(R.id.name);
             // v5.44: explicit now-playing mark on the grid card — the
-            // sounding sayadaw already breathes (armMainPulseFor
-            // below), but a pulse alone never names the state: a
+            // sounding sayadaw is marked gold, but colour alone
+            // never names the state: a
             // listener glancing at the home grid could not tell
             // which card is playing without watching for motion,
             // while the Talks chooser marks its playing row outright
@@ -4444,7 +4309,7 @@ public class MainActivity extends Activity {
             if (nameView != null) Fx.crossfadeTextColor(nameView, gridPlaying ? Color.parseColor("#C9A227")
                     : (night ? Color.parseColor("#FFF6E0") : Color.parseColor("#3B2314")));
             if (nameView != null) nameView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, GridViewMode.nameSizeSp(false, cachedNameSize));
-            if (nameView != null) armMainPulseFor(nameView, s.name);
+            if (nameView != null) nameView.setAlpha(1f); // v17.34 cleanup: sounding name is static gold, no pulse
             // v15.33 (slice 1838): live EQ badge on the sounding card's photo — the last now-playing surface with a static mark: the chooser rows dance their bars (v15.29/15.30), the drawer rows dance theirs, the Library row pulses (v2.25) and the Room breathes (v3.99), but the grid card only ever wore a static "▶ " prefix + gold name. The badge is the same EqBarsView (gold, 3 bars, 180ms ramp in, 180ms ease-down on pause — v15.32) in a dark pill on the photo's bottom-right corner, like the playing indicator on album art: it dances while the talk sounds, rests low and equal while paused, and melts in/out with the sounding flip through Fx.crossfadeEqBadge (the v15.25 crossfadeEqSlot record pattern, single view — no number to swap here). setPlaying is idempotent, so a tick rebind of the same sounding card never restarts the dance; the badge owns only its own alpha/visibility, so the entrance pour (alpha+scale on the card), the press squash (scale on the card root) and the tile crossfade (background) never fight it. A recycled card rebinds its badge on every bind, so the badge can never leak onto another sayadaw.
             android.view.View eqBadge = v.findViewById(R.id.eqBadge);
             com.h2h.dhamma.EqBarsView eqBars = eqBadge == null ? null : (com.h2h.dhamma.EqBarsView) eqBadge.findViewById(R.id.eqBars);

@@ -1176,20 +1176,6 @@ public class TalksActivity extends Activity {
     // tap-to-top/long-press and the photo's ImageLoader bind are
     // untouched.
     private android.view.View talksHeaderPhotoRing = null;
-    // v15.34 (slice 1845): sounding header ring breath state —
-    // the fields the helpers below own. chooserRingBreath is
-    // the running loop (null when still); chooserRingBreathBg
-    // is the background drawable it writes (the photo is a
-    // child of the ring frame, so the breath animates the
-    // drawable's alpha, never the view's — the portrait stays
-    // solid); chooserRingBreathPending marks a delayed start
-    // still waiting out the 250ms crossfade;
-    // chooserRingBreathGen vetoes a stale delayed start after
-    // a state flip or an onPause cancel.
-    private android.animation.ValueAnimator chooserRingBreath = null;
-    private android.graphics.drawable.Drawable chooserRingBreathBg = null;
-    private boolean chooserRingBreathPending = false;
-    private int chooserRingBreathGen = 0;
     // v15.30 (slice 1816): shared-element open from the Main grid
     // — the grid photo grows into this chooser's header portrait.
     // True only when the intent carries sharedPhoto (set by
@@ -3448,20 +3434,6 @@ public class TalksActivity extends Activity {
     // guard, mirrored, so the 1s tick never re-loads a face.
     private String talksStripPhotoName = null;
     private boolean lastTalksStripPhotoRing = false;
-    // v15.35 (slice 1848): sounding strip ring breath state —
-    // the fields the helpers below own. talksStripPhotoRingBreath is
-    // the running loop (null when still); talksStripPhotoRingBreathBg
-    // is the background drawable it writes (the photo is a
-    // child of the ring frame, so the breath animates the
-    // drawable's alpha, never the view's — the portrait stays
-    // solid); talksStripPhotoRingBreathPending marks a delayed start
-    // still waiting out the 250ms crossfade;
-    // talksStripPhotoRingBreathGen vetoes a stale delayed start after
-    // a state flip or an onPause cancel.
-    private android.animation.ValueAnimator talksStripPhotoRingBreath = null;
-    private android.graphics.drawable.Drawable talksStripPhotoRingBreathBg = null;
-    private boolean talksStripPhotoRingBreathPending = false;
-    private int talksStripPhotoRingBreathGen = 0;
     // v4.61: resume-strip mode (Main's v4.60 continue strip,
     // mirrored) — true while the chooser strip shows a dead
     // session's saved spot instead of a live track, so the
@@ -4829,14 +4801,6 @@ public class TalksActivity extends Activity {
         super.onPause();
         talksResumed = false; // v13.24 (T2): the landing's resumed read
         stopTalksStripTick(); // v4.31: never tick a detached strip
-        // v15.35 (slice 1848): same for the strip ring breath —
-        // a hidden view must not keep animating, and an infinite
-        // animator would pin the dead activity past a rotation.
-        // The restarted tick re-arms it on return (the
-        // unconditional arm after the ring change block in
-        // syncTalksStripPhoto). Every destroy path passes through
-        // onPause, so no separate onDestroy finish is needed.
-        stopTalksStripPhotoRingBreath();
         // v10.07: stop listening while hidden — onResume re-registers.
         if (talksDlCompleteRegistered && talksDlCompleteReceiver != null) {
             try { unregisterReceiver(talksDlCompleteReceiver); } catch (Exception ignored) {}
@@ -4847,22 +4811,6 @@ public class TalksActivity extends Activity {
         // suppressSharePause above); every other leave keeps 600ms.
         if (suppressSharePause) AppForeground.scheduleBackgroundCheck(this, 10000);
         else AppForeground.scheduleBackgroundCheck(this);
-        // v2.79: same for a mid-fade-out Talks retry — a leave
-        // during the 200ms fade must finish it to its intended
-        // GONE state at full alpha, not strand it half-faded; a
-        // steady visible retry (a real failure, no fade running)
-        // is left alone, so returning to the chooser still offers
-        // the retry. Every destroy path passes through onPause,
-        // so no separate onDestroy finish is needed.
-        // v15.34 (slice 1845): stop the header ring breath on
-        // leave — a hidden view must not keep animating, and an
-        // infinite animator would pin the dead activity past a
-        // rotation. onResume's refreshFavHeader re-arms it on
-        // return (the unconditional arm in
-        // updateChooserHeaderRing). Every destroy path passes
-        // through onPause, so no separate onDestroy finish is
-        // needed (the talksRetryFade rule below).
-        stopChooserRingBreath();
         if (talksRetryFade != null) {
             boolean wasHiding = talksRetryFadeHiding;
             talksRetryFade.cancel(); talksRetryFade = null; talksRetryFadeHiding = false;
@@ -5728,15 +5676,6 @@ public class TalksActivity extends Activity {
         if (ringing != lastChooserHeaderRing || ringFailed != lastChooserHeaderRingFailed) {
             lastChooserHeaderRing = ringing;
             lastChooserHeaderRingFailed = ringFailed;
-            // v15.34 (slice 1845): the breath owns the outgoing
-            // background's alpha — cancel it before the
-            // background is replaced, or its animator would
-            // keep writing to a detached drawable and the
-            // restore below would land on the wrong drawable.
-            // A no-op when no breath runs (first gold, fresh
-            // instance); the restore puts the old drawable back
-            // to full alpha for any later reuse.
-            stopChooserRingBreath();
             if (talksHeaderPhotoRing != null) {
                 // v14.16 (slice 1670): gold/red/none crossfades
                 // instead of snapping — see Fx.crossfadeRing.
@@ -5744,93 +5683,9 @@ public class TalksActivity extends Activity {
                         : ringing ? R.drawable.shelf_ring_playing : 0);
             }
         }
-        // v15.34 (slice 1845): arm the breath on a gold ring,
-        // stop it anywhere else — the change block above fires
-        // only on a state flip, so this unconditional arm is
-        // the re-arm after an onPause cancel (a hidden view must
-        // not keep animating, and an infinite animator would
-        // pin the dead activity): onResume's refreshFavHeader
-        // re-runs this method on every return while the ring
-        // state never moved. A running breath or a pending start
-        // is a no-op; a failed (red) ring never breathes — an
-        // error state must read still, not alive.
-        if (ringing && !ringFailed) armChooserRingBreath();
-        else stopChooserRingBreath();
     }
 
-    // v15.34 (slice 1845): sounding header ring breath — the
-    // last sounding ring that sat static while its talk played
-    // (the Main grid card name breathes, v3.13/v3.17; the Room
-    // play glow breathes, v2.07/v2.20; the Library pause icon
-    // breathes, v2.25). The ring breathes 1.00->0.55 on a 900ms
-    // reverse loop, the Library rhythm, while a talk in this
-    // list sounds — visible the moment the user browses a
-    // sounding sayadaw's list. The photo is a child of the
-    // ring frame, so the loop writes the background drawable's
-    // alpha, never the view's: crossfadeRing paints with a
-    // TransitionDrawable and never touches the view alpha, so
-    // the two never fight. The start waits 260ms (the crossfade
-    // is 250ms) so the breath never dims a fade-in, and the
-    // loop drops itself the moment the background is replaced.
-    private void armChooserRingBreath() {
-        if (chooserRingBreath != null || chooserRingBreathPending) return;
-        if (talksHeaderPhotoRing == null) return;
-        chooserRingBreathPending = true;
-        final int myGen = chooserRingBreathGen;
-        talksHeaderPhotoRing.postDelayed(new Runnable() {
-            @Override public void run() {
-                chooserRingBreathPending = false;
-                if (myGen != chooserRingBreathGen) return;
-                if (talksHeaderPhotoRing == null) return;
-                if (!lastChooserHeaderRing || lastChooserHeaderRingFailed) return;
-                android.graphics.drawable.Drawable bg = talksHeaderPhotoRing.getBackground();
-                if (bg == null) return;
-                chooserRingBreathBg = bg;
-                android.animation.ValueAnimator breath = android.animation.ValueAnimator.ofInt(255, 140);
-                breath.setDuration(900);
-                breath.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-                breath.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-                breath.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-                    @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                        android.graphics.drawable.Drawable cur = chooserRingBreathBg;
-                        if (cur == null || talksHeaderPhotoRing == null
-                                || talksHeaderPhotoRing.getBackground() != cur) {
-                            // Background replaced (a crossfade) —
-                            // drop the loop; the arm re-starts it
-                            // on the new background if the ring
-                            // is still gold. No gen bump: no
-                            // delayed start can exist while a
-                            // loop runs (the arm returns early).
-                            chooserRingBreath = null;
-                            chooserRingBreathBg = null;
-                            a.cancel();
-                            return;
-                        }
-                        cur.setAlpha(((Integer) a.getAnimatedValue()).intValue());
-                    }
-                });
-                chooserRingBreath = breath;
-                breath.start();
-            }
-        }, 260);
-    }
 
-    private void stopChooserRingBreath() {
-        if (chooserRingBreath == null && !chooserRingBreathPending) return;
-        chooserRingBreathGen++;
-        chooserRingBreathPending = false;
-        if (chooserRingBreath != null) chooserRingBreath.cancel();
-        chooserRingBreath = null;
-        if (chooserRingBreathBg != null) {
-            // v15.37 (slice 1882): ease out, never snap — the
-            // ring glides back to opaque over 200ms (Fx
-            // easeRingAlphaToOpaque), which always lands
-            // before any re-arm's 260ms delayed start.
-            android.graphics.drawable.Drawable stoppedBg = chooserRingBreathBg;
-            chooserRingBreathBg = null;
-            Fx.easeRingAlphaToOpaque(stoppedBg);
-        }
-    }
 
     private void refreshFavHeader() {
         updateChooserHeaderRing(); // v13.89 (slice 1081): the ring rides the header refresh, never a steady tick
@@ -6106,34 +5961,12 @@ public class TalksActivity extends Activity {
                 && AudioService.liveSession && AudioService.liveHasTrack && !AudioService.liveEnded;
         if (ringing != lastTalksStripPhotoRing) {
             lastTalksStripPhotoRing = ringing;
-            // v15.35 (slice 1848): the breath owns the outgoing
-            // background's alpha — cancel it before the
-            // background is replaced, or its animator would
-            // keep writing to a detached drawable and the
-            // restore below would land on the wrong drawable.
-            // A no-op when no breath runs (first gold, fresh
-            // instance); the restore puts the old drawable back
-            // to full alpha for any later reuse.
-            stopTalksStripPhotoRingBreath();
             if (ring != null) {
                 // v14.16 (slice 1670): the ring crossfades in/out
                 // instead of snapping — see Fx.crossfadeRing.
                 Fx.crossfadeRing(ring, ringing ? R.drawable.shelf_ring_playing : 0);
             }
         }
-        // v15.35 (slice 1848): arm the breath on a gold ring,
-        // stop it anywhere else — the change block above fires
-        // only on a state flip, so this unconditional arm is
-        // the re-arm after an onPause cancel (a hidden view must
-        // not keep animating, and an infinite animator would
-        // pin the dead activity): onResume restarts the 1s tick,
-        // which re-runs syncTalksStripPhoto on every tick while the
-        // ring state never moved. A running breath or a pending
-        // start is a no-op. The strip ring has no failed (red)
-        // state — gold while sounding, nothing otherwise — so
-        // the arm condition is the ringing predicate alone.
-        if (ringing) armTalksStripPhotoRingBreath();
-        else stopTalksStripPhotoRingBreath();
         // v16.50 (slice 2817, D5): strip EQ badge parity --
         // Main's strip dances its bars on the photo corner
         // (v16.44); this strip now wears the same pill. The
@@ -6167,83 +6000,7 @@ public class TalksActivity extends Activity {
         });
     }
 
-    // v15.35 (slice 1848): sounding strip ring breath — the
-    // twin of the Main strip ring breath (v15.35, slice 1847),
-    // the chooser ring breath (v15.34, slice 1845) and the
-    // Room header ring breath (v15.35, slice 1846): the
-    // chooser strip is the surface a listener stares at while
-    // browsing one sayadaw's talks, and its gold ring only ever
-    // crossfaded in and sat still while its talk played. The
-    // ring now breathes 1.00->0.55 on a 900ms reverse loop, the
-    // Library rhythm, while the session sounds — visible the
-    // moment the user looks at the strip while browsing. The
-    // photo is a child of the ring frame, so the loop writes
-    // the background drawable's alpha, never the view's:
-    // crossfadeRing paints with a TransitionDrawable and never
-    // touches the view alpha, so the two never fight. The start
-    // waits 260ms (the crossfade is 250ms) so the breath never
-    // dims a fade-in, and the loop drops itself the moment the
-    // background is replaced. The strip ring has no failed
-    // (red) state — gold while sounding, nothing otherwise —
-    // so the breath condition is the ringing predicate alone.
-    private void armTalksStripPhotoRingBreath() {
-        if (talksStripPhotoRingBreath != null || talksStripPhotoRingBreathPending) return;
-        final android.view.View ring = findViewById(R.id.nowStripPhotoRing);
-        if (ring == null) return;
-        talksStripPhotoRingBreathPending = true;
-        final int myGen = talksStripPhotoRingBreathGen;
-        ring.postDelayed(new Runnable() {
-            @Override public void run() {
-                talksStripPhotoRingBreathPending = false;
-                if (myGen != talksStripPhotoRingBreathGen) return;
-                if (!lastTalksStripPhotoRing) return;
-                android.graphics.drawable.Drawable bg = ring.getBackground();
-                if (bg == null) return;
-                talksStripPhotoRingBreathBg = bg;
-                android.animation.ValueAnimator breath = android.animation.ValueAnimator.ofInt(255, 140);
-                breath.setDuration(900);
-                breath.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-                breath.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-                breath.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-                    @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                        android.graphics.drawable.Drawable cur = talksStripPhotoRingBreathBg;
-                        if (cur == null || ring.getBackground() != cur) {
-                            // Background replaced (a crossfade) —
-                            // drop the loop; the arm re-starts it
-                            // on the new background if the ring
-                            // is still gold. No gen bump: no
-                            // delayed start can exist while a
-                            // loop runs (the arm returns early).
-                            talksStripPhotoRingBreath = null;
-                            talksStripPhotoRingBreathBg = null;
-                            a.cancel();
-                            return;
-                        }
-                        cur.setAlpha(((Integer) a.getAnimatedValue()).intValue());
-                    }
-                });
-                talksStripPhotoRingBreath = breath;
-                breath.start();
-            }
-        }, 260);
-    }
 
-    private void stopTalksStripPhotoRingBreath() {
-        if (talksStripPhotoRingBreath == null && !talksStripPhotoRingBreathPending) return;
-        talksStripPhotoRingBreathGen++;
-        talksStripPhotoRingBreathPending = false;
-        if (talksStripPhotoRingBreath != null) talksStripPhotoRingBreath.cancel();
-        talksStripPhotoRingBreath = null;
-        if (talksStripPhotoRingBreathBg != null) {
-            // v15.37 (slice 1882): ease out, never snap — the
-            // ring glides back to opaque over 200ms (Fx
-            // easeRingAlphaToOpaque), which always lands
-            // before any re-arm's 260ms delayed start.
-            android.graphics.drawable.Drawable stoppedBg = talksStripPhotoRingBreathBg;
-            talksStripPhotoRingBreathBg = null;
-            Fx.easeRingAlphaToOpaque(stoppedBg);
-        }
-    }
 
     // v14.71 (slice 1729): the Talks resume strip's title melts on a
     // structural change instead of snapping — the 1s stripTick re-runs

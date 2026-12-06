@@ -1333,63 +1333,6 @@ public class Fx {
 
 
 
-    // v15.37 (slice 1882): the sounding ring breath now eases out on
-    // stop — the last snap in the ring family. All seven ring breaths
-    // (chooser header 1845, Room header 1846, Main/Talks/Settings/
-    // Downloaded strips 1847-1850, shelf chip 1851) animate the ring
-    // drawable 255 -> 140 over 900ms REVERSE INFINITE, and every stop
-    // cancelled the loop and setAlpha(255) in one frame — a talk
-    // ending or a pause snapped the gold ring from wherever it sat
-    // mid-breath (as low as 0.55) straight to full alpha, the same
-    // pop slice 1831 eased out of the sounding card's name breath
-    // and slice 1826 eased out of the EQ bars. The ring now glides
-    // back to opaque over 200ms (Decelerate, the Library pause
-    // rhythm), so the breath hands over instead of cutting. 200ms is
-    // deliberately shorter than the 260ms delayed start every arm
-    // posts: a re-arm's runnable always lands after the ease has
-    // finished, and a stop inside the wait vetoes the start by gen —
-    // so no settle is needed on the restart half (the 1831 settle
-    // exists because the card pulse starts at once; the ring breath
-    // never does). The helper owns the animator per drawable
-    // (WeakHashMap, the crossfadeTextColor discipline): a repeated
-    // call cancels the in-flight ease first — map entry removed
-    // BEFORE the cancel, so the cancelled animator's end skips its
-    // stale stamp (v14.42) — and the end stamps 255 only while its
-    // animator is still current. A background replaced mid-ease (a
-    // crossfade) strands the write on the detached drawable, which
-    // is invisible; the new background is fresh at 255. Visual only;
-    // every stop call site and every arm is untouched.
-    private static java.util.WeakHashMap<android.graphics.drawable.Drawable, android.animation.ValueAnimator> ringEaseOutAnim =
-            new java.util.WeakHashMap<android.graphics.drawable.Drawable, android.animation.ValueAnimator>();
-    public static void easeRingAlphaToOpaque(final android.graphics.drawable.Drawable bg) {
-        if (bg == null) return;
-        android.animation.ValueAnimator old = ringEaseOutAnim.remove(bg);
-        if (old != null) old.cancel();
-        int from = bg.getAlpha();
-        if (from >= 255) return;
-        final android.animation.ValueAnimator anim =
-                android.animation.ValueAnimator.ofInt(from, 255);
-        anim.setDuration(200);
-        anim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        ringEaseOutAnim.put(bg, anim);
-        anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                bg.setAlpha(((Integer) a.getAnimatedValue()).intValue());
-            }
-        });
-        anim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                // cancel() fires onAnimationEnd too: only the
-                // still-current animator may stamp the exact target.
-                if (ringEaseOutAnim.get(bg) == anim) {
-                    bg.setAlpha(255);
-                    ringEaseOutAnim.remove(bg);
-                }
-            }
-        });
-        anim.start();
-    }
-
     // v15.36 (slice 1861): the listened title dim melts instead of
     // snapping — the last snap in the listened-flip transition on
     // the Talks chooser and Library rows (colour v15.30, hairline
