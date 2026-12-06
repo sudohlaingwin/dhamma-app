@@ -2013,394 +2013,42 @@ public class Fx {
         stripGlideUrl = url;
     }
 
-    // v14.20 (slice 1674): the strip glyph used to swap instantly —
-    // all six strips set the toggle with a bare setText(livePlaying
-    // ? ⏸ : ▶) on the 1s tick, while the Room's own play button
-    // already fades its icon on every flip (playGlyphFade) and the
-    // tap already morphs (Fx.morph in every toggle click handler).
-    // Now the strip glyph flips the Room's way: dip the glyph's
-    // alpha to 0 over 90ms, swap the text at the dip, fade the new
-    // glyph back over 180ms. Change-only (the last glyph rides on
-    // the view's own tag, so a steady 1s tick never re-animates);
-    // first sighting sets instantly (no dip on first paint, the
-    // v14.19 glide rule); alpha-only, so it never fights the
-    // tap-time morph that owns scale on this same view; a rapid
-    // double-tap cancels the in-flight flip first, restores alpha
-    // 1, and the next tick retries from the still-recorded old
-    // glyph (the record moves only at the swap, never upfront).
-    // The animator rides on the view's own tags (see ids.xml), so
-    // it dies with the view. The 12 resume-strip ▶ writes stay
-    // instant one-shots — the live tick takes over the moment a
-    // session is live.
+    // v17.89 cleanup: strip glyph swaps instantly (loop-added
+    // v14.20 dip/flip removed — elderly-first, calmer strip).
     public static void flipStripGlyph(android.widget.TextView tg, boolean playing) {
         if (tg == null) return;
-        String glyph = playing ? "\u23F8\uFE0E" : "▶";
-        Object lastObj = tg.getTag(R.id.stripGlyphLast);
-        String last = lastObj instanceof String ? (String) lastObj : null;
-        if (glyph.equals(last)) return;
-        Object aObj = tg.getTag(R.id.stripGlyphAnim);
-        if (aObj instanceof android.animation.Animator) ((android.animation.Animator) aObj).cancel();
-        if (last == null) {
-            tg.setText(glyph);
-            tg.setTag(R.id.stripGlyphLast, glyph);
-            return;
-        }
-        final android.widget.TextView v = tg;
-        final String next = glyph;
-        android.animation.ObjectAnimator dip =
-                android.animation.ObjectAnimator.ofFloat(v, "alpha", v.getAlpha(), 0f);
-        dip.setDuration(90);
-        dip.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        dip.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                if (v.getTag(R.id.stripGlyphAnim) != a) return;
-                v.setText(next);
-                v.setTag(R.id.stripGlyphLast, next);
-                android.animation.ObjectAnimator rise =
-                        android.animation.ObjectAnimator.ofFloat(v, "alpha", 0f, 1f);
-                rise.setDuration(180);
-                rise.setInterpolator(new android.view.animation.DecelerateInterpolator());
-                rise.addListener(new android.animation.AnimatorListenerAdapter() {
-                    @Override public void onAnimationEnd(android.animation.Animator a2) {
-                        if (v.getTag(R.id.stripGlyphAnim) == a2) {
-                            v.setTag(R.id.stripGlyphAnim, null);
-                            v.setAlpha(1f);
-                        }
-                    }
-                    @Override public void onAnimationCancel(android.animation.Animator a2) {
-                        if (v.getTag(R.id.stripGlyphAnim) == a2) {
-                            v.setTag(R.id.stripGlyphAnim, null);
-                            v.setAlpha(1f);
-                        }
-                    }
-                });
-                v.setTag(R.id.stripGlyphAnim, rise);
-                rise.start();
-            }
-            @Override public void onAnimationCancel(android.animation.Animator a) {
-                if (v.getTag(R.id.stripGlyphAnim) == a) {
-                    v.setTag(R.id.stripGlyphAnim, null);
-                    v.setAlpha(1f);
-                }
-            }
-        });
-        tg.setTag(R.id.stripGlyphAnim, dip);
-        dip.start();
+        tg.setAlpha(1f);
+        tg.setText(playing ? "\u23F8\uFE0E" : "▶");
     }
 
-    // v15.31 (slice 1825): the library row's ▶/⏸ state icon flips
-    // instead of snapping — the last transport glyph in the app that
-    // still snapped (the strip glyph flips, v14.20; the Room play
-    // glyph dips/swaps/rises, v3.20). Same 90ms dip / swap at the
-    // bottom / 180ms rise as the strip flip, same DecelerateInterpolator.
-    // The caller (DownloadedActivity.flipDlStateGlyph) owns the "last"
-    // record per file path — this helper takes no last-glyph tag, because
-    // a recycled view's tag would lie about its file's glyph — so it
-    // always flips when called, and the caller decides whether a flip
-    // is due. The generation guard is the v3.20 lesson: a cancelled
-    // dip still fires its end action, so the gen is bumped BEFORE
-    // every cancel and a stale end action returns without swapping
-    // text or running onRiseEnd; the tag-identity check is the
-    // flipStripGlyph second guard. A v3.14 stop-fade or v3.18 settle
-    // on this same icon (the ViewPropertyAnimator channel) is
-    // cancelled first, or it would fight the dip per frame; the
-    // flip's own rise lands at alpha 1, so no fade-back is owed.
-    // onRiseEnd runs only when the gen is still current — the
-    // caller uses it to start the v2.25 pulse loop once the flip
-    // has handed the alpha back. Null onRiseEnd means no post-rise
-    // work (the departing row's flip).
+    // v17.89 cleanup: library row glyph swaps instantly
+    // (loop-added v15.31 dip/flip removed); onRiseEnd still runs.
     public static void flipDlStateGlyph(final android.widget.TextView v,
             final String glyph, final Runnable onRiseEnd) {
         if (v == null || glyph == null) return;
-        Object gObj = v.getTag(R.id.dlStateGlyphGen);
-        int gen = (gObj instanceof Integer) ? ((Integer) gObj).intValue() + 1 : 1;
-        v.setTag(R.id.dlStateGlyphGen, Integer.valueOf(gen));
-        Object aObj = v.getTag(R.id.dlStateGlyphAnim);
-        if (aObj instanceof android.animation.Animator) ((android.animation.Animator) aObj).cancel();
         v.animate().cancel();
-        final int myGen = gen;
-        final android.widget.TextView tv = v;
-        final String next = glyph;
-        final Runnable after = onRiseEnd;
-        android.animation.ObjectAnimator dip =
-                android.animation.ObjectAnimator.ofFloat(tv, "alpha", tv.getAlpha(), 0f);
-        dip.setDuration(90);
-        dip.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        dip.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                if (tv.getTag(R.id.dlStateGlyphAnim) != a) return;
-                Object gg = tv.getTag(R.id.dlStateGlyphGen);
-                if (!(gg instanceof Integer) || ((Integer) gg).intValue() != myGen) return;
-                tv.setText(next);
-                android.animation.ObjectAnimator rise =
-                        android.animation.ObjectAnimator.ofFloat(tv, "alpha", 0f, 1f);
-                rise.setDuration(180);
-                rise.setInterpolator(new android.view.animation.DecelerateInterpolator());
-                rise.addListener(new android.animation.AnimatorListenerAdapter() {
-                    @Override public void onAnimationEnd(android.animation.Animator a2) {
-                        if (tv.getTag(R.id.dlStateGlyphAnim) != a2) return;
-                        Object gg2 = tv.getTag(R.id.dlStateGlyphGen);
-                        if (!(gg2 instanceof Integer) || ((Integer) gg2).intValue() != myGen) return;
-                        tv.setTag(R.id.dlStateGlyphAnim, null);
-                        tv.setAlpha(1f);
-                        if (after != null) after.run();
-                    }
-                    @Override public void onAnimationCancel(android.animation.Animator a2) {
-                        if (tv.getTag(R.id.dlStateGlyphAnim) == a2) {
-                            tv.setTag(R.id.dlStateGlyphAnim, null);
-                            tv.setAlpha(1f);
-                        }
-                    }
-                });
-                tv.setTag(R.id.dlStateGlyphAnim, rise);
-                rise.start();
-            }
-            @Override public void onAnimationCancel(android.animation.Animator a) {
-                if (tv.getTag(R.id.dlStateGlyphAnim) == a) {
-                    tv.setTag(R.id.dlStateGlyphAnim, null);
-                    tv.setAlpha(1f);
-                }
-            }
-        });
-        v.setTag(R.id.dlStateGlyphAnim, dip);
-        dip.start();
+        v.setAlpha(1f);
+        v.setText(glyph);
+        if (onRiseEnd != null) onRiseEnd.run();
     }
 
-    // v14.21 (slice 1675): the strip title/sub used to swap instantly —
-    // all six strips set them with bare setText on the 1s tick, while
-    // the Room's own title already pours on a talk change (v2.22/
-    // v2.70 fade + rise) and the strip's own glyph now flips (v14.20)
-    // and its bar glides (v14.19). Now the title and the sub fade the
-    // glyph's way: dip the alpha to 0 over 90ms, swap the text at the
-    // dip, fade the new text back over 180ms. Keyed on TALK IDENTITY
-    // (the Room URL, or the library path), not on the text: both
-    // composed strings change every second while the talk is the
-    // same — the title's sleep countdown (M:SS) and in-progress
-    // count, the sub's live clock (mm:ss / mm:ss) — so a text-keyed
-    // fade would re-animate on every tick. Same-identity ticks write
-    // instantly (clock and suffixes land at once, never a stale
-    // second); an identity change dips + swaps + rises. First
-    // sighting sets instantly (no dip on first paint, the v14.19/
-    // v14.20 rule); alpha-only, so it never fights the strip
-    // slide-in/out (v14.14), which owns the strip container while
-    // this owns the two text views inside it; a rapid double-tap
-    // cancels the in-flight fade first, restores alpha 1, and the
-    // next tick retries from the still-recorded old identity (the
-    // record moves only at the swap, never upfront). A steady tick
-    // landing mid-fade returns without writing, so a clock update
-    // can never flicker the text under the dip — the next tick
-    // refreshes it. The animator + last identity ride on the
-    // view's own tags (see ids.xml), so they die with the view.
-    // The resume-strip one-shot writes stay instant — static setup
-    // while the strip itself slides in; the live tick takes over
-    // the moment a session is live.
-    // v15.38 (slice 1887): strip the live-ticking parts of a composed
-    // strip string so structural forms can be compared — the title's
-    // sleep countdown after 😴 (with optional ⏸) ticks every second,
-    // and the sub's clock suffix (" · M:SS / M:SS", or the remaining
-    // " · −M:SS") ticks every second; everything else in the
-    // composition is structure: ★/⬇ flips, sleep appearing,
-    // pausing, ending or firing, ⏳ N, · ◈ N, · ended. The sleep
-    // clock sits mid-string (⏳/◈/ended follow it), so the 1884
-    // sleep-line trailing-time strip cannot see it — the clock is cut
-    // out in place and the mark survives, so countdown <-> pause and
-    // countdown -> bare mark still read as form changes. Only the
-    // comparison uses the stripped form; the view always shows the
-    // full text, clocks included.
-    public static String stripStripLive(String s) {
-        if (s == null) return "";
-        String r = s.replaceAll("😴( ⏸)? \\d+(:\\d{2}){1,2}", "😴$1");
-        r = r.replaceFirst("\\s*\u00b7\\s*\\d+(:\\d{2}){1,2}\\s*/\\s*\\d+(:\\d{2}){1,2}$", "");
-        r = r.replaceFirst("\\s*\u00b7\\s*\u2212\\d+(:\\d{2}){1,2}$", "");
-        return r;
-    }
 
+    // v17.89 cleanup: strip title/sub write instantly
+    // (loop-added v14.21 dip/fade + v15.38 melt removed).
     public static void fadeStripText(android.widget.TextView v, String text, String identity) {
         if (v == null) return;
-        Object lastObj = v.getTag(R.id.stripTextLast);
-        String last = lastObj instanceof String ? (String) lastObj : null;
-        if (identity == last || (identity != null && identity.equals(last))) {
-            Object aObj0 = v.getTag(R.id.stripTextAnim);
-            if (aObj0 instanceof android.animation.Animator) return;
-            // v15.38 (slice 1887): same talk, structural change melts
-            // — the composed title ticks every second (sleep
-            // countdown, sub clock), so this branch used to write
-            // every same-talk change instantly: a ★ flip, a ⬇
-            // landing, sleep appearing / pausing / ending / firing,
-            // a ⏳/◈ count move, the · ended line all swapped in one
-            // frame on the visible strip. Compare the structural
-            // forms (live clocks stripped, stripStripLive): a
-            // tick-only change still writes at once (the v14.95
-            // distinction — melting a ticking clock would flicker,
-            // and the Room-clock-melt rejection stands),
-            // a form change falls through to the dip/swap/rise
-            // below (last is non-null here — the identity matched a
-            // recorded one — so the first-sighting instant write
-            // below is never taken). The view's own text is the old
-            // form: the helper records identity only at the swap,
-            // so a mid-melt tick returns above and the next tick
-            // refreshes the clocks.
-            String cur = v.getText() == null ? "" : v.getText().toString();
-            if (stripStripLive(text).equals(stripStripLive(cur))) {
-                v.setText(text);
-                return;
-            }
-        }
-        Object aObj = v.getTag(R.id.stripTextAnim);
-        if (aObj instanceof android.animation.Animator) ((android.animation.Animator) aObj).cancel();
-        if (last == null) {
-            v.setText(text);
-            v.setTag(R.id.stripTextLast, identity);
-            return;
-        }
-        final android.widget.TextView tv = v;
-        final String next = text;
-        final String nextId = identity;
-        android.animation.ObjectAnimator dip =
-                android.animation.ObjectAnimator.ofFloat(tv, "alpha", tv.getAlpha(), 0f);
-        dip.setDuration(90);
-        dip.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        dip.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                if (tv.getTag(R.id.stripTextAnim) != a) return;
-                tv.setText(next);
-                tv.setTag(R.id.stripTextLast, nextId);
-                android.animation.ObjectAnimator rise =
-                        android.animation.ObjectAnimator.ofFloat(tv, "alpha", 0f, 1f);
-                rise.setDuration(180);
-                rise.setInterpolator(new android.view.animation.DecelerateInterpolator());
-                rise.addListener(new android.animation.AnimatorListenerAdapter() {
-                    @Override public void onAnimationEnd(android.animation.Animator a2) {
-                        if (tv.getTag(R.id.stripTextAnim) == a2) {
-                            tv.setTag(R.id.stripTextAnim, null);
-                            tv.setAlpha(1f);
-                        }
-                    }
-                    @Override public void onAnimationCancel(android.animation.Animator a2) {
-                        if (tv.getTag(R.id.stripTextAnim) == a2) {
-                            tv.setTag(R.id.stripTextAnim, null);
-                            tv.setAlpha(1f);
-                        }
-                    }
-                });
-                tv.setTag(R.id.stripTextAnim, rise);
-                rise.start();
-            }
-            @Override public void onAnimationCancel(android.animation.Animator a) {
-                if (tv.getTag(R.id.stripTextAnim) == a) {
-                    tv.setTag(R.id.stripTextAnim, null);
-                    tv.setAlpha(1f);
-                }
-            }
-        });
-        v.setTag(R.id.stripTextAnim, dip);
-        dip.start();
+        v.setAlpha(1f);
+        v.setText(text);
+        v.setTag(R.id.stripTextLast, identity);
     }
 
-    // v14.22 (slice 1676): the strip photo used to swap instantly —
-    // all six strips end their photo sync with a bare
-    // ImageLoader.load on a sayadaw change, while everything around
-    // it on the same strip already moves: the glyph flips (v14.20),
-    // the title/sub fade (v14.21), the bar glides (v14.19) and the
-    // ring crossfades (v14.16). Now the photo crossfades the same
-    // way: dip the alpha to 0 over 90ms, load the new portrait at
-    // the dip, fade the new face back over 180ms. Same 90+180ms
-    // Decelerate rhythm as the glyph and the text, so the whole
-    // strip transitions in one choreography on a talk change.
-    // The load runs AT the dip end, never before it:
-    // ImageLoader.load's setInstant cancels the view's animator and
-    // forces alpha 1 (the v3.50 hygiene — instant means instant, so
-    // scrolling never re-fades a row), so loading first would kill
-    // the dip in the same frame. At the dip end the load swaps the
-    // bitmap, alpha is dropped to 0 in the same UI-thread callback
-    // (no frame ever renders the new face at full alpha) and the
-    // rise runs. A never-cached portrait still lands the way the
-    // grid does: the placeholder letter fades in over 180ms here,
-    // then the download's own 250ms arrival fade (v2.24) takes over
-    // when it lands — fadeTo cancels this rise first, so the two
-    // fades never stack.
-    // The view tag is claimed for the new URL BEFORE the dip
-    // starts: ImageLoader's async landing (fadeTo) is tag-guarded,
-    // and a stale download for the OLD portrait landing inside the
-    // 90ms dip would otherwise cancel the dip — and the dip end is
-    // the only place the load runs, while the activity's
-    // <field>StripPhotoName already moved to the new name, so no
-    // later tick would retry and the strip would keep the old face.
-    // Claiming the tag first makes the stale landing fail its guard.
-    // A landing for the NEW portrait is legitimate: it cancels the
-    // dip but performs the swap itself (sets the new bitmap, fades
-    // 0->1), so nothing is stranded. No name record lives in this
-    // helper: the activity field is the single record (the
-    // change-only guard at each call site), because an async landing
-    // can swap the bitmap behind any helper-side record and a return
-    // to the previous sayadaw would then no-op while the view shows
-    // the other face. First sighting loads instantly (no dip on
-    // first paint, the v14.19/v14.20/v14.21 rule) — the strip slides
-    // in anyway (v14.14). Alpha-only: the ring crossfade owns the
-    // frame's background and the strip slide owns the container;
-    // this owns only the photo view's alpha. A rapid change cancels
-    // the in-flight dip/rise first, restores alpha 1, and the newer
-    // call dips again; every cancel path either is superseded by a
-    // newer dip (which loads) or is a legitimate landing (which
-    // loaded), so a cancelled dip never strands a load. The animator
-    // rides on the view's own tag (see ids.xml), so it dies with
-    // the view. Deliberately NOT done: a second ImageView for a
-    // true overlap crossfade (new layout in six strips for a small
-    // circular portrait — the dip+rise reads the same at this size);
-    // touching the Room shrine photo (already crossfades, v14.17 +
-    // v2.21); touching grid portraits (cache hits set instantly on
-    // purpose, v2.24/v3.50); touching the notification large icon
-    // (a cached bitmap, no animator).
+    // v17.89 cleanup: strip photo swaps instantly
+    // (loop-added dip/crossfade removed); swap still runs.
     public static void crossfadeStripPhoto(final android.widget.ImageView pv,
             final String url, boolean first, final Runnable swap) {
         if (pv == null) return;
-        Object aObj = pv.getTag(R.id.stripPhotoAnim);
-        if (aObj instanceof android.animation.Animator) ((android.animation.Animator) aObj).cancel();
-        if (first) {
-            if (swap != null) swap.run();
-            return;
-        }
-        if (url != null) pv.setTag(url);
-        final android.widget.ImageView v = pv;
-        android.animation.ObjectAnimator dip =
-                android.animation.ObjectAnimator.ofFloat(v, "alpha", v.getAlpha(), 0f);
-        dip.setDuration(90);
-        dip.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        dip.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                if (v.getTag(R.id.stripPhotoAnim) != a) return;
-                if (swap != null) swap.run();
-                v.setAlpha(0f);
-                android.animation.ObjectAnimator rise =
-                        android.animation.ObjectAnimator.ofFloat(v, "alpha", 0f, 1f);
-                rise.setDuration(180);
-                rise.setInterpolator(new android.view.animation.DecelerateInterpolator());
-                rise.addListener(new android.animation.AnimatorListenerAdapter() {
-                    @Override public void onAnimationEnd(android.animation.Animator a2) {
-                        if (v.getTag(R.id.stripPhotoAnim) == a2) {
-                            v.setTag(R.id.stripPhotoAnim, null);
-                            v.setAlpha(1f);
-                        }
-                    }
-                    @Override public void onAnimationCancel(android.animation.Animator a2) {
-                        if (v.getTag(R.id.stripPhotoAnim) == a2) {
-                            v.setTag(R.id.stripPhotoAnim, null);
-                            v.setAlpha(1f);
-                        }
-                    }
-                });
-                v.setTag(R.id.stripPhotoAnim, rise);
-                rise.start();
-            }
-            @Override public void onAnimationCancel(android.animation.Animator a) {
-                if (v.getTag(R.id.stripPhotoAnim) == a) {
-                    v.setTag(R.id.stripPhotoAnim, null);
-                    v.setAlpha(1f);
-                }
-            }
-        });
-        pv.setTag(R.id.stripPhotoAnim, dip);
-        dip.start();
+        pv.setAlpha(1f);
+        if (swap != null) swap.run();
     }
 
     // v5.32: the mini-player's live clock — every now-playing strip
