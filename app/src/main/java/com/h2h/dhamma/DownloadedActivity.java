@@ -2026,25 +2026,6 @@ public class DownloadedActivity extends Activity {
             saveLibRedo17(stack);
         } catch (Exception ignored) {}
     }
-    private Entry libRedoTopEntry17(String cur) {
-        try {
-            if (cur == null || cur.length() == 0) return null;
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            String next = sp.getString("libTrailNext", "");
-            if (next == null || !next.equals(cur)) return null;
-            java.util.ArrayList<String> stack = loadLibRedo17();
-            for (int i = stack.size() - 1; i >= 0; i--) {
-                String p = stack.get(i);
-                for (Entry e : entries)
-                    if (e.file.getAbsolutePath().equals(p)) {
-                        if (p.equals(cur)) return null;
-                        return e;
-                    }
-            }
-            return null;
-        } catch (Exception ignored) { return null; }
-    }
     private Entry popLibRedo17(String cur) {
         try {
             if (cur == null || cur.length() == 0) return null;
@@ -7421,21 +7402,6 @@ public class DownloadedActivity extends Activity {
         return "";
     }
 
-    // v13.17: bound-or-live "a track is sounding" — the same shape as
-    // soundingLibPath() above: bound, the service is the authority (its
-    // hasTrack() is already true in the prepare window, before onPrepared
-    // sets the static mirror); unbound, the v10.40 static mirror
-    // (liveSession + liveHasTrack) covers the fast-open window before
-    // onServiceConnected (and the post-death window), where service == null
-    // would otherwise read "no track" while a talk is sounding. The
-    // statics are cleared exactly where currentTitle/currentUrl are nulled
-    // (AudioService stopPlayback/onDestroy), so the two legs can never
-    // disagree about a stopped session.
-    private boolean hasSoundingTrack() {
-        if (service != null) return service.hasTrack();
-        return AudioService.liveSession && AudioService.liveHasTrack;
-    }
-
     // v15.46 (slice 1944): the bundled-catalog resolver for a
     // sayadaw NAME — the v7.08 handover's resolver, verbatim
     // (RoomActivity.catalogEntryForSayadaw): exact-name match
@@ -8156,23 +8122,6 @@ public class DownloadedActivity extends Activity {
                     }
                 })
                 .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
-    }
-
-    // v16.55 (slice 2861, D2): the footer Up Next line names
-    // the next file's own length -- Room's lines carry it
-    // (upNextDurSuf2386, v16.12) after the marks, before the
-    // queue totals, but this mirror named title + sayadaw
-    // + marks + totals only. Same shape over libDurMap
-    // (its two legs fold in at build time, so one get
-    // suffices -- the qTotDur2301 idiom), formatted by
-    // fmtDlTime, the line's own clock. Hidden when
-    // unknown: an unbanked file keeps today's line
-    // byte-identical, never "· 0:00".
-    private String upNextDurSuf2861(String path) {
-        if (path == null) return "";
-        Integer d2861 = libDurMap == null ? null : libDurMap.get(path);
-        if (d2861 == null || d2861.intValue() <= 0) return "";
-        return " · " + fmtDlTime(d2861.intValue());
     }
 
     private class DlAdapter extends BaseAdapter {

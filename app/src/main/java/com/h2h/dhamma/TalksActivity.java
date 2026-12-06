@@ -1946,26 +1946,6 @@ public class TalksActivity extends Activity {
     // because it runs the same v15.18 sequence (capture ->
     // rebuild -> pour check -> rebind -> glide).
 
-    // v15.43 (slice 1932): the saved spot for the Continue row —
-    // the getView ↺ rule's two legs verbatim (stream form, then
-    // the downloaded-file form when the talk is downloaded): a
-    // spot held under the downloaded form only (v5.36) must still
-    // offer the return, and the talkDlCache membership guard keeps
-    // a stale cache entry from resuming a deleted file.
-    private int resumeMsForContinue(Talk t) {
-        if (t == null || t.url == null) return 0;
-        int rp = Prefs.talkPosGet(TalksActivity.this, t.url);
-        if (rp <= 5000 && talkDlCache.contains(t.url)) {
-            String dlFn = talkDlFileCache.get(t.url);
-            if (dlFn != null) {
-                String dlPath = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
-                        android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma/" + dlFn).getAbsolutePath();
-                rp = Prefs.talkPosGet(TalksActivity.this, dlPath);
-            }
-        }
-        return rp;
-    }
-
 
     // v15.45 (slice 1942): play from here — the row menu's first
     // play verb. Queue-from-here (v13.04) queues this talk and

@@ -3273,73 +3273,6 @@ public class RoomActivity extends Activity {
         refreshQueuedSet(); // v4.01: queued-download marks refresh with the other marks
     }
 
-    // v5.63: ✓ + ↺ on the long-press previews — the Next/Previous
-    // toasts named their talk with only ★, while every other
-    // named-talk surface carries the finished and resume marks
-    // (drawer rows v1.44/v5.34, Up Next lines v5.62), so a
-    // previewed talk read as unheard even when tapping it would
-    // replay a finished talk or resume mid-talk. Same sources
-    // as the drawer bind (playedSet + the >5s stream-form spot
-    // with the downloaded-file path fallback, guarded by the
-    // downloaded boolean so a stale cache entry can never mark
-    // a deleted file), prefs + caches only, never the filesystem
-    // per call — a long-press is a gesture, not a tick, so no
-    // jank class applies. The playing target is excluded, like
-    // the drawer rows: its live clocks already show its position,
-    // and a restart-branch preview (Previous past 3s) never gets
-    // ↺ at all, since that tap restarts from the beginning.
-    private String previewTalkMarks(Talk t, boolean isPlayingTarget) {
-        if (t == null) return "";
-        if (playedSet == null || favSet == null) refreshMarkSets();
-        String m = "";
-        if (!isPlayingTarget && playedSet != null && playedSet.contains(SiteHttp.identityUrl(t.url))) m += " ✓";
-        if (!isPlayingTarget) {
-            int rp = Prefs.talkPosGet(RoomActivity.this, t.url);
-            if (rp <= 5000 && isDownloadedFile(t.url)) {
-                String dlName = downloadedFileName(t.url);
-                if (dlName != null)
-                    rp = Prefs.talkPosGet(RoomActivity.this,
-                            downloadsFile(dlName).getAbsolutePath());
-            }
-            if (rp > 5000) m += " ↺ " + formatTime(rp);
-        }
-        return m;
-    }
-
-    // v5.92: long-press preview lead marks — the Next/Previous
-    // previews named their talk with ★ + ✓/↺ only (v5.63), while
-    // every row naming that talk carries its ◈ queue position
-    // (v4.32, waiting-numbered v5.82) and its ⬇ saved / ⏳
-    // downloading mark (drawer rows v1.44/v4.01, Up Next line
-    // v4.17/v4.24, chooser header v4.71) — so a previewed talk
-    // read as unqueued and streaming even when a tap would play
-    // the queued head offline. Same sources as the drawer bind:
-    // queueUrls + the playing talk's queue position for the
-    // waiting number, isDownloadedFile (cache-only) + the
-    // queuedDownloads set for ⬇/⏳, favSet for ★ —
-    // in the bind's own order ◈ ★ ⬇/⏳. The playing target keeps
-    // only ★ (its ◈/⬇ already live on the Room line, like the
-    // ✓/↺ exclusion in previewTalkMarks); the Previous restart
-    // branch ("အစကနေ:") is untouched — it names the playing
-    // talk itself, not a preview target. A long-press is a
-    // gesture, not a tick, so no jank class applies.
-    private String previewHeadMarks(Talk t, boolean isPlayingTarget) {
-        if (t == null) return "";
-        if (favSet == null) refreshMarkSets();
-        String off = "";
-        if (!isPlayingTarget) {
-            try {
-                if (isDownloadedFile(t.url)) off = "⬇ ";
-                else if (queuedDownloads != null && queuedDownloads.contains(t.url)) {
-                    off = "⏳ ";
-                }
-            } catch (Exception ignored) {}
-        }
-        String fav = "";
-        try { if (favSet != null && favSet.contains(SiteHttp.identityUrl(t.url))) fav = "★ "; } catch (Exception ignored) {}
-        return fav + off;
-    }
-
     // v4.19: toggle the playing talk's favourite — the ★ mark in the
     // drawer rows (v1.44 bind) and the favTalks set it reads have
     // existed for ages, but NOTHING in the app ever wrote that set:
@@ -4609,63 +4542,6 @@ if (snd65 >= 0) currentIndex = snd65;
         if (Fx.stripIsWifi(RoomActivity.this))
             android.widget.Toast.makeText(RoomActivity.this,
                     "\u2B07 " + (t.title != null && t.title.length() > 0 ? t.title : t.url) + Lang.t(RoomActivity.this, "dl_downloading_suffix"),
-                    android.widget.Toast.LENGTH_SHORT).show();
-        else
-            android.widget.Toast.makeText(RoomActivity.this,
-                    Lang.t(RoomActivity.this, "dl_room_wifi_queued"), android.widget.Toast.LENGTH_LONG).show();
-    }
-
-    // v15.82 (slice 2154): "Download" for the SOUNDING foreign row — the v11.71 shape, foreign form (see the offer above for the rule): enqueueRoomDownload mirrors this line for line — the same Wi-Fi-only enqueue, the same tap-time re-checks, the same hourglass mark + card sync + row melt — but it records this Room's sayadaw (sayadawName) beside the file, which would name the WRONG sayadaw on a foreign talk's library strips, share text and card (the v11.71 gap: "would record the wrong sayadaw"). This helper takes the queue line's own sayadaw (fe.sayadaw, the 2151 playlist owner) and records it through the 3-arg recordDownloadFile below. A v1-format line with an empty sayadaw records no dlSayadaw row (the record helper's own guard), exactly like an old download. The sounding foreign talk CAN reach this dialog (the v11.36 sounding-row mark) — downloading it is the same verb the queue dialog (v11.71) and the sounding dialog already offer for the sounding talk. Download for the sounding foreign row landed in slice 2154.
-    private void enqueueRoomDownloadForeign(final QueueEntry fe) {
-        if (fe == null || fe.url == null || fe.url.length() == 0) return;
-        refreshDownloadedSet();
-        if (isDownloadedFile(fe.url)) {
-            if (adapter != null) adapter.notifyDataSetChanged();
-            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "downloaded_talk"), android.widget.Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (roomIsDlQueued(fe.url)) {
-            android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "dl_already_queued"), android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
-        String file54 = downloadFileNameFor(fe.url);
-        try {
-            android.app.DownloadManager dm54 = (android.app.DownloadManager)
-                    getSystemService(android.content.Context.DOWNLOAD_SERVICE);
-            android.app.DownloadManager.Request req54 =
-                    new android.app.DownloadManager.Request(android.net.Uri.parse(SiteHttp.siteUrl(fe.url)));
-            req54.setTitle(fe.title != null && fe.title.length() > 0 ? fe.title : fe.url);
-            req54.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            req54.setAllowedNetworkTypes(android.app.DownloadManager.Request.NETWORK_WIFI);
-            req54.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "Dhamma/" + file54);
-            dm54.enqueue(req54);
-            recordDownloadFile(fe.url, file54, fe.sayadaw);
-        } catch (Exception e) {
-            android.widget.Toast.makeText(RoomActivity.this,
-                    Lang.t(RoomActivity.this, "download_failed") + Fx.errDetail(e), android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
-        // The hourglass at once: addQueuedDownload + the rescan
-        // mirror the data-gate's v4.01 / v11.56 shape, and the
-        // card sync mirrors its v10.14 leg (a paused sounding
-        // talk queued here gains its card mark at once).
-        addQueuedDownload(fe.url);
-        refreshDownloadedSet();
-        refreshCardIfFlipped1025(fe.url);
-        if (adapter != null) adapter.notifyDataSetChanged();
-        // v15.28 (slice 1802): melt the row whose hourglass just appeared —
-        // enqueueRoomDownload used to end in a bare notify, so the
-        // hourglass snapped onto its drawer row in one frame while
-        // the fav/queue verbs beside it melt (menuMarkFadeUrl77).
-        // Same shape as the fav arm (posted resolve through
-        // drawerPosOfQueueUrl, Fx.fadeIn 250ms, drawer-open guard
-        // inside the helper); both dialog call sites ride it, and
-        // the already-downloaded / already-queued early returns
-        // above change no mark, so they arm nothing.
-        menuMarkFadeUrl77 = fe.url; fadeMenuMarkedDrawerRow77();
-        if (Fx.stripIsWifi(RoomActivity.this))
-            android.widget.Toast.makeText(RoomActivity.this,
-                    "\u2B07 " + (fe.title != null && fe.title.length() > 0 ? fe.title : fe.url) + Lang.t(RoomActivity.this, "dl_downloading_suffix"),
                     android.widget.Toast.LENGTH_SHORT).show();
         else
             android.widget.Toast.makeText(RoomActivity.this,
@@ -7420,24 +7296,6 @@ if (snd65 >= 0) currentIndex = snd65;
             return (total / 3600) + ":" + String.format(java.util.Locale.US, "%02d", (total % 3600) / 60)
                     + ":" + String.format(java.util.Locale.US, "%02d", total % 60);
         return (total / 60) + ":" + String.format(java.util.Locale.US, "%02d", total % 60);
-    }
-
-    // v16.04 (slice 2295): the drawer header's queue-total formatter —
-    // the History fmtDur idiom, local to Room (History's method is
-    // instance-bound there): h/m with Myanmar digits on the Burmese
-    // UI, Latin digits otherwise; seconds-only past the minute floor
-    // read as seconds, like History.
-    private String qTotalNum2295(long n) {
-        String s = Long.toString(n);
-        return Lang.index(this) == 0 ? Prefs.statsDigitsPure(s) : s;
-    }
-
-    private String qTotalFmtDur2295(long sec) {
-        long h = sec / 3600, m = (sec % 3600) / 60, s = sec % 60;
-        if (h > 0) return qTotalNum2295(h) + " " + Lang.t(this, "hs_hour")
-                + " " + qTotalNum2295(m) + " " + Lang.t(this, "hs_min");
-        if (m > 0) return qTotalNum2295(m) + " " + Lang.t(this, "hs_min");
-        return qTotalNum2295(s) + " " + Lang.t(this, "hs_sec");
     }
 
     // v1.51: rotating the phone used to re-randomise the shrine photo

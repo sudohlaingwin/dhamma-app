@@ -19,8 +19,4 @@ public final class WidgetPin {
         return sdkInt >= MIN_SDK && supported;
     }
 
-    // The Settings row label.
-    public static String labelKey() {
-        return "settings_add_widget";
-    }
 }

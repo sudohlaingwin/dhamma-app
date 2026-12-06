@@ -1510,9 +1510,6 @@ public class RoomView extends View {
         invalidate();
     }
 
-    public String getThemeName() { return theme.name; }
-    public int getThemeIndex() { return themeIndex; }
-
     private static int shade(int color, float f) {
         int r = Math.min(255, Math.max(0, (int) (Color.red(color) * f)));
         int g = Math.min(255, Math.max(0, (int) (Color.green(color) * f)));

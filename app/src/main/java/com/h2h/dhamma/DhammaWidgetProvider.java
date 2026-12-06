@@ -31,7 +31,6 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
     public static final String ACTION_WIDGET_PLAY = "com.h2h.dhamma.WIDGET_PLAY";
     public static final String ACTION_WIDGET_NEXT = "com.h2h.dhamma.WIDGET_NEXT";
     public static final String ACTION_WIDGET_PREV = "com.h2h.dhamma.WIDGET_PREV";
-    public static final int RC_WIDGET_TOGGLE = 200;
     public static final int RC_WIDGET_PLAY = 201;
     public static final int RC_WIDGET_NEXT = 202;
     public static final int RC_WIDGET_OPEN = 203;

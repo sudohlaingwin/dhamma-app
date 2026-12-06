@@ -2922,7 +2922,6 @@ public class AudioService extends Service {
     // resume stays held (and re-askable) until the listener
     // answers it, starts another talk, or the session ends.
     public boolean isResumeGateHeld() { return gateHeldResumeUrl != null; }
-    public String getResumeGateHeldUrl() { return gateHeldResumeUrl; }
     public void clearResumeGateHeld() { gateHeldResumeUrl = null; }
 
     // v11.46: the resume-mode gate answer "stream" — approve this

@@ -588,40 +588,6 @@ public class Fx {
         glide.start();
     }
 
-    // v15.08 (slice 1767): premium rank-close glide from an explicit
-    // start — the carry half of glideHome above. A rebuild landing
-    // mid-glide replaces the gliding view with a fresh one at home,
-    // so the fresh chip is parked at the captured translationX and
-    // glides home over the exact remainder instead of snapping. The
-    // animator is recorded in glideAnims exactly like glideHome's,
-    // so a later departure's glideHome cancels it and re-parks from
-    // the current position (the v15.03 stacking rule) and an alpha
-    // fade on the same view is never touched. Visual only.
-    public static void glideHomeFrom(final View v, float fromX, long durationMs) {
-        if (v == null) return;
-        android.animation.ObjectAnimator prev = glideAnims.get(v);
-        if (prev != null) prev.cancel();
-        v.setTranslationX(fromX);
-        android.animation.ObjectAnimator glide =
-                android.animation.ObjectAnimator.ofFloat(v, "translationX", 0f);
-        glide.setDuration(durationMs);
-        glide.setInterpolator(new DecelerateInterpolator());
-        glideAnims.put(v, glide);
-        glide.start();
-    }
-
-    // v15.08 (slice 1767): cancel a view's recorded rank-close glide
-    // without touching anything else — a departing chip re-seated
-    // mid-glide must stop sliding before its translationX is reset
-    // to 0, or the still-running animator would undo the reset on
-    // its next frame. A view with no recorded glide is a no-op; a
-    // finished glide cancels harmlessly. Visual only.
-    public static void cancelGlide(final View v) {
-        if (v == null) return;
-        android.animation.ObjectAnimator prev = glideAnims.get(v);
-        if (prev != null) prev.cancel();
-    }
-
     // v14.14 (slice 1668): mini-player strip slide — the strip on Main /
     // Talks / Settings / Downloaded / History / Playlist used to pop in
     // and out instantly on every sync-tick visibility edge. It now
@@ -717,16 +683,6 @@ public class Fx {
         td.setCrossFadeEnabled(true);
         frame.setBackground(td);
         td.startTransition(250);
-    }
-
-    // v14.50 (slice 1707): record a frame's current ring drawable
-    // without touching the view — the favourites-shelf build sets
-    // its ring with setBackgroundResource (fresh views, no fade),
-    // and the in-place sounding update crossfades from the recorded
-    // target, so the seed keeps the two in agreement.
-    public static void seedRing(final View frame, int res) {
-        if (frame == null) return;
-        ringRes.put(frame, res);
     }
 
     // v14.31 (slice 1686): the sounding card's gold tile used to snap
@@ -869,39 +825,6 @@ public class Fx {
         stripBtnShown.put(btn, Boolean.valueOf(show));
         btn.setVisibility(show ? View.VISIBLE : View.GONE);
         btn.setAlpha(1f);
-    }
-
-    // v16.72 (slice 3034, D5): the centered empty-state
-    // text (History / Playlist / Bookmarks / Favourites /
-    // NewTalks) fades instead of snapping VISIBLE/GONE
-    // on search/clear/remove edges. Its own recorded
-    // state (the crossfadeStripBtn shape, separate
-    // surface so separate record): first paint seeds
-    // instantly, a steady-state call never touches
-    // alpha, appearing fades in 250ms, leaving fades
-    // out 200ms (the 3032 D3 durations), generation-
-    // guarded via fadeIn/fadeOut so a mid-fade re-target
-    // starts from the alpha the view actually has. The
-    // text write stays instant at the call site.
-    private static java.util.WeakHashMap<View, Boolean> emptyTextShown3034 =
-            new java.util.WeakHashMap<View, Boolean>();
-    public static void crossfadeEmptyText3034(final View tv, boolean show) {
-        if (tv == null) return;
-        Boolean cur = emptyTextShown3034.get(tv);
-        if (cur == null) {
-            emptyTextShown3034.put(tv, Boolean.valueOf(show));
-            tv.setVisibility(show ? View.VISIBLE : View.GONE);
-            tv.setAlpha(1f);
-            return;
-        }
-        if (cur.booleanValue() == show) return;
-        emptyTextShown3034.put(tv, Boolean.valueOf(show));
-        if (show) {
-            tv.setVisibility(View.VISIBLE);
-            fadeIn(tv, 250);
-        } else {
-            fadeOut(tv, 200);
-        }
     }
 
     // v15.26 (slice 1793): the drawer move-grip melts in/out instead
@@ -2583,36 +2506,6 @@ public class Fx {
         });
         v.setTag(R.id.stripTextAnim, dip);
         dip.start();
-    }
-
-    // v14.43 (slice 1698): the instant writer for a view whose text
-    // fadeStripText owns — the Room drawer queue-toggle label melts
-    // on a count change through the helper, but a mode flip must
-    // land its label instantly (the flip's own 200ms rise owns the
-    // motion), and a bare setText there would desync the helper's
-    // recorded identity (tag says "◈ Queue · 3" while the view
-    // shows "show the full list again", so a later count change
-    // back to "◈ Queue · 3" hits the identity==last instant path
-    // and the melt is skipped). This stamps the text at once AND
-    // records it as the identity, cancelling any in-flight dip/rise
-    // first: a dip cancelled mid-flight would otherwise swap its
-    // stale text over the flip label at the dip end. The cancel
-    // listener restores alpha 1 and clears the tag (it fires before
-    // the end listener, which then skips its stale swap — the same
-    // cancel-then-end order crossfadeTextColor relies on, v14.42),
-    // and the explicit setAlpha(1f) pins it for the already-ended
-    // case. Alpha-only, so the tap morph's ViewPropertyAnimator
-    // (scale, same view) is untouched. Same "Now" pattern as
-    // setTextColorNow (v14.39) / setImageTintNow (v14.41).
-    public static void setStripTextNow(final android.widget.TextView v,
-            final String text, final String identity) {
-        if (v == null) return;
-        Object aObj = v.getTag(R.id.stripTextAnim);
-        if (aObj instanceof android.animation.Animator)
-            ((android.animation.Animator) aObj).cancel();
-        v.setText(text);
-        v.setTag(R.id.stripTextLast, identity);
-        v.setAlpha(1f);
     }
 
     // v14.22 (slice 1676): the strip photo used to swap instantly —

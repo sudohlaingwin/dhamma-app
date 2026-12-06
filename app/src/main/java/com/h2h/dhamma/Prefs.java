@@ -106,10 +106,6 @@ public class Prefs {
         return sp(c).getBoolean("talksSortOldest", false);
     }
 
-    public static void setTalksSortOldest(Context c, boolean v) {
-        sp(c).edit().putBoolean("talksSortOldest", v).apply();
-    }
-
     // v4.37: hand queue persistence, per sayadaw — one key per
     // sayadaw name, so opening sayadaw B's Room can never clobber
     // sayadaw A's saved queue (a single shared key would). URLs are
@@ -1465,10 +1461,6 @@ public class Prefs {
         return sp(c).getBoolean("mainGridList", false);
     }
 
-    public static void setMainGridList(Context c, boolean v) {
-        sp(c).edit().putBoolean("mainGridList", v).apply();
-    }
-
     public static boolean backgroundEnabled(Context c) {
         return sp(c).getBoolean("backgroundEnabled", true);
     }
@@ -1657,10 +1649,6 @@ public class Prefs {
         return 0;
     }
 
-    public static void setHsSortMode(Context c, int v) {
-        sp(c).edit().putInt("hsSortMode", v).apply();
-    }
-
     // v15.77 (slice 2120): Playlist lists-screen sort choice,
     // kept across reopenings — the History hsSortMode shape
     // (v15.68, slice 2068, itself the Favourites favSortMode
@@ -1674,10 +1662,6 @@ public class Prefs {
         android.content.SharedPreferences s = sp(c);
         if (s.contains("plSortMode")) { int v = s.getInt("plSortMode", 0); return v < 0 || v > 2 ? 0 : v; }
         return 0;
-    }
-
-    public static void setPlSortMode(Context c, int v) {
-        sp(c).edit().putInt("plSortMode", v).apply();
     }
 
     // v7.57: Room playing list + index for background auto-advance
@@ -2283,33 +2267,6 @@ public class Prefs {
         } catch (Exception ignored) { return false; }
     }
 
-    public static boolean playlistDelete(Context c, String name) {
-        try {
-            String next = playlistDeletePure(playlistRaw(c), name);
-            if (next == null) return false;
-            sp(c).edit().putString(PLAYLIST_KEY, next).apply();
-            return true;
-        } catch (Exception ignored) { return false; }
-    }
-
-    public static boolean playlistRename(Context c, String oldName, String newName) {
-        try {
-            String next = playlistRenamePure(playlistRaw(c), oldName, newName);
-            if (next == null) return false;
-            sp(c).edit().putString(PLAYLIST_KEY, next).apply();
-            return true;
-        } catch (Exception ignored) { return false; }
-    }
-
-    public static boolean playlistDuplicate(Context c, String oldName, String newName) {
-        try {
-            String next = playlistDuplicatePure(playlistRaw(c), oldName, newName);
-            if (next == null) return false;
-            sp(c).edit().putString(PLAYLIST_KEY, next).apply();
-            return true;
-        } catch (Exception ignored) { return false; }
-    }
-
     // 0 added, 1 already in the list, -1 could not add,
     // -2 list full (200 talks).
     public static int playlistAdd(Context c, String name, String url, String sayadaw, String title) {
@@ -2340,28 +2297,6 @@ public class Prefs {
             sp(c).edit().putString(PLAYLIST_KEY, next).apply();
             return 0;
         } catch (Exception ignored) { return -1; }
-    }
-
-    public static boolean playlistRemove(Context c, String name, String url) {
-        if (name == null || url == null) return false;
-        try {
-            String next = playlistRemovePure(playlistRaw(c), name, url);
-            if (next == null) return false;
-            sp(c).edit().putString(PLAYLIST_KEY, next).apply();
-            return true;
-        } catch (Exception ignored) { return false; }
-    }
-
-    // v2 queue lines for playback, from fromIdx on — the hand-queue
-    // form the Room + service advance already walk (QueueEntry.format).
-    public static java.util.ArrayList<String> playlistQueueLines(Context c, String name, int fromIdx) {
-        java.util.ArrayList<String> out = new java.util.ArrayList<String>();
-        java.util.List<QueueEntry> items = playlistItems(c, name);
-        for (int i = Math.max(0, fromIdx); i < items.size(); i++) {
-            String line = QueueEntry.format(items.get(i));
-            if (line.length() > 0) out.add(line);
-        }
-        return out;
     }
 
     // A downloaded file's stream URL (exactly-one dlMap claimant,
@@ -2970,26 +2905,10 @@ public class Prefs {
         catch (Exception ignored) { return 0; }
     }
 
-    // Longest streak (v16.16, slice 2440, D2): the longest run of
-    // consecutive qualifying days in the DAY store, or 0 — the
-    // record behind the current streak. The Settings stats row reads
-    // it through this, never the raw store — the statsDaySeconds idiom.
-    public static int statsLongestStreak(Context c) {
-        try { return statsLongestStreakPure(statsRaw(c)); }
-        catch (Exception ignored) { return 0; }
-    }
-
     // {name, seconds} of the most-listened sayadaw, or null.
     public static String[] statsTopSayadaw(Context c) {
         try { return statsTopSayadawPure(statsRaw(c)); }
         catch (Exception ignored) { return null; }
-    }
-    // Seconds listened to one sayadaw, or 0 (v16.15, slice 2426:
-    // the info sheet reads one sayadaw through this, never the
-    // raw store — the statsDaySeconds idiom).
-    public static long statsSayadawSeconds(Context c, String name) {
-        try { return statsSayadawSecondsPure(statsRaw(c), name); }
-        catch (Exception ignored) { return 0; }
     }
     // Talks heard (v16.15, slice 2428, D3): the count of finished
     // talks — the playedTalks set's size, or 0 for a null set (a
@@ -3014,37 +2933,6 @@ public class Prefs {
     public static int statsStarredCount(Context c) {
         try { return statsStarredCountPure(sp(c).getStringSet("favTalks", null)); }
         catch (Exception ignored) { return 0; }
-    }
-    // Talks downloaded (v16.17, slice 2454, D4): the count of
-    // downloaded talks — the .mp3 files in Downloads/Dhamma,
-    // the dlDirSignature population (DownloadedActivity's
-    // v4.00 scan: isFile + ".mp3", case-insensitive) — the
-    // same source as the Downloaded footer's library total,
-    // read live, no new tracking. The Settings stats row
-    // reads the count through this, never the raw dir — the
-    // statsPlayedCount idiom (same null guard, same
-    // fail-open 0). The pure fn counts file names only; the
-    // reader applies the isFile filter first, so a stray
-    // directory named *.mp3 can never inflate the row.
-    public static int statsDownloadedCountPure(String[] names) {
-        if (names == null) return 0;
-        int n = 0;
-        for (String name : names)
-            if (name != null && name.toLowerCase().endsWith(".mp3")) n++;
-        return n;
-    }
-    public static int statsDownloadedCount() {
-        try {
-            java.io.File dir = new java.io.File(
-                    android.os.Environment.getExternalStoragePublicDirectory(
-                            android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma");
-            java.io.File[] files = dir.isDirectory() ? dir.listFiles() : null;
-            if (files == null) return 0;
-            java.util.List<String> names = new java.util.ArrayList<String>();
-            for (java.io.File f : files)
-                if (f.isFile() && f.getName().toLowerCase().endsWith(".mp3")) names.add(f.getName());
-            return statsDownloadedCountPure(names.toArray(new String[0]));
-        } catch (Exception ignored) { return 0; }
     }
     // Seconds listened on one "yyyy-MM-dd" day, or 0 for an invalid
     // day (v16.11, slice 2358: the stats rows read single days through
@@ -3072,27 +2960,6 @@ public class Prefs {
     public static java.util.List<String> recentSearches(Context c) {
         try { return RecentSearches.load(sp(c).getString("recentSearches", "")); }
         catch (Exception ignored) { return new java.util.ArrayList<String>(); }
-    }
-
-    public static void setRecentSearches(Context c, java.util.List<String> list) {
-        try { sp(c).edit().putString("recentSearches", RecentSearches.save(list)).apply(); }
-        catch (Exception ignored) {}
-    }
-
-    public static void addRecentSearch(Context c, String q) {
-        try {
-            java.util.List<String> cur = recentSearches(c);
-            java.util.List<String> next = RecentSearches.record(cur, q);
-            if (!next.equals(cur)) setRecentSearches(c, next);
-        } catch (Exception ignored) {}
-    }
-
-    public static void removeRecentSearch(Context c, String q) {
-        try {
-            java.util.List<String> cur = recentSearches(c);
-            java.util.List<String> next = RecentSearches.remove(cur, q);
-            if (!next.equals(cur)) setRecentSearches(c, next);
-        } catch (Exception ignored) {}
     }
 
     public static void statsClear(Context c) {
@@ -3123,17 +2990,6 @@ public class Prefs {
             sb.append(line);
         }
         return sb.toString();
-    }
-
-    public static boolean statsRemoveOne(Context c, String url) {
-        if (c == null || url == null || url.length() == 0) return false;
-        try {
-            String raw = statsRaw(c);
-            String next = statsRemoveOnePure(raw, url);
-            if (next.equals(raw)) return false;
-            sp(c).edit().putString(STATS_KEY, next).apply();
-            return true;
-        } catch (Exception ignored) { return false; }
     }
 
     // v12.68: Wi-Fi auto-download — premium backlog #5 (user order
