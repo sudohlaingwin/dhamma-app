@@ -4214,52 +4214,11 @@ public class TalksActivity extends Activity {
 
 
 
-    // v14.71 (slice 1729): the Talks resume strip's title melts on a
-    // structural change instead of snapping — the 1s stripTick re-runs
-    // syncTalksStrip in resume mode, and the title carries the download
-    // mark (stripResumeDownloadMark / the lib branch's inline check),
-    // so a download landing while the chooser sits open flipped its ⏳ to ⬇
-    // in one frame on the visible strip; a ★ gained or lost on a
-    // favour/clear return flips the same way. The sub line carries no
-    // mark (sayadaw + the static saved spot) and the ▶ glyph never
-    // changes in resume mode, so the title is the only writer here.
-    // Not fadeStripText: that helper is keyed on TALK IDENTITY (the
-    // Room URL / library path), so a same-talk text change writes
-    // instantly by design (v14.21) — the mark flip is exactly a
-    // same-talk change, and routing the resume title through it would
-    // melt nothing. The resume title has no live-ticking part (no
-    // clock in the title; the sub's clock is the saved spot, which
-    // never moves without a live session), so every change IS the
-    // structure — the v14.65 skeleton rule, restated for the strip:
-    // first resume sighting writes instantly (the 280ms slide-in
-    // owns that entrance), steady ticks never touch the view, and a
-    // change melts 250ms via Fx.fadeIn only while the view is
-    // VISIBLE and settled (alpha >= 0.999f). A stale live dip is
-    // cancelled first: the live branch's fadeStripText dip runs on
-    // this same view, and a session dying inside its 90ms dip would
-    // otherwise swap the stale live title over the resume text at
-    // the dip end (its end-action only skips when the tag moved) —
-    // the cancel listener restores alpha 1 and clears the tag, so
-    // the resume write lands clean and the stale swap never fires.
-    // The tracker resets where the strip leaves resume mode — the
-    // live entry below (the live branch owns tx via fadeStripText
-    // from then on) and both resume hide paths — so a later
-    // re-appear with a different talk never melts under its own
-    // slide-in. Rotation recreates the activity, so the tracker
-    // resets there too. The live branch's stripTextLast tag is
-    // untouched: fadeStripText keys on identity, not text, so a
-    // resume write never desyncs its next live melt (v14.43 class).
-    private String resumeStripTitle71 = null;
+    // v17.96 cleanup: resume-strip title writes instantly
+    // (loop-added v14.71 title melt removed — elderly-first).
     private void meltResumeStripTitle71(android.widget.TextView tx, String want) {
         if (tx == null || want == null) return;
-        Object aObj71 = tx.getTag(R.id.stripTextAnim);
-        if (aObj71 instanceof android.animation.Animator) ((android.animation.Animator) aObj71).cancel();
-        String prev71 = resumeStripTitle71;
-        resumeStripTitle71 = want;
-        if (prev71 == null) { tx.setText(want); return; }
-        if (prev71.equals(want)) return;
         tx.setText(want);
-        if (tx.getVisibility() == android.view.View.VISIBLE && tx.getAlpha() >= 0.999f) Fx.fadeIn(tx, 250);
     }
 
     private void syncTalksStrip() {
@@ -4583,7 +4542,6 @@ public class TalksActivity extends Activity {
                 }
                 if (lTitle.length() == 0 || !lMatch) {
                     syncTalksStripPhoto(null);
-                    resumeStripTitle71 = null;
                     Fx.hideStrip(strip);
                     return;
                 }
@@ -4670,7 +4628,6 @@ public class TalksActivity extends Activity {
             if (!"room".equals(rKind) || rName.length() == 0 || rTitle.length() == 0
                     || rPage.length() == 0 || rPos <= 5000 || !rMatch) {
                 syncTalksStripPhoto(null);
-                resumeStripTitle71 = null;
                 Fx.hideStrip(strip);
                 return;
             }
@@ -4714,7 +4671,6 @@ public class TalksActivity extends Activity {
             return;
         }
         talksResumeStripMode = false;
-        resumeStripTitle71 = null; // v14.71: live branch owns tx via fadeStripText from here
         // v15.26 (slice 1791): the strip Next/Prev buttons melt in/out instead of popping on the resume <-> live mode flip — both buttons ride Fx.crossfadeStripBtn from here (the two resume branches above hide through the same helper); the toggle glyph + title stay instant per v14.16.
         if (nx != null) Fx.crossfadeStripBtn(nx, true);
         // v7.31: Previous returns with Next on a live session.

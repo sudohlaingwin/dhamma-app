@@ -261,13 +261,6 @@ public class RoomActivity extends Activity {
     // without swapping text.
     private android.animation.ObjectAnimator playGlyphFade;
     private int playGlyphGen = 0;
-    // v15.38 (slice 1884): the Room sleep line's structural text melt
-    // — the dip/rise animator + generation guard, the playGlyphFade
-    // shape (v3.20): null whenever no melt is running; the gen is
-    // bumped BEFORE every cancel (v3.19 lesson), so a stale end
-    // action returns without swapping text or starting a rise.
-    private android.animation.ObjectAnimator sleepTextMelt;
-    private int sleepTextMeltGen = 0;
     // v3.35: morph generation guard, same v3.19 lesson as the glyph
     // gen above — the Room play morph's dip end action must not
     // fire a stale spring-back over a newer dip.
@@ -795,101 +788,12 @@ public class RoomActivity extends Activity {
         t = t.replaceFirst("⏳ ", "");
         return t;
     }
-    // v15.38 (slice 1884): strip the sleep line's live leg before
-    // deciding whether a text change melts — the v14.95 now-playing
-    // idiom, restated for this line. The countdown ticks every
-    // second ("😴 4:32" -> "😴 4:31"), so a bare text comparison
-    // would melt on every tick; only the trailing time is live.
-    // The structural forms survive the strip: countdown "😴",
-    // pause-suspended "😴 ⏸", fading "😴 ရပ်တော့မယ်" and the
-    // end-of-talk line keep their words, so a form change still
-    // reads as a change. formatTime prints M:SS, or H:MM:SS past
-    // the hour — the regex strips either, one trailing time only.
-    private static String stripSleepLive(String s) {
-        if (s == null) return "";
-        return s.replaceFirst("\\s*\\d+(:\\d{2}){1,2}$", "");
-    }
-    // v15.38 (slice 1884): the Room sleep line's structural text
-    // melt — the last snap on this line. The line already fades in
-    // on appear (v4.25) and out on hide (v14.33), and its gold
-    // flip already melts (v14.34), but a structural change while
-    // the line stays visible — countdown -> fading "😴 ရပ်တော့မယ်"
-    // when the timer fires, countdown <-> "😴 ⏸ …" on pause/resume,
-    // end-of-talk -> countdown on re-arm — swapped the text in one
-    // frame, because the poll wrote it bare. The text now dips
-    // 90ms, swaps at the bottom and rises 180ms (the flipStripGlyph
-    // rhythm, Decelerate), so the state change reads as one
-    // transition beside the moon's own tint melt (v14.64). The
-    // per-second countdown ticks stay instant: stripSleepLive
-    // compares the structural forms, and a tick-only change writes
-    // at once, the v14.95 distinction — melting a ticking clock
-    // would flicker, and the Room-clock-melt rejection stands.
-    // The melt owns the alpha channel only while it runs: it starts
-    // only on a settled line (VISIBLE, alpha >= 0.999), the appear
-    // gate below skips Fx.fadeIn while a melt is in flight, and the
-    // hide paths cancel a melt before fading out — so the dip and
-    // the fades can never fight per frame. The gold colour melt
-    // (v14.34) lives on textColor, a different property. Gen is
-    // bumped BEFORE every cancel (v3.19): a cancelled dip still
-    // fires its end action, so a stale end returns without swapping
-    // text or starting a rise, and a stale cancel handler returns
-    // without restoring alpha.
-    private void meltSleepText(final String want) {
+    // v17.96 cleanup: sleep-line text writes instantly
+    // (loop-added v15.38 dip/swap/rise melt removed);
+    // appear/hide fades still own the line's alpha.
+    private void meltSleepText(String want) {
         if (sleepText == null || want == null) return;
-        String cur = sleepText.getText().toString();
-        if (want.equals(cur)) return;
-        if (stripSleepLive(want).equals(stripSleepLive(cur))) {
-            sleepText.setText(want);
-            return;
-        }
-        if (sleepText.getVisibility() != android.view.View.VISIBLE
-                || sleepText.getAlpha() < 0.999f) {
-            sleepText.setText(want);
-            return;
-        }
-        final int gen = ++sleepTextMeltGen;
-        if (sleepTextMelt != null) { sleepTextMelt.cancel(); sleepTextMelt = null; }
-        sleepTextMelt = android.animation.ObjectAnimator.ofFloat(sleepText, "alpha", sleepText.getAlpha(), 0f);
-        sleepTextMelt.setDuration(90);
-        sleepTextMelt.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        sleepTextMelt.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                if (gen != sleepTextMeltGen) return;
-                sleepText.setText(want);
-                sleepTextMelt = android.animation.ObjectAnimator.ofFloat(sleepText, "alpha", 0f, 1f);
-                sleepTextMelt.setDuration(180);
-                sleepTextMelt.setInterpolator(new android.view.animation.DecelerateInterpolator());
-                sleepTextMelt.addListener(new android.animation.AnimatorListenerAdapter() {
-                    @Override public void onAnimationEnd(android.animation.Animator b) {
-                        if (gen != sleepTextMeltGen) return;
-                        sleepTextMelt = null;
-                        sleepText.setAlpha(1f);
-                    }
-                    @Override public void onAnimationCancel(android.animation.Animator b) {
-                        if (gen != sleepTextMeltGen) return;
-                        sleepTextMelt = null;
-                        sleepText.setAlpha(1f);
-                    }
-                });
-                sleepTextMelt.start();
-            }
-            @Override public void onAnimationCancel(android.animation.Animator a) {
-                if (gen != sleepTextMeltGen) return;
-                sleepTextMelt = null;
-                sleepText.setAlpha(1f);
-            }
-        });
-        sleepTextMelt.start();
-    }
-    // v15.38 (slice 1884): cancel an in-flight sleep-line melt —
-    // both hide paths call this before Fx.fadeOut, so a melt's rise
-    // end can never set alpha 1 under a fade-out. Gen bumped BEFORE
-    // the cancel (v3.19), so the stale end/cancel handlers return
-    // without touching text or alpha; the fade-out owns alpha from
-    // wherever the melt left it.
-    private void cancelSleepTextMelt() {
-        sleepTextMeltGen++;
-        if (sleepTextMelt != null) { sleepTextMelt.cancel(); sleepTextMelt = null; }
+        if (!want.equals(sleepText.getText().toString())) sleepText.setText(want);
     }
     // v14.57 (slice 1714): melt the new Up Next row in at its display
     // position — the fadeDroppedQueueRow shape above, restated for
@@ -5370,8 +5274,6 @@ if (snd65 >= 0) currentIndex = snd65;
                             sleepWant = "😴 ⏸ " + formatTime((int) sleepSusp);
                         }
                         if (sleepWant == null) {
-                            // v15.38 (slice 1884): cancel an in-flight melt first — see cancelSleepTextMelt.
-                            cancelSleepTextMelt();
                             // v16.53 (slice 2845, D5): the disarm call that never
                             // existed -- both old call sites passed true, so the
                             // moon stayed gold after the timer ended/cancelled
@@ -5395,7 +5297,7 @@ if (snd65 >= 0) currentIndex = snd65;
                             boolean wasGone = sleepText.getVisibility() == android.view.View.GONE;
                             if (wasGone) sleepText.setVisibility(android.view.View.VISIBLE);
                             if (!sleepWant.equals(sleepText.getText().toString())) {
-                                // v15.38 (slice 1884): the appear tick writes instantly — Fx.fadeIn below owns that entrance. A structural change melts inside the helper; a tick-only change writes instantly there too.
+                                // v17.96 cleanup: text writes instantly; Fx.fadeIn below owns the appear entrance.
                                 if (wasGone) sleepText.setText(sleepWant);
                                 else meltSleepText(sleepWant);
                             }
@@ -5423,8 +5325,7 @@ if (snd65 >= 0) currentIndex = snd65;
                             // back to full instead of stranding
                             // half-transparent. A steady tick (alpha 1)
                             // still never re-fades.
-                            // v15.38 (slice 1884): skip the fade-in while a melt owns alpha — the melt's own rise returns it to 1 (270ms < the 500ms poll gap, so the gate re-fires on a later tick if still needed). Without this the gate would start a ViewPropertyAnimator fade under the melt's ObjectAnimator dip.
-                            if ((wasGone || sleepText.getAlpha() < 0.999f) && sleepTextMelt == null) Fx.fadeIn(sleepText, 250);
+                            if (wasGone || sleepText.getAlpha() < 0.999f) Fx.fadeIn(sleepText, 250);
                             // v14.64 (slice 1721): the moon carries the armed state too — gold while a timer is armed, warm white when off, melting over 250ms like the shuffle tint (v14.41). Same armed predicate as the line above (sleepWant != null), so the button and the line can never disagree: countdown, end-of-talk, fading and pause-suspended all count as armed, exactly the states that keep the line visible. The v4.25 "button needs no state" note predates the v14.41 tint-melt idiom; the line still names the countdown, the button now names it at a glance. First poll tick stamps instantly (crossfadeImageTint's no-recorded-tint path), steady ticks no-op, morph/press are scale-only so no channel fight.
                             applySleepTint(roomSleepBtn, sleepWant != null);
                         }
