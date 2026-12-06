@@ -233,11 +233,7 @@ public class AutoDownloadJob extends JobService {
         // through the same empty guard below.
         java.util.Set<String> favs = new java.util.HashSet<String>(
                 AutoDlScope.scope(Prefs.favNames(this), Prefs.autoDlChosen(this)));
-        long now = System.currentTimeMillis();
-        if (favs == null || favs.isEmpty()) {
-            Prefs.autoDlSetLastRun(this, now, 0);
-            return;
-        }
+        if (favs == null || favs.isEmpty()) return;
         // Stable order, so the 20-per-run cap always favours the
         // same sayadaws instead of HashSet order.
         java.util.List<String> names =
@@ -336,7 +332,6 @@ public class AutoDownloadJob extends JobService {
             Prefs.autoDlSetResumeAfter(this, name);
         }
         if (lastChecked68 != null) Prefs.autoDlSetResumeAfter(this, lastChecked68);
-        Prefs.autoDlSetLastRun(this, System.currentTimeMillis(), totalNew);
     }
 
     // v13.29 (A9): first index whose name sorts AFTER `after` —

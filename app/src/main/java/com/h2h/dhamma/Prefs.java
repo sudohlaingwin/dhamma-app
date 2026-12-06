@@ -2612,11 +2612,6 @@ public class Prefs {
         else sp(c).edit().putStringSet("autoDlChosen47", new java.util.HashSet<String>(v)).apply();
     }
 
-    public static void autoDlSetLastRun(Context c, long runMs, int newCount) {
-        sp(c).edit().putLong("autoDlLastRun", runMs)
-                .putInt("autoDlLastNew", Math.max(0, newCount)).apply();
-    }
-
     // v13.29 (A9): the last favourite the previous run CHECKED, "" when
     // none yet — the next run resumes AFTER it (wrap-around), so the
     // 20-per-run cap can no longer starve the alphabetically-last
