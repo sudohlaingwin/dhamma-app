@@ -97,51 +97,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:text="◀ ပြန်သွားမယ်"
-        android:visibility="gone" />    <!-- v16.00 (slice 2266): "Continue listening" row — the
-         one-tap return to the most recently listened half-heard
-         file, the Downloaded mirror of the Talks chooser's
-         talkContinueRow (v15.43). It sits above the list, under
-         the Play-listened row (the chooser's slot — the scout's
-         above-the-Sort-row sketch would push the whole action
-         stack down whenever the row appears; this slot moves
-         only the list). GONE unless a pick exists
-         (refreshDlContinueRow owns it); the label is the
-         chooser's own shipped Burmese, set in XML like the
-         chooser's, so no new Lang key. -->
-    <LinearLayout
-        android:id="@+id/dlContinueRow"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/nav_glass"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="12dp"
-        android:visibility="gone">
-        <TextView
-            android:id="@+id/dlContinueLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="↺ ဆက်နားထောင်ရန်"
-            android:textColor="@color/gold"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-            <TextView
-                android:id="@+id/dlContinueTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/ink"
-                android:textSize="15sp" />
-        </LinearLayout>
-    </LinearLayout>
+        android:visibility="gone" />
     <!-- v16.13 (slice 2398, D2): the "Downloading" section — one row per live download (title + live % + thin gold bar), built in code by refreshDlDownloadingSection98 on the 1s tick. It sits above the list, under the Continue row (the Play-new / Continue slot — the same glass card, the same 8dp step), so it never touches the ListView: display positions stay pure row positions, and the rows are not playable / deletable / swipeable like library rows. GONE unless a download is in progress. -->
     <LinearLayout
         android:id="@+id/dlDownloadingSection"

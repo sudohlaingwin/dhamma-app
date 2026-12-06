@@ -1663,7 +1663,6 @@ public class TalksActivity extends Activity {
         // refreshes the chooser row marks that used to ride along with it.
         refreshQueueMarks();
         refreshTalkRowMarks(false);
-        refreshContinueRow(); // v15.43 (slice 1932): the Continue row follows the row marks (load / return / 1s tick), with the played + download caches fresh
     }
     // v4.71: offline check for the chooser header's Up Next mark —
     // the Room's isDownloadedFile (v1.90 map + v1.82 candidates +
@@ -1940,15 +1939,6 @@ public class TalksActivity extends Activity {
     private boolean talkInfoShown = false;
     private String talkInfoPhotoUrl = "";
     private String sayadawGroup = "";
-    // v15.43 (slice 1932): "Continue listening" row — the
-    // one-tap return to this sayadaw's in-progress talk.
-    // Shares no gate with the Play row: it hides while a
-    // search or filter narrows the list, and it appears
-    // only when such a talk exists.
-    private android.view.View talkContinueRow = null;
-    private android.widget.TextView talkContinueTitle = null;
-    private String continuePickKey = "";
-    private int continuePickIdx = -1;
     private android.view.View talkPlayRow = null;
     // v14.45 (slice 1700): skip-first-fade flag — a rotation
     // restore must snap the Play All row back (the v1.53 rule,
@@ -2450,91 +2440,6 @@ public class TalksActivity extends Activity {
             }
         }
         return SayadawInfo.unseenNewCount(ids41, newTalkUrls, talkPlayedCache, resumeById41, talkPlayingUrl, talkPlayingLibUrl);
-    }
-
-    // v15.43 (slice 1932): Continue row refresh + resume-spot
-    // helper — the refresh body sits beside the filter-mode
-    // setter because it reads the same visibleHits gate.
-
-    // v15.43 (slice 1932): "Continue listening" row — the one-tap
-    // return to this sayadaw's in-progress talk (saved spot over
-    // 5s, not finished, not the sounding talk). Rides
-    // refreshTalksQueuePreview (load / return / 1s tick), after
-    // refreshTalkRowMarks, so the played + download caches are
-    // fresh. Hidden while a search or filter narrows the list
-    // (visibleHits != null — the picked talk may be hidden);
-    // change-gated on identityUrl + pos, so steady ticks touch
-    // no view. Shows with the Play row's fade idiom (fadeIn 250
-    // / fadeOut 200). Tap shares the row tap's 700ms guard and
-    // openRoom flight (see the wiring below); the Room resumes
-    // from the saved spot (v1.56 re-entry), so this is a return,
-    // never a replay.
-    private void refreshContinueRow() {
-        int idx = -1;
-        int posMs = 0;
-        String key32 = "";
-        boolean fav32 = false;
-        int bm32 = 0, pl32 = 0; // v17.16 (slice 3257, D5)
-        if (talks != null && !talks.isEmpty() && visibleHits == null) {
-            java.util.List<Prefs.HistEntry> recent = Prefs.statsRecent(TalksActivity.this);
-            java.util.List<String> pageIds = new java.util.ArrayList<String>();
-            for (Talk t : talks) pageIds.add(t == null ? null : SiteHttp.identityUrl(t.url));
-            java.util.Map<String, Integer> resumeById = new java.util.HashMap<String, Integer>();
-            if (recent != null) {
-                for (Prefs.HistEntry e : recent) {
-                    if (e == null || e.url == null || e.url.length() == 0) continue;
-                    String id = SiteHttp.identityUrl(e.url);
-                    if (id == null || resumeById.containsKey(id)) continue;
-                    int pi = pageIds.indexOf(id);
-                    if (pi < 0) continue;
-                    resumeById.put(id, Integer.valueOf(resumeMsForContinue(talks.get(pi))));
-                }
-            }
-            idx = ContinuePick.pick(recent, pageIds, resumeById, talkPlayedCache, talkPlayingUrl, talkPlayingLibUrl);
-            if (idx >= 0) {
-                String id32 = pageIds.get(idx);
-                Integer ms32 = id32 == null ? null : resumeById.get(id32);
-                posMs = ms32 == null ? 0 : ms32.intValue();
-                // v16.03 (slice 2287): the Continue row names a
-                // favourited talk with a star, after the title (the
-                // strips' star order, 2280/2285 — never a prefix).
-                // id32 is already the canonical identityUrl form
-                // (pageIds), so talkFavCache — refreshed by
-                // refreshTalkRowMarks just above this call — is
-                // compared directly. The bit rides the change key,
-                // so a favourite toggle re-renders the row on the
-                // next tick instead of waiting for a new pick.
-                fav32 = talkFavCache != null && id32 != null && talkFavCache.contains(id32);
-                // v17.16 (slice 3257, D5): the Continue card
-                // names the resume talk's bookmark/playlist
-                // counts after its star -- id32 is already
-                // the identity form the talk caches key on.
-                // Both counts ride key32 below, so a mark
-                // filed in the Room repaints the card.
-                Integer bmN32 = id32 == null ? null : talkBmCount3237.get(id32);
-                if (bmN32 != null && bmN32.intValue() > 0) bm32 = bmN32.intValue();
-                Integer plN32 = id32 == null ? null : talkPlCount3242.get(id32);
-                if (plN32 != null && plN32.intValue() > 0) pl32 = plN32.intValue();
-                key32 = id32 + "|" + posMs + "|" + (fav32 ? "1" : "0") + "|" + bm32 + "|" + pl32; // v17.16 (slice 3257, D5)
-            }
-        }
-        if (key32.equals(continuePickKey)) return;
-        continuePickKey = key32;
-        continuePickIdx = idx;
-        if (talkContinueRow == null) return;
-        if (idx < 0) {
-            if (talkContinueRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(talkContinueRow, 200);
-            return;
-        }
-        Talk t = talks.get(idx);
-        if (talkContinueTitle != null && t != null)
-            talkContinueTitle.setText(t.title + " · " + Fx.fmtTime(posMs)); // v17.16 (slice 3257, D5)
-        if (talkContinueRow.getVisibility() != android.view.View.VISIBLE) {
-            talkContinueRow.setVisibility(android.view.View.VISIBLE);
-            Fx.fadeIn(talkContinueRow, 250);
-        } else if (talkContinueRow.getAlpha() < 0.999f) {
-            Fx.fadeIn(talkContinueRow, 250);
-        }
     }
 
     // v15.43 (slice 1932): the saved spot for the Continue row —
@@ -3949,26 +3854,6 @@ public class TalksActivity extends Activity {
         // way — one tap shuffles the shown list into the queue
         // and starts the first shuffled talk (shufflePlayShown).
         talkPlayRow = findViewById(R.id.talkPlayRow);
-        // v15.43 (slice 1932): wire the Continue row — one
-        // tap returns to this sayadaw's in-progress talk
-        // (openRoom on the picked index, the row tap's own
-        // funnel: the shared 700ms guard, Fx.tap + Fx.press,
-        // the shared-element flight). An invalid tap never
-        // consumes the guard window (index resolved first),
-        // and a missing id simply never wires.
-        talkContinueRow = findViewById(R.id.talkContinueRow);
-        talkContinueTitle = findViewById(R.id.talkContinueTitle);
-        if (talkContinueRow != null) Fx.press(talkContinueRow);
-        if (talkContinueRow != null) talkContinueRow.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                if (continuePickIdx < 0 || continuePickIdx >= talks.size()) return;
-                long now32 = android.os.SystemClock.uptimeMillis();
-                if (now32 - lastRowTapOpenMs < 700) return;
-                lastRowTapOpenMs = now32;
-                Fx.tap(TalksActivity.this);
-                openRoom(continuePickIdx);
-            }
-        });
         // v1.53: rotating the phone used to wipe the loaded list and
         // refetch it over the network (plus re-fire the resume
         // auto-open after back + rotate, since the intent still carries

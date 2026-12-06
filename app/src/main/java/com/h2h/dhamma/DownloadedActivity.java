@@ -1733,105 +1733,6 @@ public class DownloadedActivity extends Activity {
             }
     }
 
-    // v16.00 (slice 2266): "Continue listening" row — the one-tap
-    // return to this library's most recently listened half-heard
-    // file (saved spot over 5s, not finished, not the sounding
-    // file), the Downloaded mirror of the Talks chooser's
-    // talkContinueRow (v15.43, slice 1932). Rides the 1s tick
-    // beside refreshLibPlayingPath (load / return / tick), after
-    // it — libRowPlayingPath is fresh for the tick by then — and
-    // after refreshLibMarkCache, so libResumeMap + libListenedFiles
-    // + libUrlToPath are fresh. Hidden while a search or filter
-    // narrows the list (dlQuery / dlFilterMode — the picked file
-    // may be hidden) or the queue-only view shows (libQueueOnly);
-    // sort never hides it (sort only reorders, like the chooser).
-    // Change-gated on path + pos, so steady ticks touch no view.
-    // Shows with the chooser row's fade idiom (fadeIn 250 /
-    // fadeOut 200). Tap plays the file in place from its saved
-    // spot — the row tap's own funnel (hideKeyboard + Fx.tap +
-    // Fx.morph + the v11.65/v13.71 exists/length gate + trim +
-    // pending when unbound + toggle when sounding + service.play
-    // with savedPosForFile), never a Room open: the library rows
-    // play in place (v4.22).
-    private android.view.View dlContinueRow = null;
-    private android.widget.TextView dlContinueTitle = null;
-    private String dlContinuePickKey = "";
-    private String dlContinuePickPath = null;
-    private void refreshDlContinueRow() {
-        String path66 = null;
-        int posMs66 = 0;
-        if (dlListLoaded && entries != null && !entries.isEmpty()
-                && !libQueueOnly && dlFilterMode == 0
-                && (dlQuery == null || dlQuery.length() == 0)) {
-            path66 = DlContinuePick.pick(Prefs.statsRecent(DownloadedActivity.this),
-                    libUrlToPath, libResumeMap, libListenedFiles, libRowPlayingPath);
-            if (path66 != null) {
-                Integer ms66 = libResumeMap == null ? null : libResumeMap.get(path66);
-                posMs66 = ms66 == null ? 0 : ms66.intValue();
-            }
-        }
-        // v16.01 (slice 2272): Continue row names its sayadaw —
-        // every shelf row names its sayadaw (v5.47 per-load cache
-        // from the dlSayadaw map) but the Continue row (2266)
-        // showed title + " · mm:ss" only, on a multi-sayadaw
-        // screen. The name comes from the same cache, keyed by
-        // DlContinuePick.fileName(path66) — the v5.45 rule: a file
-        // with no record keeps today's text exactly, never a
-        // guessed name. The name rides the change key, so a name
-        // appearing after a fresh loadList rebuilds the row on
-        // the next tick instead of waiting for a new pick.
-        String sd66 = "";
-        if (path66 != null && libSayadawMap != null) {
-            String sd = libSayadawMap.get(DlContinuePick.fileName(path66));
-            if (sd != null) sd66 = sd;
-        }
-        // v16.03 (slice 2287): the Continue row names a favourited
-        // talk with a star, after the title (the strips' star order,
-        // 2280/2285 — never a prefix). libFavFiles is the shelf
-        // rows' own source, built by refreshLibMarkCache with the
-        // v8.43 exactly-one-claimant rule, so a dual-claimed file
-        // never earns a star. The bit rides the change key, so a
-        // favourite toggle re-renders the row on the next tick
-        // instead of waiting for a new pick.
-        boolean fav66 = path66 != null && libFavFiles.contains(DlContinuePick.fileName(path66));
-        // v17.16 (slice 3257, D6): the Continue card names
-        // the resume file's bookmark/playlist counts after
-        // its star -- lib caches by filename, the same
-        // DlContinuePick.fileName key the star reads. Both
-        // counts ride key66 below, so a mark filed
-        // elsewhere repaints the card.
-        int bm66 = 0, pl66 = 0;
-        if (path66 != null) {
-            Integer bmN66 = libBmCount3237.get(DlContinuePick.fileName(path66));
-            if (bmN66 != null && bmN66.intValue() > 0) bm66 = bmN66.intValue();
-            Integer plN66 = libPlCount3242.get(DlContinuePick.fileName(path66));
-            if (plN66 != null && plN66.intValue() > 0) pl66 = plN66.intValue();
-        }
-        String key66 = path66 == null ? "" : path66 + "|" + posMs66 + "|" + sd66 + "|" + (fav66 ? "1" : "0") + "|" + bm66 + "|" + pl66; // v17.16 (slice 3257, D6)
-        if (key66.equals(dlContinuePickKey)) return;
-        dlContinuePickKey = key66;
-        dlContinuePickPath = path66;
-        if (dlContinueRow == null) return;
-        if (path66 == null) {
-            if (dlContinueRow.getVisibility() == android.view.View.VISIBLE) Fx.fadeOut(dlContinueRow, 200);
-            return;
-        }
-        Entry e66 = null;
-        for (Entry e : entries) if (e != null && e.file != null && e.file.getAbsolutePath().equals(path66)) { e66 = e; break; }
-        // v16.01 (slice 2272): the sayadaw prefixes the title in
-        // the same single ellipsized line — "sayadaw · title ·
-        // mm:ss", the v5.48 preview-row order. sd66 is "" when
-        // unknown, so the row keeps today's text exactly.
-        if (dlContinueTitle != null && e66 != null)
-            dlContinueTitle.setText((sd66.length() > 0 ? sd66 + " · " : "") + e66.title + " · " + Fx.fmtTime(posMs66)); // v17.16 (slice 3257, D6)
-        if (dlContinueRow.getVisibility() != android.view.View.VISIBLE) {
-            dlContinueRow.setVisibility(android.view.View.VISIBLE);
-            Fx.fadeIn(dlContinueRow, 250);
-        } else if (dlContinueRow.getAlpha() < 0.999f) {
-            Fx.fadeIn(dlContinueRow, 250);
-        }
-    }
-
     // v3.95: fresh-open glide to the playing file — the mirror of
     // the Talks fresh-open auto-scroll (v3.91) on the library
     // surface. A fresh library open from Settings carries no
@@ -4001,7 +3902,6 @@ public class DownloadedActivity extends Activity {
             } catch (Exception ignored) {}
             syncDlStrip(); // v4.40: mini-player rides the existing 1s tick (no new tick)
             refreshLibPlayingPath(); // playing-row mark rides the same tick
-            refreshDlContinueRow(); // v16.00 (slice 2266): the Continue row rides the same tick, after the queue preview — libRowPlayingPath is fresh by then
             // v1.40: offline continuous play — when a downloaded file
             // ends, move to the next file in the shown list.
             // v1.55: end is the service's real completion flag, not
@@ -5309,53 +5209,6 @@ public class DownloadedActivity extends Activity {
                         savedPosForFile(e.file.getAbsolutePath()));
                 adapter.notifyDataSetChanged();
                 glideToDlPath(e.file.getAbsolutePath()); // v2.95
-            }
-        });
-        // v16.00 (slice 2266): wire the Continue row — one tap
-        // plays the picked half-heard file in place from its saved
-        // spot (the row tap's own funnel — see refreshDlContinueRow;
-        // a missing row simply never wires, a stale pick refuses
-        // before any sound or queue touch).
-        dlContinueRow = findViewById(R.id.dlContinueRow);
-        dlContinueTitle = findViewById(R.id.dlContinueTitle);
-        // v16.62 (slice 2933, D4): the header action rows
-        // morph on click but never squashed under the
-        // finger -- they read dead on DOWN while the shelf
-        // rows answer. Fx.press wires the shared DOWN
-        // squash / UP spring-back at each row's wiring
-        // site; the click morph is untouched (it returns
-        // false) and the fades own alpha only.
-        if (dlContinueRow != null) Fx.press(dlContinueRow);
-        if (dlContinueRow != null) dlContinueRow.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                String path66 = dlContinuePickPath;
-                if (path66 == null || path66.length() == 0) return;
-                Entry e66 = null;
-                if (entries != null) for (Entry e : entries) if (e != null && e.file != null && e.file.getAbsolutePath().equals(path66)) { e66 = e; break; }
-                if (e66 == null) return;
-                hideKeyboard(v);
-                Fx.tap(DownloadedActivity.this);
-                Fx.morph(v);
-                if (service != null && (!e66.file.exists() || e66.file.length() <= 0)) {
-                    Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "dl_file_gone"), Toast.LENGTH_SHORT).show();
-                    loadList();
-                    return;
-                }
-                if (service == null || !path66.equals(service.getCurrentUrl())) trimLibQueueAhead(path66);
-                if (service == null) {
-                    pendingDlPath = path66;
-                    pendingDlTitle = e66.title;
-                    pendingDlRestart = false;
-                    return;
-                }
-                if (path66.equals(service.getCurrentUrl())) {
-                    service.toggle();
-                    saveLastLibrary(path66, e66.title);
-                } else {
-                    saveLastLibrary(path66, e66.title);
-                    clearLibTrail13();
-                    service.play(path66, e66.title, savedPosForFile(path66));
-                }
             }
         });
         // v1.30: delete the whole offline library at once (confirm
