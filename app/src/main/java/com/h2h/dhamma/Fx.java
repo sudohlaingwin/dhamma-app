@@ -3007,47 +3007,45 @@ public class Fx {
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
                     ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
             if (cm == null) return false;
-            if (android.os.Build.VERSION.SDK_INT >= 23) {
-                android.net.Network net = cm.getActiveNetwork();
-                if (net != null) {
-                    android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(net);
-                    if (nc != null) {
-                        if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))
-                            return true;
-                        if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) {
-                            // v10.79: v10.78's scan never ran for a VPN --
-                            // the old line above returned false for the
-                            // VPN network before the scan was reached,
-                            // so VPN-on-Wi-Fi still read as mobile data
-                            // and the v10.78 fix was dead code for exactly
-                            // the case it was written for. Only a VPN
-                            // active network looks beneath itself: API
-                            // 31+ lists its underlying networks (the real
-                            // Wi-Fi when the VPN rides it); when that
-                            // yields nothing, and on older releases, the
-                            // getAllNetworks scan runs, still gated to
-                            // the VPN case -- plain mobile data returns
-                            // false above and never scans, so it can
-                            // never inherit a stray Wi-Fi object as a
-                            // false Wi-Fi verdict that would silently
-                            // lift the data-saver gate.
-                            // Public-API route: a connected Wi-Fi network
-                            // reports isConnected + TYPE_WIFI on its own
-                            // NetworkInfo, while a merely tracked one does
-                            // not -- so the scan now requires a CONNECTED
-                            // Wi-Fi network, not just a Wi-Fi transport.
-                            try {
-                                for (android.net.Network n : cm.getAllNetworks()) {
-                                    android.net.NetworkInfo ni2 = cm.getNetworkInfo(n);
-                                    if (ni2 != null && ni2.isConnected()
-                                            && ni2.getType() == android.net.ConnectivityManager.TYPE_WIFI)
-                                        return true;
-                                }
-                            } catch (Exception ignored) {}
-                            return false;
-                        }
+            android.net.Network net = cm.getActiveNetwork();
+            if (net != null) {
+                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(net);
+                if (nc != null) {
+                    if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))
+                        return true;
+                    if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) {
+                        // v10.79: v10.78's scan never ran for a VPN --
+                        // the old line above returned false for the
+                        // VPN network before the scan was reached,
+                        // so VPN-on-Wi-Fi still read as mobile data
+                        // and the v10.78 fix was dead code for exactly
+                        // the case it was written for. Only a VPN
+                        // active network looks beneath itself: API
+                        // 31+ lists its underlying networks (the real
+                        // Wi-Fi when the VPN rides it); when that
+                        // yields nothing, and on older releases, the
+                        // getAllNetworks scan runs, still gated to
+                        // the VPN case -- plain mobile data returns
+                        // false above and never scans, so it can
+                        // never inherit a stray Wi-Fi object as a
+                        // false Wi-Fi verdict that would silently
+                        // lift the data-saver gate.
+                        // Public-API route: a connected Wi-Fi network
+                        // reports isConnected + TYPE_WIFI on its own
+                        // NetworkInfo, while a merely tracked one does
+                        // not -- so the scan now requires a CONNECTED
+                        // Wi-Fi network, not just a Wi-Fi transport.
+                        try {
+                            for (android.net.Network n : cm.getAllNetworks()) {
+                                android.net.NetworkInfo ni2 = cm.getNetworkInfo(n);
+                                if (ni2 != null && ni2.isConnected()
+                                        && ni2.getType() == android.net.ConnectivityManager.TYPE_WIFI)
+                                    return true;
+                            }
+                        } catch (Exception ignored) {}
                         return false;
                     }
+                    return false;
                 }
             }
             android.net.NetworkInfo info = cm.getActiveNetworkInfo();
@@ -3077,26 +3075,24 @@ public class Fx {
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
                     ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
             if (cm == null) return null;
-            if (android.os.Build.VERSION.SDK_INT >= 23) {
-                android.net.Network net = cm.getActiveNetwork();
-                if (net != null) {
-                    android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(net);
-                    if (nc != null) {
-                        if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))
-                            return net;
-                        if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) {
-                            try {
-                                for (android.net.Network n : cm.getAllNetworks()) {
-                                    android.net.NetworkInfo ni2 = cm.getNetworkInfo(n);
-                                    if (ni2 != null && ni2.isConnected()
-                                            && ni2.getType() == android.net.ConnectivityManager.TYPE_WIFI)
-                                        return n;
-                                }
-                            } catch (Exception ignored) {}
-                            return null;
-                        }
+            android.net.Network net = cm.getActiveNetwork();
+            if (net != null) {
+                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(net);
+                if (nc != null) {
+                    if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))
+                        return net;
+                    if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) {
+                        try {
+                            for (android.net.Network n : cm.getAllNetworks()) {
+                                android.net.NetworkInfo ni2 = cm.getNetworkInfo(n);
+                                if (ni2 != null && ni2.isConnected()
+                                        && ni2.getType() == android.net.ConnectivityManager.TYPE_WIFI)
+                                    return n;
+                            }
+                        } catch (Exception ignored) {}
                         return null;
                     }
+                    return null;
                 }
             }
             android.net.NetworkInfo info = cm.getActiveNetworkInfo();

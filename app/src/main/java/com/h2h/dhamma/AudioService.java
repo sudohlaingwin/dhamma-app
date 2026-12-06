@@ -5721,50 +5721,48 @@ public class AudioService extends Service {
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
                     getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
             if (cm == null) return false;
-            if (android.os.Build.VERSION.SDK_INT >= 23) {
-                android.net.Network net = cm.getActiveNetwork();
-                if (net != null) {
-                    android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(net);
-                    if (nc != null) {
-                        if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))
-                            return true;
-                        if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) {
-                            // v10.79: v10.78's scan never ran for a VPN --
-                            // the old line above returned false for the
-                            // VPN network before the scan was reached,
-                            // so VPN-on-Wi-Fi still read as mobile data
-                            // and the v10.78 fix was dead code for exactly
-                            // the case it was written for. Only a VPN
-                            // active network looks beneath itself: API
-                            // 31+ lists its underlying networks (the real
-                            // Wi-Fi when the VPN rides it); when that
-                            // yields nothing, and on older releases, the
-                            // getAllNetworks scan runs, still gated to
-                            // the VPN case -- plain mobile data returns
-                            // false above and never scans. Inside the VPN
-                            // case the scan CAN still inherit a stray
-                            // connected Wi-Fi (dead AP / captive portal)
-                            // while the VPN rides mobile data — no public
-                            // API exposes a VPN's underlying networks
-                            // (checked android-34, v11.84), so this stays
-                            // a known narrow gap, not a fixable defect.
-                            // Public-API route: a connected Wi-Fi network
-                            // reports isConnected + TYPE_WIFI on its own
-                            // NetworkInfo, while a merely tracked one does
-                            // not -- so the scan now requires a CONNECTED
-                            // Wi-Fi network, not just a Wi-Fi transport.
-                            try {
-                                for (android.net.Network n : cm.getAllNetworks()) {
-                                    android.net.NetworkInfo ni2 = cm.getNetworkInfo(n);
-                                    if (ni2 != null && ni2.isConnected()
-                                            && ni2.getType() == android.net.ConnectivityManager.TYPE_WIFI)
-                                        return true;
-                                }
-                            } catch (Exception ignored) {}
-                            return false;
-                        }
+            android.net.Network net = cm.getActiveNetwork();
+            if (net != null) {
+                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(net);
+                if (nc != null) {
+                    if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))
+                        return true;
+                    if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) {
+                        // v10.79: v10.78's scan never ran for a VPN --
+                        // the old line above returned false for the
+                        // VPN network before the scan was reached,
+                        // so VPN-on-Wi-Fi still read as mobile data
+                        // and the v10.78 fix was dead code for exactly
+                        // the case it was written for. Only a VPN
+                        // active network looks beneath itself: API
+                        // 31+ lists its underlying networks (the real
+                        // Wi-Fi when the VPN rides it); when that
+                        // yields nothing, and on older releases, the
+                        // getAllNetworks scan runs, still gated to
+                        // the VPN case -- plain mobile data returns
+                        // false above and never scans. Inside the VPN
+                        // case the scan CAN still inherit a stray
+                        // connected Wi-Fi (dead AP / captive portal)
+                        // while the VPN rides mobile data — no public
+                        // API exposes a VPN's underlying networks
+                        // (checked android-34, v11.84), so this stays
+                        // a known narrow gap, not a fixable defect.
+                        // Public-API route: a connected Wi-Fi network
+                        // reports isConnected + TYPE_WIFI on its own
+                        // NetworkInfo, while a merely tracked one does
+                        // not -- so the scan now requires a CONNECTED
+                        // Wi-Fi network, not just a Wi-Fi transport.
+                        try {
+                            for (android.net.Network n : cm.getAllNetworks()) {
+                                android.net.NetworkInfo ni2 = cm.getNetworkInfo(n);
+                                if (ni2 != null && ni2.isConnected()
+                                        && ni2.getType() == android.net.ConnectivityManager.TYPE_WIFI)
+                                    return true;
+                            }
+                        } catch (Exception ignored) {}
                         return false;
                     }
+                    return false;
                 }
             }
             android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
@@ -6243,13 +6241,11 @@ public class AudioService extends Service {
 
     private void applySpeed() {
         if (player == null || !prepared) return;
-        if (Build.VERSION.SDK_INT >= 23) {
-            try {
-                PlaybackParams pp = new PlaybackParams();
-                pp.setSpeed(speed);
-                player.setPlaybackParams(pp);
-            } catch (Exception ignored) {}
-        }
+        try {
+            PlaybackParams pp = new PlaybackParams();
+            pp.setSpeed(speed);
+            player.setPlaybackParams(pp);
+        } catch (Exception ignored) {}
     }
 
     private void notifyState() {

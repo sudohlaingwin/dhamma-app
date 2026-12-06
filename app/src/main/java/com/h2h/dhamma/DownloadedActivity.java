@@ -7646,9 +7646,8 @@ public class DownloadedActivity extends Activity {
                             boolean wasQueued01 = queuedPaths01.contains(path);
                             int preAnchorIdx01 = wasQueued01 ? q.indexOf(path) : -1;
                             int added01 = 0;
-                            if (start01 < 0) {
-                                // Anchor filtered out while the dialog sat open: play it alone, never a stale range (the v13.04 fallback shape, adapted — the library never leaves a directly-played file in the hand queue, the v4.57 rule, so the fallback queues nothing and toasts nothing; the play + glide below is the feedback). The trim below still applies when the anchor was already queued.
-                            } else for (Integer dpBox01 : picked01) {
+                            // Anchor filtered out while the dialog sat open (start01 < 0): play it alone, never a stale range (the v13.04 fallback shape, adapted — the library never leaves a directly-played file in the hand queue, the v4.57 rule, so the fallback queues nothing and toasts nothing; the play + glide below is the feedback). The trim below still applies when the anchor was already queued.
+                            if (start01 >= 0) for (Integer dpBox01 : picked01) {
                                 int dp01 = dpBox01.intValue();
                                 Entry de01 = libEntryAtDisplay(dp01);
                                 if (de01 == null) continue;

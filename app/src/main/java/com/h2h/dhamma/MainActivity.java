@@ -2912,7 +2912,6 @@ public class MainActivity extends Activity {
                 if (q3182 != null) pos3182 = q3182;
             }
             int hitPos3192 = pos3182 == null ? 0 : pos3182.intValue();
-            int hitDur3192 = dur2789 == null ? 0 : dur2789.intValue();
             String hitResume3192 = hitPos3192 > 5000
                     ? "\u21BA " + Fx.fmtTime(hitPos3192) + " \u00B7 "
                     : "";
