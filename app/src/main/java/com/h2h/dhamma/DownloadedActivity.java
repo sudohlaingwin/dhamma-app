@@ -1508,11 +1508,9 @@ public class DownloadedActivity extends Activity {
     // app's jobs only, so other apps' downloads never count.
     // Cached fields; updateTotal reads them, never the manager.
     private int dlProgCount = 0;
-    private String dlProgFirstTitle = "";
-    private int dlProgFirstPct = -1;
     private String dlProgSig = "";
     // v16.13 (slice 2398, D2): the live-download jobs behind the
-    // "Downloading" section — one DlProgJob98 (title + pct + bytes + paused) per
+    // "Downloading" section — one DlProgJob98 (title + pct) per
     // job, built in the SAME scanDlProgress pass that feeds the
     // footer, so the section's row count can never disagree with
     // the footer "⏳ N" (one scan, one job set). dlProgJobsSig98
@@ -1520,15 +1518,13 @@ public class DownloadedActivity extends Activity {
     // (count + every title + every pct); dlProgJobsPainted98 is
     // the last signature painted (null = never painted, so a
     // theme flip repaints by clearing it).
+    // v17.52 cleanup: title + pct only -- the MB figures and
+    // paused mark are gone from the row (elderly-first).
     private static class DlProgJob98 {
         final String title;
         final int pct;
-        // v16.47 (slice 2788, D3): the bytes/status scanDlProgress already read -- kept now so the row can name MB landed and a paused job cannot masquerade as running.
-        final long done;
-        final long total;
-        final boolean paused;
-        DlProgJob98(String t, int p, long d, long tot, boolean paused2788) {
-            title = t; pct = p; done = d; total = tot; paused = paused2788;
+        DlProgJob98(String t, int p) {
+            title = t; pct = p;
         }
     }
     private java.util.List<DlProgJob98> dlProgJobs98 =
@@ -4606,8 +4602,6 @@ public class DownloadedActivity extends Activity {
     // so a loadList pass always draws a fresh footer.
     private boolean scanDlProgress() {
         int count = 0;
-        String firstTitle = "";
-        int firstPct = -1;
         java.util.List<DlProgJob98> jobs98 = new java.util.ArrayList<DlProgJob98>();
         try {
             java.util.Set<String> dlUrls = null;
@@ -4647,41 +4641,26 @@ public class DownloadedActivity extends Activity {
                                 || (src != null && dlUrls != null && (dlUrls.contains(src) || dlUrls.contains(SiteHttp.identityUrl(src))));
                         if (!ours) continue;
                         count++;
-                        // v16.13 (slice 2398, D2): one section row per job — the title is the DownloadManager title (the talk title the enqueue set, the footer's own source); an empty title falls back to the filename (local URI basename, else the dlMap name for the source URL), decoded the Entry way, so the row still names its talk. The pct is the footer's own done/total, -1 while the total is unknown (a PENDING job whose headers have not arrived) — the row then shows no number and no bar, the footer's bare-⏳ rule. v16.47 (slice 2788, D3): done/total/status are kept on the job so the row can name MB landed and mark a paused job; the footer derivation below is byte-untouched.
+                        // v16.13 (slice 2398, D2): one section row per job — the title is the DownloadManager title (the talk title the enqueue set, the footer's own source); an empty title falls back to the filename (local URI basename, else the dlMap name for the source URL), decoded the Entry way, so the row still names its talk. The pct is the footer's own done/total, -1 while the total is unknown (a PENDING job whose headers have not arrived) — the row then shows no number and no bar, the footer's bare-⏳ rule.
                         String jobTitle98 = titleCol >= 0 && c.getString(titleCol) != null ? c.getString(titleCol) : "";
                         long jobDone98 = doneCol >= 0 ? c.getLong(doneCol) : -1;
                         long jobTot98 = totalCol >= 0 ? c.getLong(totalCol) : -1;
                         int jobPct98 = (jobDone98 >= 0 && jobTot98 > 0) ? (int) (jobDone98 * 100 / jobTot98) : -1;
                         if (jobTitle98.length() == 0) jobTitle98 = dlProgJobTitle98(local, src);
-                        jobs98.add(new DlProgJob98(jobTitle98, jobPct98, jobDone98, jobTot98,
-                                st == android.app.DownloadManager.STATUS_PAUSED));
-                        if (firstTitle.length() == 0) {
-                            firstTitle = titleCol >= 0 && c.getString(titleCol) != null ? c.getString(titleCol) : "";
-                            long done = doneCol >= 0 ? c.getLong(doneCol) : -1;
-                            long tot = totalCol >= 0 ? c.getLong(totalCol) : -1;
-                            if (done >= 0 && tot > 0) firstPct = (int) (done * 100 / tot);
-                        }
+                        jobs98.add(new DlProgJob98(jobTitle98, jobPct98));
                     }
                 } finally { c.close(); }
             }
         } catch (Exception ignored) {}
-        String sig = count + "|" + firstTitle + "|" + firstPct;
+        String sig = String.valueOf(count);
         boolean changed = !sig.equals(dlProgSig);
         dlProgSig = sig;
         dlProgCount = count;
-        dlProgFirstTitle = firstTitle;
-        dlProgFirstPct = firstPct;
         // v16.13 (slice 2398, D2): publish the jobs + their own signature — the section refresh gates on this (count + every title + every pct), so a second job's percent ticking repaints the section even when the footer's first-job sig above did not change. A failed query leaves jobs98 empty, so the section hides — the fail-open rule.
         dlProgJobs98 = jobs98;
         StringBuilder sig98 = new StringBuilder();
         sig98.append(count);
-        for (DlProgJob98 j98 : jobs98) sig98.append('|').append(j98.title).append('|').append(dlProgDetail2788(j98));
-        // v16.52 (slice 2835, D4): the header's aggregate MB
-        // remaining joins the signature, so the section
-        // repaints exactly when that displayed figure moves
-        // (two jobs each shifting under a rounding step can
-        // move the sum while every row detail stands still).
-        sig98.append('|').append(dlProgRemainingSuffix2835());
+        for (DlProgJob98 j98 : jobs98) sig98.append('|').append(j98.title).append('|').append(j98.pct);
         dlProgJobsSig98 = sig98.toString();
         return changed;
     }
@@ -4724,40 +4703,6 @@ public class DownloadedActivity extends Activity {
     }
 
     // v16.13 (slice 2398, D2): one downloading row — title (15sp, the Play-new / Continue row size; single line, ellipsised) + live "N%" in gold beside it, over a thin gold bar (the v13.97 listened-hairline shape: 3dp track #33C9A227, gold fill weighted pct/100). An unknown pct (PENDING, no total yet) shows no number and no bar — the footer's bare-⏳ rule — never a guessed 0%.
-    // v16.47 (slice 2788, D3): the row's gold detail cluster -- "12.3 / 45.6 MB \u00B7 27%" when both byte counts are known, "12.3 MB" while the total has not arrived, and a \u23F8 mark in front only for a DownloadManager-paused job. Unknown or zero landed bytes stay silent (never a guessed size); a paused job with no byte reading still shows the bare mark. The same string joins the repaint signature, so the section repaints exactly when the displayed MB/pause fact changes.
-    private static String dlProgDetail2788(DlProgJob98 job98) {
-        String detail2788 = "";
-        if (job98.done >= 0 && job98.total > 0)
-            detail2788 = String.format("%.1f / %.1f MB", // v17.26 cleanup: download % removed
-                    job98.done / 1048576.0, job98.total / 1048576.0);
-        else if (job98.done > 0)
-            detail2788 = String.format("%.1f MB", job98.done / 1048576.0);
-        if (job98.paused)
-            detail2788 = detail2788.length() == 0 ? "\u23F8" : "\u23F8 " + detail2788;
-        return detail2788;
-    }
-
-    // v16.52 (slice 2835, D4): the aggregate MB still to land
-    // across every live job, as a numeric suffix
-    // (" \u00B7 33.3 MB", the row detail's own "%.1f MB" shape)
-    // for the section header -- the count alone never said
-    // how much is left. Only jobs with both byte counts
-    // known contribute (an unknown total or landed count is
-    // never guessed), each clamped at zero so an over-read
-    // job cannot subtract from the others, and the suffix
-    // stays silent under the 0.05 MB rounding floor so it
-    // never reads "0.0 MB" in the last seconds. No new
-    // Lang key (numeric suffix, the slice-2777 idiom).
-    private String dlProgRemainingSuffix2835() {
-        long rem2835 = 0;
-        if (dlProgJobs98 != null)
-            for (DlProgJob98 j2835 : dlProgJobs98)
-                if (j2835.total > 0 && j2835.done >= 0)
-                    rem2835 += Math.max(0, j2835.total - j2835.done);
-        return rem2835 >= 52429
-                ? " \u00B7 " + String.format("%.1f MB", rem2835 / 1048576.0) : "";
-    }
-
     // v16.47 (slice 2790, D5): the MB a delete confirmation will
     // free, as a numeric suffix (" \u00B7 123.4 MB", the footer's own
     // "%.1f MB" shape) -- every delete confirm named only a talk
@@ -4787,17 +4732,6 @@ public class DownloadedActivity extends Activity {
         t98.setEllipsize(android.text.TextUtils.TruncateAt.END);
         android.widget.LinearLayout.LayoutParams lp98 = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         line98.addView(t98, lp98);
-        String detail2788 = dlProgDetail2788(job98);
-        if (detail2788.length() > 0) {
-            android.widget.TextView p98 = new android.widget.TextView(this);
-            p98.setText(detail2788);
-            p98.setTextColor(android.graphics.Color.parseColor("#C9A227"));
-            p98.setTextSize(13);
-            p98.setSingleLine(true);
-            android.widget.LinearLayout.LayoutParams pp98 = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-            pp98.leftMargin = (int) (8 * d98);
-            line98.addView(p98, pp98);
-        }
         row98.addView(line98);
         if (job98.pct >= 0) {
             android.widget.LinearLayout track98 = new android.widget.LinearLayout(this);
