@@ -88,7 +88,6 @@
             <!-- v1.42: retry, shown only when the talk list fails to load -->
             <Button
                 android:id="@+id/roomRetry"
-                android:elevation="4dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
@@ -322,7 +321,6 @@
             android:background="@drawable/drawer_handle" />
         <Button
             android:id="@+id/roomPlayListCloseBottom"
-            android:elevation="4dp"
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="10dp"

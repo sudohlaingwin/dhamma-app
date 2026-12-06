@@ -33,8 +33,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="🗑 အားလုံး ဖျက်မယ်" />
-        <!-- v16.82 (slice 3087, D3) activity_downloaded.xml: search pill elevation 4dp (row-card parity), row clipChildren=false; visual only. -->
-    <!-- v16.84 (slice 3097, D4) activity_downloaded.xml: search-clear glass button elevation 4dp beside the elevated search pill; visual only. -->
     <LinearLayout
         android:clipChildren="false"
         android:layout_width="match_parent"
@@ -73,7 +71,6 @@
          chip is the Listened filter, its count the
          libListenedFiles scan beside chipDlNewN, so the two
          counts are exact complements. -->
-    <!-- v16.84 (slice 3097, D3) activity_downloaded.xml: filter-chip row clipChildren=false so the selected pill lift shadow shows; visual only. -->
     <TextView
         android:id="@+id/emptyText"
         android:layout_width="match_parent"
@@ -89,7 +86,6 @@
          library is truly empty (refreshDlEmptyCta owns it); the
          text is the shipped "back" key's Burmese, set from Lang
          in applyTheme like the other buttons. -->
-    <!-- v16.84 (slice 3097, D5) activity_downloaded.xml: empty-library Browse glass CTA button elevation 4dp; visual only. -->
     <Button
         android:id="@+id/btnDlBrowse"
         android:layout_width="match_parent"
@@ -125,7 +121,6 @@
          surface without one, so a listener browsing downloads had
          only the notification card for pause/next. Pinned below
          the list (weight 1 above shrinks it); GONE takes no space. -->
-    <!-- v16.81 (slice 3082, D3) activity_downloaded.xml: mini-player strip gets elevation 8dp (real shadow, nav-bar parity, same nav_glass); visual only. -->
     <LinearLayout
         android:id="@+id/nowStrip"
         android:layout_width="match_parent"

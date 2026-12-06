@@ -863,7 +863,6 @@
          saver mid-talk had only the notification card to pause
          with. Fixed footer below the scroll, same ids, same
          title-over-sub split, same routes. -->
-    <!-- v16.81 (slice 3082, D4) activity_settings.xml: mini-player strip gets elevation 8dp (real shadow, nav-bar parity, same nav_glass); visual only. -->
     <LinearLayout
         android:id="@+id/nowStrip"
         android:layout_width="match_parent"

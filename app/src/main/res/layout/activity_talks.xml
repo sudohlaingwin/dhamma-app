@@ -62,8 +62,6 @@
          title; Main already searches sayadaws, the chooser never
          searched its own talks. GONE until a list lands, so the
          loading/empty states stay exactly as before. -->
-        <!-- v16.82 (slice 3087, D2) activity_talks.xml: search pill elevation 4dp (row-card parity), row clipChildren=false; visual only. -->
-    <!-- v16.84 (slice 3097, D4) activity_talks.xml: search-clear glass disc elevation 4dp beside the elevated search pill; visual only. -->
     <LinearLayout
         android:id="@+id/talkSearchRow"
         android:clipChildren="false"
@@ -122,7 +120,6 @@
          playedTalks scan beside chipUnplayedN, so the two counts are
          exact complements. GONE until
          a list lands, like the search row above. -->
-    <!-- v16.84 (slice 3097, D3) activity_talks.xml: filter-chip row clipChildren=false so the selected pill lift shadow shows; visual only. -->
     <!-- v13.76 (slice 1068): chooser Play All — the shown talks had
          no one-tap play: a row tap plays one talk only, and "queue
          all from here" (v13.04) queues without starting, hidden in
@@ -137,7 +134,6 @@
          toggle only steers auto-advance). Two equal-weight buttons
          (Downloaded's dlBtnRow shape); the row owns the GONE-until-
          a-list-lands gate, so both buttons share it. -->
-    <!-- v16.83 (slice 3092, D1) activity_talks.xml: Talks Play All/Shuffle glass buttons elevation 4dp (3087 header-button parity), row clipChildren=false; visual only. -->
     <LinearLayout
         android:id="@+id/talkPlayRow"
         android:clipChildren="false"
@@ -170,7 +166,6 @@
          (rebuildVisible owns it); the text is the shipped "back"
          key's Burmese, set from Lang in applyTheme like the retry
          button beside it. -->
-    <!-- v16.84 (slice 3097, D5) activity_talks.xml: empty Browse + retry glass CTA buttons elevation 4dp; visual only. -->
     <Button
         android:id="@+id/btnTalkBrowse"
         android:layout_width="match_parent"
@@ -218,7 +213,6 @@
     <!-- v4.31: real mini-player, same strip as Main's (v4.15/v4.30) —
          GONE while nothing plays, so the list-only chooser stays
          list-only; rows themselves stay number + title only. -->
-    <!-- v16.81 (slice 3082, D2) activity_talks.xml: mini-player strip gets elevation 8dp (real shadow, nav-bar parity, same nav_glass); visual only. -->
     <LinearLayout
         android:id="@+id/nowStrip"
         android:layout_width="match_parent"

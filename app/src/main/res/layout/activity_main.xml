@@ -47,7 +47,6 @@
         android:clipChildren="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-        <!-- v16.82 (slice 3087, D1) activity_main.xml: search pill gets elevation 4dp (real shadow, row-card parity; last flat glass surface); row clipChildren=false so shadow shows; visual only. -->
         <EditText
             android:id="@+id/search"
             android:layout_width="0dp"
@@ -99,7 +98,6 @@
             android:textSize="16sp"
             android:visibility="gone" />
     </FrameLayout>
-    <!-- v16.81 (slice 3082, D1) activity_main.xml: mini-player strip gets elevation 8dp (real shadow, nav-bar parity, same nav_glass); visual only. -->
     <LinearLayout
         android:id="@+id/nowStrip"
         android:layout_width="match_parent"
