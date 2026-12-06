@@ -794,6 +794,7 @@ public class RoomActivity extends Activity {
     private android.widget.TextView chipDrawerStar = null;
     private android.widget.TextView chipDrawerNew = null;
     private android.widget.TextView chipDrawerDl = null;
+    private android.widget.TextView chipDrawerListened = null; // v17.11 (slice 3232, D3)
     private int talkIndexForUrl(String u) {
         // v13.63 (F-1018-A-01): identity compare — a talk sounding
         // over the http retry form (or a stored http URL) is the
@@ -811,6 +812,10 @@ public class RoomActivity extends Activity {
                 String u = talks.get(i).url;
                 if (drawerFilterMode == 3) { if (isDownloadedFile(u)) out.add(i); }
                 else if (drawerFilterMode == 1) { if (s != null && s.contains(SiteHttp.identityUrl(u))) out.add(i); }
+                // v17.11 (slice 3232, D3): mode 4 = listened
+                // only -- playedTalks membership, the exact
+                // complement of mode 2's unlistened rule.
+                else if (drawerFilterMode == 4) { if (s != null && s.contains(SiteHttp.identityUrl(u))) out.add(i); }
                 else if (s == null || !s.contains(SiteHttp.identityUrl(u))) out.add(i);
             }
         } catch (Exception ignored) {}
@@ -859,7 +864,7 @@ public class RoomActivity extends Activity {
     }
 
     private void paintDrawerFilterChips(boolean animate) {
-        if (chipDrawerAll == null || chipDrawerStar == null || chipDrawerNew == null || chipDrawerDl == null) return;
+        if (chipDrawerAll == null || chipDrawerStar == null || chipDrawerNew == null || chipDrawerDl == null || chipDrawerListened == null) return; // v17.11 (slice 3232, D3)
         if (talks == null) return;
         if (playedSet == null || favSet == null) refreshMarkSets();
         android.view.View row68 = findViewById(R.id.roomDrawerFilterRow);
@@ -882,6 +887,7 @@ public class RoomActivity extends Activity {
                 Fx.cancelMeltText(chipDrawerStar);
                 Fx.cancelMeltText(chipDrawerNew);
                 Fx.cancelMeltText(chipDrawerDl);
+                Fx.cancelMeltText(chipDrawerListened); // v17.11 (slice 3232, D3)
                 Fx.fadeOut(row68, 180); // v16.71 (slice 3020, D1)
             } else {
                 row68.setVisibility(android.view.View.VISIBLE);
@@ -908,30 +914,36 @@ public class RoomActivity extends Activity {
         int chipDrawerStarN = 0;
         int chipDrawerNewN = 0;
         int chipDrawerDlN = 0;
+        int chipDrawerListenedN = 0; // v17.11 (slice 3232, D3)
         for (int i = 0; i < talks.size(); i++) {
             Talk t68 = talks.get(i);
             if (t68 == null || t68.url == null) continue;
             String id68 = SiteHttp.identityUrl(t68.url);
             if (favSet != null && favSet.contains(id68)) chipDrawerStarN++;
             if (playedSet == null || !playedSet.contains(id68)) chipDrawerNewN++;
+            if (playedSet != null && playedSet.contains(id68)) chipDrawerListenedN++; // v17.11 (slice 3232, D3)
             try { if (isDownloadedFile(t68.url)) chipDrawerDlN++; } catch (Exception ignored) {}
         }
         setDrawerChipText68(chipDrawerAll, Lang.t(RoomActivity.this, "repeat_all"), chipDrawerAllN, chipsWereShown3011); // v16.70 (slice 3011, D2)
         setDrawerChipText68(chipDrawerStar, Lang.t(RoomActivity.this, "filter_btn_star"), chipDrawerStarN, chipsWereShown3011);
         setDrawerChipText68(chipDrawerNew, Lang.t(RoomActivity.this, "filter_btn_new"), chipDrawerNewN, chipsWereShown3011);
         setDrawerChipText68(chipDrawerDl, Lang.t(RoomActivity.this, "filter_btn_dl"), chipDrawerDlN, chipsWereShown3011);
+        setDrawerChipText68(chipDrawerListened, Lang.t(RoomActivity.this, "filter_btn_listened"), chipDrawerListenedN, chipsWereShown3011); // v17.11 (slice 3232, D3)
         chipDrawerAll.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipDrawerStar.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipDrawerNew.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
         chipDrawerDl.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz);
+        chipDrawerListened.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sz); // v17.11 (slice 3232, D3)
         paintDrawerChipColor(chipDrawerAll, drawerFilterMode == 0 ? gold : muted, animate);
         paintDrawerChipColor(chipDrawerStar, drawerFilterMode == 1 ? gold : muted, animate);
         paintDrawerChipColor(chipDrawerNew, drawerFilterMode == 2 ? gold : muted, animate);
         paintDrawerChipColor(chipDrawerDl, drawerFilterMode == 3 ? gold : muted, animate);
+        paintDrawerChipColor(chipDrawerListened, drawerFilterMode == 4 ? gold : muted, animate); // v17.11 (slice 3232, D3)
         paintDrawerChipWeight(chipDrawerAll, drawerFilterMode == 0, animate);
         paintDrawerChipWeight(chipDrawerStar, drawerFilterMode == 1, animate);
         paintDrawerChipWeight(chipDrawerNew, drawerFilterMode == 2, animate);
         paintDrawerChipWeight(chipDrawerDl, drawerFilterMode == 3, animate);
+        paintDrawerChipWeight(chipDrawerListened, drawerFilterMode == 4, animate); // v17.11 (slice 3232, D3)
         // v16.59 (slice 2903, D4): the selected drawer chip
         // wears the shared pill behind its gold + bold label,
         // melting on tap and landing instantly elsewhere --
@@ -941,6 +953,7 @@ public class RoomActivity extends Activity {
         paintDrawerChipPill(chipDrawerStar, drawerFilterMode == 1, animate);
         paintDrawerChipPill(chipDrawerNew, drawerFilterMode == 2, animate);
         paintDrawerChipPill(chipDrawerDl, drawerFilterMode == 3, animate);
+        paintDrawerChipPill(chipDrawerListened, drawerFilterMode == 4, animate); // v17.11 (slice 3232, D3)
     }
 
     // v16.00 (slice 2268): one writer for a chip's text, change-
@@ -1013,7 +1026,8 @@ public class RoomActivity extends Activity {
                         drawerFilterMode == 1 ? "filter_starred_only"
                                 : (drawerFilterMode == 2 ? "filter_unlistened_only"
                                         : (drawerFilterMode == 3 ? "filter_downloaded_only"
-                                                : "filter_talks_all"))),
+                                                : (drawerFilterMode == 4 ? "filter_listened_only" // v17.11 (slice 3232, D3)
+                                                        : "filter_talks_all")))),
                 android.widget.Toast.LENGTH_SHORT).show();
     }
 
@@ -1031,6 +1045,7 @@ public class RoomActivity extends Activity {
         chipDrawerStar = findViewById(R.id.chipDrawerStar);
         chipDrawerNew = findViewById(R.id.chipDrawerNew);
         chipDrawerDl = findViewById(R.id.chipDrawerDl);
+        chipDrawerListened = findViewById(R.id.chipDrawerListened); // v17.11 (slice 3232, D3)
         if (chipDrawerAll != null) chipDrawerAll.setOnClickListener(new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) {
                 Fx.tap(RoomActivity.this);
@@ -1058,7 +1073,14 @@ public class RoomActivity extends Activity {
         if (chipDrawerAll != null) Fx.press(chipDrawerAll);
         if (chipDrawerStar != null) Fx.press(chipDrawerStar);
         if (chipDrawerNew != null) Fx.press(chipDrawerNew);
+        if (chipDrawerListened != null) chipDrawerListened.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override public void onClick(android.view.View v) {
+                Fx.tap(RoomActivity.this);
+                setDrawerFilterMode(4); // v17.11 (slice 3232, D3)
+            }
+        });
         if (chipDrawerDl != null) Fx.press(chipDrawerDl);
+        if (chipDrawerListened != null) Fx.press(chipDrawerListened); // v17.11 (slice 3232, D3)
         refreshDrawerFilterChips();
     }
 
@@ -13897,6 +13919,9 @@ if (snd67q >= 0) currentIndex = snd67q;
                             // it as the unlistened view.
                             if (savedFilter == 3) { if (isDownloadedFile(u)) { filterOk = true; break; } }
                             else if (savedFilter == 1) { if (ss != null && ss.contains(SiteHttp.identityUrl(u))) { filterOk = true; break; } }
+                            // v17.11 (slice 3232, D3): mode 4
+                            // restores on a listened talk.
+                            else if (savedFilter == 4) { if (ss != null && ss.contains(SiteHttp.identityUrl(u))) { filterOk = true; break; } }
                             else if (ss == null || !ss.contains(SiteHttp.identityUrl(u))) { filterOk = true; break; }
                         }
                     } catch (Exception ignored) {}

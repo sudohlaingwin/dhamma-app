@@ -3046,6 +3046,66 @@ public class Prefs {
             return statsDownloadedCountPure(names.toArray(new String[0]));
         } catch (Exception ignored) { return 0; }
     }
+    // Bookmarks (v17.11, slice 3232, D4): the count of saved
+    // marks -- bookmarks64 lines deduped by (identity,
+    // minute), the BmAll.pickAll key, with path-form lines
+    // resolved through the dlMap reverse (filename ->
+    // stream identity) so a both-forms mark counts once,
+    // never twice. Malformed lines skipped, fail-open 0.
+    public static int statsBookmarkCountPure(String raw,
+            java.util.Map<String, String> fileToUrl) {
+        if (raw == null || raw.length() == 0) return 0;
+        java.util.Set<String> seen = new java.util.HashSet<String>();
+        for (String line : raw.split("\n")) {
+            if (line == null) continue;
+            int t = line.indexOf('\t');
+            if (t <= 0) continue;
+            String url = line.substring(0, t);
+            int pos;
+            try { pos = Integer.parseInt(line.substring(t + 1)); }
+            catch (Exception ignored) { continue; }
+            if (pos <= 0 || url.length() == 0) continue;
+            String id = url;
+            if (url.startsWith("/")) {
+                String fn = url.substring(url.lastIndexOf('/') + 1);
+                String stream = fileToUrl == null ? null : fileToUrl.get(fn);
+                if (stream != null && stream.length() > 0) id = stream;
+            } else {
+                String ident = SiteHttp.identityUrl(url);
+                if (ident != null && ident.length() > 0) id = ident;
+            }
+            seen.add(id + ":" + pos);
+        }
+        return seen.size();
+    }
+    public static int statsBookmarkCount(Context c) {
+        try {
+            java.util.Map<String, String> rev = new java.util.HashMap<String, String>();
+            try {
+                org.json.JSONObject map = new org.json.JSONObject(
+                        sp(c).getString("dlMap", "{}"));
+                java.util.Iterator<String> keys = map.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    String fn = map.optString(k, "");
+                    if (fn.length() > 0 && !rev.containsKey(fn)) {
+                        String ident = SiteHttp.identityUrl(k);
+                        rev.put(fn, ident == null ? k : ident);
+                    }
+                }
+            } catch (Exception ignored) {}
+            return statsBookmarkCountPure(sp(c).getString(BOOKMARK_KEY, ""), rev);
+        } catch (Exception ignored) { return 0; }
+    }
+    // Playlists (v17.11, slice 3232, D5): the count of the
+    // user's own lists -- playlistNames size, fail-open 0.
+    public static int statsPlaylistCountPure(String raw) {
+        return playlistNamesPure(raw).size();
+    }
+    public static int statsPlaylistCount(Context c) {
+        try { return statsPlaylistCountPure(playlistRaw(c)); }
+        catch (Exception ignored) { return 0; }
+    }
     // Seconds listened on one "yyyy-MM-dd" day, or 0 for an invalid
     // day (v16.11, slice 2358: the stats rows read single days through
     // this, never the raw store — the pure core stays sim-mirrorable

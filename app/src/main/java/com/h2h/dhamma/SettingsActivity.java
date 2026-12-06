@@ -4035,6 +4035,29 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
             dlV2454.setTextColor(Color.parseColor("#C9A227"));
             dlV2454.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
         }
+        // v17.11 (slice 3232, D4): "Bookmarks" -- the saved-
+        // mark count row (Prefs.statsBookmarkCount, both-
+        // forms deduped), label bm_title (12 languages),
+        // always shown even at 0 (the section rule).
+        TextView bmL3232 = findViewById(R.id.lblStatsBookmarks);
+        if (bmL3232 != null) bmL3232.setText(Lang.t(this, "bm_title"));
+        TextView bmV3232 = findViewById(R.id.statsBookmarksValue);
+        if (bmV3232 != null) {
+            bmV3232.setText(statsNum2292(Prefs.statsBookmarkCount(this)));
+            bmV3232.setTextColor(Color.parseColor("#C9A227"));
+            bmV3232.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
+        }
+        // v17.11 (slice 3232, D5): "Playlists" -- the own-
+        // lists count row (Prefs.statsPlaylistCount), label
+        // pl_title (12 languages), always shown even at 0.
+        TextView plL3232 = findViewById(R.id.lblStatsPlaylists);
+        if (plL3232 != null) plL3232.setText(Lang.t(this, "pl_title"));
+        TextView plV3232 = findViewById(R.id.statsPlaylistsValue);
+        if (plV3232 != null) {
+            plV3232.setText(statsNum2292(Prefs.statsPlaylistCount(this)));
+            plV3232.setTextColor(Color.parseColor("#C9A227"));
+            plV3232.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn2292);
+        }
         TextView pl2292 = findViewById(R.id.lblStatsTop);
         if (pl2292 != null) pl2292.setText(Lang.t(this, "hs_top_label"));
         TextView pv2292 = findViewById(R.id.statsTopValue);

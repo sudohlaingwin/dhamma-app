@@ -441,6 +441,16 @@
                 android:text="⬇ သာ"
                 android:textColor="@color/muted"
                 android:textSize="14sp" />
+            <!-- v17.11 (slice 3232, D3): Listened chip, the Talks fifth filter; painter owns label+count. -->
+            <TextView
+                android:id="@+id/chipDrawerListened"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="✓"
+                android:textColor="@color/muted"
+                android:textSize="14sp" />
         </LinearLayout>
         
         <!-- v15.99 (slice 2259): back-to-top button — the floating gold up-arrow at the drawer's bottom-end corner (the Talks 1940 / Downloaded 2003 / Bookmarks 2110 shape verbatim: same 56dp oval, same maroon glyph, 16dp off the corner): the header tap (v4.13) already jumps to the top, but v12.93 removed it — an accidental tap must never change state — and the header is off-screen exactly when the jump is needed. GONE until the list has scrolled past eight rows. -->
