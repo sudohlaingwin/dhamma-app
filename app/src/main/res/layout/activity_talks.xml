@@ -50,25 +50,6 @@
             android:textColor="@color/maroon"
             android:textSize="20sp"
             android:textStyle="bold" />
-        <!-- v15.45 (slice 1941): header info — the info glyph
-             at the header row's end, opening
-             the sayadaw info sheet (name, group, total talks,
-             new talks). 48dp, 22sp glyph, borderless, muted
-             GONE until a list lands, painted
-             by paintTalkInfoBtn. This is NOT a favourite
-             control and NOT the v6.07 download-all below. -->
-        <TextView
-            android:id="@+id/talkInfoBtn"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="8dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:text="ⓘ"
-            android:textColor="@color/muted"
-            android:textSize="22sp"
-            android:visibility="gone" />
         <!-- v6.07: header download-all — the chooser could queue a
              whole sayadaw in one tap (v4.49–v4.52 bulk queue verbs)
              but downloading one meant opening each talk in the Room

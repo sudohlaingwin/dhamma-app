@@ -1927,18 +1927,6 @@ public class TalksActivity extends Activity {
     // onCreate wires it (applyTheme and the first load both run
     // before that point, so every painter null-guards).
     private android.widget.Button btnTalkPlayAll = null;
-    // v15.45 (slice 1941): Talks header info button — the
-    // info glyph at the header row's end beside the star,
-    // opening the sayadaw info sheet. talkInfoShown is
-    // the last-painted visibility for the painter's change
-    // gate; talkInfoPhotoUrl is the header's resolved
-    // photo URL, reused by the sheet; sayadawGroup is the
-    // intent's group extra, empty when the opener did not
-    // send one.
-    private android.widget.TextView talkInfoBtn = null;
-    private boolean talkInfoShown = false;
-    private String talkInfoPhotoUrl = "";
-    private String sayadawGroup = "";
     private android.view.View talkPlayRow = null;
     // v14.45 (slice 1700): skip-first-fade flag — a rotation
     // restore must snap the Play All row back (the v1.53 rule,
@@ -2168,279 +2156,6 @@ public class TalksActivity extends Activity {
     // the toggle body sits beside the filter-mode setter
     // because it runs the same v15.18 sequence (capture ->
     // rebuild -> pour check -> rebind -> glide).
-
-    // v15.45 (slice 1941): the info button's visibility —
-    // GONE until a list lands, VISIBLE after. The counts the
-    // sheet shows need the loaded list (total) and the
-    // new-set (new count), so a loading/failed screen never
-    // grows a button that would open a zero-count sheet; the
-    // search row gates on the same landing. Change-gated on
-    // talkInfoShown, with the 180ms melt the back-to-top
-    // button uses (slice 1940), so steady load/return/tick
-    // refreshes never re-touch it.
-    private void paintTalkInfoBtn() {
-        if (talkInfoBtn == null) return;
-        boolean want = talks != null && !talks.isEmpty()
-                && sayadawName != null && sayadawName.length() > 0;
-        if (want == talkInfoShown) return;
-        talkInfoShown = want;
-        if (want) {
-            talkInfoBtn.setVisibility(android.view.View.VISIBLE);
-            Fx.fadeIn(talkInfoBtn, 180);
-        } else {
-            Fx.fadeOut(talkInfoBtn, 180);
-        }
-    }
-
-    // v15.45 (slice 1941): the sayadaw info sheet — the
-    // about card for the sayadaw in this header: photo, name,
-    // group, total talks, and the new-talk count. The photo
-    // is the header's own resolved URL (talkInfoPhotoUrl),
-    // so the sheet's portrait can never disagree with the
-    // header's; the group is the intent's group extra (Main
-    // always sends it) and hides when empty; the total is
-    // the full loaded list (never the filtered view); the new
-    // count is the Play-new gate over the full list (see
-    // computeInfoNewCount), so it counts the whole sayadaw
-    // even under a search or filter. The header's
-    // downloaded/finished/half-heard counts are deliberately
-    // NOT repeated here — the sheet shows only what no
-    // surface shows. No toast; two new keys (open_orig_page,
-    // the page row's label, v15.46 (slice 1943), and
-    // menu_add_home, the home-screen row's label, v15.46
-    // (slice 1945) — each column a verified substring, see
-    // slices 1943/1945's notes). The other lines reuse
-    // room_count_prefix / pl_talks / dl_hint_new_prefix and
-    // the close button is dlg_close.
-    private void showSayadawInfo() {
-        if (talks == null || talks.isEmpty() || sayadawName == null || sayadawName.length() == 0) return;
-        int total41 = talks.size();
-        int new41 = computeInfoNewCount();
-        android.view.View v = getLayoutInflater().inflate(R.layout.dialog_sayadaw_info, null);
-        com.h2h.dhamma.CircleImageView pv = (com.h2h.dhamma.CircleImageView) v.findViewById(R.id.infoPhoto);
-        if (pv != null) ImageLoader.load(TalksActivity.this,
-                talkInfoPhotoUrl == null ? "" : talkInfoPhotoUrl, sayadawName, pv);
-        android.widget.TextView nameTv = (android.widget.TextView) v.findViewById(R.id.infoName);
-        if (nameTv != null) nameTv.setText(sayadawName);
-        android.widget.TextView groupTv = (android.widget.TextView) v.findViewById(R.id.infoGroup);
-        if (groupTv != null) {
-            if (SayadawInfo.showGroup(sayadawGroup)) groupTv.setText(sayadawGroup);
-            else groupTv.setVisibility(android.view.View.GONE);
-        }
-        android.widget.TextView totalTv = (android.widget.TextView) v.findViewById(R.id.infoTotal);
-        if (totalTv != null) totalTv.setText(Lang.t(TalksActivity.this, "room_count_prefix") + total41 + " " + Lang.t(TalksActivity.this, "pl_talks"));
-        android.widget.TextView newTv = (android.widget.TextView) v.findViewById(R.id.infoNew);
-        if (newTv != null) {
-            if (SayadawInfo.showNewLine(new41)) newTv.setText("\u25CF " + Lang.t(TalksActivity.this, "dl_hint_new_prefix") + new41 + " " + Lang.t(TalksActivity.this, "pl_talks"));
-            else newTv.setVisibility(android.view.View.GONE);
-        }
-        // v16.46 (slice 2779, D4): the counts line -- heard /
-        // starred / downloaded for THIS sayadaw on his profile
-        // sheet ("\u2713 40 \u00B7 \u2605 5 \u00B7 \u2B07 12"), each segment hidden
-        // when 0 and the whole line GONE when all zero, so a
-        // fresh sayadaw keeps exactly the old sheet. Sources are
-        // the Talks header's own fresh reads (playedTalks +
-        // favTalks identity membership, isTalkDownloaded per
-        // talk), one pass -- sheet and header agree by
-        // construction. No new Lang key (glyph + number).
-        android.widget.TextView countsTv2779 = (android.widget.TextView) v.findViewById(R.id.infoCounts);
-        if (countsTv2779 != null) {
-            int heard2779 = 0, starred2779 = 0, dl2779 = 0;
-            int bm3257 = 0, pl3257 = 0; // v17.16 (slice 3257, D7)
-            try {
-                java.util.Set<String> pl2779 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("playedTalks", null);
-                java.util.Set<String> ft2779 = getSharedPreferences("dhamma", MODE_PRIVATE).getStringSet("favTalks", null);
-                for (Talk t : talks) {
-                    String id2779 = SiteHttp.identityUrl(t.url);
-                    if (pl2779 != null && pl2779.contains(id2779)) heard2779++;
-                    if (ft2779 != null && ft2779.contains(id2779)) starred2779++;
-                    try { if (isTalkDownloaded(t.url)) dl2779++; } catch (Exception ignored) {}
-                    // v17.16 (slice 3257, D7): bookmark/
-                    // playlist sums over this list from the
-                    // talk caches by identity -- the Talks
-                    // header loop (v17.14) verbatim, so the
-                    // sheet and the header always agree.
-                    Integer bmN3257 = talkBmCount3237.get(id2779);
-                    if (bmN3257 != null) bm3257 += bmN3257.intValue();
-                    Integer plN3257 = talkPlCount3242.get(id2779);
-                    if (plN3257 != null) pl3257 += plN3257.intValue();
-                }
-            } catch (Exception ignored) {}
-            String counts2779 = "";
-            if (heard2779 > 0) counts2779 += "\u2713 " + heard2779;
-            if (starred2779 > 0) counts2779 += (counts2779.length() > 0 ? " \u00B7 " : "") + "\u2605 " + starred2779;
-            if (dl2779 > 0) counts2779 += (counts2779.length() > 0 ? " \u00B7 " : "") + "\u2B07 " + dl2779;
-            if (counts2779.length() > 0) countsTv2779.setText(counts2779);
-            else countsTv2779.setVisibility(android.view.View.GONE);
-        }
-        // v16.15 (slice 2426): the "listened Xh" line — the
-        // sheet's own question, "how much have I listened to
-        // this sayadaw?", that no surface answers today (the
-        // Main card counts heard talks, History totals all
-        // sayadaws, Settings names only the top one). The
-        // seconds come from the SAY lines through the public
-        // reader (never the raw store); the label reuses the
-        // existing hs_total_label and the duration rides the
-        // chooser's own qTotalFmtDur2300 ("2h 15m", Myanmar
-        // digits in Burmese) — no new Lang key, no new
-        // formatter. Hidden-when-0 (the SayadawInfo gate), so
-        // a never-listened sayadaw keeps exactly today's sheet.
-        android.widget.TextView listenedTv = (android.widget.TextView) v.findViewById(R.id.infoListened);
-        if (listenedTv != null) {
-            long listenedSec26 = Prefs.statsSayadawSeconds(TalksActivity.this, sayadawName);
-            if (SayadawInfo.showListenedLine(listenedSec26)) listenedTv.setText(Lang.t(TalksActivity.this, "hs_total_label") + " " + qTotalFmtDur2300(listenedSec26));
-            else listenedTv.setVisibility(android.view.View.GONE);
-        }
-        // v15.46 (slice 1943): the original-page row — a gold
-        // tappable link under the counts; hidden while the
-        // sayadaw has no page URL (showPageRow), opening the
-        // page in the browser on tap (the retry long-press's
-        // ACTION_VIEW + toasts, v4.18).
-        android.widget.TextView pageTv = (android.widget.TextView) v.findViewById(R.id.infoPage);
-        if (pageTv != null) {
-            if (SayadawInfo.showPageRow(pageUrl)) {
-                pageTv.setText("\uD83C\uDF10 " + Lang.t(TalksActivity.this, "open_orig_page"));
-                // v16.66 (slice 2972, D4): the sheet's two gold
-                // rows answer the finger on DOWN like every
-                // app surface -- they were morph-only, dead
-                // under the finger until the click. The press
-                // touch listener returns false, so tap, morph
-                // and the verb are untouched.
-                Fx.press(pageTv);
-                pageTv.setOnClickListener(new android.view.View.OnClickListener() {
-                    @Override public void onClick(android.view.View pv) {
-                        Fx.tap(TalksActivity.this);
-                        Fx.morph(pv);
-                        if (pageUrl == null || pageUrl.length() == 0) {
-                            android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, "no_orig_page"), android.widget.Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        try {
-                            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(pageUrl)));
-                        } catch (Exception e) {
-                            android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, "open_failed"), android.widget.Toast.LENGTH_SHORT).show();
-                        }
-                    }
-                });
-            } else pageTv.setVisibility(android.view.View.GONE);
-        }
-        // v15.46 (slice 1945): the "add to home screen" row —
-        // a gold tappable row under the original-page row; a
-        // launcher shortcut straight to this sayadaw's talks,
-        // so a favourite sayadaw opens in one tap without
-        // opening the app first. Hidden while pinning is
-        // impossible on this device (API < 26 or the launcher
-        // refuses pins), while the sayadaw has no page URL
-        // (the showPageRow gate, slice 1943), or while this
-        // sayadaw is already pinned. Tap re-checks the gate
-        // fresh (the sheet can sit open; offer and tap can
-        // never disagree) and asks the launcher to pin; the
-        // system confirmation dialog is the feedback, so no
-        // toast — the 1940 precedent.
-        android.widget.TextView homeTv = (android.widget.TextView) v.findViewById(R.id.infoHome);
-        if (homeTv != null) {
-            if (HomeShortcut.canShow(android.os.Build.VERSION.SDK_INT, isPinShortcutSupported45(), pageUrl)
-                    && !isSayadawPinned45()) {
-                homeTv.setText("\u2302 " + Lang.t(TalksActivity.this, "menu_add_home"));
-                Fx.press(homeTv);
-                homeTv.setOnClickListener(new android.view.View.OnClickListener() {
-                    @Override public void onClick(android.view.View hv) {
-                        Fx.tap(TalksActivity.this);
-                        Fx.morph(hv);
-                        pinSayadawShortcut45();
-                    }
-                });
-            } else homeTv.setVisibility(android.view.View.GONE);
-        }
-        // v16.63 (slice 2942, D4): dialog-answer adoption
-        // on Talks -- every dialog here (sayadaw info sheet,
-        // playlist chooser/create, long-press chooser, delete
-        // confirm) wires its buttons through Fx.answered so
-        // they squash + tap-blip like every app surface (see
-        // D1 Fx); list rows stay platform rows, buttons only.
-        Fx.answered(new android.app.AlertDialog.Builder(TalksActivity.this)
-                .setView(v)
-                .setPositiveButton(Lang.t(TalksActivity.this, "dlg_close"), new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int which) { d.dismiss(); }
-                }));
-    }
-
-    // v15.46 (slice 1945): the launcher pin helpers for the
-    // info sheet's home-screen row — the ShortcutManager is
-    // read fresh at each call (the sheet can sit open while
-    // the launcher changes), and every failure fails closed
-    // to "cannot pin" instead of crashing an old device.
-    private boolean isPinShortcutSupported45() {
-        try {
-            if (android.os.Build.VERSION.SDK_INT < 26) return false;
-            android.content.pm.ShortcutManager sm = getSystemService(android.content.pm.ShortcutManager.class);
-            return sm != null && sm.isRequestPinShortcutSupported();
-        } catch (Exception ignored) { return false; }
-    }
-
-    private boolean isSayadawPinned45() {
-        try {
-            if (android.os.Build.VERSION.SDK_INT < 26) return false;
-            android.content.pm.ShortcutManager sm = getSystemService(android.content.pm.ShortcutManager.class);
-            if (sm == null) return false;
-            java.util.Set<String> pinned = new java.util.HashSet<String>();
-            for (android.content.pm.ShortcutInfo si : sm.getPinnedShortcuts()) {
-                if (si != null && si.getId() != null) pinned.add(si.getId());
-            }
-            return HomeShortcut.isPinned(pinned, HomeShortcut.idFor(pageUrl));
-        } catch (Exception ignored) { return false; }
-    }
-
-    private void pinSayadawShortcut45() {
-        try {
-            if (sayadawName == null || sayadawName.length() == 0) return;
-            if (android.os.Build.VERSION.SDK_INT < 26) return;
-            android.content.pm.ShortcutManager sm = getSystemService(android.content.pm.ShortcutManager.class);
-            if (sm == null) return;
-            if (!HomeShortcut.canShow(android.os.Build.VERSION.SDK_INT, sm.isRequestPinShortcutSupported(), pageUrl)) return;
-            if (isSayadawPinned45()) return;
-            android.content.Intent si45 = new android.content.Intent(TalksActivity.this, TalksActivity.class);
-            si45.putExtra("name", sayadawName);
-            si45.putExtra("group", sayadawGroup);
-            si45.putExtra("url", pageUrl);
-            si45.putExtra("photo", talkInfoPhotoUrl);
-            si45.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-            android.content.pm.ShortcutInfo info45 = new android.content.pm.ShortcutInfo.Builder(TalksActivity.this, HomeShortcut.idFor(pageUrl))
-                    .setShortLabel(sayadawName)
-                    .setLongLabel(sayadawName)
-                    .setIcon(android.graphics.drawable.Icon.createWithResource(TalksActivity.this, R.mipmap.ic_launcher))
-                    .setIntent(si45)
-                    .build();
-            sm.requestPinShortcut(info45, null);
-        } catch (Exception e) {
-            android.widget.Toast.makeText(TalksActivity.this, Lang.t(TalksActivity.this, "open_failed"), android.widget.Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    // v15.45 (slice 1941): the sheet's new-talk count — the
-    // Play-new gate (slice 1933) over the FULL loaded list,
-    // not the shown/filtered view: computePlayNewIdxs returns
-    // empty under a search or filter (visibleHits != null),
-    // but the sheet counts the whole sayadaw either way, so
-    // it rebuilds the id list + resume map here in list
-    // order. Same inputs as the Play-new row (new-set,
-    // played cache, resume spots via resumeMsForContinue,
-    // both sounding URLs), so the count, the dots and the
-    // Play-new row always agree.
-    private int computeInfoNewCount() {
-        if (talks == null || talks.isEmpty()) return 0;
-        java.util.List<String> ids41 = new java.util.ArrayList<String>();
-        for (Talk t : talks) ids41.add(t == null ? null : SiteHttp.identityUrl(t.url));
-        java.util.Map<String, Integer> resumeById41 = new java.util.HashMap<String, Integer>();
-        if (newTalkUrls != null) {
-            for (int i = 0; i < talks.size(); i++) {
-                String id41 = ids41.get(i);
-                if (id41 == null || !newTalkUrls.contains(id41) || resumeById41.containsKey(id41)) continue;
-                resumeById41.put(id41, Integer.valueOf(resumeMsForContinue(talks.get(i))));
-            }
-        }
-        return SayadawInfo.unseenNewCount(ids41, newTalkUrls, talkPlayedCache, resumeById41, talkPlayingUrl, talkPlayingLibUrl);
-    }
 
     // v15.43 (slice 1932): the saved spot for the Continue row —
     // the getView ↺ rule's two legs verbatim (stream form, then
@@ -2844,13 +2559,6 @@ public class TalksActivity extends Activity {
         if (Prefs.keepScreenOn(this))
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         sayadawName = getIntent().getStringExtra("name");
-        // v15.45 (slice 1941): the sayadaw's group rides
-        // the same intent Main sends (name/group/url/photo)
-        // — the info sheet names the tradition; an open
-        // without the extra (Room/notification) leaves it
-        // empty and the sheet simply hides the group line.
-        String g41 = getIntent().getStringExtra("group");
-        sayadawGroup = g41 == null ? "" : g41;
         pageUrl = getIntent().getStringExtra("url");
         // v15.41 (slice 1920): newly-added talks — the dot set
         // for this sayadaw (prefs-backed, so the restore path
@@ -2865,21 +2573,6 @@ public class TalksActivity extends Activity {
         // uses below; a missing title simply never wires.
         android.widget.TextView titleTv = (android.widget.TextView) findViewById(R.id.title);
         if (titleTv != null) titleTv.setText(sayadawName);
-        // v15.45 (slice 1941): the header info button binds
-        // beside the star — the sayadaw info sheet for this
-        // screen (see showSayadawInfo below). Fx.tap beat at
-        // the click site, morph + sheet in the body.
-        // v17.47 cleanup: header star/share removed (duplicates);
-        // this info glyph is the header's only button now.
-        talkInfoBtn = (android.widget.TextView) findViewById(R.id.talkInfoBtn);
-        if (talkInfoBtn != null) Fx.press(talkInfoBtn);
-        if (talkInfoBtn != null) talkInfoBtn.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) {
-                Fx.tap(TalksActivity.this);
-                Fx.morph(v);
-                showSayadawInfo();
-            }
-        });
         // v6.04: chooser header portrait — Main passes this sayadaw's
         // photo in the intent (same extra Room gets), so no new
         // parse; a missing/empty extra falls back to the catalog
@@ -2896,12 +2589,6 @@ public class TalksActivity extends Activity {
             if (hp != null) ImageLoader.load(TalksActivity.this,
                     headerPhoto == null ? "" : headerPhoto, sayadawName,
                     (CircleImageView) hp);
-            // v15.45 (slice 1941): keep the resolved header
-            // photo URL for the info sheet — the same
-            // resolution (intent extra, else the catalog
-            // map), so the sheet's portrait can never
-            // disagree with the header's.
-            talkInfoPhotoUrl = headerPhoto == null ? "" : headerPhoto;
         } catch (Exception ignored) {}
         // v13.89 (slice 1081): bind the header photo ring frame (see the
         // field comment) — background only, set by updateChooserHeaderRing
@@ -4860,12 +4547,6 @@ public class TalksActivity extends Activity {
 
     private void refreshFavHeader() {
         updateChooserHeaderRing(); // v13.89 (slice 1081): the ring rides the header refresh, never a steady tick
-        // v15.45 (slice 1941): the info button paints on
-        // every header refresh too — before the early returns
-        // below, so an empty list hides it and a landed list
-        // shows it; the painter is change-gated, so steady
-        // refreshes never re-touch it.
-        paintTalkInfoBtn();
         // v13.85 (slice 1077): clear the Up Next row mark first — this method's two early returns below (empty list / no sayadaw / no header view) must not leave a stale upNextRowUrl crowning a row from a dead session.
         upNextRowUrl = "";
         talkRefreshInProgressDlNames(false); // v11.57: header ⬇ count reads isTalkDownloaded fresh
@@ -4985,20 +4666,6 @@ public class TalksActivity extends Activity {
                 Fx.fadeIn(ht, 250);
         }
         headerFadePrimed = true;
-    }
-
-    // v16.05 (slice 2300): the chooser header's list-total formatter — the Room pair (2295) restated here: h/m with Myanmar digits on the Burmese UI, Latin digits otherwise; seconds-only past the minute floor read as seconds, like History.
-    private String qTotalNum2300(long n) {
-        String s = Long.toString(n);
-        return Lang.index(this) == 0 ? Prefs.statsDigitsPure(s) : s;
-    }
-
-    private String qTotalFmtDur2300(long sec) {
-        long h = sec / 3600, m = (sec % 3600) / 60, s = sec % 60;
-        if (h > 0) return qTotalNum2300(h) + " " + Lang.t(this, "hs_hour")
-                + " " + qTotalNum2300(m) + " " + Lang.t(this, "hs_min");
-        if (m > 0) return qTotalNum2300(m) + " " + Lang.t(this, "hs_min");
-        return qTotalNum2300(s) + " " + Lang.t(this, "hs_sec");
     }
 
     private void scrollToPlayingOnReturn() {
