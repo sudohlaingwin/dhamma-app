@@ -37,9 +37,6 @@ public class RoomView extends View {
     // variance analysis (sim1428); flame/smoke/aura radii genuinely
     // vary each frame and stay per-frame, by design.
     private final Rect srcRect = new Rect();
-    private final RectF dstRect = new RectF();
-    private final RectF prevDstRect = new RectF();
-    private final RectF midDstRect = new RectF();
     // v13.91 (render L1 gradients, part 2): the three live-scene
     // halo/glow gradients hoisted — per-site variance analysis of
     // all 25 gradient allocations (sim1428): these three are
@@ -103,8 +100,6 @@ public class RoomView extends View {
     private final LinearGradient[] fbCupGlassGrads = new LinearGradient[3];
     private LinearGradient fbCupWaterGrad;
     private RadialGradient fbWashGrad;
-    private boolean hasPrevDst;
-    private boolean hasMidDst;
     private Random random = new Random();
     private boolean lit = false;
     // v4.11: sleep-fade dim — the v4.04 bedtime fade lowered the
@@ -221,90 +216,15 @@ public class RoomView extends View {
     private Theme theme = THEMES[0];
     private int themeIndex = 0;
 
-    // ---- photorealistic altar photos (v1.38): the cartoon scene is
-    // replaced by real-looking photos; animation overlays stay on top ----
-    // v10.43: 6 altar THEMES (0 classic + 5 new AI scenes); the
-    // retired PHOTO_FILES below stay untouched (loadPhotos unused).
+    // Altar themes: 0 classic + 5 AI scenes (THEME_FILES below).
     public static final int PHOTO_COUNT = 6;
-    private static final String[] PHOTO_FILES = {
-        "room/room_day.jpg", "room/room_candle.jpg",
-        "room/room_morning.jpg", "room/room_dusk.jpg" };
-    // head centre per photo (PHOTO fractions, converted via dst below)
-    private static final float[][] PHOTO_HEAD = {
-        {0.50f, 0.17f}, {0.50f, 0.27f}, {0.55f, 0.35f}, {0.50f, 0.34f} };
-    // flame BASE positions per photo (photo fractions + size): the base is
-    // the wick level of the photo's own flame, so the drawn flicker sits
-    // exactly on it instead of floating above the lamp.
-    // v7.19: every base re-measured against the shipped photos (gridded
-    // lamp-zone crops + annotated re-check of all 32 flames). The old
-    // table sat 0.025-0.09 BELOW the real wicks — front rows at 0.925
-    // drew on the table apron, tall candles on their wax, shelf lamps
-    // on the carving — because the photos' lamps sit higher than the
-    // table assumed. Sizes unchanged; only x/y move, and only onto a
-    // real flame at that lamp (a stored x with no lamp under it snaps
-    // to the nearest lamp of its row, e.g. candle front 0.585->0.60).
-    // Heads untouched: all four head markers land on the statue face.
-    private static final float[][][] PHOTO_FLAMES = {
-        // day: 4 oil lamps along the front
-        {{0.055f, 0.855f, 14f}, {0.180f, 0.855f, 14f}, {0.795f, 0.855f, 14f}, {0.935f, 0.850f, 14f}},
-        // candle night: front row + centre lamp + upper lamps + tall candles
-        {{0.090f, 0.885f, 13f}, {0.225f, 0.890f, 13f}, {0.340f, 0.890f, 13f}, {0.600f, 0.885f, 13f},
-         {0.680f, 0.885f, 13f}, {0.795f, 0.885f, 13f}, {0.500f, 0.835f, 14f},
-         {0.170f, 0.725f, 13f}, {0.775f, 0.725f, 13f}, {0.050f, 0.820f, 14f}, {0.955f, 0.815f, 14f}},
-        // morning: 3 tall candles + front oil lamps + tall right lamp
-        {{0.270f, 0.630f, 14f}, {0.350f, 0.635f, 14f}, {0.730f, 0.630f, 14f},
-         {0.095f, 0.765f, 13f}, {0.200f, 0.765f, 13f}, {0.775f, 0.770f, 13f}, {0.885f, 0.770f, 13f}, {0.935f, 0.735f, 13f}},
-        // dusk: 2 tall candles + oil lamps
-        {{0.315f, 0.695f, 14f}, {0.665f, 0.685f, 14f}, {0.050f, 0.730f, 13f}, {0.070f, 0.750f, 13f},
-         {0.165f, 0.775f, 13f}, {0.255f, 0.780f, 13f}, {0.660f, 0.780f, 13f}, {0.750f, 0.775f, 13f}, {0.875f, 0.740f, 13f}},
-    };
-    private Bitmap[] photos;
-    private boolean photosTried = false;
-    private int photoIndex = 0;
-
-    private Bitmap prevPhoto;
-    private int prevPhotoIndex = 0;
-    // v3.21: mid-crossfade layer — the photo that was fading IN when
-    // a second talk change retargeted the fade (see setPhoto). It
-    // draws between the outgoing photo and the new one at its frozen
-    // alpha, so the retarget starts from the exact visible frame.
-    // Null whenever no fade is in flight (cleared with prevPhoto).
-    private Bitmap midPhoto;
-    private int midPhotoIndex = -1;
-    private float midAlpha = 0f;
-    private long fadeStart = 0;
-    private static final long FADE_MS = 700;
-    // v3.25: premium crossfade self-drive — the fade clock above
-    // runs on wall time, but its frames only arrived via the lit
-    // animator, which ticks solely while a talk plays. A talk
-    // change whose service bind (or buffering start) lagged past
-    // the 700ms window therefore showed its first lit frame with
-    // p already >= 1: the photo hard-cut while the title, seek
-    // row and controls row all poured in. This ticker owns the
-    // fade's own frames (invalidate every 50ms while a fade is
-    // in flight), so the crossfade always actually animates,
-    // whatever the play state is when it starts. It self-stops:
-    // the p >= 1 draw clears prevPhoto, and the next tick sees
-    // null and returns; detach removes it (v1.83 pattern), and
-    // reattach restarts it while a fade is still in flight
-    // (v1.87 pattern). It only invalidates — drift, flames and
-    // smoke still advance solely on the lit animator, so a
-    // paused fade holds its Ken Burns frame exactly, with no
-    // position step, and a non-fade frame is pixel-identical.
-    private final Runnable fadeTicker = new Runnable() {
-        @Override public void run() {
-            if (prevPhoto == null) return;
-            invalidate();
-            postDelayed(this, 50);
-        }
-    };
 
     // v14.17 (slice 1671): altar theme crossfade — the live altar
     // swap melts instead of blinking (see setPhoto). A frozen
     // snapshot of the whole view (one transient RGB_565 bitmap,
     // ~3MB at phone size) fades out over XFADE_MS above the live
     // new scene; the ticker owns the fade's frames at the same
-    // 50ms quantum as the lit animator and fadeTicker, so a
+    // 50ms quantum as the lit animator, so a
     // paused altar still melts. The overlay paint is dedicated —
     // the shared paint's shader/style/alpha are frame state the
     // scene draws with, and the overlay must never disturb them.
@@ -394,8 +314,7 @@ public class RoomView extends View {
         // the per-talk roll dipped the whole view (150ms to 0.55,
         // 250ms back) — a visible blink on every talk change — while
         // the v1.52 700ms photo crossfade died with the retired
-        // photo scene (prevPhoto is never assigned; only the dead
-        // drawPhotoScene path still references it). The swap itself
+        // retired photo scene. The swap itself
         // is one still image (altar_ai.jpg) whose washes, flame
         // heights and motif colours change with the theme, so a
         // bitmap-only fade would misplace the flames — the v11.02
@@ -425,7 +344,6 @@ public class RoomView extends View {
         // (loadAiImage may revise aiTheme: a failed decode falls
         // back to classic, a failed fallback keeps the old image).
         int oldAiTheme = aiTheme;
-        photoIndex = idx;
         // v12.48: the light slot is the HOUR, not the theme. Until now
         // aiLightSlot = idx, so it always equalled aiTheme — and
         // drawAiScene runs only when aiTheme == 0, so the slot was 0
@@ -498,29 +416,6 @@ public class RoomView extends View {
         return aiTheme;
     }
 
-    private void loadPhotos() {
-        if (photosTried) return;
-        photosTried = true;
-        try {
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inPreferredConfig = Bitmap.Config.RGB_565;
-            photos = new Bitmap[PHOTO_FILES.length];
-            for (int i = 0; i < PHOTO_FILES.length; i++) {
-                // v1.67: close in a finally — a decode dying mid-photo
-                // used to skip the close and leak the stream (same
-                // class the loaders and ImageLoader fixed in v1.65/66).
-                java.io.InputStream in = null;
-                try {
-                    in = getContext().getAssets().open(PHOTO_FILES[i]);
-                    photos[i] = BitmapFactory.decodeStream(in, null, o);
-                } finally {
-                    if (in != null) { try { in.close(); } catch (Exception ignored) {} }
-                }
-            }
-        } catch (Exception e) {
-            photos = null;
-        }
-    }
 
     // ---- v9.17: near-real AI altar image scene (user order 2026-11-02
     // ~21:36 +07 — he wants the shrine to look almost real, animated).
@@ -1067,387 +962,6 @@ public class RoomView extends View {
         }
     }
 
-    private void drawPhotoScene(Canvas c, float cx, long tt) {
-        // v11.79 (dead-code guards): no caller today and photos[] is never
-        // allocated, but if the scene is ever revived, a null table must not
-        // NPE here and photoIndex 4/5 (PHOTO_COUNT is 6) must not run off
-        // the 4-row PHOTO_HEAD/PHOTO_FLAMES tables (~1/3 of talk changes).
-        if (photos == null) return;
-        if (photoIndex < 0 || photoIndex >= PHOTO_HEAD.length) photoIndex = 0;
-        Bitmap bm = photos[photoIndex];
-        if (bm == null) return;
-        float bw = bm.getWidth(), bh = bm.getHeight();
-        float scale = Math.max(w / bw, h / bh);
-        // v2.26: Ken Burns drift — the shrine photo breathes 1.00 ->
-        // 1.03 -> 1.00 over a slow 24s cycle while a talk plays, so
-        // the altar feels alive instead of frozen behind the flames.
-        // Only 3% and centred, so no edge ever shows; the halo and
-        // flame positions below are computed from this same dst, so
-        // they stay glued to the statue and lamps as it zooms. The
-        // cartoon fallback scene is untouched (photos are the real
-        // scene), and pause freezes the drift via driftMs.
-        // v2.72: slow pan added to the same play-only clock — a
-        // centred zoom alone still reads static over a long talk,
-        // because the statue never moves in the frame. The photo
-        // now also drifts sideways, ±0.7% of the width over the
-        // same 24s cycle, while the zoom floor rises to 1.02 so
-        // the pan can never expose an edge: at the smallest zoom
-        // the overscan is 1% each side and the pan peaks at 0.7%,
-        // leaving a 0.3% margin even at the extremes, and the pan
-        // is 0 at the cycle ends where the zoom is smallest. The
-        // outgoing crossfade photo pans with the same value, so a
-        // talk-change fade never shows a position step, and the
-        // halo/flame positions below still come from this same
-        // dst, so they stay glued as the frame pans. Pause still
-        // freezes everything via driftMs, exactly as in v2.26.
-        float theta = (float) (driftMs * Math.PI * 2 / 24000.0);
-        float drift = 1.02f + 0.015f * (0.5f - 0.5f * (float) Math.cos(theta));
-        float panPx = 0.007f * w * (float) Math.sin(theta);
-        // v2.74: slow vertical drift on the same play-only clock —
-        // the sideways pan alone still slid on a straight line, so
-        // over a long talk the frame's motion read as a single
-        // axis. The photo now also drifts up/down, ±0.4% of the
-        // height on a quarter-cycle-shifted sine (cos), so pan +
-        // vertical trace a slow oval instead of a straight slide.
-        // Edge safety per axis: at the smallest zoom (1.02) the
-        // height overscan is 1% each side and the vertical peak
-        // is 0.4%, leaving a 0.6% margin even at the extremes
-        // (width-determined crops have a larger overscan, so the
-        // same bound holds there too). The outgoing crossfade
-        // photo drifts with the same value, so a talk-change fade
-        // never shows a position step, and halo/flame positions
-        // below still come from this same dst, so they stay glued
-        // as the frame ovals. Pause still freezes everything via
-        // driftMs, exactly as in v2.26/v2.72.
-        float driftYPx = 0.004f * h * (float) Math.cos(theta);
-        float dw = bw * scale * drift, dh = bh * scale * drift;
-        // v13.90 (render L1): dst/prevDst/midDst are reused fields —
-        // all three stay live through the crossfade overlays below,
-        // so they get their own fields, not the shared rect.
-        dstRect.set((w - dw) / 2f + panPx, (h - dh) / 2f + driftYPx, (w + dw) / 2f + panPx, (h + dh) / 2f + driftYPx);
-        paint.setShader(null);
-        // v3.09: crossfade progress for the drawn overlays below —
-        // the flames/halo used to jump to the NEW photo's positions
-        // at full strength in the first crossfade frame, while the
-        // old photo was still fading out underneath them. 1 when
-        // no crossfade is running, so every non-talk-change frame
-        // is pixel-identical to before.
-        float crossP = 1f;
-        hasPrevDst = false;
-        hasMidDst = false;
-        if (prevPhoto != null) {
-            float p = Math.min(1f, (SystemClock.uptimeMillis() - fadeStart) / (float) FADE_MS);
-            crossP = p;
-            // v1.84: the outgoing photo used to be drawn in the NEW
-            // photo's centre-crop rect — the morning photo is
-            // 1280x1920 while the other three are 1120x2240, so
-            // every fade to or from it stretched the old photo for
-            // 700ms. Each photo gets its own centre-crop rect.
-            float pbw = prevPhoto.getWidth(), pbh = prevPhoto.getHeight();
-            float pscale = Math.max(w / pbw, h / pbh);
-            // v2.26: the outgoing photo zooms with the same drift, so
-            // a talk-change crossfade never shows a size step.
-            // v2.72: it pans with the same panPx too, so the fade
-            // never shows a position step either.
-            // v2.74: it drifts vertically with the same driftYPx too.
-            float pdw = pbw * pscale * drift, pdh = pbh * pscale * drift;
-            prevDstRect.set((w - pdw) / 2f + panPx, (h - pdh) / 2f + driftYPx,
-                    (w + pdw) / 2f + panPx, (h + pdh) / 2f + driftYPx);
-            hasPrevDst = true;
-            // v3.12: the outgoing photo used to draw at alpha
-            // (1 - p) with the incoming drawn at p OVER it, so the
-            // outgoing layer was attenuated twice: at mid-fade it
-            // contributed only (1 - p)^2 = 25% while the incoming
-            // gave 50%, a 25% brightness dip on every talk change
-            // (the v3.09-v3.11 overlay rides could not fix it —
-            // the photos themselves dipped). The outgoing photo
-            // now draws opaque and only the incoming fades over
-            // it, the textbook crossfade: weights (1 - p) + p = 1
-            // at every step. Endpoints identical (p = 0: outgoing
-            // only; p = 1: incoming only, prev cleared below),
-            // and the v3.09/v3.10 overlay rides are already in
-            // exactly these weights (litFade = p, outFade = 1 - p),
-            // so halo/flames stay glued to their photos.
-            c.drawBitmap(prevPhoto, null, prevDstRect, paint);
-            // v3.21: the mid layer (see setPhoto) draws at its frozen
-            // alpha fading out with the new fade, so a retarget
-            // starts from the exact visible frame: at p = 0 this is
-            // base opaque + mid at its frozen alpha, the frame
-            // before the retarget; at p = 1 only the new photo
-            // remains. Its own centre-crop rect, like prevDstRect.
-            if (midPhoto != null) {
-                float mbw = midPhoto.getWidth(), mbh = midPhoto.getHeight();
-                float mscale = Math.max(w / mbw, h / mbh);
-                float mdw = mbw * mscale * drift, mdh = mbh * mscale * drift;
-                midDstRect.set((w - mdw) / 2f + panPx, (h - mdh) / 2f + driftYPx,
-                        (w + mdw) / 2f + panPx, (h + mdh) / 2f + driftYPx);
-                hasMidDst = true;
-                paint.setAlpha((int) (255 * midAlpha * (1f - p)));
-                c.drawBitmap(midPhoto, null, midDstRect, paint);
-                paint.setAlpha(255);
-            }
-            paint.setAlpha((int) (255 * p));
-            c.drawBitmap(bm, null, dstRect, paint);
-            paint.setAlpha(255);
-            if (p >= 1f) { prevPhoto = null; midPhoto = null; midAlpha = 0f; }
-            else postInvalidateDelayed(50);
-        } else {
-            c.drawBitmap(bm, null, dstRect, paint);
-        }
-        // head position converted through the photo's centre-crop rect,
-        // so it tracks the statue on every screen shape
-        float hx = dstRect.left + PHOTO_HEAD[photoIndex][0] * dstRect.width();
-        float hy = dstRect.top + PHOTO_HEAD[photoIndex][1] * dstRect.height();
-        // v1.88: the incense base is shared by the lit-only smoke spawn
-        // below and the sticks themselves, which now draw paused too
-        // (see after the if/else) instead of vanishing with the flames.
-        float incBase = h * 0.78f, incH = 34 * u;
-        if (litBlend > 0.01f) {
-            // v2.13: the whole lit block now fades with litBlend
-            // instead of snapping — halo/glow alphas and flame size
-            // scale with the blend, so the lamps light up gradually
-            // over the 600ms ramp (smoke spawn still needs lit).
-            // v2.07: slower, calmer breath (~4s instead of ~1.6s)
-            // and the halo itself swells a few percent with it —
-            // the old pulse only changed brightness, so the light
-            // felt like a flickering lamp, not a breathing glow.
-            float breath = (float) Math.sin(tt * 0.0016);
-            float pulse = 0.78f + 0.22f * breath;
-            // v3.09: the drawn overlays ride the photo crossfade —
-            // the halo, lamp glow and flames are positioned from
-            // the NEW photo's dst, so at full strength in the first
-            // crossfade frame they sat on lamps/statue of a photo
-            // still fading out underneath. They now fade in with
-            // the new photo itself (litFade = litBlend * crossP), so a
-            // talk change reads as one crossfade, not a photo fade
-            // plus an overlay jump. The old photo's own baked-in
-            // flames carry the light during the fade, and at p = 1
-            // this is exactly the old value. Screen-fixed overlays
-            // (sticks, embers, full-screen dim) are untouched —
-            // they have no photo position to jump from.
-            float litFade = litBlend * crossP;
-            // realistic halo: layered soft light behind the head, no lines —
-            // light glows, it does not draw itself
-            int[][] aura = {{300, 32}, {190, 55}, {110, 90}};
-            for (int[] a : aura) {
-                paint.setShader(new RadialGradient(hx, hy, a[0] * u * (1f + 0.03f * breath),
-                        Color.argb((int) (a[1] * pulse * litFade), 255, 215, 90),
-                        Color.TRANSPARENT, Shader.TileMode.CLAMP));
-                c.drawCircle(hx, hy, a[0] * u, paint);
-            }
-            paint.setShader(null);
-            // warm lamp glow rising from the offerings at the bottom
-            // v3.11: this glow is screen-fixed (cx, h*0.82) — unlike
-            // the halo and flames it belongs to no photo, so riding
-            // the crossfade with litFade dipped the room's light to
-            // half mid-fade while the two photos themselves summed
-            // to full brightness. It now holds litBlend through the
-            // fade instead; at crossP = 1 this is exactly the old
-            // value, and every non-crossfade frame is unchanged.
-            paint.setShader(new RadialGradient(cx, h * 0.82f, 230 * u,
-                    Color.argb((int) (50 * pulse * litBlend), 255, 170, 60),
-                    Color.TRANSPARENT, Shader.TileMode.CLAMP));
-            c.drawRect(0, h * 0.55f, w, h, paint);
-            paint.setShader(null);
-            // flicker exactly on each photo flame (converted via dst,
-            // so the flame never drifts off its lamp on any screen)
-            for (int i = 0; i < PHOTO_FLAMES[photoIndex].length; i++) {
-                float[] fp = PHOTO_FLAMES[photoIndex][i];
-                // v2.13: flames ignite small and grow to full height
-                // with the blend instead of popping in at full size.
-                flame(c, dstRect.left + fp[0] * dstRect.width(), dstRect.top + fp[1] * dstRect.height(),
-                        fp[2] * u * (0.35f + 0.65f * litFade), i * 1.7f + 0.6f, litFade);
-            }
-            // incense smoke: thin wisps rising from the stick tips
-            // (the sticks themselves now draw below, lit or not)
-            // v2.13: smoke spawns only while truly lit, not during
-            // the fade-out ramp (the block above now runs on blend).
-            // v4.11: a sleep fade is a fade-out ramp too — no new
-            // wisps spawn while the lamps are going out, the ones
-            // already rising drain with the blend as before.
-            if (lit && !sleepFading && frame % 2 == 0 && smokes.size() < 20)
-                smokes.add(new Smoke(cx + (random.nextFloat() - 0.5f) * 24 * u, incBase - incH, random.nextFloat() * 6f,
-                        2.5f + random.nextFloat() * 1.5f, 6f + random.nextFloat() * 4f));
-            // v3.10: the outgoing photo's drawn overlays ride the
-            // crossfade out — v3.09 faded the NEW overlays in, but
-            // the OLD halo/flames still vanished in one frame while
-            // the old photo itself was only ~2% faded, a small pop
-            // on every talk change. They now fade out with
-            // (1 - crossP) at the OLD photo's head/lamp positions
-            // (prevDstRect), so the light hands over instead of
-            // swapping. At crossP = 1 this block draws nothing
-            // (outFade = 0) and every non-crossfade frame is
-            // pixel-identical; the screen-fixed lamp glow and the
-            // sticks/embers below are untouched — they never
-            // belonged to either photo.
-            if (prevPhoto != null && hasPrevDst && prevPhotoIndex != photoIndex
-                    && prevPhotoIndex >= 0 && prevPhotoIndex < PHOTO_HEAD.length) {
-                float outFade = litBlend * (1f - crossP);
-                if (outFade > 0.01f) {
-                    float ohx = prevDstRect.left + PHOTO_HEAD[prevPhotoIndex][0] * prevDstRect.width();
-                    float ohy = prevDstRect.top + PHOTO_HEAD[prevPhotoIndex][1] * prevDstRect.height();
-                    for (int[] a : aura) {
-                        paint.setShader(new RadialGradient(ohx, ohy, a[0] * u * (1f + 0.03f * breath),
-                                Color.argb((int) (a[1] * pulse * outFade), 255, 215, 90),
-                                Color.TRANSPARENT, Shader.TileMode.CLAMP));
-                        c.drawCircle(ohx, ohy, a[0] * u, paint);
-                    }
-                    paint.setShader(null);
-                    for (int i = 0; i < PHOTO_FLAMES[prevPhotoIndex].length; i++) {
-                        float[] fp = PHOTO_FLAMES[prevPhotoIndex][i];
-                        flame(c, prevDstRect.left + fp[0] * prevDstRect.width(), prevDstRect.top + fp[1] * prevDstRect.height(),
-                                fp[2] * u * (0.35f + 0.65f * outFade), i * 1.7f + 0.6f, outFade);
-                    }
-                }
-            }
-            // v3.21: the mid photo's drawn overlays ride out with
-            // its photo layer — without this, a mid-fade retarget
-            // kept the photo continuous but its halo/flames still
-            // popped out in one frame. At the retarget they stood
-            // at litBlend * midAlpha (the old incoming ride), and
-            // they now fade with the mid layer itself: weight
-            // litBlend * midAlpha * (1 - crossP), 0 at the end of
-            // the new fade, and every non-retarget frame is
-            // untouched (midPhoto null outside a retarget).
-            if (midPhoto != null && hasMidDst && midPhotoIndex != photoIndex
-                    && midPhotoIndex >= 0 && midPhotoIndex < PHOTO_HEAD.length) {
-                float midFade = litBlend * midAlpha * (1f - crossP);
-                if (midFade > 0.01f) {
-                    float mhx = midDstRect.left + PHOTO_HEAD[midPhotoIndex][0] * midDstRect.width();
-                    float mhy = midDstRect.top + PHOTO_HEAD[midPhotoIndex][1] * midDstRect.height();
-                    for (int[] a : aura) {
-                        paint.setShader(new RadialGradient(mhx, mhy, a[0] * u * (1f + 0.03f * breath),
-                                Color.argb((int) (a[1] * pulse * midFade), 255, 215, 90),
-                                Color.TRANSPARENT, Shader.TileMode.CLAMP));
-                        c.drawCircle(mhx, mhy, a[0] * u, paint);
-                    }
-                    paint.setShader(null);
-                    for (int i = 0; i < PHOTO_FLAMES[midPhotoIndex].length; i++) {
-                        float[] fp = PHOTO_FLAMES[midPhotoIndex][i];
-                        flame(c, midDstRect.left + fp[0] * midDstRect.width(), midDstRect.top + fp[1] * midDstRect.height(),
-                                fp[2] * u * (0.35f + 0.65f * midFade), i * 1.7f + 0.6f, midFade);
-                    }
-                }
-            }
-        }
-        // v2.13: NOT an else — during the ramp both halos draw, the
-        // lit one fading with the blend and this faint one fading
-        // in, so play/pause crossfades instead of swapping.
-        if (litBlend < 0.99f) {
-            // offerings out: only the faintest trace of light remains
-            // v3.09: same crossfade ride as the lit halo above — the
-            // faint halo sits at the NEW photo's head position, so
-            // during a paused talk change it used to jump there
-            // while the old photo was still fading out.
-            paint.setShader(new RadialGradient(hx, hy, 190 * u,
-                    Color.argb((int) (18 * (1f - litBlend) * crossP), 255, 215, 90),
-                    Color.TRANSPARENT, Shader.TileMode.CLAMP));
-            c.drawCircle(hx, hy, 190 * u, paint);
-            paint.setShader(null);
-            // v3.10: same outgoing ride for the faint paused halo —
-            // on a paused talk change it used to jump to the new
-            // head position while the old photo was still fading
-            // out; now the old faint halo fades out with it.
-            if (prevPhoto != null && hasPrevDst && prevPhotoIndex != photoIndex
-                    && prevPhotoIndex >= 0 && prevPhotoIndex < PHOTO_HEAD.length) {
-                float ohx = prevDstRect.left + PHOTO_HEAD[prevPhotoIndex][0] * prevDstRect.width();
-                float ohy = prevDstRect.top + PHOTO_HEAD[prevPhotoIndex][1] * prevDstRect.height();
-                paint.setShader(new RadialGradient(ohx, ohy, 190 * u,
-                        Color.argb((int) (18 * (1f - litBlend) * (1f - crossP)), 255, 215, 90),
-                        Color.TRANSPARENT, Shader.TileMode.CLAMP));
-                c.drawCircle(ohx, ohy, 190 * u, paint);
-                paint.setShader(null);
-            }
-            // v3.21: same mid ride for the faint paused halo — on a
-            // paused mid-fade retarget it used to jump with the new
-            // photo's halo while the mid photo was still fading
-            // out; it now fades with the mid layer itself.
-            if (midPhoto != null && hasMidDst && midPhotoIndex != photoIndex
-                    && midPhotoIndex >= 0 && midPhotoIndex < PHOTO_HEAD.length) {
-                float mhx = midDstRect.left + PHOTO_HEAD[midPhotoIndex][0] * midDstRect.width();
-                float mhy = midDstRect.top + PHOTO_HEAD[midPhotoIndex][1] * midDstRect.height();
-                paint.setShader(new RadialGradient(mhx, mhy, 190 * u,
-                        Color.argb((int) (18 * (1f - litBlend) * midAlpha * (1f - crossP)), 255, 215, 90),
-                        Color.TRANSPARENT, Shader.TileMode.CLAMP));
-                c.drawCircle(mhx, mhy, 190 * u, paint);
-                paint.setShader(null);
-            }
-        }
-        // v2.13: the faint paused halo above is drawn only while the
-        // blend is below full, so during the ramp it crossfades
-        // against the lit halo instead of either snapping.
-        // v1.88: the sticks + holder used to live inside the lit block
-        // above, so pausing made the whole incense offering vanish —
-        // v1.46 says paused = dark tips, no smoke, and the cartoon
-        // fallback already draws them that way. They draw in both
-        // states now (ember only while lit); the dim rect below still
-        // dims them with the rest of the shrine when paused.
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(2.2f * u);
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        for (int i = -1; i <= 1; i++) {
-            float x0 = cx + i * 8 * u, x1 = x0 + i * 3 * u;
-            paint.setColor(Color.parseColor("#6B4A2F"));
-            c.drawLine(x0, incBase, x1, incBase - incH, paint);
-            // v2.75: the dark tip always draws underneath first, so
-            // the ember cools by revealing it instead of popping
-            // from a small orange dot to a larger grey one at the
-            // end of the ramp (the old code only drew grey once
-            // the blend hit zero). At full lit the orange core
-            // (2.6u) covers the grey tip (2.2u) completely.
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(Color.parseColor("#444444"));
-            c.drawCircle(x1, incBase - incH, 2.2f * u, paint);
-            if (litBlend > 0.01f) {
-                // v2.07: ember tips breathe with the halo instead of
-                // burning at one flat brightness.
-                float emberPulse = 1f + 0.08f * (float) Math.sin(tt * 0.0016);
-                // v2.13: ember cools with the blend — glow alpha and
-                // size shrink as the lamps go out, dark tips take over
-                // only once the blend reaches zero (below).
-                // v2.75: the core itself now fades its alpha with the
-                // blend too — it used to stay full orange while
-                // shrinking, then swap to grey in one frame.
-                // glowing ember tip
-                paint.setStyle(Paint.Style.FILL);
-                paint.setColor(Color.argb((int) (60 * litBlend), 255, 100, 0));
-                c.drawCircle(x1, incBase - incH, 7 * u * emberPulse * (0.4f + 0.6f * litBlend), paint);
-                paint.setColor(Color.argb((int) (255 * litBlend), 255, 106, 0));
-                c.drawCircle(x1, incBase - incH, 2.6f * u * emberPulse * (0.4f + 0.6f * litBlend), paint);
-            }
-            paint.setStyle(Paint.Style.STROKE);
-        }
-        paint.setStrokeCap(Paint.Cap.BUTT);
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(Color.parseColor("#8C6A1F"));
-        c.drawOval(cx - 22 * u, incBase - 5 * u, cx + 22 * u, incBase + 7 * u, paint);
-        paint.setColor(Color.parseColor("#C9A227"));
-        c.drawOval(cx - 22 * u, incBase - 7 * u, cx + 22 * u, incBase + 1 * u, paint);
-        java.util.Iterator<Smoke> it = smokes.iterator();
-        while (it.hasNext()) {
-            Smoke s = it.next();
-            s.y -= s.speed;
-            float risen = s.startY - s.y;
-            // v2.07: the sway widens as the wisp climbs, like real
-            // smoke catching the air, instead of one fixed wiggle.
-            // v11.79: absolute form, like the AI/theme scenes — the old
-            // incremental += drifted the puff sideways off the incense
-            // column over its life instead of swaying around its base.
-            s.x = s.bx + (float) Math.sin(risen * 0.05 + s.phase) * (2.0f + risen * 0.012f);
-            s.size += 0.25f;
-            if (lit) s.alpha = Math.max(0, 0.38f - (s.startY - s.y) / (h * 0.30f));
-            else s.alpha -= 0.08f;
-            if (s.alpha <= 0 || s.y < h * 0.05f) { it.remove(); continue; }
-            drawSmokePuff(c, s);
-        }
-        if (litBlend < 1f) {
-            // v2.13: lamps out — the shrine dims, as if the offerings
-            // were put out; the dim now fades with the blend instead
-            // of snapping on at full strength the frame play stops.
-            paint.setColor(Color.argb((int) (90 * (1f - litBlend)), 0, 0, 0));
-            c.drawRect(0, 0, w, h, paint);
-        }
-    }
 
     // v13.92 (render L1 gradients, part 3): rebuilds every cached
     // drawn-fallback gradient from the CURRENT (w, h, u, theme) —
@@ -1823,7 +1337,6 @@ public class RoomView extends View {
     protected void onDetachedFromWindow() {
         removeCallbacks(animator);
         animatorLive = false;
-        removeCallbacks(fadeTicker); // v3.25: no tick on a dead view
         // v14.17: a detach mid-crossfade must not leak the snapshot
         // bitmap or tick a dead view — recycle it; a reattach
         // starts from a clean slate (a rotation rebuilds the view
@@ -1850,12 +1363,6 @@ public class RoomView extends View {
             removeCallbacks(animator);
             post(animator);
             animatorLive = true;
-        }
-        // v3.25: a fade in flight across a detach/reattach resumes
-        // its own frames too, not just the lit animator above.
-        if (prevPhoto != null) {
-            removeCallbacks(fadeTicker);
-            post(fadeTicker);
         }
     }
 
@@ -1994,8 +1501,7 @@ public class RoomView extends View {
         // The drawn scene puts Buddha, halo, offerings, flames and
         // smoke in ONE coordinate space, so a flame always sits on
         // its own lamp's wick and smoke always rises from its own
-        // stick tips. drawPhotoScene/loadPhotos stay in the file
-        // unused (assets stay on disk); setPhoto now switches themes.
+        // stick tips; setPhoto now switches themes.
         // v9.17 (user order 2026-11-02 ~21:36 +07): the near-real AI
         // altar image wins over the drawn scene when it loads — the
         // drawn scene stays as its fallback. Same one-coordinate
