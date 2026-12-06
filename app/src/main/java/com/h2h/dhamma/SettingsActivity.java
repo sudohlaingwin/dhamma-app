@@ -1109,29 +1109,9 @@ public class SettingsActivity extends Activity {
         // clobber the strip's colours or glyph.
         android.view.View settingsStrip = findViewById(R.id.nowStrip);
         if (settingsStrip != null) {
-            Fx.stripSwipe(settingsStrip);
+            Fx.press(settingsStrip);
             // v4.73: the strip's progress bar seeks (see Fx.miniSeekBar).
             Fx.miniSeekBar(SettingsActivity.this, settingsStrip);
-            // v5.33: tap the strip's sub line (sayadaw + clock) flips
-            // the shared clock mode elapsed/total <-> remaining and
-            // re-syncs at once (the 1s tick would catch it anyway).
-            // The sub view consumes the tap, so it no longer opens
-            // the player — the title line still does. Its long-press
-            // forwards to the strip, so stop/dismiss is unchanged.
-            // Resume strips show no clock (they return before the
-            // live branch), so a flip there is invisible until the
-            // next live session, which then shows the chosen mode.
-            // v13.83 (Settings F1): the flip is a no-op there — the sub
-            // line is only a clock control while a live session is
-            // showing (mirror of Main's v13.12 M7 guard).
-            android.widget.TextView stripSub = findViewById(R.id.nowStripSub);
-            if (stripSub != null) {
-                // v16.91 (slice 3132): no Fx.press(stripSub)
-                // here -- it clobbered stripSwipe's sub-line
-                // fling listener (swipe from the clock line
-                // was dead); that listener now carries the
-                // press squash itself, flip untouched.
-            }
             settingsStrip.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     android.content.SharedPreferences sp =
