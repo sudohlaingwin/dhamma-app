@@ -121,8 +121,8 @@ public final class DlLanded {
     // Returns null when no form has an entry; an empty entry is
     // returned as-is (callers treat "" as absent).
     // v14.90 (slice 1748): package-private since this slice — the
-    // enqueue-filename twins read through it too
-    // (AutoDownloadJob.mappedFileName68, Fx.stripDownloadFileName),
+    // enqueue-filename twin reads through it too
+    // (AutoDownloadJob.mappedFileName68),
     // so the three-form rule lives in exactly one place; the
     // Map overload below serves downloadFileNameFor68's HashMap form.
     static String mappedName(org.json.JSONObject map, String url) {

@@ -3334,57 +3334,6 @@ public class Fx {
         return dest16 == null ? new String[]{base, stripped, decoded} : new String[]{base, stripped, decoded, dest16};
     }
 
-    // v4.79: the filename a new strip download lands under,
-    // mirroring Room's downloadFileNameFor (mapped name wins, else
-    // the stripped basename with a guaranteed .mp3, plus the 8-hex
-    // MD5 suffix when another talk already owns that basename).
-    public static String stripDownloadFileName(android.content.SharedPreferences sp, String url) {
-        // v14.90 (slice 1748): the strip twin of the job's
-        // mappedFileName68 — the mapped lookup reads through the
-        // shared DlLanded.mappedName (raw, then canonical https,
-        // then downgraded http), so a strip re-download of a talk
-        // whose dlMap key is spelled under the other scheme reuses
-        // its mapped name instead of minting a hash-suffixed
-        // duplicate file (the v14.88 chooser case, strip-side).
-        // The claim twin below (stripFileClaimedByOther) already
-        // reads sameTalk; only the mapped lookup was still raw.
-        try {
-            org.json.JSONObject map = new org.json.JSONObject(sp.getString("dlMap", "{}"));
-            String mapped = DlLanded.mappedName(map, url);
-            if (mapped != null) return mapped;
-        } catch (Exception ignored) {}
-        String base = url.substring(url.lastIndexOf('/') + 1);
-        int q = base.indexOf('?');
-        if (q >= 0) base = base.substring(0, q);
-        int hh = base.indexOf('#');
-        if (hh >= 0) base = base.substring(0, hh);
-        if (!base.toLowerCase().endsWith(".mp3")) base = base + ".mp3";
-        // v8.40: mirror of Room's fix — the claim alone forces the
-        // hash suffix, no exists() conjunct. A file deleted outside
-        // the app leaves its dlMap claim surviving (in-app deletes
-        // prune it, outside deletes do not, v8.30), so a same-
-        // basename strip download that found no file on disk took
-        // the plain name and created a dual claim: once its file
-        // landed, the old talk showed a false ⬇ and played the
-        // new talk's audio. Same harmless-over-suffix trade as
-        // Room: a dead claim costs a unique filename, a dual
-        // claim costs the wrong audio.
-        if (stripFileClaimedByOther(sp, base, url)) {
-            String hash = "";
-            try {
-                java.security.MessageDigest md = java.security.MessageDigest.getInstance("MD5");
-                byte[] d = md.digest(url.getBytes("UTF-8"));
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < 4; i++) sb.append(String.format("%02x", d[i]));
-                hash = sb.toString();
-            } catch (Exception ignored) {
-                hash = String.format("%08x", url.hashCode());
-            }
-            return base.substring(0, base.length() - 4) + "_" + hash + base.substring(base.length() - 4);
-        }
-        return base;
-    }
-
     public static int stripDownloadState(Context ctx, android.content.SharedPreferences sp) {
         if (sp == null) return STRIP_DL_HIDDEN;
         try {
