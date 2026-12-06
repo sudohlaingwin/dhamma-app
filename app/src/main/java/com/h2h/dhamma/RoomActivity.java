@@ -193,7 +193,6 @@ public class RoomActivity extends Activity {
     // 640ms. The ObjectAnimator pair is untouched by that cancel,
     // and the press scale runs alongside it. onPause/onDestroy
     // cancel + reset it, like the panel rows.
-    private android.animation.AnimatorSet playListEntrance;
     // v3.82: premium drawer-toggle state dim — the toggle (top-right,
     // three-bar icon since v3.72) was the one drawer-related view
     // the drawer choreography never touched: panel slides (v2.48),
@@ -215,7 +214,6 @@ public class RoomActivity extends Activity {
     // reads it instead of the panel's mid-animation visibility.
     private android.animation.ObjectAnimator toggleDimAnim;
     private boolean drawerOpen = false;
-    private boolean playListEntranceDone = true;
     // v2.27: Room sheet playing-row pulse — at most one row is ever
     // playing, so a single animator + its title view is enough (same
     // model as the library's v2.25 pulse). The poll re-resolves the
@@ -1067,8 +1065,6 @@ public class RoomActivity extends Activity {
         saveQueue(null, true);
         if (adapter != null) adapter.notifyDataSetChanged();
         android.view.View panel46 = findViewById(R.id.roomPlayListPanel);
-        if (wasQueueOnly46 && isPlayListPanelOpen() && panel46 != null && panel46.getTranslationX() == 0f && roomList != null)
-            Fx.staggerChildren(roomList);
         refreshQueueBar72();
         android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "removed_from_queue"), android.widget.Toast.LENGTH_SHORT).show();
     }
@@ -5128,7 +5124,7 @@ if (snd65 >= 0) currentIndex = snd65;
         // it false, so a closing drawer never re-dims here. The
         // first onResume and rotations are no-ops (drawer closed,
         // or the rotation block above already set it).
-        if (drawerOpen && playListEntranceDone) {
+        if (drawerOpen) {
             android.view.View tgl = findViewById(R.id.roomPlayList);
             if (tgl != null) tgl.setAlpha(0.8f);
         }
@@ -9118,7 +9114,7 @@ if (snd68 >= 0) currentIndex = snd68;
                     android.view.View c = roomList.getChildAt(i);
                     if (c != null) {
                         c.animate().cancel();
-                        if (!midClose) c.setTranslationX(0f);
+                        c.setAlpha(1f); c.setTranslationX(0f); c.setTranslationY(0f); // v17.32 cleanup: no cascade, rows settled
                     }
                 }
             }
@@ -9168,7 +9164,6 @@ if (snd68 >= 0) currentIndex = snd68;
             // never calls this. Visual only; the panel slide, the
             // row cascade and the title/divider rhythm untouched.
             {
-                float hdrDy = 12f * getResources().getDisplayMetrics().density;
                 android.view.View[] hdr = new android.view.View[] {
                         findViewById(R.id.roomPlayListTitle),
                         findViewById(R.id.roomPlayListDivider),
@@ -9177,14 +9172,7 @@ if (snd68 >= 0) currentIndex = snd68;
                     android.view.View h = hdr[i];
                     if (h == null) continue;
                     h.animate().cancel();
-                    if (!midClose) {
-                        h.setAlpha(0f);
-                        h.setTranslationX(0f);
-                        h.setTranslationY(hdrDy);
-                    }
-                    h.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(280)
-                            .setStartDelay(i * 40)
-                            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                    h.setAlpha(1f); h.setTranslationX(0f); h.setTranslationY(0f);
                 }
             }
             // v3.39: mid-close reopen flows on from current row
@@ -9194,8 +9182,6 @@ if (snd68 >= 0) currentIndex = snd68;
             // notify is now diff-guarded when the marks are
             // unchanged — a real mark change still rebinds first
             // and pours, as it did before.
-            if (midClose) Fx.staggerChildrenFromCurrent(roomList);
-            else Fx.staggerChildren(roomList); // v2.10: rows cascade in
             // v15.99 (slice 2259): repaint the back-to-top button from the post-open position — the open jumps straight to the playing talk (setSelection on a fresh open, smoothScroll on a mid-close reopen), so the list can land deep without a scroll event; the posted read sees the post-open position.
             paintRoomTopBtnFromList();
         } else {
@@ -9231,18 +9217,6 @@ if (snd68 >= 0) currentIndex = snd68;
             // durations/staggers, so the dissolve carries home
             // vertically too. A settled close is unchanged (Y
             // already 0, a no-op). Visual only.
-            if (roomList != null) {
-                float density = getResources().getDisplayMetrics().density;
-                int n = roomList.getChildCount();
-                for (int i = 0; i < n; i++) {
-                    android.view.View c = roomList.getChildAt(i);
-                    if (c == null) continue;
-                    c.animate().cancel();
-                    c.animate().alpha(0f).translationX(16f * density).translationY(0f).setDuration(190)
-                            .setStartDelay(Math.min(n - 1 - i, 10) * 10)
-                            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-                }
-            }
             // v3.07: header dissolve, mirroring the v3.05 row
             // dissolve — the title + divider used to ride the panel
             // out fully opaque while the rows dissolved around them,
@@ -9268,21 +9242,6 @@ if (snd68 >= 0) currentIndex = snd68;
             // covers it with the title/divider. Visual only; the
             // panel slide, the row dissolve and the title/divider
             // rhythm untouched.
-            {
-                float density2 = getResources().getDisplayMetrics().density;
-                android.view.View[] hdr = new android.view.View[] {
-                        findViewById(R.id.roomPlayListTitle),
-                        findViewById(R.id.roomPlayListDivider),
-                        findViewById(R.id.roomPlayListClose) };
-                for (int i = 0; i < hdr.length; i++) {
-                    android.view.View h = hdr[i];
-                    if (h == null) continue;
-                    h.animate().cancel();
-                    h.animate().alpha(0f).translationX(16f * density2).translationY(0f).setDuration(220)
-                            .setStartDelay(i * 30)
-                            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-                }
-            }
             // v3.67: capture the generation bumped at the top of
             // this call (after that bump, before this animation) —
             // the end below runs only while it is still current.
@@ -9359,7 +9318,6 @@ if (snd68 >= 0) currentIndex = snd68;
     // and the entrance itself ends at exactly 1.0. Visual only;
     // the panel slide, row cascade and header rhythm untouched.
     private void dimPlayListToggle(boolean dim) {
-        if (!playListEntranceDone) return;
         android.view.View t = findViewById(R.id.roomPlayList);
         if (t == null) return;
         if (toggleDimAnim != null) toggleDimAnim.cancel();
@@ -9852,53 +9810,7 @@ if (snd68 >= 0) currentIndex = snd68;
             Fx.fadeIn(roomView, 500);
             // v5.30: secondary row joins the entrance last, so it
             // does not pop in while the main row animates.
-            Fx.entrance(findViewById(R.id.roomSayadaw), nowPlaying,
-                    findViewById(R.id.roomSeekRow), findViewById(R.id.roomControlsRow));
             // v2.71: the Play List button joins the fresh-open entrance
-            // as its final step (see the playListEntrance field note).
-            android.view.View plBtn = findViewById(R.id.roomPlayList);
-            if (plBtn != null) {
-                float dy = 24f * getResources().getDisplayMetrics().density;
-                plBtn.setAlpha(0f);
-                plBtn.setTranslationY(dy);
-                android.animation.ObjectAnimator a = android.animation.ObjectAnimator.ofFloat(plBtn, "alpha", 0f, 1f);
-                android.animation.ObjectAnimator t = android.animation.ObjectAnimator.ofFloat(plBtn, "translationY", dy, 0f);
-                playListEntrance = new android.animation.AnimatorSet();
-                playListEntrance.playTogether(a, t);
-                playListEntrance.setDuration(320);
-                playListEntrance.setStartDelay(320);
-                playListEntrance.setInterpolator(new android.view.animation.DecelerateInterpolator());
-                // v3.82: the toggle dim (dimPlayListToggle) must not
-                // fight this entrance for the toggle's alpha — both
-                // are ObjectAnimators on the same property. The flag
-                // clears on end AND on cancel (a cancelled animator
-                // may fire only one of them), and onPause clears it
-                // too, so a drawer opened inside this 640ms window
-                // skips its dim instead of jittering.
-                // v3.83: premium entrance-end dim catch-up — that
-                // skip used to be permanent for the session: the
-                // entrance ended at alpha 1.0 and nothing ever
-                // re-applied the dim, so a drawer opened inside
-                // its first 640ms read as unowned until a leave/
-                // return re-armed it (onResume) or a close/open
-                // cycle. The end listener below now catches it
-                // up: if the drawer is still open when the
-                // entrance lands, the dim glides 1.0 -> 0.8 over
-                // the usual 200ms. A drawer closed before the
-                // entrance ends reads drawerOpen false and stays
-                // bright, exactly as before; the cancel path is
-                // untouched (onPause/onDestroy reset bright and
-                // onResume re-arms from drawerOpen).
-                playListEntranceDone = false;
-                playListEntrance.addListener(new android.animation.AnimatorListenerAdapter() {
-                    @Override public void onAnimationEnd(android.animation.Animator a2) {
-                        playListEntranceDone = true;
-                        if (drawerOpen) dimPlayListToggle(true); // v3.83
-                    }
-                    @Override public void onAnimationCancel(android.animation.Animator a2) { playListEntranceDone = true; }
-                });
-                playListEntrance.start();
-            }
         }
         elapsedText = findViewById(R.id.roomElapsed);
         totalText = findViewById(R.id.roomTotal);
@@ -11304,8 +11216,6 @@ if (snd67n >= 0) currentIndex = snd67n;
                                             // still. Visual only; the remove, the flag
                                             // and the scroll position are untouched.
                                             android.view.View qPanel29 = findViewById(R.id.roomPlayListPanel);
-                                            if (wasQueueOnlyF && isPlayListPanelOpen() && qPanel29 != null && qPanel29.getTranslationX() == 0f && roomList != null)
-                                                Fx.staggerChildren(roomList);
                                             // v14.30 (slice 1685): the bar flips with the rows —
                                             // on the last-waiting remove the toggle label + Clear
                                             // button lagged the pour by up to 1s (poll tick); a
@@ -11734,8 +11644,6 @@ if (snd67n >= 0) currentIndex = snd67n;
                                         // remove, the flag and the scroll position are
                                         // untouched.
                                         android.view.View qPanel29 = findViewById(R.id.roomPlayListPanel);
-                                        if (wasQueueOnlyQ && isPlayListPanelOpen() && qPanel29 != null && qPanel29.getTranslationX() == 0f && roomList != null)
-                                            Fx.staggerChildren(roomList);
                                         // v14.30 (slice 1685): same bar-flip sync as the
                                         // foreign-row remove above — the bar flips with
                                         // the rows on the last-waiting remove, and a
@@ -12662,8 +12570,6 @@ if (snd65h >= 0) currentIndex = snd65h;
                                     // Visual only; the clear, the flag, the bar
                                     // labels and the scroll position are untouched.
                                     android.view.View qPanel28 = findViewById(R.id.roomPlayListPanel);
-                                    if (wasQueueOnly83 && isPlayListPanelOpen() && qPanel28 != null && qPanel28.getTranslationX() == 0f && roomList != null)
-                                        Fx.staggerChildren(roomList);
                                     // v14.30 (slice 1685): the bar flips with the rows —
                                     // this confirm used to leave the toggle label + Clear
                                     // button to the next poll tick (up to 1s late) while
@@ -12839,8 +12745,6 @@ if (snd65s >= 0) currentIndex = snd65s;
                         // playing row — the v4.55 long-press paths own
                         // that gesture).
                         android.view.View qPanel27 = findViewById(R.id.roomPlayListPanel);
-                        if (isPlayListPanelOpen() && qPanel27 != null && qPanel27.getTranslationX() == 0f && roomList != null)
-                            Fx.staggerChildren(roomList);
                     } else {
                         openQueueDrawer();
                     }
@@ -14385,8 +14289,6 @@ if (snd67q >= 0) currentIndex = snd67q;
             saveQueue(null, true);
             if (adapter != null) adapter.notifyDataSetChanged();
             android.view.View qPanel46 = findViewById(R.id.roomPlayListPanel);
-            if (drawerQueueOnly && isPlayListPanelOpen() && qPanel46 != null && qPanel46.getTranslationX() == 0f && roomList != null)
-                Fx.staggerChildren(roomList);
             refreshQueueBar72();
             android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_clean_listened"), android.widget.Toast.LENGTH_SHORT).show();
         } catch (Exception ignored) {}
@@ -14437,8 +14339,6 @@ if (snd67q >= 0) currentIndex = snd67q;
                         // clear, the flag, the bar refresh below and the
                         // scroll position are untouched.
                         android.view.View qPanel28 = findViewById(R.id.roomPlayListPanel);
-                        if (wasQueueOnly72 && isPlayListPanelOpen() && qPanel28 != null && qPanel28.getTranslationX() == 0f && roomList != null)
-                            Fx.staggerChildren(roomList);
                         refreshQueueBar72();
                         Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "queue_cleared"), Toast.LENGTH_SHORT).show();
                     }
@@ -17810,11 +17710,6 @@ if (snd67q >= 0) currentIndex = snd67q;
                         // (v2.10) or the close cascade (v3.05) — the close end
                         // action still resets rows, and a later open re-cascades.
                         // Visual only; list, selection and load behaviour untouched.
-                        if (ferr == null && !found.isEmpty() && isPlayListPanelOpen()) {
-                            android.view.View dlPanel = findViewById(R.id.roomPlayListPanel);
-                            if (dlPanel != null && dlPanel.getTranslationX() == 0f && roomList != null)
-                                Fx.staggerChildren(roomList);
-                        }
                         // v1.69: same interrupted-gate re-ask as the
                         // restored-list branch in onCreate, for a load
                         // that only finished after the interruption
@@ -18001,7 +17896,6 @@ if (snd67q >= 0) currentIndex = snd67q;
         // mid-entrance must not strand the button faded or offset;
         // a fresh open re-arms it from 0, and a return to an already
         // opened Room never replays it.
-        if (playListEntrance != null) { playListEntrance.cancel(); playListEntrance = null; }
         android.view.View plPause = findViewById(R.id.roomPlayList);
         if (plPause != null) { plPause.setAlpha(1f); plPause.setTranslationY(0f); }
         // v3.82: same for the toggle dim — a leave mid-dim must not
@@ -18010,7 +17904,6 @@ if (snd67q >= 0) currentIndex = snd67q;
         // onResume's dim re-arm (from drawerOpen) is never blocked
         // by a finished-then-cancelled entrance.
         if (toggleDimAnim != null) { toggleDimAnim.cancel(); toggleDimAnim = null; }
-        playListEntranceDone = true;
         // v2.27: same for the sheet playing-row pulse — a detached
         // title view must never keep breathing, and the restarted
         // poll re-arms it on return.
@@ -18128,13 +18021,11 @@ if (snd67q >= 0) currentIndex = snd67q;
         // v2.66: defensive — same load-complete count pour reset.
         if (nowPlaying != null) { nowPlaying.animate().cancel(); nowPlaying.setAlpha(1f); nowPlaying.setTranslationY(0f); }
         // v2.71: defensive — same Play List entrance reset on destroy.
-        if (playListEntrance != null) { playListEntrance.cancel(); playListEntrance = null; }
         android.view.View plDestroy = findViewById(R.id.roomPlayList);
         if (plDestroy != null) { plDestroy.setAlpha(1f); plDestroy.setTranslationY(0f); }
         // v3.82: defensive — same toggle-dim cancel on destroy, so
         // no dim animator outlives the activity.
         if (toggleDimAnim != null) { toggleDimAnim.cancel(); toggleDimAnim = null; }
-        playListEntranceDone = true;
         // v2.27: defensive — the sheet pulse must not outlive the
         // activity (onPause already cancels it on a normal leave;
         // a finish without pause still ends it here).

@@ -1437,11 +1437,6 @@ android.view.View settingsStripPrev = findViewById(R.id.nowStripPrev);
         // still, and the post() inside staggerChildren runs after
         // the layout pass so off-screen sections simply finish
         // before they are ever scrolled into view. Visual only.
-        if (savedInstanceState == null) {
-            android.view.ViewGroup content =
-                    findViewById(R.id.content);
-            if (content != null) Fx.staggerChildren(content);
-        }
         // v10.47: re-show the picker that was open before rotation, posted
         // so it lands after the layout pass (a dialog shown straight from
         // onCreate can attach before the window is ready). A null or

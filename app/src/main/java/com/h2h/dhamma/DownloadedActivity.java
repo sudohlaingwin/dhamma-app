@@ -1257,7 +1257,6 @@ public class DownloadedActivity extends Activity {
             return;
         }
         libQueueOnly = true;
-        lastDlAnimPos = -1;
         if (dlListView != null) dlListView.setSelection(0);
         if (adapter != null) adapter.notifyDataSetChanged();
         updateTotal();
@@ -1420,16 +1419,13 @@ public class DownloadedActivity extends Activity {
     // recreates the screen, so the flag is armed only when there
     // is no saved state and consumed by the first loadList() call
     // (a permission-pending open keeps it until the granted load).
-    private boolean dlFirstLoad = false;
     // v11.73: first-load-only flag for the filter-restore guard in loadList below —
-    // dlFirstLoad cannot scope it (it is false on rotation restores, armed only with
     // no saved state), so this per-instance flag is consumed by the first loadList.
     private boolean dlFilterGuardDone73 = false;
     // v2.49: library filter-change entrance guard — starts at MAX so
     // the first load's own cascade (v2.12 staggerChildren) is never
     // doubled by the per-bind animation below; only a real search
     // keystroke that changes the shown set resets it to -1.
-    private int lastDlAnimPos = Integer.MAX_VALUE;
     private String lastDlShownKey = null;
     private boolean dlSearchKeystroke = false;
     private boolean dlSearchJumpTop = false; // v4.21: set below, consumed after notify
@@ -6497,8 +6493,6 @@ public class DownloadedActivity extends Activity {
         // v4.63: fresh open only, like jumpPath — a rotation
         // restores its own state below instead of re-firing.
         if (savedInstanceState == null) autoPlayPath = getIntent().getStringExtra("autoPlayPath");
-        // v2.12: arm the first-load cascade (see dlFirstLoad).
-        dlFirstLoad = (savedInstanceState == null);
         // v3.95: arm the fresh-open playing-file glide (see
         // tryDlFreshGlide) — a rotation recreates with its own
         // saved scroll position, which must win over a glide.
@@ -7239,10 +7233,6 @@ public class DownloadedActivity extends Activity {
         // entrance steps; the search-count and storage
         // lines stay out (gone by default, they melt in
         // on their own paths when they appear).
-        if (savedInstanceState == null)
-            Fx.entrance(findViewById(R.id.dlHeader), findViewById(R.id.dlSubtitle),
-                    findViewById(R.id.btnDlPlayAll),
-                    findViewById(R.id.btnDlDeleteAll), findViewById(R.id.dlSearchRow));
         if (dlSearch != null) dlSearch.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
@@ -8389,11 +8379,6 @@ public class DownloadedActivity extends Activity {
         // layout pass; rows scrolled into view later are untouched,
         // and the flag is consumed here so onResume's reloads,
         // sort/delete reloads and rotations never replay it.
-        if (dlFirstLoad) {
-            dlFirstLoad = false;
-            if (dlListView != null && !shownDl.isEmpty())
-                Fx.staggerChildren(dlListView);
-        }
         // v1.94: jump to the file the listener came to resume (see
         // jumpPath) — after the rotation restore above, so a fresh
         // open lands on the file and a rotation never re-jumps.
@@ -8588,7 +8573,6 @@ public class DownloadedActivity extends Activity {
             for (int i = 0; i < shownDl.size() && i < 3; i++) kb.append('|').append(shownDl.get(i).title);
             String key = kb.toString();
             if (!key.equals(lastDlShownKey)) {
-                lastDlAnimPos = -1;
                 lastDlShownKey = key;
                 // v4.21: same top-of-results rule as Main's grid
                 // (v4.21) — a keystroke that changes the shown set
@@ -8625,7 +8609,6 @@ public class DownloadedActivity extends Activity {
                 for (int i = 0; i < shownDl.size() && i < 3; i++) kb.append('|').append(shownDl.get(i).title);
                 String key = kb.toString();
                 if (!key.equals(lastDlShownKey)) {
-                    lastDlAnimPos = -1;
                     lastDlShownKey = key;
                 }
             }
@@ -8655,7 +8638,6 @@ public class DownloadedActivity extends Activity {
                 for (int i = 0; i < shownDl.size() && i < 3; i++) kb.append('|').append(shownDl.get(i).title);
                 String key = kb.toString();
                 if (!key.equals(lastDlShownKey)) {
-                    lastDlAnimPos = -1;
                     lastDlShownKey = key;
                 }
             }
@@ -8680,7 +8662,6 @@ public class DownloadedActivity extends Activity {
                 for (int i = 0; i < shownDl.size() && i < 3; i++) kb.append('|').append(shownDl.get(i).title);
                 String key = kb.toString();
                 if (!key.equals(lastDlShownKey)) {
-                    lastDlAnimPos = -1;
                     lastDlShownKey = key;
                 }
             }
@@ -8718,7 +8699,6 @@ public class DownloadedActivity extends Activity {
                 for (int i = 0; i < shownDl.size() && i < 3; i++) kb.append('|').append(shownDl.get(i).title);
                 String key = kb.toString();
                 if (!key.equals(lastDlShownKey)) {
-                    lastDlAnimPos = -1;
                     lastDlShownKey = key;
                 }
             }
@@ -11675,47 +11655,7 @@ public class DownloadedActivity extends Activity {
             // (v14.24) resets it (see applyDlFilter), so scrolling,
             // rotations, delete-all and unchanged onResume reloads
             // never re-pour.
-            if (pos > lastDlAnimPos) {
-                lastDlAnimPos = pos;
-                // v15.16 (slice 1779): skip the pour for a row the delete is about to glide — its old display position sits above its new one (identity by path: the ListView recycles views by position). The pour's +24dp rise would start the row 24dp BELOW its old top and fight the glide's park-at-old-top, so the glide owns the motion alone; alpha stays 1 (the row was fully visible before, no fade). Rows above the deleted row (oldPos == pos) and brand-new rows (no old position) pour exactly as before.
-                boolean delGlide79 = dlDelGlidePos != null
-                        && dlDelGlidePos.containsKey(e.file.getAbsolutePath())
-                        && dlDelGlidePos.get(e.file.getAbsolutePath()).intValue() > pos;
-                // v15.19 (slice 1782): same skip for a row the live-arrival glide owns — its old display position differs from its new one (identity by file path: the ListView recycles views by position). A landing pushes survivors DOWN (oldPos < pos) and a live removal pulls them UP (oldPos > pos); either way the pour's +24dp rise would start the row 24dp off its old top and fight the glide's park-at-old-top, so the glide owns the motion alone; alpha stays 1 (the row was fully visible before, no fade). Rows that did not move (oldPos == pos) and brand-new rows (no old position) pour exactly as before.
-                boolean arrGlide82 = dlArrGlidePos != null
-                        && dlArrGlidePos.containsKey(e.file.getAbsolutePath())
-                        && dlArrGlidePos.get(e.file.getAbsolutePath()).intValue() != pos;
-                // v15.21 (slice 1784): same skip for a row the set-change glide owns — its old display position differs from its new one (identity by file path: the ListView recycles views by position). A narrowing change pulls survivors UP (oldPos > pos) and a widening change pushes them DOWN (oldPos < pos); either way the pour's +24dp rise would start the row 24dp off its old top and fight the glide's park-at-old-top, so the glide owns the motion alone; alpha stays 1 (the row was fully visible before, no fade). Rows that did not move (oldPos == pos) and brand-new rows (no old position) pour exactly as before.
-                boolean setGlide84 = dlSetGlidePos != null
-                        && dlSetGlidePos.containsKey(e.file.getAbsolutePath())
-                        && dlSetGlidePos.get(e.file.getAbsolutePath()).intValue() != pos;
-                if (!delGlide79 && !arrGlide82 && !setGlide84) {
-                    float dy = 24f * v.getResources().getDisplayMetrics().density;
-                    android.view.animation.AnimationSet set = new android.view.animation.AnimationSet(true);
-                    android.view.animation.AlphaAnimation fa = new android.view.animation.AlphaAnimation(0f, 1f);
-                    fa.setDuration(300);
-                    android.view.animation.TranslateAnimation ta = new android.view.animation.TranslateAnimation(0f, 0f, dy, 0f);
-                    ta.setDuration(300);
-                    set.addAnimation(fa); set.addAnimation(ta);
-                    set.setStartOffset(Math.min(pos, 10) * 45);
-                    set.setInterpolator(new android.view.animation.DecelerateInterpolator());
-                    v.startAnimation(set);
-                } else {
-                    // v15.19 (slice 1782): a view recycled mid-pour keeps its old fade + rise running — clear it so the glide owns the motion alone (clearAnimation touches view Animations only, never the ObjectAnimator translationY glide, and never the v2.08 press squash). This hardens the v15.16 delete-glide skip the same way the chooser's v15.18 skip already does.
-                    v.clearAnimation();
-                }
-            } else {
-                // v3.40: same recycled-row pour hygiene as the Main
-                // grid and Talks list — a view recycled mid-pour
-                // keeps its old fade + rise running when rebound
-                // to a position already past the guard, so the new
-                // library row pours late on content that never
-                // poured. Clear any stale animation here; settled
-                // rows and the row's ViewPropertyAnimator effects
-                // (press squash, delete fade) are untouched.
-                // Visual only.
-                v.clearAnimation();
-            }
+            v.clearAnimation(); // v17.32 cleanup: entrance cascade removed
             // v1.19: delete this downloaded file (confirm first; pause if playing)
             if (delBtn != null) delBtn.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View view) {

@@ -35,14 +35,12 @@ public class TalksActivity extends Activity {
     }
 
     private List<Talk> talks = new ArrayList<Talk>();
-    private int lastAnimPos = -1;
     // v14.23 (slice 1677): key of the visible set the rows last
     // poured for — the change-only guard for the chooser pour
     // (see maybePourOnListChange below). Null until the first
     // chip tap / search keystroke, so that first change always
     // pours; a rotation restores it null too, but the restore
     // flag (below) keeps the restored rows still regardless.
-    private String lastVisibleKey = null;
     // v15.18 (slice 1781): old display positions for the chooser rank-close glide (see captureTalkSetGlide) — talk index -> old display position, armed by a filter/search set change, cleared by the posted glide runnable; a newer set change re-arms it first.
     private java.util.HashMap<Integer, Integer> talkSetGlidePos = null;
     // v14.23 (slice 1677): rotation-restore flag — while this is
@@ -2197,7 +2195,6 @@ public class TalksActivity extends Activity {
     // v14.23 (slice 1677): chooser list-change pour — the first
     // grid load pours (v2.07) and Main's search pours on a
     // keystroke that changes the set (v2.48), but this chooser's
-    // filter-chip tap and search keystroke both pinned lastAnimPos
     // to MAX (v13.95), so the new rows snapped in instantly while
     // every other list change in the app pours. visibleKey is the
     // order-sensitive key of the visible set — size + every display
@@ -2212,23 +2209,6 @@ public class TalksActivity extends Activity {
     // its restored pin (v1.53) instead. The pour itself is the
     // existing getView cascade (300ms fade + 24dp rise, 45ms
     // stagger) — no new animation, no new view.
-    private String visibleKey() {
-        StringBuilder kb = new StringBuilder();
-        int n = visibleHits == null ? talks.size() : visibleHits.size();
-        kb.append(n);
-        for (int i = 0; i < n; i++) kb.append('|').append(talkIndexAtDisplay(i));
-        return kb.toString();
-    }
-    private void maybePourOnListChange() {
-        if (restoringTalkSearch) return;
-        String key = visibleKey();
-        if (!key.equals(lastVisibleKey)) {
-            lastAnimPos = -1;
-            lastVisibleKey = key;
-        } else {
-            lastAnimPos = Integer.MAX_VALUE;
-        }
-    }
 
     // v15.18 (slice 1781): rank-close glide for filter/search set changes — the chooser's v14.23 list-change pour re-lays every visible row out at its NEW top and then pours it from +24dp, so a surviving row that moved N slots teleported N x rowHeight - 24dp in the first frame after the rebind (the Library's v15.16 defect, same shape, identity by full-list talk index instead of file path). Capture the visible rows' old tops + display positions BEFORE the rebuild below moves them (talkIndexAtDisplay maps each visible child exactly as laid out, while visibleHits still holds the OLD set); the posted runnable after the rebind parks each moved survivor at its old top and glides it home 250ms via Fx.glideHomeY. The glide is symmetric: a narrowing change moves survivors UP (oldPos > pos) and a widening change (clearing a filter/search) moves them DOWN (oldPos < pos) — both glide, shift != 0; rows that did not move and brand-new rows pour exactly as before. A newer set change arming its own map first makes an older post stand down (identity guard), so stale tops can never re-park a row.
     private java.util.HashMap<Integer, Integer> captureTalkSetGlide() {
@@ -3287,7 +3267,6 @@ public class TalksActivity extends Activity {
         filterHits = null;
         final java.util.HashMap<Integer, Integer> tops82 = captureTalkSetGlide();
         rebuildVisible();
-        maybePourOnListChange(); // v14.23: same set-changed pour as a chip tap
         if (adapter != null) adapter.notifyDataSetChanged();
         postTalkSetGlide(tops82);
     }
@@ -3749,7 +3728,6 @@ public class TalksActivity extends Activity {
             getWindow().setEnterTransition(talksFade);
             getWindow().setReturnTransition(talksFade);
         }
-        if (savedInstanceState == null && !sharedTalksPhotoOpen) Fx.entrance(findViewById(R.id.talksHeaderRow)); // v6.04: photo + title rise together
         // v4.12: tap the sayadaw-name title to glide back to the top
         // of a long talk list (same tap-to-top as Main's app name).
         // No new view, no mark, rows stay number + title only; an
@@ -4687,7 +4665,6 @@ public class TalksActivity extends Activity {
             if (rt != null && ru != null && !rt.isEmpty() && rt.size() == ru.size()) {
                 for (int i = 0; i < rt.size(); i++) talks.add(new Talk(rt.get(i), ru.get(i)));
                 // restored rows must not replay the fade+rise animation
-                lastAnimPos = talks.size() - 1;
                 refreshQueueMarks();
                 refreshTalkRowMarks(true); // v5.49: row marks ready before the rebind below
                 // v4.93: restore the search query too — setting the
@@ -7405,7 +7382,6 @@ public class TalksActivity extends Activity {
                 // v15.18 (slice 1781): capture BEFORE rebuildSearch + the rebind below move the rows; a rotation restore never arms the glide (see captureTalkSetGlide).
                 final java.util.HashMap<Integer, Integer> tops82 = restoringTalkSearch ? null : captureTalkSetGlide();
                 rebuildSearch();
-                maybePourOnListChange(); // v14.23: rows pour when the searched set actually changes
                 if (adapter != null) adapter.notifyDataSetChanged();
                 postTalkSetGlide(tops82);
             }
@@ -7750,50 +7726,7 @@ public class TalksActivity extends Activity {
             String title99 = String.valueOf(talks.get(talkIdx).title);
             if (titleView != null) titleView.setText(Fx.highlightQueryIn(prefix99 + title99 + resumeMark + remSuf2322 + pctSuf2336, prefix99.length(), prefix99.length() + title99.length(), searchQuery));
             // v1.52: rows fade + rise in once when first shown
-            if (pos > lastAnimPos) {
-                lastAnimPos = pos;
-                // v15.18 (slice 1781): skip the pour for a row the filter/search set change is about to glide — its old display position differs from its new one (identity by full-list talk index: the ListView recycles views by position). The pour's +24dp rise would start the row 24dp below its old top and fight the glide's park-at-old-top, so the glide owns the motion alone; alpha stays 1 (the row was fully visible before, no fade). Rows that did not move (oldPos == pos) and brand-new rows (no old position) pour exactly as before. The glide is symmetric — a widening change moves survivors DOWN (oldPos < pos) and glides them down home just as a narrowing change glides them up.
-                boolean setGlide82 = talkSetGlidePos != null
-                        && talkSetGlidePos.containsKey(Integer.valueOf(talkIdx))
-                        && talkSetGlidePos.get(Integer.valueOf(talkIdx)).intValue() != pos;
-                if (!setGlide82) {
-                    android.view.animation.AnimationSet set = new android.view.animation.AnimationSet(true);
-                    android.view.animation.AlphaAnimation fa = new android.view.animation.AlphaAnimation(0f, 1f);
-                    fa.setDuration(300);
-                    // v3.54: premium cascade rise density — the v1.52/v2.07
-                    // pour above rose a raw 24 PIXELS, so on a dense phone
-                    // (~3x) it read as ~8dp while every other pour in the
-                    // app rises a full 24dp (Fx.entrance, Fx.staggerChildren,
-                    // the library cascade's dy = 24f * density) — the Talks
-                    // rows poured noticeably flatter than the Room drawer
-                    // rows and the library rows beside them. The rise is
-                    // now 24dp like the rest, so the cascade reads the same
-                    // on any screen. Duration, stagger, fade and the v3.40
-                    // recycled-row hygiene are untouched; the settled state
-                    // is still exactly alpha 1 / offset 0. Visual only.
-                    android.view.animation.TranslateAnimation ta = new android.view.animation.TranslateAnimation(0, 0, 24f * v.getResources().getDisplayMetrics().density, 0);
-                    ta.setDuration(300);
-                    set.addAnimation(fa); set.addAnimation(ta);
-                    // v2.07: staggered cascade — rows pour in one after
-                    // another instead of all at once, with a soft ease.
-                    set.setStartOffset(Math.min(pos, 10) * 45);
-                    set.setInterpolator(new android.view.animation.DecelerateInterpolator());
-                    v.startAnimation(set);
-                } else {
-                    // A view recycled mid-pour keeps its old fade + rise running — clear it so the glide owns the motion alone (clearAnimation touches view Animations only, never the ObjectAnimator translationY glide, and never the v2.08 press squash).
-                    v.clearAnimation();
-                }
-            } else {
-                // v3.40: same recycled-row pour hygiene as the Main
-                // grid — a view recycled mid-pour keeps its old
-                // fade + rise running when rebound to a position
-                // already past the guard, so the new row pours late
-                // on content that never poured. Clear any stale
-                // animation here; settled rows and the v2.08 press
-                // squash (ViewPropertyAnimator) are untouched.
-                // Visual only.
-                v.clearAnimation();
-            }
+            v.clearAnimation(); // v17.32 cleanup: entrance cascade removed
             int tf = cachedFont;
             if (titleView != null) titleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, tf == 0 ? 14 : (tf == 1 ? 16 : 20));
             // v15.30 (slice 1820): the sounding-row title colour melts on the flip instead of snapping — the last snap in the sounding-row transition (card v15.24, hairline v15.25, clock v15.26, EQ slot v15.30): the 1s tick rebinds exactly when the sounding URL changes, and getView swapped the title colour in one frame (bare setTextColor), so a talk ending, stopping or auto-advancing flashed the gold name in or out while the card beside it crossfades. Fx.crossfadeTextColor (v14.34 helper: 250ms ValueAnimator.ofArgb, recorded target, no-op when unchanged) owns the colour from here. The v14.16 settled decision does NOT bar this — its reason was that fading the whole label to ease a 2-char mark would flash the row; here no label is faded, only the text colour is interpolated (alpha stays 1, text unchanged), so the row cannot flash — the same distinction v14.34 drew for the sleep text and v14.62 for the nav tint. The ▶ prefix + title text stay instant; the listened dim (alpha, below) is untouched.
@@ -8919,12 +8852,10 @@ public class TalksActivity extends Activity {
                         // the restore gate requires a non-empty list.
                         talkCleanEmpty = (ferr == null && found.isEmpty());
                         // v1.89: a fresh list must animate in once
-                        // (v1.52) — the old code kept lastAnimPos
                         // from the previous list, so after a reload
                         // every row sat at/below the old end and no
                         // row animated at all. The restored path
                         // above still pins it to size-1 on purpose.
-                        lastAnimPos = -1;
                         refreshQueueMarks();
                         // v5.74: the prune above used to die in memory — refreshQueueMarks
                         // already drops saved queue URLs gone from this fresh list, so the

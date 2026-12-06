@@ -54,7 +54,6 @@ public class MainActivity extends Activity {
     private String lastEmptyToastQuery = null;
     // v2.07: grid entrance guard, same model as the Talks rows —
     // only positions never seen before animate in.
-    private int lastGridAnimPos = -1;
     // v15.36 (slice 1853): Main grid rank-close glide state —
     // the chooser (v15.18) / Library (v15.21) shape transposed
     // to the 4-column grid: sayadaw name -> old (left, top) of
@@ -2899,7 +2898,6 @@ public class MainActivity extends Activity {
         // until a genuinely new query is typed.
         if (savedInstanceState != null) lastEmptyToastQuery = savedInstanceState.getString("lastEmptyToastQuery", null);
         // v2.07: a rotated grid must not replay its entrance.
-        if (savedInstanceState != null) lastGridAnimPos = Integer.MAX_VALUE;
         if (searchField != null) searchField.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
@@ -2953,10 +2951,6 @@ public class MainActivity extends Activity {
         // v2.07: launch fade — a cold start fades the main screen in
         // instead of cutting to it; rotations skip it (a restored
         // screen must not replay its entrance).
-        if (savedInstanceState == null && rootView != null) {
-            rootView.setAlpha(0f);
-            rootView.animate().alpha(1f).setDuration(400).setStartDelay(60).start();
-        }
         // v2.17: premium header entrance — the app-name title, the
         // Day/Night toggle and the search box used to sit flat while
         // the grid cascaded below them (v2.07), so the screen opened
@@ -2976,8 +2970,6 @@ public class MainActivity extends Activity {
         // header, on a fresh open only; rotations and back-stack
         // returns never replay it, and its press feedback (v2.11)
         // is untouched.
-        if (savedInstanceState == null)
-            Fx.entrance(titleText, themeToggle, searchField, navBar);
         // v12.68: Wi-Fi auto-download — schedule the 6-hour
         // unmetered check idempotently on launch (same job id
         // overwrites; a disabled toggle schedules nothing, and a
@@ -3965,7 +3957,6 @@ public class MainActivity extends Activity {
         }
         // v2.48: premium filter-change entrance — the first grid load
         // pours in (v2.07), but every search after it used to snap
-        // the new results in instantly, because lastGridAnimPos
         // stays high once the first load has animated. A real
         // keystroke (allowToast is only true for one — onCreate,
         // rotation and restore all filter silently) that actually
@@ -4001,7 +3992,6 @@ public class MainActivity extends Activity {
             for (int i = 0; i < shown.size(); i++) kb.append('|').append(shown.get(i).name);
             String key = kb.toString();
             if (!key.equals(lastShownKey)) {
-                lastGridAnimPos = -1;
                 lastShownKey = key;
                 setChanged = true;
             }
@@ -4567,34 +4557,7 @@ public class MainActivity extends Activity {
             }
             // v2.07: staggered grid entrance — portraits fade + grow
             // in one after another, cascading across the grid.
-            if (pos > lastGridAnimPos) {
-                lastGridAnimPos = pos;
-                android.view.animation.AnimationSet set = new android.view.animation.AnimationSet(true);
-                android.view.animation.AlphaAnimation fa = new android.view.animation.AlphaAnimation(0f, 1f);
-                fa.setDuration(280);
-                android.view.animation.ScaleAnimation sa = new android.view.animation.ScaleAnimation(0.94f, 1f, 0.94f, 1f,
-                        android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f,
-                        android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f);
-                sa.setDuration(280);
-                set.addAnimation(fa); set.addAnimation(sa);
-                set.setStartOffset(Math.min(pos, 12) * 35);
-                set.setInterpolator(new android.view.animation.DecelerateInterpolator());
-                v.startAnimation(set);
-            } else {
-                // v3.40: premium recycled-row pour hygiene — the
-                // entrance above is a view Animation, and a view
-                // recycled mid-pour (fast scroll-back inside the
-                // entrance window, or a filter re-pour) keeps its
-                // old animation running when rebound to a position
-                // already past the guard, so the new card fades +
-                // grows late on content that never poured. A row
-                // that gets no new pour now clears any stale one;
-                // settled rows are untouched (clearAnimation is a
-                // no-op with nothing running) and the v2.08 press
-                // squash uses ViewPropertyAnimator, a different
-                // mechanism this never disturbs. Visual only.
-                v.clearAnimation();
-            }
+            v.clearAnimation(); // v17.32 cleanup: entrance cascade removed
             return v;
         }
     }
