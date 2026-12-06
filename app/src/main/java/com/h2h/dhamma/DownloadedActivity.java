@@ -4381,13 +4381,11 @@ public class DownloadedActivity extends Activity {
                     // slot maps to null and writes nothing, like
                     // every other libEntryAtDisplay consumer.
                     int dispPos = -1;
-                    int dispTotal = shownDl.size();
                     Entry tickEntry = null;
                     if (libQueueOnly) {
                         int qi = libQueueCache.indexOf(cur);
                         if (qi >= 0) {
                             dispPos = qi;
-                            dispTotal = libQueueCache.size();
                             tickEntry = libEntryAtDisplay(qi);
                         }
                     } else {
@@ -4406,24 +4404,6 @@ public class DownloadedActivity extends Activity {
                                 android.widget.TextView sz =
                                         row.findViewById(R.id.dlSize);
                                 if (sz != null) {
-                                    double mb = tickEntry.len / 1048576.0;
-                                    // v4.12: the playing subtitle also
-                                    // carries the time left ("-mm:ss",
-                                    // language-neutral like the
-                                    // elapsed/total pair it extends),
-                                    // so a long offline talk reads
-                                    // its remaining length without
-                                    // leaving the library for the
-                                    // Room. Same in-place update, same
-                                    // no-rebind rule as the v3.93 clock.
-                                    // v4.15: the playing subtitle also
-                                    // carries its queue position
-                                    // ("N / M" in the shown list), so
-                                    // continuous play reads where in
-                                    // the queue the file sits without
-                                    // counting rows. Same in-place
-                                    // update, same no-rebind rule as
-                                    // the v3.93 clock it extends.
                                     // v4.25: the playing subtitle also
                                     // carries the live sleep countdown
                                     // ("· 😴 mm:ss", "· 😴 ⏸ mm:ss"
@@ -4494,12 +4474,14 @@ public class DownloadedActivity extends Activity {
                                         dlRowSufKey40 = sufKey40;
                                         sufFade40 = true;
                                     }
-                                    sz.setText((tickSd != null ? tickSd + " · " : "") + String.format("%.1f MB · %s · %s / %s · −%s · %d/%d%s", mb,
-                                            android.text.format.DateFormat.format("dd/MM/yyyy",
-                                                    tickEntry.mod),
-                                            fmtDlTime(service.getPosition()), fmtDlTime(dur),
-                                            fmtDlTime(Math.max(0, dur - service.getPosition())),
-                                            dispPos + 1, dispTotal, sleepSuf + endedSuf));
+                                    // v17.59 cleanup: plain sub-line — sayadaw +
+                                    // elapsed/total + sleep/ended only. The MB
+                                    // figure, download date, remaining-time and
+                                    // N/M position fragments are gone (elderly-
+                                    // first, his 2026-12-06 order).
+                                    sz.setText((tickSd != null ? tickSd + " · " : "")
+                                            + fmtDlTime(service.getPosition()) + " / " + fmtDlTime(dur)
+                                            + sleepSuf + endedSuf);
                                     if (sufFade40) Fx.fadeIn(sz, 250);
                                 }
                             }
@@ -8773,10 +8755,7 @@ public class DownloadedActivity extends Activity {
                     : (night ? R.drawable.card_bg_night : R.drawable.card_bg));
             int f = cachedDlFont;
             if (title != null) title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, f == 0 ? 14 : (f == 1 ? 16 : 20));
-            double mb = e.len / 1048576.0;
             TextView size = v.findViewById(R.id.dlSize);
-            // v1.42: the download date beside the size, so the listener
-            // can tell new downloads from old ones at a glance.
             // v4.24: the one file carrying a saved position also says
             // where it resumes ("· 12:34 မှ ဆက်") — the tap already
             // resumed from that spot since v1.90, but the row never
@@ -8825,34 +8804,19 @@ public class DownloadedActivity extends Activity {
             android.view.View dlPhotoWrap = v.findViewById(R.id.dlPhotoWrap);
             if (dlPhotoWrap != null) dlPhotoWrap.setVisibility(rowSd == null
                     ? android.view.View.GONE : android.view.View.VISIBLE);
-            // v12.46: the date is the scan-captured e.mod, completing
-            // v11.89 — getView used to re-stat() the file on every
-            // bind, so a file whose mtime moved with the same length
-            // (identical-bytes re-download, or a touch by another
-            // app) showed the NEW date in its OLD sort slot while
-            // the playing row's tick line (captured mod) showed the
-            // old one — the same file read two dates, and the date
-            // contradicted the order. The v4.00 signature is
-            // name:length only, so an mtime-only change fires no
-            // reload; the captured value is the truth until a real
-            // (length-changing) reload re-captures it.
-            // v13.99 (slice 1094): talk duration in the sub-line —
-            // the stored total length (libDurMap, v13.96) between
-            // the date and the resume cue, so the shelf reads like
-            // a streaming list. Same map as the hairline above but
-            // ungated by the resume spot: a never-heard file still
-            // has a known length. Hidden when unknown — never
-            // guessed. The line is recomposed fresh on every bind,
-            // so a recycled row can never keep the previous file's
-            // clock; the playing row's tick line overwrites this
-            // line while it plays and the next rebind restores it.
-            String durText99 = "";
+            // v17.59 cleanup: plain sub-line — sayadaw + duration +
+            // resume cue only; MB figure and download date gone.
+            StringBuilder subLine59 = new StringBuilder();
+            if (rowSd != null) subLine59.append(rowSd);
             Integer durMs99 = libDurMap.get(e.file.getAbsolutePath());
-            if (durMs99 != null && durMs99.intValue() > 0)
-                durText99 = " · " + fmtDlTime(durMs99.intValue());
-            if (size != null) size.setText((rowSd != null ? rowSd + " · " : "")
-                    + String.format("%.1f MB · %s", mb,
-                    android.text.format.DateFormat.format("dd/MM/yyyy", e.mod)) + durText99 + resumeHint);
+            if (durMs99 != null && durMs99.intValue() > 0) {
+                if (subLine59.length() > 0) subLine59.append(" · ");
+                subLine59.append(fmtDlTime(durMs99.intValue()));
+            }
+            if (resumeHint.length() > 0)
+                subLine59.append(subLine59.length() > 0 ? resumeHint
+                        : resumeHint.substring(3));
+            if (size != null) size.setText(subLine59.toString());
             if (size != null) size.setTextColor(night ? android.graphics.Color.parseColor("#C9BBA3")
                     : android.graphics.Color.parseColor("#7A6A58"));
             // v1.96: the size+date line stayed at a fixed 13sp while
