@@ -380,14 +380,11 @@ public class Fx {
         btn.setAlpha(1f);
     }
 
-    private static java.util.WeakHashMap<View, Integer> washTarget =
-            new java.util.WeakHashMap<View, Integer>();
     private static final int WASH_HELD = 0x33C9A227;
     public static void crossfadeHeldWash(final View row, final boolean held) {
         if (row == null) return;
         final int toColor = held ? WASH_HELD : android.graphics.Color.TRANSPARENT;
         // Always repaint: the top-of-bind reset wipes the background.
-        washTarget.put(row, toColor);
         row.setBackgroundColor(toColor);
     }
 
@@ -403,20 +400,15 @@ public class Fx {
         line.setAlpha(1f);
     }
 
-    private static java.util.WeakHashMap<View, Integer> textColorTarget =
-            new java.util.WeakHashMap<View, Integer>();
     public static void crossfadeTextColor(final android.widget.TextView v, final int toColor) {
         setTextColorNow(v, toColor);
     }
 
     public static void setTextColorNow(final android.widget.TextView v, final int color) {
         if (v == null) return;
-        textColorTarget.put(v, color);
         v.setTextColor(color);
     }
 
-    private static java.util.WeakHashMap<View, Float> titleDimTarget =
-            new java.util.WeakHashMap<View, Float>();
     public static void crossfadeTitleDim(final android.widget.TextView v, boolean listened) {
         setTitleDimNow(v, listened);
     }
@@ -424,19 +416,15 @@ public class Fx {
     public static void setTitleDimNow(final android.widget.TextView v, boolean listened) {
         if (v == null) return;
         float to = listened ? 0.6f : 1.0f;
-        titleDimTarget.put(v, Float.valueOf(to));
         v.setAlpha(to);
     }
 
-    private static java.util.WeakHashMap<View, Integer> tintTarget =
-            new java.util.WeakHashMap<View, Integer>();
     public static void crossfadeImageTint(final android.widget.ImageView v, final int toColor) {
         setImageTintNow(v, toColor);
     }
 
     public static void setImageTintNow(final android.widget.ImageView v, final int color) {
         if (v == null) return;
-        tintTarget.put(v, color);
         v.setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN);
     }
 
@@ -1221,11 +1209,12 @@ public class Fx {
 
     // v17.89 cleanup: strip title/sub write instantly
     // (loop-added v14.21 dip/fade + v15.38 melt removed).
+    // v18.01 cleanup: the never-read stripTextLast identity tag
+    // (v14.21) is gone too; signature kept for the callers.
     public static void fadeStripText(android.widget.TextView v, String text, String identity) {
         if (v == null) return;
         v.setAlpha(1f);
         v.setText(text);
-        v.setTag(R.id.stripTextLast, identity);
     }
 
     // v17.89 cleanup: strip photo swaps instantly

@@ -184,16 +184,6 @@ public class DownloadedActivity extends Activity {
     // never parses prefs/JSON per row (the v2.03 cost class).
     private java.util.Map<String, Integer> libResumeMap =
             new java.util.HashMap<String, Integer>();
-    // v16.00 (slice 2266): identityUrl -> shelf path for the
-    // Continue row — built once per load in refreshLibMarkCache
-    // below, beside libResumeMap, from the same dlMap reverse
-    // lookup (fileToUrl), so the pick never parses prefs/JSON
-    // per tick. Single-claim files only (the v8.43 rule — a
-    // dual-claimed file earns no reverse lookup, like no
-    // stream-form resume); a talk downloaded twice under two
-    // names maps to the last entry in entries order.
-    private java.util.Map<String, String> libUrlToPath =
-            new java.util.HashMap<String, String>();
     // v13.97 (slice 1092): per-file total durations (path -> ms),
     // built once per load in refreshLibMarkCache below, same shape
     // as libResumeMap — path form first, stream form via the dlMap
@@ -236,7 +226,6 @@ public class DownloadedActivity extends Activity {
         libResumePath = null;
         libResumeMs = 0;
         libResumeMap = new java.util.HashMap<String, Integer>();
-        libUrlToPath = new java.util.HashMap<String, String>();
         libDurMap = new java.util.HashMap<String, Integer>();
         libSayadawMap = new java.util.HashMap<String, String>();
         // v15.31 (slice 1825): the state-glyph map re-adopts with the
@@ -284,8 +273,6 @@ public class DownloadedActivity extends Activity {
                 if (played != null && played.contains(SiteHttp.identityUrl(u))) libListenedFiles.add(e.file.getName());
                 String sd = sdMap.optString(u, "");
                 if (sd.length() > 0) libSayadawMap.put(e.file.getName(), sd);
-                String id66 = SiteHttp.identityUrl(u);
-                if (id66 != null) libUrlToPath.put(id66, e.file.getAbsolutePath());
             }
             String savedUrl = pp.getString("lastPosUrl", "");
             int savedPos = pp.getInt("lastPos", 0);

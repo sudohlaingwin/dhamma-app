@@ -4,8 +4,4 @@
          Not a view: a View tag key only, so a scrub that outlives its
          talk can be recognised at lift and discarded. -->
     <item name="stripDragUrl" type="id"/>
-    <!-- v14.21: tag key for the strip-text identity (Fx.fadeStripText).
-         The last shown talk identity rides on each text view itself,
-         so it dies with the view. -->
-    <item name="stripTextLast" type="id"/>
 </resources>
