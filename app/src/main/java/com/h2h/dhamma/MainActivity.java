@@ -1652,13 +1652,6 @@ public class MainActivity extends Activity {
         mainSyncHandler.post(mainSyncTick);
     }
 
-    private void stopMainSyncTick() {
-        if (mainSyncTick != null) {
-            mainSyncHandler.removeCallbacks(mainSyncTick);
-            mainSyncTick = null;
-        }
-    }
-
     // v1.81: report the leave + schedule the background check — this
     // screen never bound to the service, so without the check a Home
     // press from here kept playing even with background-off (see
@@ -1673,7 +1666,10 @@ public class MainActivity extends Activity {
         mainReturnAnchorName = getSharedPreferences("dhamma", MODE_PRIVATE)
                 .getString("lastName", "");
         // The 1s sync tick stops with the screen.
-        stopMainSyncTick();
+        if (mainSyncTick != null) {
+            mainSyncHandler.removeCallbacks(mainSyncTick);
+            mainSyncTick = null;
+        }
         // v15.98 (slice 2255): the strip ring is gone on his order — no breath to stop here.
         // v10.08: stop listening while hidden — onResume re-registers.
         if (mainDlCompleteRegistered && mainDlCompleteReceiver != null) {

@@ -3126,7 +3126,11 @@ public class TalksActivity extends Activity {
     protected void onPause() {
         super.onPause();
         talksResumed = false; // v13.24 (T2): the landing's resumed read
-        stopTalksStripTick(); // v4.31: never tick a detached strip
+        // v4.31: never tick a detached strip.
+        if (stripTick != null) {
+            stripHandler.removeCallbacks(stripTick);
+            stripTick = null;
+        }
         // v10.07: stop listening while hidden — onResume re-registers.
         if (talksDlCompleteRegistered && talksDlCompleteReceiver != null) {
             try { unregisterReceiver(talksDlCompleteReceiver); } catch (Exception ignored) {}
@@ -4744,13 +4748,6 @@ public class TalksActivity extends Activity {
             }
         };
         stripHandler.post(stripTick);
-    }
-
-    private void stopTalksStripTick() {
-        if (stripTick != null) {
-            stripHandler.removeCallbacks(stripTick);
-            stripTick = null;
-        }
     }
 
     private void wireNowStrip() {
