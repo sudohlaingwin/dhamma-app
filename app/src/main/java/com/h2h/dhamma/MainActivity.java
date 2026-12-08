@@ -3244,8 +3244,6 @@ public class MainActivity extends Activity {
 
     private class SayadawAdapter extends BaseAdapter {
         // v15.98 (slice 2249): one row layout — photo cards only.
-        @Override public int getViewTypeCount() { return 1; }
-        @Override public int getItemViewType(int pos) { return 0; }
         @Override public int getCount() { return shown.size(); }
         @Override public Object getItem(int p) { return shown.get(p); }
         @Override public long getItemId(int p) { return p; }
