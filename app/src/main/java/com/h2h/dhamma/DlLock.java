@@ -19,7 +19,7 @@ package com.h2h.dhamma;
 // never sees a torn pair. One lock, never nested with another monitor
 // (the doWorkInner68 read+prune pair re-enters it on the same thread;
 // synchronized is re-entrant). No lock ordering exists with
-// Prefs.class (dlMapCached / dlSayCached): no DlLock holder calls
+// Prefs.class (the Prefs dlMap/dlSay caches): no DlLock holder calls
 // those, and they never call a dl writer.
 public final class DlLock {
     public static final Object LOCK = new Object();

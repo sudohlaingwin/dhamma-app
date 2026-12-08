@@ -25,7 +25,7 @@ package com.h2h.dhamma;
 // claim guard there.
 //
 // Pure predicate, no state: it reads dlMap fresh from prefs on every
-// call (never Prefs.dlMapCached - the prunes hold DlLock, and the
+// call (never the Prefs dlMap cache - the prunes hold DlLock, and the
 // DlLock contract forbids a holder calling the Prefs caches) and
 // never writes. Callers pass their own live-job destination names
 // (inProgressNames; null means no exclusion, the old Downloaded leg's
