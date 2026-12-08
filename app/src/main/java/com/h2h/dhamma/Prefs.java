@@ -2188,26 +2188,6 @@ public class Prefs {
     private static String cachedDlSayRaw = null;
     private static java.util.Map<String, String> cachedDlSay = null;
 
-    private static java.util.Map<String, String> dlSayCached(
-            android.content.SharedPreferences s) {
-        String raw = s.getString("dlSayadaw", "{}");
-        synchronized (Prefs.class) {
-            if (raw.equals(cachedDlSayRaw) && cachedDlSay != null) return cachedDlSay;
-            java.util.Map<String, String> m = new java.util.HashMap<String, String>();
-            try {
-                org.json.JSONObject j = new org.json.JSONObject(raw);
-                java.util.Iterator<String> k = j.keys();
-                while (k.hasNext()) {
-                    String key = k.next();
-                    m.put(key, j.optString(key, ""));
-                }
-            } catch (Exception ignored) {}
-            cachedDlSayRaw = raw;
-            cachedDlSay = m;
-            return m;
-        }
-    }
-
     // Context wrapper for the pure rule above: reads the two JSON
     // maps (dlMap stream -> filename, dlSayadaw stream -> sayadaw)
     // the same way stripFavUrl / stripLibSayadaw read them. "" when
@@ -2241,7 +2221,31 @@ public class Prefs {
                     }
                 }
             }
-            java.util.Map<String, String> dlSay = dlSayCached(s);
+            // v18.74 cleanup: dlSayadaw cached parse inlined — same
+            // raw-string cache key, synchronized, fail-closed empty
+            // map on bad JSON.
+            java.util.Map<String, String> dlSay;
+            {
+                String raw = s.getString("dlSayadaw", "{}");
+                synchronized (Prefs.class) {
+                    if (raw.equals(cachedDlSayRaw) && cachedDlSay != null) {
+                        dlSay = cachedDlSay;
+                    } else {
+                        java.util.Map<String, String> m = new java.util.HashMap<String, String>();
+                        try {
+                            org.json.JSONObject j = new org.json.JSONObject(raw);
+                            java.util.Iterator<String> k = j.keys();
+                            while (k.hasNext()) {
+                                String key = k.next();
+                                m.put(key, j.optString(key, ""));
+                            }
+                        } catch (Exception ignored) {}
+                        cachedDlSayRaw = raw;
+                        cachedDlSay = m;
+                        dlSay = m;
+                    }
+                }
+            }
             return ownerForSoundingTalkPure(soundingUrl, lastName, dlMap, dlSay);
         } catch (Exception ignored) {
             return lastName == null ? "" : lastName;
