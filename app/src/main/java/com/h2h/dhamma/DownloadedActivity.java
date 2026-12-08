@@ -4024,31 +4024,28 @@ public class DownloadedActivity extends Activity {
         h98.setTypeface(null, android.graphics.Typeface.BOLD);
         h98.setPadding(0, (int) (2 * d98), 0, (int) (6 * d98));
         g98.addView(h98);
-        for (DlProgJob98 j98 : dlProgJobs98) g98.addView(dlProgRow98(j98, night, d98));
+        for (DlProgJob98 j98 : dlProgJobs98) {
+            android.widget.LinearLayout row98 = new android.widget.LinearLayout(this);
+            row98.setOrientation(android.widget.LinearLayout.VERTICAL);
+            row98.setPadding(0, (int) (6 * d98), 0, (int) (6 * d98));
+            android.widget.LinearLayout line98 = new android.widget.LinearLayout(this);
+            line98.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            android.widget.TextView t98 = new android.widget.TextView(this);
+            t98.setText(j98.title);
+            t98.setTextColor(night ? android.graphics.Color.parseColor("#FFF6E0") : android.graphics.Color.parseColor("#3B2314"));
+            t98.setTextSize(15);
+            t98.setSingleLine(true);
+            t98.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            android.widget.LinearLayout.LayoutParams lp98 = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            line98.addView(t98, lp98);
+            row98.addView(line98);
+            g98.addView(row98);
+        }
         // v16.64 (slice 2952, D4): the section used to pop in
         // one frame when a download started; it melts in now.
         // Disappearance stays a snap -- children cleared, the
         // landed library row masks the exit.
         if (dlSectionWasHidden2952) Fx.fadeIn(section, 250);
-    }
-
-    // v16.13 (slice 2398, D2): one downloading row — plain title (15sp, single line, ellipsised). v17.73 cleanup: the percent bar is gone (elderly-first).
-    private android.view.View dlProgRow98(DlProgJob98 job98, boolean night, float d98) {
-        android.widget.LinearLayout row98 = new android.widget.LinearLayout(this);
-        row98.setOrientation(android.widget.LinearLayout.VERTICAL);
-        row98.setPadding(0, (int) (6 * d98), 0, (int) (6 * d98));
-        android.widget.LinearLayout line98 = new android.widget.LinearLayout(this);
-        line98.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        android.widget.TextView t98 = new android.widget.TextView(this);
-        t98.setText(job98.title);
-        t98.setTextColor(night ? android.graphics.Color.parseColor("#FFF6E0") : android.graphics.Color.parseColor("#3B2314"));
-        t98.setTextSize(15);
-        t98.setSingleLine(true);
-        t98.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        android.widget.LinearLayout.LayoutParams lp98 = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        line98.addView(t98, lp98);
-        row98.addView(line98);
-        return row98;
     }
 
     // v16.13 (slice 2398, D2): the fallback title for a job whose DownloadManager title column is empty — the filename (local URI basename first, else the dlMap name for the source URL, identity form per the v13.60 rule), decoded the Entry way, so the row names its talk exactly the way the library row will once it lands. "" when no name exists anywhere (never a raw URL as a title).
