@@ -424,7 +424,65 @@ public class AutoDownloadJob extends JobService {
         java.util.Set<String> known = Prefs.autoDlKnownFor(this, page);
         java.util.Set<String> skip = new java.util.HashSet<String>();
         for (String u : fresh) {
-            if (isDownloadedOrQueued68(u, liveSources, queued, expected68)) skip.add(u);
+            // Is this talk already on the phone (file exists) or
+            // already on its way (a live DownloadManager job, or a
+            // dlQueued mark)? Mirrors TalksActivity.isTalkDownloaded
+            // + talkIsDlQueued: the mapped name wins, else any
+            // candidate basename in Downloads/Dhamma counts unless
+            // another URL's download claims that name.
+            boolean downloadedOrQueued68 = false;
+            if (u != null) {
+                try {
+                    // v14.92 (slice 1750): the live/queued legs read
+                    // the three-form rule — a queued talk spelled
+                    // http missed its live job (canonical https set)
+                    // and its queue mark (legacy http entry vs https
+                    // query, or the reverse), so the job re-enqueued
+                    // a talk already downloading or already queued,
+                    // and a re-tap could double-enqueue. For an https
+                    // URL this is identical; for a non-site URL all
+                    // three forms are the URL itself.
+                    if (liveSources != null && containsUrlForm68(liveSources, u)) {
+                        downloadedOrQueued68 = true;
+                    } else if (queued != null && containsUrlForm68(queued, u)) {
+                        downloadedOrQueued68 = true;
+                    } else {
+                        java.io.File dir = new java.io.File(
+                                android.os.Environment.getExternalStoragePublicDirectory(
+                                        android.os.Environment.DIRECTORY_DOWNLOADS),
+                                "Dhamma");
+                        String mapped = mappedFileName68(u);
+                        // v13.66 (audit-1369 F8 length-gate pass): a
+                        // 0-byte file is not downloaded — the old
+                        // exists-only check skipped the URL on every
+                        // later auto-download run, so a failed
+                        // download that left a dead file was NEVER
+                        // re-downloaded. This is the one 0-byte site
+                        // that blocked recovery; with the gate the
+                        // next run re-enqueues it.
+                        // v14.21 (audit-1369 L1): completeness on top
+                        // of the length gate -- a non-empty file
+                        // shorter than its expected total is a
+                        // truncated partial, not a download;
+                        // isCompleteFile68 fails open when the total
+                        // is unknown, so today's behaviour is kept.
+                        if (mapped != null && isCompleteFile68(new java.io.File(dir, mapped), u, expected68)) {
+                            downloadedOrQueued68 = true;
+                        } else {
+                            // v13.66: same length gate as the mapped
+                            // branch above (audit-1369 F8).
+                            for (String candName68 : fileNameCandidates68(u)) {
+                                if (fileClaimedByOther68(candName68, u)) continue;
+                                if (isCompleteFile68(new java.io.File(dir, candName68), u, expected68)) {
+                                    downloadedOrQueued68 = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                } catch (Exception ignored) { downloadedOrQueued68 = false; }
+            }
+            if (downloadedOrQueued68) skip.add(u);
         }
         // v13.71 (audit-1367 F2 repair): un-know the talks a previous
         // run stranded — known, still on the page, never landed (not
@@ -702,52 +760,6 @@ public class AutoDownloadJob extends JobService {
         return false;
     }
 
-    // Is this talk already on the phone (file exists) or already
-    // on its way (a live DownloadManager job, or a dlQueued mark)?
-    // Mirrors TalksActivity.isTalkDownloaded + talkIsDlQueued: the
-    // mapped name wins, else any candidate basename in
-    // Downloads/Dhamma counts unless another URL's download claims
-    // that name.
-    private boolean isDownloadedOrQueued68(String url,
-            java.util.Set<String> liveSources,
-            java.util.Set<String> queued,
-            java.util.Map<String, Long> expected68) {
-        if (url == null) return false;
-        try {
-            // v14.92 (slice 1750): the live/queued legs read the
-            // three-form rule — a queued talk spelled http missed its
-            // live job (canonical https set) and its queue mark
-            // (legacy http entry vs https query, or the reverse), so
-            // the job re-enqueued a talk already downloading or
-            // already queued, and a re-tap could double-enqueue.
-            // For an https URL this is identical; for a non-site URL
-            // all three forms are the URL itself.
-            if (liveSources != null && containsUrlForm68(liveSources, url)) return true;
-            if (queued != null && containsUrlForm68(queued, url)) return true;
-            java.io.File dir = new java.io.File(
-                    android.os.Environment.getExternalStoragePublicDirectory(
-                            android.os.Environment.DIRECTORY_DOWNLOADS),
-                    "Dhamma");
-            String mapped = mappedFileName68(url);
-            // v13.66 (audit-1369 F8 length-gate pass): a 0-byte file is not
-            // downloaded — the old exists-only check skipped the URL on every
-            // later auto-download run, so a failed download that left a dead
-            // file was NEVER re-downloaded. This is the one 0-byte site that
-            // blocked recovery; with the gate the next run re-enqueues it.
-            // v14.21 (audit-1369 L1): completeness on top of the length gate --
-            // a non-empty file shorter than its expected total is a truncated
-            // partial, not a download; isCompleteFile68 fails open when the
-            // total is unknown, so today’s behaviour is kept there.
-            if (mapped != null && isCompleteFile68(new java.io.File(dir, mapped), url, expected68))
-                return true;
-            // v13.66: same length gate as the mapped branch above (audit-1369 F8).
-            for (String name : fileNameCandidates68(url)) {
-                if (fileClaimedByOther68(name, url)) continue;
-                if (isCompleteFile68(new java.io.File(dir, name), url, expected68)) return true;
-            }
-        } catch (Exception ignored) {}
-        return false;
-    }
 
     // Candidate basenames for a URL — the chooser's isTalkDownloaded
     // set: raw basename, query/fragment-stripped, %XX-decoded, and
