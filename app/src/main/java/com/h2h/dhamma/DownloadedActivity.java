@@ -3977,7 +3977,33 @@ public class DownloadedActivity extends Activity {
                         count++;
                         // v16.13 (slice 2398, D2): one section row per job — the title is the DownloadManager title (the talk title the enqueue set, the footer's own source); an empty title falls back to the filename (local URI basename, else the dlMap name for the source URL), decoded the Entry way, so the row still names its talk.
                         String jobTitle98 = titleCol >= 0 && c.getString(titleCol) != null ? c.getString(titleCol) : "";
-                        if (jobTitle98.length() == 0) jobTitle98 = dlProgJobTitle98(local, src);
+                        if (jobTitle98.length() == 0) {
+                            // v18.69 cleanup: fallback title inlined — local URI basename first, else the dlMap name for the source URL (identity form), decoded the Entry way; "" when no name exists (never a raw URL).
+                            if (local != null) {
+                                String dec = android.net.Uri.decode(local);
+                                if (dec != null) {
+                                    int slash = dec.lastIndexOf('/');
+                                    if (slash >= 0 && slash + 1 < dec.length()) {
+                                        String t98 = dlProgTitleFromFilename98(dec.substring(slash + 1));
+                                        if (t98.length() > 0) jobTitle98 = t98;
+                                    }
+                                }
+                            }
+                            if (jobTitle98.length() == 0) {
+                                try {
+                                    if (src != null) {
+                                        org.json.JSONObject map = new org.json.JSONObject(
+                                                getSharedPreferences("dhamma", MODE_PRIVATE).getString("dlMap", "{}"));
+                                        String fn98 = map.optString(SiteHttp.identityUrl(src), "");
+                                        if (fn98 == null || fn98.length() == 0) fn98 = map.optString(src, "");
+                                        if (fn98 != null && fn98.length() > 0) {
+                                            String t98 = dlProgTitleFromFilename98(fn98);
+                                            if (t98.length() > 0) jobTitle98 = t98;
+                                        }
+                                    }
+                                } catch (Exception ignored) {}
+                            }
+                        }
                         jobs98.add(new DlProgJob98(jobTitle98));
                     }
                 } finally { c.close(); }
@@ -4046,33 +4072,6 @@ public class DownloadedActivity extends Activity {
         // Disappearance stays a snap -- children cleared, the
         // landed library row masks the exit.
         if (dlSectionWasHidden2952) Fx.fadeIn(section, 250);
-    }
-
-    // v16.13 (slice 2398, D2): the fallback title for a job whose DownloadManager title column is empty — the filename (local URI basename first, else the dlMap name for the source URL, identity form per the v13.60 rule), decoded the Entry way, so the row names its talk exactly the way the library row will once it lands. "" when no name exists anywhere (never a raw URL as a title).
-    private String dlProgJobTitle98(String local, String src) {
-        if (local != null) {
-            String dec = android.net.Uri.decode(local);
-            if (dec != null) {
-                int slash = dec.lastIndexOf('/');
-                if (slash >= 0 && slash + 1 < dec.length()) {
-                    String t98 = dlProgTitleFromFilename98(dec.substring(slash + 1));
-                    if (t98.length() > 0) return t98;
-                }
-            }
-        }
-        try {
-            if (src != null) {
-                org.json.JSONObject map = new org.json.JSONObject(
-                        getSharedPreferences("dhamma", MODE_PRIVATE).getString("dlMap", "{}"));
-                String fn98 = map.optString(SiteHttp.identityUrl(src), "");
-                if (fn98 == null || fn98.length() == 0) fn98 = map.optString(src, "");
-                if (fn98 != null && fn98.length() > 0) {
-                    String t98 = dlProgTitleFromFilename98(fn98);
-                    if (t98.length() > 0) return t98;
-                }
-            }
-        } catch (Exception ignored) {}
-        return "";
     }
 
     // v16.13 (slice 2398, D2): a download filename as a talk title — the Entry title steps (strip .mp3, %XX-decode keeping '+' literal, '_'/'-' to spaces, strip a trailing " _8-hex" collision suffix).
