@@ -1292,24 +1292,6 @@ public class Prefs {
     // or no file: a phantom path entry can never be a valid
     // resume target, and a finished/dismissed talk must start
     // from the beginning in every form.
-    private static String talkPosMappedPath(Context c, String url) {
-        if (url == null || url.startsWith("/")) return null;
-        try {
-            org.json.JSONObject map = new org.json.JSONObject(
-                    sp(c).getString("dlMap", "{}"));
-            // v13.59 (887 F-NEW-1): same both-schemes key lookup as
-            // talkPosOtherForm — an http URL must still find its
-            // https dlMap entry, or a finish/dismiss leaves the
-            // mapped-path spot behind.
-            String fn = map.optString(url, "");
-            if (fn.length() == 0) fn = map.optString(SiteHttp.identityUrl(url), "");
-            if (fn.length() == 0) return null;
-            return new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
-                    android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma/" + fn)
-                    .getAbsolutePath();
-        } catch (Exception ignored) { return null; }
-    }
-
     public static void talkPosRemoveBoth(Context c, String url) {
         talkPosRemove(c, url);
         // v13.59 (887 F-NEW-1, F945-4/F946-3): also the
@@ -1344,7 +1326,23 @@ public class Prefs {
         // the file exists this names the same path other
         // already removed, so steady-state behaviour is
         // unchanged and no write path is touched.
-        String mapped = talkPosMappedPath(c, url);
+        String mapped = null;
+        if (url != null && !url.startsWith("/")) {
+            try {
+                org.json.JSONObject map = new org.json.JSONObject(
+                        sp(c).getString("dlMap", "{}"));
+                // v13.59 (887 F-NEW-1): same both-schemes key lookup as
+                // talkPosOtherForm — an http URL must still find its
+                // https dlMap entry, or a finish/dismiss leaves the
+                // mapped-path spot behind.
+                String fn = map.optString(url, "");
+                if (fn.length() == 0) fn = map.optString(SiteHttp.identityUrl(url), "");
+                if (fn.length() != 0) mapped = new java.io.File(
+                        android.os.Environment.getExternalStoragePublicDirectory(
+                                android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma/" + fn)
+                        .getAbsolutePath();
+            } catch (Exception ignored) {}
+        }
         if (mapped != null) talkPosRemove(c, mapped);
         // v11.83: also a path-form spot with NO dlMap link at all —
         // a file placed by hand (or predating dlMap) holds its
