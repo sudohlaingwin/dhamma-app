@@ -1775,7 +1775,32 @@ android.view.View settingsStripPrev = findViewById(R.id.nowStripPrev);
                     // a failed query keeps everything (activeNames null
                     // returns before this loop).
                     boolean anyActive15 = false;
-                    for (String cand15 : fileNameCandidates15(url1021)) {
+                    // Filename candidates for the queued URL, built
+                    // inline: raw basename, query/fragment-stripped
+                    // basename, percent-decoded basename, and the
+                    // enqueue destination form last (stripped + ".mp3"
+                    // when it lacks .mp3).
+                    String base15 = url1021.substring(url1021.lastIndexOf('/') + 1);
+                    String stripped15 = base15;
+                    int q15 = stripped15.indexOf('?');
+                    if (q15 >= 0) stripped15 = stripped15.substring(0, q15);
+                    int h15 = stripped15.indexOf('#');
+                    if (h15 >= 0) stripped15 = stripped15.substring(0, h15);
+                    String decoded15 = stripped15;
+                    try {
+                        decoded15 = java.net.URLDecoder.decode(stripped15.replace("+", "%2B"), "UTF-8");
+                    } catch (Exception ignored15) {}
+                    String dest15 = null;
+                    if (stripped15.length() > 0 && !stripped15.toLowerCase().endsWith(".mp3"))
+                        dest15 = stripped15 + ".mp3";
+                    String[] cands15;
+                    if (decoded15.equals(stripped15) && stripped15.equals(base15))
+                        cands15 = dest15 == null ? new String[]{base15} : new String[]{base15, dest15};
+                    else if (decoded15.equals(stripped15))
+                        cands15 = dest15 == null ? new String[]{base15, stripped15} : new String[]{base15, stripped15, dest15};
+                    else
+                        cands15 = dest15 == null ? new String[]{base15, stripped15, decoded15} : new String[]{base15, stripped15, decoded15, dest15};
+                    for (String cand15 : cands15) {
                         if (cand15 != null && activeNames1021.contains(cand15)) { anyActive15 = true; break; }
                     }
                     if (!anyActive15) { it1021.remove(); dropped1021.add(url1021); }
@@ -1789,33 +1814,6 @@ android.view.View settingsStripPrev = findViewById(R.id.nowStripPrev);
             return dropped1021;
         } catch (Exception ignored) { return dropped1021; }
         }
-    }
-
-    // v12.15: filename candidates for a queued URL (Room fileNameCandidates,
-    // v11.85) — the raw basename, the query/fragment-stripped basename, and
-    // the percent-decoded basename — used by the map-less prune branch above.
-    // v12.16: the enqueue destination form appended last (stripped +
-    // ".mp3" when it lacks .mp3) — a wrapper-URL live job lands under
-    // that name; see Room fileNameCandidates.
-    private static String[] fileNameCandidates15(String url) {
-        String base = url.substring(url.lastIndexOf('/') + 1);
-        String stripped = base;
-        int q = stripped.indexOf('?');
-        if (q >= 0) stripped = stripped.substring(0, q);
-        int h = stripped.indexOf('#');
-        if (h >= 0) stripped = stripped.substring(0, h);
-        String decoded = stripped;
-        try {
-            decoded = java.net.URLDecoder.decode(stripped.replace("+", "%2B"), "UTF-8");
-        } catch (Exception ignored) {}
-        String dest16 = null;
-        if (stripped.length() > 0 && !stripped.toLowerCase().endsWith(".mp3"))
-            dest16 = stripped + ".mp3";
-        if (decoded.equals(stripped) && stripped.equals(base))
-            return dest16 == null ? new String[]{base} : new String[]{base, dest16};
-        if (decoded.equals(stripped))
-            return dest16 == null ? new String[]{base, stripped} : new String[]{base, stripped, dest16};
-        return dest16 == null ? new String[]{base, stripped, decoded} : new String[]{base, stripped, decoded, dest16};
     }
 
     // v10.21: prune + paused-card refresh for Settings, the v10.15/
