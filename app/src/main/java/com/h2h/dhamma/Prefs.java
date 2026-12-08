@@ -1230,10 +1230,6 @@ public class Prefs {
     }
 
     public static void talkDurPut(Context c, String url, int durMs) {
-        talkDurPutInner(c, url, durMs);
-    }
-
-    private static void talkDurPutInner(Context c, String url, int durMs) {
         if (url == null || url.length() == 0 || durMs <= 0) return;
         if (url.indexOf('\t') >= 0 || url.indexOf('\n') >= 0 || url.indexOf('\r') >= 0) return;
         try {
