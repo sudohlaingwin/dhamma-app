@@ -533,7 +533,27 @@ public class DownloadedActivity extends Activity {
                         // and a failed query keeps everything (activeNames null
                         // skips this whole block).
                         boolean anyActive14 = false;
-                        for (String cand14 : fileNameCandidates14(url1019)) {
+                        String base14 = url1019.substring(url1019.lastIndexOf('/') + 1);
+                        String stripped14 = base14;
+                        int q14 = stripped14.indexOf('?');
+                        if (q14 >= 0) stripped14 = stripped14.substring(0, q14);
+                        int h14 = stripped14.indexOf('#');
+                        if (h14 >= 0) stripped14 = stripped14.substring(0, h14);
+                        String decoded14 = stripped14;
+                        try {
+                            decoded14 = java.net.URLDecoder.decode(stripped14.replace("+", "%2B"), "UTF-8");
+                        } catch (Exception ignored) {}
+                        String dest14 = null;
+                        if (stripped14.length() > 0 && !stripped14.toLowerCase().endsWith(".mp3"))
+                            dest14 = stripped14 + ".mp3";
+                        String[] cands14;
+                        if (decoded14.equals(stripped14) && stripped14.equals(base14))
+                            cands14 = dest14 == null ? new String[]{base14} : new String[]{base14, dest14};
+                        else if (decoded14.equals(stripped14))
+                            cands14 = dest14 == null ? new String[]{base14, stripped14} : new String[]{base14, stripped14, dest14};
+                        else
+                            cands14 = dest14 == null ? new String[]{base14, stripped14, decoded14} : new String[]{base14, stripped14, decoded14, dest14};
+                        for (String cand14 : cands14) {
                             if (cand14 != null && activeNames1019.contains(cand14)) { anyActive14 = true; break; }
                         }
                         if (!anyActive14) { it1019.remove(); dropped1019.add(url1019); }
@@ -548,33 +568,6 @@ public class DownloadedActivity extends Activity {
         } catch (Exception ignored) { return new java.util.HashSet<String>(); }
         return dropped1019;
         }
-    }
-
-    // v12.14: filename candidates for a queued URL (Room fileNameCandidates,
-    // v11.85) — the raw basename, the query/fragment-stripped basename, and
-    // the percent-decoded basename — used by the map-less prune branch above.
-    // v12.16: the enqueue destination form appended last (stripped +
-    // ".mp3" when it lacks .mp3) — a wrapper-URL live job lands under
-    // that name; see Room fileNameCandidates.
-    private static String[] fileNameCandidates14(String url) {
-        String base = url.substring(url.lastIndexOf('/') + 1);
-        String stripped = base;
-        int q = stripped.indexOf('?');
-        if (q >= 0) stripped = stripped.substring(0, q);
-        int h = stripped.indexOf('#');
-        if (h >= 0) stripped = stripped.substring(0, h);
-        String decoded = stripped;
-        try {
-            decoded = java.net.URLDecoder.decode(stripped.replace("+", "%2B"), "UTF-8");
-        } catch (Exception ignored) {}
-        String dest16 = null;
-        if (stripped.length() > 0 && !stripped.toLowerCase().endsWith(".mp3"))
-            dest16 = stripped + ".mp3";
-        if (decoded.equals(stripped) && stripped.equals(base))
-            return dest16 == null ? new String[]{base} : new String[]{base, dest16};
-        if (decoded.equals(stripped))
-            return dest16 == null ? new String[]{base, stripped} : new String[]{base, stripped, dest16};
-        return dest16 == null ? new String[]{base, stripped, decoded} : new String[]{base, stripped, decoded, dest16};
     }
 
     private void refreshLibQueueCache() {
