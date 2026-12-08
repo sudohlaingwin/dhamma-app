@@ -438,11 +438,6 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
-    private void saveFavs() {
-        getSharedPreferences("dhamma", MODE_PRIVATE).edit()
-                .putStringSet("favs", new HashSet<String>(favs)).apply();
-    }
-
     private void applyThemeAndFont() {
         boolean night = Prefs.isNight(this);
         cachedNight = night;
@@ -2234,7 +2229,7 @@ public class MainActivity extends Activity {
         });
 
         // v4.16: long-press a sayadaw card toggles its favourite
-        // (the same favs set + saveFavs + rows-only refresh the
+        // (the same favs set + save + rows-only refresh the
         // star tap uses, v1.44) — a whole-card target for older
         // listeners instead of hunting the small star. A tap still
         // opens the chooser (or the Room for the sounding card);
@@ -2246,7 +2241,8 @@ public class MainActivity extends Activity {
                 boolean nowFav;
                 if (favs.contains(s.name)) { favs.remove(s.name); nowFav = false; }
                 else { favs.add(s.name); nowFav = true; }
-                saveFavs();
+                getSharedPreferences("dhamma", MODE_PRIVATE).edit()
+                        .putStringSet("favs", new HashSet<String>(favs)).apply();
                 Fx.tap(MainActivity.this);
                 Fx.morph(v);
                 Toast.makeText(MainActivity.this, Lang.t(MainActivity.this, nowFav ? "fav_added" : "fav_removed"), Toast.LENGTH_SHORT).show();
@@ -2264,7 +2260,7 @@ public class MainActivity extends Activity {
         // favourite stayed under its old spelling in memory while
         // the grid binds the current name, for the whole first
         // session after a rename. A long-press toggle in that
-        // session then re-poisoned the stored set via saveFavs.
+        // session then re-poisoned the stored set on save.
         // Taking the post-migration values here costs nothing when
         // no alias is stored (the same set comes back), and every
         // later load (onResume, toggles) already reads the field.
