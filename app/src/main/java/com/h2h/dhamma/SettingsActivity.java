@@ -1134,23 +1134,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
     }
 
-    // v1.28: clear only the listened ✓ marks on talk rows (history,
-    // favourites and downloads are untouched). v12.94: chooser-reached.
-    private void showClearPlayedDialog() {
-Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
-                .setTitle(Lang.t(SettingsActivity.this, "dlg_played_title"))
-                .setMessage(Lang.t(SettingsActivity.this, "dlg_played_msg"))
-                .setPositiveButton(Lang.t(SettingsActivity.this, "btn_clear"), new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int which) {
-                        getSharedPreferences("dhamma", MODE_PRIVATE).edit()
-                                .remove("playedTalks").apply();
-                        android.widget.Toast.makeText(SettingsActivity.this,
-                                Lang.t(SettingsActivity.this, "toast_played"), android.widget.Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
-    }
-
     // v12.94: one "clear data" row replaces the three clear buttons —
     // a chooser names the three clears, each opening its own confirm
     // dialog above (same titles, messages, toasts and clears as before).
@@ -1183,7 +1166,22 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                                     })
                                     .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
                         }
-                        else showClearPlayedDialog();
+                        else {
+                            // v1.28: clear only the listened ✓ marks on talk rows (history,
+                            // favourites and downloads are untouched). v12.94: chooser-reached.
+                            Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
+                                    .setTitle(Lang.t(SettingsActivity.this, "dlg_played_title"))
+                                    .setMessage(Lang.t(SettingsActivity.this, "dlg_played_msg"))
+                                    .setPositiveButton(Lang.t(SettingsActivity.this, "btn_clear"), new android.content.DialogInterface.OnClickListener() {
+                                        @Override public void onClick(android.content.DialogInterface d2, int which2) {
+                                            getSharedPreferences("dhamma", MODE_PRIVATE).edit()
+                                                    .remove("playedTalks").apply();
+                                            android.widget.Toast.makeText(SettingsActivity.this,
+                                                    Lang.t(SettingsActivity.this, "toast_played"), android.widget.Toast.LENGTH_SHORT).show();
+                                        }
+                                    })
+                                    .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
+                        }
                     }
                 })
                 .setNegativeButton(Lang.t(this, "btn_no_clear"), null)
