@@ -943,9 +943,6 @@ public class DownloadedActivity extends Activity {
     private int libDisplayCount() {
         return shownDl.size();
     }
-    private Entry firstDisplayEntry() {
-        return shownDl.isEmpty() ? null : shownDl.get(0);
-    }
     // v11.51: Play All / Random / shuffled Play All used to
     // re-prepare the file that was already sounding -- play()
     // resets the player unconditionally, so the talk cut out
@@ -4338,7 +4335,7 @@ public class DownloadedActivity extends Activity {
         if (playAllBtn != null) Fx.press(playAllBtn);
         if (playAllBtn != null) playAllBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                Entry first0 = firstDisplayEntry();
+                Entry first0 = shownDl.isEmpty() ? null : shownDl.get(0);
                 if (first0 == null) {
                     // v2.02: same filtered-empty wording fix as the
                     // random button above — "no downloads yet" lied
@@ -6599,7 +6596,7 @@ public class DownloadedActivity extends Activity {
         // v16.04 (slice 2294): the Play-all button names its count — the
         // display count it will play through (libDisplayCount: the shown
         // list, or the queue in queue-only view — the same list
-        // firstDisplayEntry plays from, so the number is exactly what
+        // Play-all plays from, so the number is exactly what
         // the tap will play). ASCII digits in parens, the v15.96
         // header-count idiom; the label stays dl_play_all_btn, no new
         // Lang key.
