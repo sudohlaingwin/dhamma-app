@@ -107,18 +107,13 @@ public class GlassBlur {
     /** Room bottom panel: 24dp top corners, square bottom, dark tint always
      *  (the panel sits over the dark altar in both themes). */
     public static void attachPanel(View glass) {
-        attachTop(glass, true, 24f, R.drawable.glass_panel, R.drawable.glass_panel);
+        attachInternal(glass, true, 24f, 24f, 0f, 0f,
+                R.drawable.glass_panel, R.drawable.glass_panel);
     }
 
     public static void attach(View glass, boolean night, float radiusDp,
                               int fallbackDayRes, int fallbackNightRes) {
         attachInternal(glass, night, radiusDp, radiusDp, radiusDp, radiusDp,
-                fallbackDayRes, fallbackNightRes);
-    }
-
-    private static void attachTop(View glass, boolean night, float topDp,
-                                  int fallbackDayRes, int fallbackNightRes) {
-        attachInternal(glass, night, topDp, topDp, 0f, 0f,
                 fallbackDayRes, fallbackNightRes);
     }
 
