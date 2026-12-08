@@ -92,7 +92,12 @@ public class QueueEntry {
         int tab3 = tail.indexOf('\t');
         if (tab3 >= 0) {
             String fourth = tail.substring(tab3 + 1);
-            if (isDigits(fourth)) {
+            boolean digitsOnly = fourth.length() > 0;
+            for (int i = 0; digitsOnly && i < fourth.length(); i++) {
+                char c = fourth.charAt(i);
+                if (c < '0' || c > '9') digitsOnly = false;
+            }
+            if (digitsOnly) {
                 try {
                     int ms = Integer.parseInt(fourth);
                     return new QueueEntry(url, rest.substring(0, tab2),
@@ -107,18 +112,6 @@ public class QueueEntry {
         // malformed line — keep the text rather than dropping it.
         return new QueueEntry(url, rest.substring(0, tab2),
                 rest.substring(tab2 + 1));
-    }
-
-    // Digits-only, non-empty: the v3 minute's shape. A sign, a
-    // space, a decimal point or an empty field all read as "not a
-    // minute" — the caller keeps the v2 reading, never a guess.
-    private static boolean isDigits(String s) {
-        if (s == null || s.length() == 0) return false;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c < '0' || c > '9') return false;
-        }
-        return true;
     }
 
     // Format one record for storage. A same-sayadaw record formats
