@@ -987,17 +987,15 @@ public class TalksActivity extends Activity {
         for (String q : talkQueue) if (SiteHttp.sameTalk(q, url)) return true;
         return false;
     }
-    private int talkQueueIndexOf(String url) {
-        if (url == null) return -1;
-        for (int i = 0; i < talkQueue.size(); i++)
-            if (SiteHttp.sameTalk(talkQueue.get(i), url)) return i;
-        return -1;
-    }
     private boolean talkQueueRemove(String url) {
-        int i = talkQueueIndexOf(url);
-        if (i < 0) return false;
-        talkQueue.remove(i);
-        return true;
+        if (url == null) return false;
+        for (int i = 0; i < talkQueue.size(); i++) {
+            if (SiteHttp.sameTalk(talkQueue.get(i), url)) {
+                talkQueue.remove(i);
+                return true;
+            }
+        }
+        return false;
     }
     private static boolean listHasTalk(java.util.ArrayList<String> lines, String url) {
         if (url == null) return false;
