@@ -1354,7 +1354,17 @@ public class AudioService extends Service {
         // create, before any play can clear the record: the head was never
         // heard, so it goes back to the front of its queue (same dedup +
         // N2 give-up as the onError restore).
-        recoverPersistedPendingHead14();
+        try {
+            android.content.SharedPreferences sp =
+                    getSharedPreferences("dhamma", MODE_PRIVATE);
+            String line = sp.getString("pendingHeadLine14", "");
+            if (line != null && line.length() != 0) {
+                String owner = sp.getString("pendingHeadOwner14", "");
+                pendingQueueHeadLine14 = line;
+                pendingQueueHeadOwner14 = (owner == null || owner.length() == 0) ? null : owner;
+                restorePendingQueueHead14();
+            }
+        } catch (Exception ignored) {}
         posHandler.postDelayed(posRunnable, 15000);
         try {
             // v11.00: the five download-complete receivers already
@@ -4933,27 +4943,6 @@ public class AudioService extends Service {
         try {
             getSharedPreferences("dhamma", MODE_PRIVATE).edit()
                     .remove("pendingHeadLine14").remove("pendingHeadOwner14").apply();
-        } catch (Exception ignored) {}
-    }
-
-    // v13.74 (audit-1366 F3): process-death recovery — if the service died
-    // in the prepare window, the persisted arm is still in prefs (the
-    // in-memory record died with the process). Re-arm it in memory and
-    // restore it at once: the head was never heard, so it returns to the
-    // front of its queue. Called once from onCreate, before any play.
-    // A stale record cannot restore twice: restorePendingQueueHead14
-    // clears the persisted pair in its finally, and its dedup skips a
-    // head the Room re-added while the service was dead.
-    private void recoverPersistedPendingHead14() {
-        try {
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            String line = sp.getString("pendingHeadLine14", "");
-            if (line == null || line.length() == 0) return;
-            String owner = sp.getString("pendingHeadOwner14", "");
-            pendingQueueHeadLine14 = line;
-            pendingQueueHeadOwner14 = (owner == null || owner.length() == 0) ? null : owner;
-            restorePendingQueueHead14();
         } catch (Exception ignored) {}
     }
 
