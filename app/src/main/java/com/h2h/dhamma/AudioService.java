@@ -3443,12 +3443,9 @@ public class AudioService extends Service {
     // view state, never playback truth, so a hidden library
     // advances in shelf order like Play All does. Two
     // deliberate divergences from the foreground poll, both
-    // documented: (a) shuffle reads only the persisted strip
-    // flag (Prefs.shuffleOn) — the Random button's dlShuffle is
-    // session-only activity memory the service cannot see, so a
-    // Random-mode session ending while hidden advances in
-    // shelf order (a fresh library open would do the same, its
-    // dlShuffle starting false); (b) a queue head equal to the
+    // documented: (a) shuffle reads the persisted strip flag
+    // (Prefs.shuffleOn), the same flag the foreground library
+    // poll reads; (b) a queue head equal to the
     // sounding file is skipped, never popped (the Room v5.85
     // rule — a service-restart play can leave it queued), so a
     // sounding-only queue falls through to the plain advance

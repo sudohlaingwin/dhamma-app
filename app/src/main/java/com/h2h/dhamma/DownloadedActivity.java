@@ -1120,12 +1120,6 @@ public class DownloadedActivity extends Activity {
     // specific file. Applied once, on a fresh open only: rotation
     // keeps its own saved scroll position (v1.55) instead.
     private String jumpPath = null;
-    // v4.16: shuffle-continuous mode for the offline library
-    // (Spotify shuffle, session-only — it never persists, so a
-    // fresh open always starts in shown order again). Flipped by
-    // a Random long-press, armed by a Play All long-press; only
-    // the auto-advance pick changes, never the shown order.
-    private boolean dlShuffle = false;
     private boolean jumpDone = false;
     // v4.63: auto-play target from a dead-library continue strip
     // (Main / Talks / this screen's own strip) — the Room strip
@@ -1725,7 +1719,7 @@ public class DownloadedActivity extends Activity {
         // random shown file instead of list-next — the Room's
         // manual Next has played its shuffle pick since v4.36
         // and this screen's own auto-advance poll honours
-        // effective shuffle (either flag, v7.33), but this manual
+        // effective shuffle (Prefs.shuffleOn), but this manual
         // branch never checked either flag, so strip/headset/
         // notification Next in the library ignored a shuffle the
         // listener had just turned on. Queue-head above still
@@ -1735,7 +1729,7 @@ public class DownloadedActivity extends Activity {
         Entry e;
         if (idx < 0) e = list.get(0);
         else if (list.size() > 1
-                && (dlShuffle || Prefs.shuffleOn(DownloadedActivity.this))) {
+                && Prefs.shuffleOn(DownloadedActivity.this)) {
             int pick;
             do { pick = (int) (Math.random() * list.size()); } while (pick == idx);
             e = list.get(pick);
@@ -1749,7 +1743,7 @@ public class DownloadedActivity extends Activity {
         if (!e.file.exists() || e.file.length() <= 0) {
             java.util.ArrayList<Integer> cand73 = new java.util.ArrayList<Integer>();
             boolean effShuffle73 = list.size() > 1
-                    && (dlShuffle || Prefs.shuffleOn(DownloadedActivity.this));
+                    && Prefs.shuffleOn(DownloadedActivity.this);
             if (effShuffle73) {
                 for (int ci = 0; ci < list.size(); ci++) if (ci != idx) cand73.add(ci);
                 java.util.Collections.shuffle(cand73);
@@ -3589,7 +3583,7 @@ public class DownloadedActivity extends Activity {
                                     // v1.43, the library never did. Wrap
                                     // the same way (a one-file list replays).
                                     // v4.16: shuffle-continuous — with
-                                    // dlShuffle on, auto-advance picks
+                                    // shuffle on, auto-advance picks
                                     // a random shown file other than
                                     // the one that just ended (a
                                     // one-file list replays, exactly
@@ -3597,13 +3591,11 @@ public class DownloadedActivity extends Activity {
                                     // v7.33: repeat-off + strip shuffle for the
                                     // library — the Room's v4.35/v4.36 rules,
                                     // mirrored here. The strip shuffle button
-                                    // (v5.27) toggles Prefs.shuffleOn, but this
-                                    // loop only ever read the session-only
-                                    // dlShuffle, so a strip-shuffle advance
-                                    // walked list order; and repeat-off was
-                                    // ignored entirely, so the last file
-                                    // wrapped instead of stopping. Effective
-                                    // shuffle is now either flag; repeat-off
+                                    // (v5.27) toggles Prefs.shuffleOn, the
+                                    // one shuffle flag this loop reads;
+                                    // repeat-off was ignored entirely, so
+                                    // the last file wrapped instead of
+                                    // stopping. Repeat-off
                                     // stops at the last shown file (the
                                     // break leaves advanced false, so the
                                     // consume block below toasts "ပြီးပါပြီ"
@@ -3611,7 +3603,7 @@ public class DownloadedActivity extends Activity {
                                     // hand queue was already consumed above
                                     // or shuffle is on — the Room's two
                                     // exceptions, in the same order.
-                                    boolean effShuffle33 = dlShuffle || Prefs.shuffleOn(DownloadedActivity.this);
+                                    boolean effShuffle33 = Prefs.shuffleOn(DownloadedActivity.this);
                                     if (Prefs.repeatMode(DownloadedActivity.this) == 0 && !effShuffle33 && i == shownDl.size() - 1) break;
                                     // v11.66: skip-dead-files — shownDl is the last scan, so a file
                                     // deleted after it (split-screen cleanup, external delete) used
