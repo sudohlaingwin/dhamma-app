@@ -904,7 +904,7 @@ public class DownloadedActivity extends Activity {
     // for the drop tap on another queued row. v5.79: the arm
     // now survives rotation via onSaveInstanceState; every
     // use still re-validates against libQueueCache, and the row-
-    // tap interception below runs before trimLibQueueAhead
+    // tap interception below runs before the queue trim
     // and play, so a drop never also plays the tapped file
     // or trims the queue. Unlike the Room, there is no
     // drawer close to cancel on — the arm survives a strip
@@ -1010,17 +1010,6 @@ public class DownloadedActivity extends Activity {
         }
         saveLibQueue(libQueueCache, null);
         return found80;
-    }
-    // v4.57: jumping to a queued file drops the queue ahead of
-    // it — the v4.43 Room-drawer rule, mirrored here. Tapping a
-    // queued file used to leave the earlier queued files in
-    // place, so they came back on the next Next / auto-advance
-    // even though the listener had already skipped past them.
-    private void trimLibQueueAhead(String path) {
-        int idx = libQueueCache.indexOf(path);
-        if (idx < 0) return;
-        for (int i = idx; i >= 0; i--) libQueueCache.remove(i);
-        saveLibQueue(libQueueCache, null);
     }
     private android.widget.EditText dlSearchField;
     private android.view.View dlClearBtn; // v15.33 (slice 1837): the library search clear ✕
@@ -4939,7 +4928,7 @@ public class DownloadedActivity extends Activity {
                     return;
                 }
                 // v4.57: jumping to a queued file drops the queue
-                // ahead of it (trimLibQueueAhead, the v4.43 Room
+                // ahead of it (the v4.43 Room
                 // rule) — except the playing row's toggle tap,
                 // which changes no track and must not touch the
                 // queue. The pending pre-bind tap trims too: it
@@ -4959,8 +4948,13 @@ public class DownloadedActivity extends Activity {
                     loadList();
                     return;
                 }
-                if (service == null || !e.file.getAbsolutePath().equals(service.getCurrentUrl()))
-                    trimLibQueueAhead(e.file.getAbsolutePath());
+                if (service == null || !e.file.getAbsolutePath().equals(service.getCurrentUrl())) {
+                    int trimIdx = libQueueCache.indexOf(e.file.getAbsolutePath());
+                    if (trimIdx >= 0) {
+                        for (int i = trimIdx; i >= 0; i--) libQueueCache.remove(i);
+                        saveLibQueue(libQueueCache, null);
+                    }
+                }
                 if (service == null) {
                     // v1.62: queue instead of dropping the tap (see
                     // pendingDlPath above) — the bind usually lands
