@@ -1112,48 +1112,6 @@ public class TalksActivity extends Activity {
         }
         return -1;
     }
-    // v12.05: the caller's moved set -- the Room's movedQueueUrls05,
-    // restated for the chooser's bare-URL lists: entries whose
-    // relative order changed between the last synced snapshot
-    // (lastSyncedTalkQueue04) and the caller's list, via longest
-    // common subsequence over the entries present in both (deduped,
-    // first occurrence); entries new to the caller count as moved.
-    // Same tie note as the Room: a pure adjacent swap may count
-    // either member as moved, harmless because the carried foreign
-    // lines are pinned at their carried position (sim1205 T4b) and
-    // because both branches reproduce the caller order exactly when
-    // the saved order is unchanged.
-    private java.util.Set<String> movedTalkUrls05(java.util.ArrayList<String> snapshotUrls05,
-                                                  java.util.ArrayList<String> callerUrls05) {
-        java.util.Set<String> snapSet05 = new java.util.HashSet<String>(snapshotUrls05);
-        java.util.Set<String> callerSet05 = new java.util.HashSet<String>(callerUrls05);
-        java.util.ArrayList<String> a05 = new java.util.ArrayList<String>();
-        java.util.HashSet<String> seenA05 = new java.util.HashSet<String>();
-        for (String u05 : snapshotUrls05)
-            if (callerSet05.contains(u05) && seenA05.add(u05)) a05.add(u05);
-        java.util.ArrayList<String> b05 = new java.util.ArrayList<String>();
-        java.util.HashSet<String> seenB05 = new java.util.HashSet<String>();
-        for (String u05 : callerUrls05)
-            if (snapSet05.contains(u05) && seenB05.add(u05)) b05.add(u05);
-        int n05 = a05.size(), m05 = b05.size();
-        int[][] dp05 = new int[n05 + 1][m05 + 1];
-        for (int i05 = n05 - 1; i05 >= 0; i05--)
-            for (int j05 = m05 - 1; j05 >= 0; j05--)
-                dp05[i05][j05] = a05.get(i05).equals(b05.get(j05))
-                        ? dp05[i05 + 1][j05 + 1] + 1
-                        : Math.max(dp05[i05 + 1][j05], dp05[i05][j05 + 1]);
-        java.util.Set<String> lcs05 = new java.util.HashSet<String>();
-        int i05 = 0, j05 = 0;
-        while (i05 < n05 && j05 < m05) {
-            if (a05.get(i05).equals(b05.get(j05))) { lcs05.add(a05.get(i05)); i05++; j05++; }
-            else if (dp05[i05 + 1][j05] >= dp05[i05][j05 + 1]) i05++;
-            else j05++;
-        }
-        java.util.Set<String> moved05 = new java.util.HashSet<String>();
-        for (String u05 : callerUrls05) if (!snapSet05.contains(u05)) moved05.add(u05);
-        for (String u05 : b05) if (!lcs05.contains(u05)) moved05.add(u05);
-        return moved05;
-    }
     // v11.98: keepUrl98 is the one entry this call just added
     // (long-press add / play-next) — it is not in the saved read
     // yet and must survive the stale drop below; every other
@@ -1178,7 +1136,41 @@ public class TalksActivity extends Activity {
             QueueEntry e05 = QueueEntry.parse(l05);
             if (e05 != null && e05.url.length() > 0) { callerUrls05.add(e05.url); callerSet05.add(e05.url); }
         }
-        java.util.Set<String> moved05 = movedTalkUrls05(lastSyncedTalkQueue04, callerUrls05);
+        // v18.92: moved set computed inline (was movedTalkUrls05) --
+        // entries whose relative order changed between the last
+        // synced snapshot and the caller's list, via LCS over the
+        // entries present in both (deduped, first occurrence);
+        // entries new to the caller count as moved.
+        java.util.Set<String> moved05;
+        {
+            java.util.Set<String> snapSet05 = new java.util.HashSet<String>(lastSyncedTalkQueue04);
+            java.util.Set<String> callerSetM05 = new java.util.HashSet<String>(callerUrls05);
+            java.util.ArrayList<String> a05 = new java.util.ArrayList<String>();
+            java.util.HashSet<String> seenA05 = new java.util.HashSet<String>();
+            for (String u05 : lastSyncedTalkQueue04)
+                if (callerSetM05.contains(u05) && seenA05.add(u05)) a05.add(u05);
+            java.util.ArrayList<String> b05 = new java.util.ArrayList<String>();
+            java.util.HashSet<String> seenB05 = new java.util.HashSet<String>();
+            for (String u05 : callerUrls05)
+                if (snapSet05.contains(u05) && seenB05.add(u05)) b05.add(u05);
+            int n05 = a05.size(), m05 = b05.size();
+            int[][] dp05 = new int[n05 + 1][m05 + 1];
+            for (int i05 = n05 - 1; i05 >= 0; i05--)
+                for (int j05 = m05 - 1; j05 >= 0; j05--)
+                    dp05[i05][j05] = a05.get(i05).equals(b05.get(j05))
+                            ? dp05[i05 + 1][j05 + 1] + 1
+                            : Math.max(dp05[i05 + 1][j05], dp05[i05][j05 + 1]);
+            java.util.Set<String> lcs05 = new java.util.HashSet<String>();
+            int i05 = 0, j05 = 0;
+            while (i05 < n05 && j05 < m05) {
+                if (a05.get(i05).equals(b05.get(j05))) { lcs05.add(a05.get(i05)); i05++; j05++; }
+                else if (dp05[i05 + 1][j05] >= dp05[i05][j05 + 1]) i05++;
+                else j05++;
+            }
+            moved05 = new java.util.HashSet<String>();
+            for (String u05 : callerUrls05) if (!snapSet05.contains(u05)) moved05.add(u05);
+            for (String u05 : b05) if (!lcs05.contains(u05)) moved05.add(u05);
+        }
         java.util.ArrayList<String> out = new java.util.ArrayList<String>(inList);
         try {
             String saved = Prefs.savedQueue(TalksActivity.this, sayadawName);
