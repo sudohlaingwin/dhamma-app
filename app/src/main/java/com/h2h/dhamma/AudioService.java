@@ -3483,7 +3483,7 @@ public class AudioService extends Service {
             java.util.ArrayList<java.io.File> shelf = shelfFiles79();
             if (shelf == null) return;
             // v14.00: a retry re-invoke scans from the ended file (the anchor),
-            // not from the failed head — see reanchorLibRetryAfterFailedHeadN1.
+            // not from the failed head — see the library re-anchor in tryAutoAdvanceRetryN1.
             // A vanished ended file (deleted between the advance entry and the
             // retry) falls back to currentUrl, the pre-fix behaviour.
             String scanUrl00 = anchorPath00 != null && anchorPath00.length() > 0
@@ -4613,54 +4613,6 @@ public class AudioService extends Service {
                     .putString("lastTitle", advanceEndedTitleN1 != null ? advanceEndedTitleN1 : "").apply();
         } catch (Exception ignored) {}
     }
-    // v14.00 (audit-1365 S4-library, fifth pass slice 10): the library mirror of
-    // reanchorRetryAfterFailedHeadN1. A failed queue-head pop overwrote
-    // currentUrl with the head before play(), so the N1 retry's re-invoked
-    // advanceLibInBackground79 anchored on the head and its list-next tail
-    // replayed the just-ended file (head one shelf slot before it) or an older
-    // file (head earlier still) — the Room S4 shape over the shelf instead of
-    // the saved list. When the failed pick's shelf position sits at or before
-    // the ended file's, hand the retry the ended file as its anchor: the
-    // re-invoked advance then continues list-next from the ended file, and its
-    // shuffle pool excludes the ended file again instead of the failed head. A
-    // failed pick AFTER the ended file (the list-next pick itself, or a
-    // shuffle/redo pick past it) already anchors past it, so it is left
-    // alone — re-anchoring there would replay the failed pick until the N1
-    // cap. A pick with no shelf line, a missing snapshot, or a vanished
-    // ended file leaves the anchor untouched. The anchor is a SEPARATE
-    // field, not a currentUrl rewrite: currentUrl is also the sounding
-    // identity — the queue branch skips a head equal to it, and the v13.95
-    // arm restores only a head that is NOT the current talk — so rewriting
-    // it would re-pop the failed head on the retry and defeat its own
-    // restore guard. The persisted lastLibPath/lastLibTitle are rewritten
-    // too, like the Room's lastUrl/lastTitle, so Main's nav and the
-    // notification tap follow the ended file, not the failed head, when the
-    // retry plays nothing. The failed URL may name the stream form (a head
-    // played from its stream URL maps back to this file), so the shelf scan
-    // matches both forms, exactly like the Room helper.
-    private void reanchorLibRetryAfterFailedHeadN1(String failedUrl) {
-        try {
-            if (advanceEndedLibPathN1 == null || advanceEndedLibPathN1.length() == 0) return;
-            if (failedUrl == null || failedUrl.length() == 0) return;
-            java.util.ArrayList<java.io.File> shelf = shelfFiles79();
-            if (shelf == null) return;
-            java.io.File failedFile00 = offlineFileFor(failedUrl);
-            int endedIdx = -1, failedIdx = -1;
-            for (int i = 0; i < shelf.size(); i++) {
-                String p = shelf.get(i).getAbsolutePath();
-                if (p.equals(advanceEndedLibPathN1)) endedIdx = i;
-                if (p.equals(failedUrl)) failedIdx = i;
-                else if (failedFile00 != null && failedFile00.getAbsolutePath().equals(p)) failedIdx = i;
-            }
-            if (endedIdx < 0 || failedIdx < 0) return;
-            if (failedIdx > endedIdx) return;
-            advanceLibRetryAnchorN1 = advanceEndedLibPathN1;
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            sp.edit().putString("lastLibPath", advanceEndedLibPathN1)
-                    .putString("lastLibTitle", advanceEndedLibTitleN1 != null ? advanceEndedLibTitleN1 : "").apply();
-        } catch (Exception ignored) {}
-    }
     // Re-invoke the matching advance past the failed talk. Returns false when
     // this failure is not an auto-advance (a manual pick's failure is the user's
     // to retry, v1.58) or the per-session cap is spent; the caller then falls
@@ -4688,7 +4640,38 @@ public class AudioService extends Service {
         // the in-memory currentUrl over the shelf, so each kind has its own
         // helper: the Room one rewrites lastUrl, the library one hands the
         // re-invoked advance a separate anchor field (v14.00).
-        if (kind == 2) reanchorLibRetryAfterFailedHeadN1(failedUrl);
+        if (kind == 2) {
+            // Library re-anchor (v14.00): if the failed pick sits at
+            // or before the ended file on the shelf, hand the retry
+            // the ended file as its anchor (separate field, never a
+            // currentUrl rewrite) and persist lastLibPath/Title to
+            // it; a later pick, missing snapshot or vanished file
+            // leaves the anchor untouched. Shelf scan matches both
+            // path and stream forms.
+            do {
+                try {
+                    if (advanceEndedLibPathN1 == null || advanceEndedLibPathN1.length() == 0) break;
+                    if (failedUrl == null || failedUrl.length() == 0) break;
+                    java.util.ArrayList<java.io.File> shelf = shelfFiles79();
+                    if (shelf == null) break;
+                    java.io.File failedFile00 = offlineFileFor(failedUrl);
+                    int endedIdx = -1, failedIdx = -1;
+                    for (int i = 0; i < shelf.size(); i++) {
+                        String p = shelf.get(i).getAbsolutePath();
+                        if (p.equals(advanceEndedLibPathN1)) endedIdx = i;
+                        if (p.equals(failedUrl)) failedIdx = i;
+                        else if (failedFile00 != null && failedFile00.getAbsolutePath().equals(p)) failedIdx = i;
+                    }
+                    if (endedIdx < 0 || failedIdx < 0) break;
+                    if (failedIdx > endedIdx) break;
+                    advanceLibRetryAnchorN1 = advanceEndedLibPathN1;
+                    android.content.SharedPreferences sp =
+                            getSharedPreferences("dhamma", MODE_PRIVATE);
+                    sp.edit().putString("lastLibPath", advanceEndedLibPathN1)
+                            .putString("lastLibTitle", advanceEndedLibTitleN1 != null ? advanceEndedLibTitleN1 : "").apply();
+                } catch (Exception ignored) {}
+            } while (false);
+        }
         else reanchorRetryAfterFailedHeadN1(failedUrl);
         // v13.94: suppress trail recording for this re-invoke — its
         // tails' "ended" talk is the failed one (lastUrl names it),
