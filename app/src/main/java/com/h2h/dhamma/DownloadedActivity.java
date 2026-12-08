@@ -7546,7 +7546,7 @@ public class DownloadedActivity extends Activity {
                     android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
-        String sd97 = Prefs.sayadawForTalk(this, "lib", streamUrl, "");
+        String sd97 = Prefs.sayadawForTalk(this, streamUrl, "");
         final String title97 = t.title != null ? t.title : "";
         final String sdF97 = sd97;
         final java.util.List<String> names97 = Prefs.playlistNames(this);

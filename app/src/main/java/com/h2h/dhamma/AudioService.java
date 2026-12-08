@@ -1208,7 +1208,7 @@ public class AudioService extends Service {
             String sd = getSharedPreferences("dhamma", MODE_PRIVATE)
                     .getString("lastName", "");
             if (isLibSession()) {
-                String owner = Prefs.sayadawForTalk(this, "lib", currentUrl, sd);
+                String owner = Prefs.sayadawForTalk(this, currentUrl, sd);
                 // v13.13 Q1: a non-null owner wins, even "" — "" is the
                 // v12.82 answer for an unresolvable library file (TOTAL/
                 // DAY count it, no SAY line), and the old length>0 guard

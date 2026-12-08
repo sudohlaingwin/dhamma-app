@@ -386,7 +386,7 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
                         && new java.io.File(sounding).length() > 0;
             }
             if (libOk) {
-                String owner = Prefs.sayadawForTalk(context, "lib", sounding, "");
+                String owner = Prefs.sayadawForTalk(context, sounding, "");
                 if (owner != null && owner.length() > 0) {
                     sayadaw = widgetSayadawPure(owner);
                     // v13.92 (slice 1084): the library session's

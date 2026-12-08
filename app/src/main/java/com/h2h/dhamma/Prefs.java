@@ -2130,11 +2130,11 @@ public class Prefs {
         return matches == 1 ? hit : url;
     }
 
-    static String ownerForSoundingTalkPure(String kind, String soundingUrl,
+    static String ownerForSoundingTalkPure(String soundingUrl,
             String lastName, java.util.Map<String, String> dlMap,
             java.util.Map<String, String> dlSayadaw) {
         if (lastName == null) lastName = "";
-        if ("lib".equals(kind) && soundingUrl != null && soundingUrl.length() > 0) {
+        if (soundingUrl != null && soundingUrl.length() > 0) {
             String stream = streamUrlForPure(soundingUrl, dlMap);
             String owner = stream == null ? "" : dlSayadaw.get(stream);
             if (owner != null && owner.length() > 0) return owner;
@@ -2238,14 +2238,14 @@ public class Prefs {
     // maps (dlMap stream -> filename, dlSayadaw stream -> sayadaw)
     // the same way stripFavUrl / stripLibSayadaw read them. "" when
     // nothing resolves — the caller keeps its fallback.
-    public static String sayadawForTalk(Context c, String kind,
+    public static String sayadawForTalk(Context c,
             String soundingUrl, String lastName) {
         if (c == null) return lastName == null ? "" : lastName;
         try {
             android.content.SharedPreferences s = sp(c);
             java.util.Map<String, String> dlMap = dlMapCached(s);
             java.util.Map<String, String> dlSay = dlSayCached(s);
-            return ownerForSoundingTalkPure(kind, soundingUrl, lastName, dlMap, dlSay);
+            return ownerForSoundingTalkPure(soundingUrl, lastName, dlMap, dlSay);
         } catch (Exception ignored) {
             return lastName == null ? "" : lastName;
         }
