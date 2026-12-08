@@ -924,27 +924,6 @@ public class DownloadedActivity extends Activity {
     private int libDisplayCount() {
         return shownDl.size();
     }
-    // v11.51: Play All / Random / shuffled Play All used to
-    // re-prepare the file that was already sounding -- play()
-    // resets the player unconditionally, so the talk cut out
-    // with a re-buffer gap while tapping the same row only
-    // toggled it. A pick that IS the current track stays on it:
-    // sounding (playing, or buffering and about to sound) = keep
-    // playing, no re-prepare; paused / held / failed = resume(),
-    // whose own branches cover the retry and the v11.46 gate.
-    // Called before any queue trim / trail clear (a pick that
-    // changes no track must touch neither, like the row-tap
-    // toggle branch). Returns true when handled.
-    private boolean replayCurrentLibFile(Entry e) {
-        if (service == null) return false;
-        String path = e.file.getAbsolutePath();
-        if (!path.equals(service.getCurrentUrl())) return false;
-        saveLastLibrary(path, e.title);
-        if (!service.isPlaying() && !service.isBuffering()) service.resume();
-        if (adapter != null) adapter.notifyDataSetChanged();
-        glideToDlPath(path);
-        return true;
-    }
     // v4.57: consume the queue head for Next / auto-advance —
     // returns the queued Entry to play, or null when the queue
     // is empty or holds only deleted files (stale heads drop
@@ -4324,7 +4303,20 @@ public class DownloadedActivity extends Activity {
                 // v1.63: same queue fix as random-play above — a tap
                 // before the bind used to be dropped with a toast.
                 Entry e = first0;
-                if (replayCurrentLibFile(e)) return;
+                // v11.51: a pick that IS the current track stays on
+                // it (no re-prepare / re-buffer gap): sounding =
+                // keep playing; paused / held / failed = resume().
+                // Before any queue trim / trail clear.
+                if (service != null) {
+                    String replayPath = e.file.getAbsolutePath();
+                    if (replayPath.equals(service.getCurrentUrl())) {
+                        saveLastLibrary(replayPath, e.title);
+                        if (!service.isPlaying() && !service.isBuffering()) service.resume();
+                        if (adapter != null) adapter.notifyDataSetChanged();
+                        glideToDlPath(replayPath);
+                        return;
+                    }
+                }
                 // v11.65: same deleted-after-scan guard as the row tap
                 // — a stale Play All pick used to die with the generic
                 // "check internet" toast and anchor a dead file.
