@@ -353,12 +353,15 @@ public class RoomView extends View {
         // dusk); v10.43 turned the photo index into a theme index
         // (0 classic, 1 morning marble, 2 jade, 3 dusk bronze,
         // 4 night crystal, 5 festival) and the slot silently became
-        // the theme. Bands match lightSlotForHour below; the wash
+        // the theme. The bands are inlined below; the wash
         // only applies to the classic theme (theme 0), so the
         // hour still sets its light even though the opening
         // theme is now a random pick.
-        aiLightSlot = lightSlotForHour(
-                Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
+        int hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        aiLightSlot = hourNow >= 5 && hourNow < 10 ? 2   // morning
+                : hourNow >= 10 && hourNow < 17 ? 0  // day
+                : hourNow >= 17 && hourNow < 19 ? 3  // dusk
+                : 1;                                 // night
         aiTheme = idx;
         setTheme(SHRINE_THEMES[idx % SHRINE_THEMES.length]);
         // v11.79: decode here, at theme selection, instead of leaving the
@@ -436,16 +439,10 @@ public class RoomView extends View {
     private boolean aiTried = false;
     // v12.48: the time-of-day light slot for drawAiScene's wash —
     // the HOUR band, NOT the theme (see setPhoto). 0 day (no wash),
-    // 1 night, 2 morning, 3 dusk; bands live in lightSlotForHour
-    // below. Carried separately because
+    // 1 night, 2 morning, 3 dusk; bands inlined at the
+    // assignment in setPhoto. Carried separately because
     // aiTheme names the altar image while the wash names the light.
     private int aiLightSlot = 0;
-    private static int lightSlotForHour(int h) {
-        if (h >= 5 && h < 10) return 2;  // morning
-        if (h >= 10 && h < 17) return 0; // day
-        if (h >= 17 && h < 19) return 3; // dusk
-        return 1;                        // night
-    }
     // v9.36 CALIBRATION (two-point, from HIS videos):
     // v9.28 (fy 0.657) overlays landed ~138px below the baked
     // flames; v9.35 (fy 0.593) still ~44px below (measured on his
