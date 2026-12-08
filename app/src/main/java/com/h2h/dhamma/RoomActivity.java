@@ -382,13 +382,6 @@ public class RoomActivity extends Activity {
     // Room starts empty, like prevHistory. Stale entries (gone
     // from a reloaded list) are pruned lazily by forwardTopIndex26.
     private java.util.ArrayList<String> forwardHistory = new java.util.ArrayList<String>();
-    private void pushForwardHistory26(String u) {
-        if (u == null || u.length() == 0) return;
-        if (!forwardHistory.isEmpty() && forwardHistory.get(forwardHistory.size() - 1).equals(u)) return;
-        forwardHistory.add(u);
-        while (forwardHistory.size() > 50) forwardHistory.remove(0);
-        saveForwardHistory27(); // v8.27: service background advance reads this
-    }
     private int forwardTopIndex26() {
         boolean pruned27 = false;
         while (!forwardHistory.isEmpty()) {
@@ -510,7 +503,7 @@ public class RoomActivity extends Activity {
                     // order while the chooser header (which reads the persisted copy)
                     // named the true successor. A present-but-empty key keeps the
                     // v11.85 protection exactly: only the two sounding checks above
-                    // adopt there. pushForwardHistory26 persists on every push, so a
+                    // adopt there. The forward push persists on every push, so a
                     // non-empty in-memory stack always wrote the key once — absent can
                     // only mean a later removal, never a never-written stack.
                     boolean keyAbsent32 = false;
@@ -10907,7 +10900,14 @@ if (snd61 >= 0) currentIndex = snd61;
             // reaches here either, so a back-step landing on an
             // already-sounding talk records no phantom forward step.
             if (prevIdx >= 0 && prevIdx < talks.size() && !talks.get(prevIdx).url.equals(talks.get(idx).url)) {
-                pushForwardHistory26(talks.get(prevIdx).url);
+                String fwdUrl26 = talks.get(prevIdx).url;
+                if (fwdUrl26 != null && fwdUrl26.length() > 0
+                        && (forwardHistory.isEmpty()
+                            || !forwardHistory.get(forwardHistory.size() - 1).equals(fwdUrl26))) {
+                    forwardHistory.add(fwdUrl26);
+                    while (forwardHistory.size() > 50) forwardHistory.remove(0);
+                    saveForwardHistory27(); // v8.27: service background advance reads this
+                }
             }
         } else {
             if (prevIdx >= 0 && prevIdx < talks.size() && !talks.get(prevIdx).url.equals(talks.get(idx).url)) {
