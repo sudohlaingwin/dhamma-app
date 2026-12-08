@@ -236,7 +236,36 @@ public class ImageLoader {
                     }
                     if (wrote) {
                         if (!tmp.renameTo(disk)) { try { tmp.delete(); } catch (Exception ignored) {} }
-                        else pruneDiskCache(disk.getParentFile());
+                        else {
+                            // v18.75 cleanup: disk-cache prune inlined
+                            // -- same oldest-render cap, stale-.tmp
+                            // (>1h) sweep, fail-closed.
+                            try {
+                                File dirPrune = disk.getParentFile();
+                                if (dirPrune != null) {
+                                    File[] filesPrune = dirPrune.listFiles();
+                                    if (filesPrune != null) {
+                                        java.util.ArrayList<File> rendersPrune = new java.util.ArrayList<File>();
+                                        for (File fPrune : filesPrune) {
+                                            if (fPrune.getName().endsWith(".tmp")) {
+                                                if (System.currentTimeMillis() - fPrune.lastModified() > 3600000L) { try { fPrune.delete(); } catch (Exception ignored) {} }
+                                            }
+                                            else if (fPrune.getName().endsWith(".p512.png")) rendersPrune.add(fPrune);
+                                        }
+                                        if (rendersPrune.size() > MAX_DISK_FILES) {
+                                            java.util.Collections.sort(rendersPrune, new java.util.Comparator<File>() {
+                                                @Override public int compare(File a, File b) {
+                                                    return Long.compare(a.lastModified(), b.lastModified());
+                                                }
+                                            });
+                                            for (int iPrune = 0; iPrune < rendersPrune.size() - MAX_DISK_FILES; iPrune++) {
+                                                try { rendersPrune.get(iPrune).delete(); } catch (Exception ignored) {}
+                                            }
+                                        }
+                                    }
+                                }
+                            } catch (Exception ignored) {}
+                        }
                     } else {
                         try { tmp.delete(); } catch (Exception ignored) {}
                     }
@@ -296,46 +325,6 @@ public class ImageLoader {
                 }
             }
         });
-    }
-
-    // v11.91: keep the photos dir bounded — delete the oldest
-    // renders past MAX_DISK_FILES, and any stale .tmp left by a
-    // process killed mid-write. Runs on the download worker, once
-    // per successful write; failures are ignored (the OS still
-    // prunes the cache dir under pressure).
-    private static void pruneDiskCache(File dir) {
-        try {
-            if (dir == null) return;
-            File[] files = dir.listFiles();
-            if (files == null) return;
-            java.util.ArrayList<File> renders = new java.util.ArrayList<File>();
-            for (File f : files) {
-                // v13.11: prune used to delete EVERY .tmp in the dir
-                // — including one another DL_POOL worker was still
-                // writing (4 threads, one tmp per URL). That
-                // download's renameTo then failed and the portrait
-                // was lost from disk (re-downloaded next launch,
-                // gold initial meanwhile). A tmp is only stale once
-                // no worker can still be writing it: a write takes
-                // seconds, so only delete tmps older than 1h (a
-                // killed process leaves its tmp behind; its mtime
-                // stops advancing). The failed-write path still
-                // deletes its own tmp immediately.
-                if (f.getName().endsWith(".tmp")) {
-                    if (System.currentTimeMillis() - f.lastModified() > 3600000L) { try { f.delete(); } catch (Exception ignored) {} }
-                }
-                else if (f.getName().endsWith(".p512.png")) renders.add(f);
-            }
-            if (renders.size() <= MAX_DISK_FILES) return;
-            java.util.Collections.sort(renders, new java.util.Comparator<File>() {
-                @Override public int compare(File a, File b) {
-                    return Long.compare(a.lastModified(), b.lastModified());
-                }
-            });
-            for (int i = 0; i < renders.size() - MAX_DISK_FILES; i++) {
-                try { renders.get(i).delete(); } catch (Exception ignored) {}
-            }
-        } catch (Exception ignored) {}
     }
 
     // v2.24: premium portrait arrival — a downloaded portrait used
