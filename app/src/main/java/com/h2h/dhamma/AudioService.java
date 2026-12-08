@@ -6826,31 +6826,6 @@ public class AudioService extends Service {
         return null;
     }
 
-    // v1.70: sayadaw name for the session, only when the playing
-    // track really is that sayadaw's talk (same guard as the
-    // notification text — a library session never names the wrong
-    // sayadaw).
-    private String sessionArtist() {
-        try {
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            String lastUrl = sp.getString("lastUrl", "");
-            String sd = sp.getString("lastName", "");
-            if (sd.length() == 0) return "";
-            // v13.59 (887 F-NEW-1, F947-6): identity compare — the
-            // sounding URL may be the http retry form.
-            boolean ok = currentUrl == null || SiteHttp.sameTalk(currentUrl, lastUrl);
-            if (!ok && lastUrl.length() > 0) {
-                // v1.82: same candidate names as the notification
-                // guard above — a query-string link used to fail
-                // this match and drop the sayadaw name.
-                java.io.File f = offlineFileFor(lastUrl);
-                ok = f != null && f.getAbsolutePath().equals(currentUrl);
-            }
-            return ok ? sd : "";
-        } catch (Exception ignored) { return ""; }
-    }
-
     // v1.95: is the playing track a Room talk (not a bare library
     // file)? Same guard as the notification tap above — the stream
     // URL itself, or the downloaded file that stream URL maps to
@@ -7049,7 +7024,28 @@ public class AudioService extends Service {
                             currentTitle != null ? currentTitle : Lang.t(this, "notif_default_title"))
                     .putLong(android.media.MediaMetadata.METADATA_KEY_DURATION,
                             dur > 0 ? dur : 0);
-            String artist = sessionArtist();
+            // v1.70: sayadaw name for the session, only when the
+            // playing track really is that sayadaw's talk (same
+            // guard as the notification text — a library session
+            // never names the wrong sayadaw). v13.59 identity
+            // compare: the sounding URL may be the http retry form;
+            // v1.82 candidate names via offlineFileFor.
+            String artist = "";
+            try {
+                android.content.SharedPreferences spA =
+                        getSharedPreferences("dhamma", MODE_PRIVATE);
+                String lastUrlA = spA.getString("lastUrl", "");
+                String sdA = spA.getString("lastName", "");
+                if (sdA.length() > 0) {
+                    boolean okA = currentUrl == null
+                            || SiteHttp.sameTalk(currentUrl, lastUrlA);
+                    if (!okA && lastUrlA.length() > 0) {
+                        java.io.File fA = offlineFileFor(lastUrlA);
+                        okA = fA != null && fA.getAbsolutePath().equals(currentUrl);
+                    }
+                    if (okA) artist = sdA;
+                }
+            } catch (Exception ignored) {}
             if (artist.length() > 0)
                 mb.putString(android.media.MediaMetadata.METADATA_KEY_ARTIST, artist);
             // v5.26: session album art — the media carousel draws
