@@ -2406,10 +2406,6 @@ public class MainActivity extends Activity {
     // playback going — only Back exits for real.)
     @Override public void onBackPressed() {
         if (UpdateChecker.isBlockVisible()) return;
-        exitAppForReal();
-    }
-
-    private void exitAppForReal() {
         try { stopService(new Intent(this, AudioService.class)); } catch (Exception ignored) {}
         finishAffinity();
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
