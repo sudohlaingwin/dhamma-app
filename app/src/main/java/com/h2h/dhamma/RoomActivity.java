@@ -56,12 +56,6 @@ public class RoomActivity extends Activity {
     // was gliding back to visible (Talks mirror of this fix).
     private boolean retryFadeHiding = false;
     private TextView nowPlaying, elapsedText, totalText, sleepText, remainText;
-    // v4.12: clock display mode — false shows the talk length in the
-    // total slot (as always), true shows the time left ("-mm:ss",
-    // Spotify-style tap-to-toggle on the clock itself). No new view:
-    // the two existing clock texts are the toggle. The poll's total
-    // branch honours it, and the toggle refreshes at once below.
-    private boolean showRemaining = false;
     private WaveSeekView seekBar;
     private android.widget.ImageButton btnPlayPause; // v7.28: vector icon, not a text glyph
     private android.widget.ImageButton roomShuffleBtn; // v7.28: vector icon, not a text glyph
@@ -5861,18 +5855,10 @@ if (snd65 >= 0) currentIndex = snd65;
                         // stop row pour (v2.82) compose instead of
                         // fighting. Visual only; the duration,
                         // the progress and the clock are untouched.
-                        // v4.12: remaining mode (tap the clock) shows
-                        // the time left instead of the length. The
-                        // remaining value ticks every second, so it
-                        // must NOT take the total's arrival fade —
-                        // a 250ms fade every tick would flicker;
-                        // only the length arrival fades, as before.
-                        String newTotal = showRemaining
-                                ? "−" + formatTime(Math.max(0, dur - pos))
-                                : formatTime(dur);
+                        String newTotal = formatTime(dur);
                         if (totalText != null && !newTotal.equals(totalText.getText().toString())) {
                             totalText.setText(newTotal);
-                            if (!showRemaining) Fx.fadeIn(totalText, 250);
+                            Fx.fadeIn(totalText, 250);
                         }
                         // v16.12 (slice 2383, D1): the centre slot of the
                         // clock row shows the remaining time
@@ -6004,34 +5990,9 @@ if (snd65 >= 0) currentIndex = snd65;
                         boolean resumeGlide = freshTrack && cur == 0 && pos > 0;
                         if (seekSettling) {
                             // Hold: bar and clock already show the
-                            // dragged target; touch neither.
-                            // v8.02: the remaining total is pinned
-                            // to the target too. The total above is
-                            // written from the LIVE position before
-                            // this test, so in remaining mode it
-                            // kept ticking from the lagging pre-seek
-                            // position while the elapsed clock sat
-                            // frozen at the target — the two clocks
-                            // disagreed (elapsed + remaining !=
-                            // duration) for the whole 1500ms hold,
-                            // moving in opposite directions on a
-                            // backward seek. Total mode needs
-                            // nothing (dur is unchanged); remaining
-                            // mode is rewritten from the held
-                            // target, same tick, same UI thread, so
-                            // no wrong value ever reaches a frame,
-                            // and no fade (remaining never fades,
-                            // v4.12). The next poll after the hold
-                            // lands or expires resumes live totals.
-                            if (showRemaining && dur > 0) {
-                                String heldTotal = "−" + formatTime(
-                                        Math.max(0, dur - lastUserSeekPos));
-                                if (totalText != null && !heldTotal.equals(totalText.getText().toString()))
-                                    totalText.setText(heldTotal);
-                                if (remainText != null && remainText.getVisibility() == android.view.View.VISIBLE
-                                        && !heldTotal.equals(remainText.getText().toString()))
-                                    remainText.setText(heldTotal);
-                            }
+                            // dragged target; touch neither. The
+                            // total is the duration, unchanged by
+                            // the seek, so it needs no pin.
                         } else if ((freshTrack && !resumeGlide) || pos == cur) {
                             if (seekGlide != null) { seekGlide.cancel(); seekGlide = null; }
                             if (seekBar != null) seekBar.setProgress(pos);
@@ -6120,7 +6081,7 @@ if (snd65 >= 0) currentIndex = snd65;
                                     fbDur100 = drawerDurCache.get(downloadsFile(fbFn100).getAbsolutePath());
                             }
                             if (fbDur100 != null && fbDur100.intValue() > 0) {
-                                String fbTotal100 = showRemaining ? "−" + formatTime(fbDur100.intValue()) : formatTime(fbDur100.intValue());
+                                String fbTotal100 = formatTime(fbDur100.intValue());
                                 if (!fbTotal100.equals(totalText.getText().toString())) {
                                     totalText.setText(fbTotal100);
                                     // v14.63 (slice 1720): the cached length used
@@ -6129,16 +6090,13 @@ if (snd65 >= 0) currentIndex = snd65;
                                     // never covered this v14.00 fallback leg,
                                     // so a buffering talk's clock jumped in one
                                     // frame. It now fades on the label itself,
-                                    // exactly like the live arrival; remaining
-                                    // mode stays unfaded (v4.12) — the live
-                                    // total rewrites it every tick once dur is
-                                    // known, so a fade there would flicker.
+                                    // exactly like the live arrival.
                                     // Change-only, so a steady poll never
                                     // re-fades; Fx.fadeIn is restart-safe
                                     // (v3.52), so a live arrival landing
                                     // mid-fade flows on from the current
                                     // alpha instead of snapping back to 0.
-                                    if (!showRemaining) Fx.fadeIn(totalText, 250);
+                                    Fx.fadeIn(totalText, 250);
                                 }
                             }
                         }
@@ -7533,22 +7491,9 @@ if (snd68 >= 0) currentIndex = snd68;
             // and the fade-out cancel owns alpha, not scale.
             Fx.press(sleepText);
         }
-        // v4.12: tap either clock text to toggle total <-> remaining.
-        // A tap blip + an at-once rewrite (the next 500ms poll would
-        // correct it anyway, but the toggle must feel instant); a
-        // talk with no known duration keeps the plain total, and a
-        // drag in flight is untouched (this never touches the wave).
-        // v4.16: long-press either clock resets it to elapsed
-        // (tap toggles elapsed/remaining; a listener who flipped
-        // to remaining gets one gesture back instead of a
-        // second toggle tap). The 500ms poll rewrites the total
-        // from showRemaining anyway, so the flag is the whole fix;
-        // the immediate set below just lands it without a tick.
-        // v16.67 (slice 2981, D3): both clock texts consume
-        // their tap (toggle / long-press reset), so they
-        // answer the finger themselves -- press squash on
-        // DOWN/UP (returns false, click and long-press
-        // untouched).
+        // v16.67 (slice 2981, D3): both clock texts answer the
+        // finger themselves -- press squash on DOWN/UP (returns
+        // false, click and long-press untouched).
         if (elapsedText != null) Fx.press(elapsedText);
         if (totalText != null) Fx.press(totalText);
         // v4.14: tap the sayadaw header to return to that sayadaw's
@@ -7600,27 +7545,6 @@ if (snd68 >= 0) currentIndex = snd68;
             @Override public void onProgressChanged(WaveSeekView s, int p, boolean fromUser) {
                 if (fromUser && service != null) {
                     if (elapsedText != null) elapsedText.setText(formatTime(p));
-                    // v12.42: remaining-mode total must follow the
-                    // finger too — the poll's total write ("-(dur-pos)")
-                    // sits inside the !seeking branch, so while a drag
-                    // ran the total froze at its pre-drag remaining
-                    // value and the two clocks summed past the duration
-                    // (2:00 elapsed + -2:00 total on a 3:00 talk).
-                    // The v8.02 hold pin fixed the same disagreement
-                    // for the 1500ms settle after release, but the
-                    // drag itself — often longer than the hold — was
-                    // left out. Mirror it here from the bar max (the
-                    // same max scrubTo derived p from, so elapsed +
-                    // remaining still equals the bar even when the
-                    // live duration was revised mid-drag, v8.03);
-                    // change-only, no fade (remaining never fades,
-                    // v4.12). Total mode needs nothing — the total
-                    // there is the duration, position-independent.
-                    if (showRemaining && seekBar != null && seekBar.getMax() > 0) {
-                        String remWant = "−" + formatTime(Math.max(0, seekBar.getMax() - p));
-                        if (totalText != null && !remWant.equals(totalText.getText().toString()))
-                            totalText.setText(remWant);
-                    }
                 }
             }
             @Override public void onStartTrackingTouch(WaveSeekView s) {
@@ -7725,9 +7649,7 @@ if (snd68 >= 0) currentIndex = snd68;
                             seekBar.setBufferedPercent(service.getBufferedPercent());
                         }
                         if (elapsedText != null) elapsedText.setText(formatTime(pos));
-                        if (totalText != null) totalText.setText(showRemaining
-                                ? "−" + formatTime(Math.max(0, dur - pos))
-                                : formatTime(dur));
+                        if (totalText != null) totalText.setText(formatTime(dur));
                     } else if (seekBar != null) {
                         seekBar.setMax(0);
                         seekBar.setProgress(0);
@@ -7890,9 +7812,7 @@ if (snd68 >= 0) currentIndex = snd68;
                         seekBar.setBufferedPercent(service.getBufferedPercent());
                     }
                     if (elapsedText != null) elapsedText.setText(formatTime(pos));
-                    if (totalText != null) totalText.setText(showRemaining
-                            ? "−" + formatTime(Math.max(0, dur - pos))
-                            : formatTime(dur));
+                    if (totalText != null) totalText.setText(formatTime(dur));
                 } else if (seekBar != null) {
                     seekBar.setMax(0);
                     seekBar.setProgress(0);
