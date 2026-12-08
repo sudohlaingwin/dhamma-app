@@ -6227,43 +6227,6 @@ public class AudioService extends Service {
     // downloaded file a stream URL maps to (offline playback stores
     // the local path as the current URL). Callers must call this
     // before currentUrl is nulled below.
-    // v8.31: do the dlMap entries link these two forms of one
-    // talk, without touching the filesystem? Saved-path ->
-    // stream reverses the map by filename (exactly one claimant
-    // required); saved-stream -> path builds the mapped path
-    // directly. Either direction may be the saved form and the
-    // other the current one; equal forms are already matched
-    // by the caller, so this only ever links unlike forms.
-    private boolean dlMapLinks(String saved, String current) {
-        try {
-            org.json.JSONObject map = new org.json.JSONObject(
-                    getSharedPreferences("dhamma", MODE_PRIVATE)
-                            .getString("dlMap", "{}"));
-            if (saved.startsWith("/")) {
-                String fn = new java.io.File(saved).getName();
-                String found = null;
-                int count = 0;
-                java.util.Iterator<String> keys = map.keys();
-                while (keys.hasNext()) {
-                    String k = keys.next();
-                    if (map.optString(k, "").equals(fn)) {
-                        found = k;
-                        count++;
-                    }
-                }
-                return count == 1 && SiteHttp.sameTalk(found, current);
-            }
-            String fn = map.optString(saved, "");
-            // v13.59 (887 F-NEW-1, F946-3): dlMap keys are https —
-            // look an http saved URL up under its canonical form too.
-            if (fn.length() == 0) fn = map.optString(SiteHttp.identityUrl(saved), "");
-            if (fn.length() == 0) return false;
-            java.io.File f = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
-                    android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma/" + fn);
-            return f.getAbsolutePath().equals(current);
-        } catch (Exception ignored) { return false; }
-    }
-
     private void clearSavedPosForCurrent() {
         try {
             android.content.SharedPreferences sp =
@@ -6315,7 +6278,35 @@ public class AudioService extends Service {
             // talk's spot) still holds, and a talk with no dlMap
             // entry keeps today's behaviour exactly.
             if (!match && currentUrl != null && saved.length() > 0) {
-                match = dlMapLinks(saved, currentUrl);
+                // Cleanup v18.72: dlMap cross-form link check inlined —
+                // same exactly-one-claimant reverse lookup, canonical
+                // identity fallback, fail-closed.
+                try {
+                    org.json.JSONObject map = new org.json.JSONObject(
+                            sp.getString("dlMap", "{}"));
+                    if (saved.startsWith("/")) {
+                        String fn = new java.io.File(saved).getName();
+                        String found = null;
+                        int count = 0;
+                        java.util.Iterator<String> keys = map.keys();
+                        while (keys.hasNext()) {
+                            String k = keys.next();
+                            if (map.optString(k, "").equals(fn)) {
+                                found = k;
+                                count++;
+                            }
+                        }
+                        match = count == 1 && SiteHttp.sameTalk(found, currentUrl);
+                    } else {
+                        String fn = map.optString(saved, "");
+                        if (fn.length() == 0) fn = map.optString(SiteHttp.identityUrl(saved), "");
+                        if (fn.length() > 0) {
+                            java.io.File f = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                                    android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma/" + fn);
+                            match = f.getAbsolutePath().equals(currentUrl);
+                        }
+                    }
+                } catch (Exception ignored) {}
             }
             if (match) {
                 sp.edit().putInt("lastPos", 0)
