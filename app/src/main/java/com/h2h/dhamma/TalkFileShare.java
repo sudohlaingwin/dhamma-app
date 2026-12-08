@@ -7,19 +7,6 @@ package com.h2h.dhamma;
 // single-file delete paths to resolve a mapped name to the file
 // on disk, or null when it must not be touched.
 public class TalkFileShare {
-    // A name is usable when it is one plain file name ending
-    // in .mp3 (any case): no separator (a sub-path would leave the
-    // folder), not "." / ".." (the folder itself / its parent).
-    // Null or blank is never usable, never a crash.
-    public static boolean isSafeName(String name) {
-        if (name == null || name.length() == 0) return false;
-        if (name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) return false;
-        if (".".equals(name) || "..".equals(name)) return false;
-        if (name.length() < 4) return false;
-        String tail = name.substring(name.length() - 4);
-        return ".mp3".equalsIgnoreCase(tail);
-    }
-
     // The file a name resolves to inside the download folder,
     // or null when it must not be served: an unsafe name, a
     // folder that cannot be read, a name whose canonical path
@@ -29,7 +16,13 @@ public class TalkFileShare {
     // The folder itself is never served. The inputs are never
     // mutated; a null folder or name reads as nothing to serve.
     public static java.io.File resolve(java.io.File dir, String name) {
-        if (dir == null || !isSafeName(name)) return null;
+        // Name gate (inlined): one plain .mp3 file name only —
+        // no separator, not "." / "..", null/blank never usable.
+        if (dir == null || name == null || name.length() == 0) return null;
+        if (name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) return null;
+        if (".".equals(name) || "..".equals(name)) return null;
+        if (name.length() < 4) return null;
+        if (!".mp3".equalsIgnoreCase(name.substring(name.length() - 4))) return null;
         try {
             java.io.File f = new java.io.File(dir, name);
             String cDir = dir.getCanonicalPath();
