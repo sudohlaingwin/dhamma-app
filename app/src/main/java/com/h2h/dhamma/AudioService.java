@@ -528,7 +528,7 @@ public class AudioService extends Service {
         } catch (Exception ignored) {}
     }
     // v12.12: the gated-foreign re-fire for the await record above (see the v7.18
-    // branch + noteGatedForeignAdvanceTarget in RoomActivity). Runs after the receiver's
+    // branch + the gated-foreign record in RoomActivity). Runs after the receiver's
     // guards pass (same ended session, autoplay on, no sleep stop) and the landed file
     // is resolved non-zero, so the only questions left are queue state and catalog:
     //   Case A — no manual handover yet: the head is still the first waiting foreign
@@ -703,7 +703,7 @@ public class AudioService extends Service {
                     }
                 }
             } catch (Exception ignored) {}
-            // v15.67 (slice 2059): Case B — the head is a bare v3 line in the new key, so its minute rides the record (the Room's noteGatedForeignAdvanceTarget recorded it); it re-fires at the mark, not at the saved spot. A -1 falls back to the saved spot exactly as before. Case A never reaches here: its head plays through playForeignHead11, which already honours the minute (2054).
+            // v15.67 (slice 2059): Case B — the head is a bare v3 line in the new key, so its minute rides the record (the Room's gated-foreign record stored it); it re-fires at the mark, not at the saved spot. A -1 falls back to the saved spot exactly as before. Case A never reaches here: its head plays through playForeignHead11, which already honours the minute (2054).
             play(landed.getAbsolutePath(), titleB12, AwaitMinute.seek(awaitPos59, savedSeekFor(awaitUrl)));
             // v13.14 (Q10): the head is already popped above — if this prepare fails,
             // the head returns to the front of its sayadaw's queue instead of vanishing.
@@ -5157,7 +5157,7 @@ public class AudioService extends Service {
                     }
                     if (Prefs.dataSaver(this) && !isWifi58() && qf == null) {
                         // v13.75 (audit-1364 F2): same service-side record, foreign
-                        // form — the Room's noteGatedForeignAdvanceTarget is the
+                        // form — the Room's gated-foreign record is the
                         // only other recorder and it runs only when the old Room
                         // returns; a hidden end left the gated foreign head
                         // unrecorded, so its Wi-Fi download landed silently.

@@ -6242,7 +6242,13 @@ if (snd65 >= 0) currentIndex = snd65;
                                     // service receiver re-fires the advance when it lands (Case A
                                     // handover, or Case B post-handover re-fire). Without this the
                                     // bind below found no record and the download landed silently.
-                                    noteGatedForeignAdvanceTarget(feGate18);
+                                    if (feGate18.url != null && feGate18.url.length() > 0
+                                            && feGate18.sayadaw != null && feGate18.sayadaw.length() > 0) {
+                                        String t12 = feGate18.title != null && feGate18.title.length() > 0
+                                                ? feGate18.title : feGate18.url;
+                                        AudioService.awaitAdvanceSetForeignAt(RoomActivity.this,
+                                                feGate18.url, t12, feGate18.sayadaw, feGate18.posMs);
+                                    }
                                     adapter.notifyDataSetChanged();
                                     Toast.makeText(RoomActivity.this,
                                             Lang.t(RoomActivity.this, "mobile_no_autoplay"),
@@ -9717,21 +9723,6 @@ if (snd61 >= 0) currentIndex = snd61;
         // v15.67 (slice 2059): the next talk may itself be a queued v3 mark (peekNextIndex names the queued head first) — its minute rides the record, so the landed re-fire plays the mark at its minute, not at the saved spot. minuteFor's first-line rule already reads -1 for a v2 line ahead of a mark line, and the setter normalises the rest.
         AudioService.awaitAdvanceSetAt(RoomActivity.this, talks.get(nx).url, talks.get(nx).title,
                 QueueHeadMinute.minuteFor(queueUrls, talks.get(nx).url));
-    }
-
-    // v12.12 (B2 foreign extension): the v7.18 gated-stop half for a FOREIGN head — same
-    // record as noteGatedAdvanceTarget, plus the head's sayadaw and kind=foreign, so the
-    // service receiver can hand over (Case A) or re-fire post-handover (Case B) when the
-    // Wi-Fi download lands. The gate is already proven by the v7.18 branch (data saver
-    // on, not Wi-Fi, no downloaded file), so this records unconditionally here. The gate
-    // dialog needs no change: its Wi-Fi button binds by URL, and a cancel clears it for
-    // its own talk, exactly as for an in-list talk.
-    private void noteGatedForeignAdvanceTarget(QueueEntry fe) {
-        if (fe == null || fe.url == null || fe.url.length() == 0) return;
-        if (fe.sayadaw == null || fe.sayadaw.length() == 0) return;
-        String t12 = fe.title != null && fe.title.length() > 0 ? fe.title : fe.url;
-        // v15.67 (slice 2059): the gated foreign head's minute rides the record — a v3 head re-fires at its mark (Case B), not at the saved spot. The setter normalises anything <= 0 to -1.
-        AudioService.awaitAdvanceSetForeignAt(RoomActivity.this, fe.url, t12, fe.sayadaw, fe.posMs);
     }
 
     // v12.10: the DownloadManager id of a live job downloading this URL, or -1 — for the
