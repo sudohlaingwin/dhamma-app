@@ -104,15 +104,6 @@ public class ImageLoader {
         return BitmapFactory.decodeFile(f.getAbsolutePath(), o);
     }
 
-    private static Bitmap decodeBoundedBytes(byte[] data) {
-        BitmapFactory.Options b = new BitmapFactory.Options();
-        b.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(data, 0, data.length, b);
-        BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inSampleSize = sampleFor(b.outWidth, b.outHeight);
-        return BitmapFactory.decodeByteArray(data, 0, data.length, o);
-    }
-
     // v3.50: premium recycled-portrait fade hygiene — the instant-set
     // paths below used to swap the bitmap without touching the
     // photo child's own animator. The v2.24 arrival fade runs on
@@ -199,7 +190,12 @@ public class ImageLoader {
                     // throws and the placeholder stays, exactly as
                     // the old early-return did.
                     byte[] data = SiteHttp.fetchBytesCapped(url, 15000, 20000, MAX_DOWNLOAD_BYTES);
-                    Bitmap raw = decodeBoundedBytes(data);
+                    BitmapFactory.Options bounds = new BitmapFactory.Options();
+                    bounds.inJustDecodeBounds = true;
+                    BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
+                    BitmapFactory.Options opts = new BitmapFactory.Options();
+                    opts.inSampleSize = sampleFor(bounds.outWidth, bounds.outHeight);
+                    Bitmap raw = BitmapFactory.decodeByteArray(data, 0, data.length, opts);
                     // v1.87: an undecodable download used to return
                     // here leaving its waiters registered forever.
                     // v1.88: the finally below now clears waiters +
