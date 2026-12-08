@@ -252,7 +252,16 @@ public class AutoDownloadJob extends JobService {
         // Wi-Fi loss / system stop) — the next run continues after
         // the last name actually checked, never restarts from the
         // top.
-        int start68 = startIndex68(names, Prefs.autoDlResumeAfter(this));
+        // v13.29 (A9): first index whose name sorts AFTER the resume
+        // point — the next run starts there, wrapping to 0 when it is
+        // the last name (or was removed and nothing sorts after it).
+        int start68 = 0;
+        String after68 = Prefs.autoDlResumeAfter(this);
+        if (after68 != null && after68.length() != 0) {
+            for (int i = 0; i < names.size(); i++) {
+                if (names.get(i).compareTo(after68) > 0) { start68 = i; break; }
+            }
+        }
         String lastChecked68 = null;
         java.util.Set<String> liveSources = liveDlSources68();
         // v14.21 (audit-1369 L1): expected total bytes per source URL, from
@@ -332,17 +341,6 @@ public class AutoDownloadJob extends JobService {
             Prefs.autoDlSetResumeAfter(this, name);
         }
         if (lastChecked68 != null) Prefs.autoDlSetResumeAfter(this, lastChecked68);
-    }
-
-    // v13.29 (A9): first index whose name sorts AFTER `after` —
-    // the next run starts there, wrapping to 0 when `after` is
-    // the last name (or was removed and nothing sorts after it).
-    private static int startIndex68(java.util.List<String> names, String after) {
-        if (after == null || after.length() == 0) return 0;
-        for (int i = 0; i < names.size(); i++) {
-            if (names.get(i).compareTo(after) > 0) return i;
-        }
-        return 0;
     }
 
     // One favourite sayadaw: fetch + parse, seed or diff, enqueue.
