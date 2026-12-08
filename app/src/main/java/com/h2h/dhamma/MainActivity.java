@@ -2216,7 +2216,15 @@ public class MainActivity extends Activity {
         adapter = new SayadawAdapter();
         if (gridView != null) gridView.setAdapter(adapter);
         // v15.98 (slice 2254): the jump button is gone on his order — no view to bind here.
-        applyGridMode();
+        // The one grid shape he ordered: 4 photo-card columns, 12dp
+        // spacings, then a rebind. (Dead list mode removed v18.09.)
+        if (gridView != null) {
+            gridView.setNumColumns(4);
+            float density36 = getResources().getDisplayMetrics().density;
+            gridView.setHorizontalSpacing((int) (12 * density36 + 0.5f));
+            gridView.setVerticalSpacing((int) (12 * density36 + 0.5f));
+        }
+        if (adapter != null) adapter.notifyDataSetChanged();
         if (gridView != null) gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
                 if (pos < 0 || pos >= shown.size()) return;
@@ -2547,18 +2555,6 @@ public class MainActivity extends Activity {
         Fx.morph(v);
         Fx.tap(MainActivity.this);
         Fx.go(MainActivity.this, i);
-    }
-
-    // The one grid shape he ordered: 4 photo-card columns, 12dp
-    // spacings, then a rebind. (Dead list mode removed v18.09.)
-    private void applyGridMode() {
-        if (gridView != null) {
-            gridView.setNumColumns(4);
-            float density36 = getResources().getDisplayMetrics().density;
-            gridView.setHorizontalSpacing((int) (12 * density36 + 0.5f));
-            gridView.setVerticalSpacing((int) (12 * density36 + 0.5f));
-        }
-        if (adapter != null) adapter.notifyDataSetChanged();
     }
 
     // v15.98 (slice 2251): the shelf + fav-new row are gone on his order.
