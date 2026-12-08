@@ -618,7 +618,7 @@ public class DownloadedActivity extends Activity {
         lastSyncedLibQueue08 = new java.util.ArrayList<String>(q); // v12.08 snapshot
         if (changed || diskDiffers) Prefs.saveQueueLib(DownloadedActivity.this, q);
     }
-    // v12.08: LCS moved set, the Room v12.05 / Talks v12.05 helper on
+    // v12.08: LCS moved set (inlined into saveLibQueue below), the Room v12.05 / Talks v12.05 helper on
     // bare paths -- entries whose relative order changed between the
     // last-synced snapshot and the caller's list count as moved by this
     // call (plus entries new to this call, absent from the snapshot).
@@ -629,37 +629,6 @@ public class DownloadedActivity extends Activity {
     // exactly, and when it changed it is a genuine two-window
     // conflict. Runs on the main thread per save, O(n*m) on
     // queue-sized lists.
-    private java.util.Set<String> movedLibUrls08(java.util.ArrayList<String> snapshotUrls08,
-                                                 java.util.ArrayList<String> callerUrls08) {
-        java.util.Set<String> snapSet08 = new java.util.HashSet<String>(snapshotUrls08);
-        java.util.Set<String> callerSet08 = new java.util.HashSet<String>(callerUrls08);
-        java.util.ArrayList<String> a08 = new java.util.ArrayList<String>();
-        java.util.HashSet<String> seenA08 = new java.util.HashSet<String>();
-        for (String u08 : snapshotUrls08)
-            if (callerSet08.contains(u08) && seenA08.add(u08)) a08.add(u08);
-        java.util.ArrayList<String> b08 = new java.util.ArrayList<String>();
-        java.util.HashSet<String> seenB08 = new java.util.HashSet<String>();
-        for (String u08 : callerUrls08)
-            if (snapSet08.contains(u08) && seenB08.add(u08)) b08.add(u08);
-        int n08 = a08.size(), m08 = b08.size();
-        int[][] dp08 = new int[n08 + 1][m08 + 1];
-        for (int i08 = n08 - 1; i08 >= 0; i08--)
-            for (int j08 = m08 - 1; j08 >= 0; j08--)
-                dp08[i08][j08] = a08.get(i08).equals(b08.get(j08))
-                        ? dp08[i08 + 1][j08 + 1] + 1
-                        : Math.max(dp08[i08 + 1][j08], dp08[i08][j08 + 1]);
-        java.util.Set<String> lcs08 = new java.util.HashSet<String>();
-        int i08 = 0, j08 = 0;
-        while (i08 < n08 && j08 < m08) {
-            if (a08.get(i08).equals(b08.get(j08))) { lcs08.add(a08.get(i08)); i08++; j08++; }
-            else if (dp08[i08 + 1][j08] >= dp08[i08][j08 + 1]) i08++;
-            else j08++;
-        }
-        java.util.Set<String> moved08 = new java.util.HashSet<String>();
-        for (String u08 : callerUrls08) if (!snapSet08.contains(u08)) moved08.add(u08);
-        for (String u08 : b08) if (!lcs08.contains(u08)) moved08.add(u08);
-        return moved08;
-    }
 
     // v12.08: library funnel parity with Room saveQueue(keep02, adopt03)
     // (v12.02/03/05) and Talks saveTalkQueueKeepingForeign (v12.04/05).
@@ -679,8 +648,37 @@ public class DownloadedActivity extends Activity {
         // last synced snapshot against what THIS call is about to save.
         java.util.Set<String> moved08 = null;
         java.util.Set<String> callerSet08 = new java.util.HashSet<String>(q);
-        moved08 = movedLibUrls08(lastSyncedLibQueue08,
-                new java.util.ArrayList<String>(q));
+        {
+            java.util.ArrayList<String> callerUrls08 = new java.util.ArrayList<String>(q);
+            java.util.Set<String> snapSet08 = new java.util.HashSet<String>(lastSyncedLibQueue08);
+            java.util.Set<String> callerSet08m = new java.util.HashSet<String>(callerUrls08);
+            java.util.ArrayList<String> a08 = new java.util.ArrayList<String>();
+            java.util.HashSet<String> seenA08 = new java.util.HashSet<String>();
+            for (String u08 : lastSyncedLibQueue08)
+                if (callerSet08m.contains(u08) && seenA08.add(u08)) a08.add(u08);
+            java.util.ArrayList<String> b08 = new java.util.ArrayList<String>();
+            java.util.HashSet<String> seenB08 = new java.util.HashSet<String>();
+            for (String u08 : callerUrls08)
+                if (snapSet08.contains(u08) && seenB08.add(u08)) b08.add(u08);
+            int n08 = a08.size(), m08 = b08.size();
+            int[][] dp08 = new int[n08 + 1][m08 + 1];
+            for (int i08 = n08 - 1; i08 >= 0; i08--)
+                for (int j08 = m08 - 1; j08 >= 0; j08--)
+                    dp08[i08][j08] = a08.get(i08).equals(b08.get(j08))
+                            ? dp08[i08 + 1][j08 + 1] + 1
+                            : Math.max(dp08[i08 + 1][j08], dp08[i08][j08 + 1]);
+            java.util.Set<String> lcs08 = new java.util.HashSet<String>();
+            int i08 = 0, j08 = 0;
+            while (i08 < n08 && j08 < m08) {
+                if (a08.get(i08).equals(b08.get(j08))) { lcs08.add(a08.get(i08)); i08++; j08++; }
+                else if (dp08[i08 + 1][j08] >= dp08[i08][j08 + 1]) i08++;
+                else j08++;
+            }
+            java.util.Set<String> movedSet08 = new java.util.HashSet<String>();
+            for (String u08 : callerUrls08) if (!snapSet08.contains(u08)) movedSet08.add(u08);
+            for (String u08 : b08) if (!lcs08.contains(u08)) movedSet08.add(u08);
+            moved08 = movedSet08;
+        }
         // v12.08: (1) re-read prefs and drop entries the other window
         // already popped -- the v12.00 audit's slice-B NOTE-2, now in
         // the library funnel: two DownloadedActivity instances can be
