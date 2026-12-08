@@ -1345,8 +1345,8 @@ public class RoomActivity extends Activity {
     // notification/sleep stop the poll clears currentIndex only on its next tick, so
     // until then the Room still shows the stopped talk; starting talk 0 was a
     // wrong-talk tap in that window (and on return before the first tick). A valid
-    // index plays from its saved spot on a plain Play tap (the error-retry rule) or
-    // from 0 on a restart long-press; no index yet keeps the old first-talk start
+    // index plays from its saved spot on a plain Play tap (the error-retry rule);
+    // no index yet keeps the old first-talk start
     // from 0. Empty list keeps the "no talks" toast.
     // v11.90: the post-tick window the v11.81 fix never covered — one 500ms tick
     // after a notification/sleep stop the poll clears currentIndex to -1, so the
@@ -1354,15 +1354,15 @@ public class RoomActivity extends Activity {
     // discarding the stopped talk entirely. With no valid index, fall back to the
     // stopped talk itself (the saved last-talk URL, gated on this Room's page so
     // another sayadaw's last talk never anchors here) when it is in this list;
-    // only when it is not found does the first talk play. Restart (-1, see
-    // playIndex) still starts from 0; a plain tap resumes the saved spot.
-    private void playShownOrFirst81(boolean restart) {
+    // only when it is not found does the first talk play; a plain tap
+    // resumes the saved spot.
+    private void playShownOrFirst81() {
         if (talks.isEmpty()) {
             Toast.makeText(this, Lang.t(this, "no_talk_yet"), Toast.LENGTH_SHORT).show();
             return;
         }
         if (currentIndex >= 0 && currentIndex < talks.size())
-            playIndex(currentIndex, restart ? -1 : savedPosFor(talks.get(currentIndex).url));
+            playIndex(currentIndex, savedPosFor(talks.get(currentIndex).url));
         else {
             int anchor = -1;
             try {
@@ -1372,9 +1372,9 @@ public class RoomActivity extends Activity {
                 if (lastUrl.length() > 0 && lastPage.equals(pageUrl)) anchor = talkIndexForUrl(lastUrl);
             } catch (Exception ignored) {}
             if (anchor >= 0)
-                playIndex(anchor, restart ? -1 : savedPosFor(talks.get(anchor).url));
+                playIndex(anchor, savedPosFor(talks.get(anchor).url));
             else
-                playIndex(0, restart ? -1 : 0);
+                playIndex(0, 0);
         }
     }
 
@@ -7863,11 +7863,11 @@ if (snd68 >= 0) currentIndex = snd68;
                 // currentIndex only on its next tick, so until then the Room still shows
                 // the stopped talk and talk 0 was a wrong-talk tap in that window.
                 if (service == null) {
-                    playShownOrFirst81(false);
+                    playShownOrFirst81();
                     return;
                 }
                 if (!service.hasTrack()) {
-                    playShownOrFirst81(false);
+                    playShownOrFirst81();
                     return;
                 }
                 // v1.58: a failed stream leaves a dead player — toggle
@@ -10502,8 +10502,8 @@ if (snd61 >= 0) currentIndex = snd61;
         // an explicit seek passed in by a caller is never overridden.
         // Placed before the gate check so a data-gate question
         // carries the resumed position through to the stream choice.
-        // v11.90: explicit-restart sentinel (-1, from playShownOrFirst81(true) and the
-        // repeat-one fallback below) — a restart long-press must start from 0, but the
+        // v11.90: explicit-restart sentinel (-1, from the repeat-one fallback
+        // below) — a restart must start from 0, but the
         // old 0 was re-injected with the saved position here, so a half-heard talk
         // "restarted" mid-talk. Clear this talk's saved spots (per-talk map, both
         // forms, plus the global spot when it names this talk) so a later resume
