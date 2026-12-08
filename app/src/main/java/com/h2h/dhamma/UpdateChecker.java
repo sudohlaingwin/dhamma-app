@@ -65,7 +65,7 @@ public class UpdateChecker {
     // is asked again then.
     private static String skippedTag = null;
     private static boolean downloading = false;
-    // v13.50 (F2): set by onSkipButton so a stalled download ends promptly
+    // v13.50 (F2): set by the skip handler so a stalled download ends promptly
     // instead of burning all 3 attempts after the user already bailed.
     private static volatile boolean downloadCancel = false;
     private static int lastProgress = -1;
@@ -87,7 +87,7 @@ public class UpdateChecker {
     // onResume re-fire below must not re-open it after the user
     // cancelled it and came back. Reset per download cycle in
     // startDownload (a re-download in a second rotation gap
-    // re-fires too); no reset in onSkipButton — the skip clears
+    // re-fires too); no reset in the skip handler — the skip clears
     // pendingUrl, so the re-fire branch is unreachable until the
     // next download cycle resets the flag anyway.
     private static boolean installerFired = false;
@@ -459,7 +459,24 @@ public class UpdateChecker {
             blockSkip.setText(Lang.t(activity, "upd_skip"));
             blockSkip.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    onSkipButton(activity);
+                    // v13.10 (F2): the escape hatch. The user keeps
+                    // this version for the rest of this process —
+                    // skippedTag stops the once-a-minute onResume
+                    // re-check from re-blocking, and the next cold
+                    // start (statics reset) asks again. Never deletes
+                    // the downloaded file. v13.50 (F2): stop the
+                    // download thread as well as the dialog — the
+                    // completion block leaves no stale failure behind.
+                    downloadCancel = true;
+                    Fx.tap(activity);
+                    skippedTag = pendingName;
+                    pendingUrl = null;
+                    pendingName = null;
+                    pendingSize = -1;
+                    downloadedFile = null;
+                    downloadFailed = false;
+                    waitingForPermission = false;
+                    dismissBlock();
                 }
             });
         }
@@ -522,25 +539,6 @@ public class UpdateChecker {
             return;
         }
         startDownload(activity);
-    }
-
-    // v13.10 (F2): the escape hatch. The user keeps this version for
-    // the rest of this process — skippedTag stops the once-a-minute
-    // onResume re-check from re-blocking, and the next cold start
-    // (statics reset) asks again. Never deletes the downloaded file.
-    private static void onSkipButton(Activity activity) {
-        // v13.50 (F2): stop the download thread as well as the dialog — the
-        // completion block below leaves no stale failure behind for it.
-        downloadCancel = true;
-        Fx.tap(activity);
-        skippedTag = pendingName;
-        pendingUrl = null;
-        pendingName = null;
-        pendingSize = -1;
-        downloadedFile = null;
-        downloadFailed = false;
-        waitingForPermission = false;
-        dismissBlock();
     }
 
     private static boolean canInstall(Context ctx) {
@@ -824,7 +822,7 @@ public class UpdateChecker {
             // v13.50 (F2): the escape stays available while downloading — a
             // stalled download IS stuck, so the v13.10 rationale ("the escape
             // appears only once the update is actually stuck") now covers it.
-            // onSkipButton cancels the download as well as dismissing.
+            // the skip handler cancels the download as well as dismissing.
             showGateSkip40();
         } else if (downloadFailed) {
             showGateBar40();
