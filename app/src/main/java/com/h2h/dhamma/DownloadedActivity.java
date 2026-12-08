@@ -201,25 +201,6 @@ public class DownloadedActivity extends Activity {
     private java.util.Map<String, String> libSayadawMap =
             new java.util.HashMap<String, String>();
 
-    // Search hint, read fresh from Lang on every call so a
-    // v9.91: the filter-prefix hint used to replay a base text
-    // captured ONCE on first use (stripping a stale prefix if a
-    // previous call already set one) — so a language picked in
-    // Settings while this screen sat in the back stack left the
-    // hint in the OLD language on every later loadList, while
-    // applyTheme refreshed the subtitle/buttons/empty text from
-    // Lang on return. The base is now read fresh from Lang on
-    // every call, like Main's refreshFavHint: the Burmese base
-    // is the same Lang string onCreate already set, so Burmese
-    // display is byte-identical, and the capture (plus its dead
-    // Burmese "အသစ် " legacy branch) is gone. A null field
-    // (before onCreate assigns it) simply no-ops — the flag's
-    // own guard in loadList runs after the field exists.
-    private void refreshDlFavHint() {
-        if (dlSearchField == null) return;
-        dlSearchField.setHint(Lang.t(DownloadedActivity.this, "dl_search_hint"));
-    }
-
     private void refreshLibMarkCache() {
         libFavFiles = new java.util.HashSet<String>();
         libListenedFiles = new java.util.HashSet<String>();
@@ -5877,7 +5858,7 @@ public class DownloadedActivity extends Activity {
                     : new java.util.HashSet<String>(played45);
         } catch (Exception ignored) {}
         refreshLibQueueCache(); // v4.57: prune the hand queue against the fresh shelf, same load point as the ★/✓ marks.
-        refreshDlFavHint();
+        if (dlSearchField != null) dlSearchField.setHint(Lang.t(DownloadedActivity.this, "dl_search_hint"));
         // v11.89: refresh the in-progress count on this load, not only on the
         // 1s tick — the empty view below reads dlProgCount, so a fresh open
         // onto an in-progress download used to say "nothing downloaded yet"
