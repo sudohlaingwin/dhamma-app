@@ -9725,38 +9725,6 @@ if (snd61 >= 0) currentIndex = snd61;
                 QueueHeadMinute.minuteFor(queueUrls, talks.get(nx).url));
     }
 
-    // v12.10: the DownloadManager id of a live job downloading this URL, or -1 — for the
-    // gate dialog's already-queued branch, which enqueues nothing and so has no fresh
-    // id to bind: the in-flight job is the awaited download, so binding its id lets the
-    // landing still re-fire. Same query shape as refreshDownloadedSet's live-job scan.
-    private long liveDownloadIdFor(String url) {
-        try {
-            android.app.DownloadManager dm = (android.app.DownloadManager)
-                    getSystemService(Context.DOWNLOAD_SERVICE);
-            if (dm == null || url == null) return -1;
-            android.database.Cursor c = dm.query(new android.app.DownloadManager.Query());
-            if (c == null) return -1;
-            try {
-                int stCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_STATUS);
-                int srcCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_URI);
-                int idCol = c.getColumnIndex(android.app.DownloadManager.COLUMN_ID);
-                while (c.moveToNext()) {
-                    int st = stCol >= 0 ? c.getInt(stCol) : -1;
-                    if (st != android.app.DownloadManager.STATUS_RUNNING
-                            && st != android.app.DownloadManager.STATUS_PAUSED
-                            && st != android.app.DownloadManager.STATUS_PENDING) continue;
-                    String src = srcCol >= 0 ? c.getString(srcCol) : null;
-                    // v13.60 (F954-B1): the DM job's source is the
-                    // transport form (http on a TLS-broken launch) —
-                    // identity compare, or the deferred advance never
-                    // re-fires for strip/auto-enqueued jobs.
-                    if (SiteHttp.sameTalk(url, src)) return idCol >= 0 ? c.getLong(idCol) : -1;
-                }
-            } finally { c.close(); }
-        } catch (Exception ignored) {}
-        return -1;
-    }
-
     // v12.19: abandon a pending gate question whose talk the listener
     // moved past — a fresh play of a different talk (playIndex below)
     // or a background advance the poll notices (the service moved on
@@ -10055,7 +10023,7 @@ if (snd61 >= 0) currentIndex = snd61;
                                             if (alreadyQueued73) {
                                                 // v13.57 (audit-1371 F2): the queued job may already
                                                 // have LANDED — a finished job yields no live id
-                                                // (liveDownloadIdFor counts RUNNING/PAUSED/PENDING
+                                                // (the live-id scan below counts RUNNING/PAUSED/PENDING
                                                 // only), so the bind below never fired and the
                                                 // deferred advance died silently behind the
                                                 // "already queued" toast: no later completion event
@@ -10107,7 +10075,31 @@ if (snd61 >= 0) currentIndex = snd61;
                                                 // v12.10: the queued job IS the awaited download when this talk
                                                 // is the deferred advance — bind its live id so the landing
                                                 // still re-fires (no fresh enqueue, so no fresh id exists).
-                                                long liveId10 = liveDownloadIdFor(t.url);
+                                                long liveId10 = -1;
+                                                try {
+                                                    android.app.DownloadManager dm10 = (android.app.DownloadManager)
+                                                            getSystemService(Context.DOWNLOAD_SERVICE);
+                                                    if (dm10 != null && t.url != null) {
+                                                        android.database.Cursor c10 = dm10.query(new android.app.DownloadManager.Query());
+                                                        if (c10 != null) {
+                                                            try {
+                                                                int stCol10 = c10.getColumnIndex(android.app.DownloadManager.COLUMN_STATUS);
+                                                                int srcCol10 = c10.getColumnIndex(android.app.DownloadManager.COLUMN_URI);
+                                                                int idCol10 = c10.getColumnIndex(android.app.DownloadManager.COLUMN_ID);
+                                                                while (c10.moveToNext()) {
+                                                                    int st10 = stCol10 >= 0 ? c10.getInt(stCol10) : -1;
+                                                                    if (st10 != android.app.DownloadManager.STATUS_RUNNING
+                                                                            && st10 != android.app.DownloadManager.STATUS_PAUSED
+                                                                            && st10 != android.app.DownloadManager.STATUS_PENDING) continue;
+                                                                    String src10 = srcCol10 >= 0 ? c10.getString(srcCol10) : null;
+                                                                    // v13.60 (F954-B1): identity compare — the DM job's
+                                                                    // source is the transport form (http on a TLS-broken launch).
+                                                                    if (SiteHttp.sameTalk(t.url, src10)) { liveId10 = idCol10 >= 0 ? c10.getLong(idCol10) : -1; break; }
+                                                                }
+                                                            } finally { c10.close(); }
+                                                        }
+                                                    }
+                                                } catch (Exception ignored) {}
                                                 if (liveId10 >= 0) AudioService.awaitAdvanceBind(RoomActivity.this, t.url, liveId10);
                                                 android.widget.Toast.makeText(RoomActivity.this,
                                                         Lang.t(RoomActivity.this, "dl_already_queued"), android.widget.Toast.LENGTH_LONG).show();
