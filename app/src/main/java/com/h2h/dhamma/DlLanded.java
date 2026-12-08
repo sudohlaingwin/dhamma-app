@@ -18,7 +18,7 @@ package com.h2h.dhamma;
 // The shared definition: a non-empty file (length() > 0) under
 // Downloads/Dhamma that belongs to this URL - the dlMap name for the
 // URL, or one of its filename candidates (raw basename, stripped,
-// %XX-decoded, stripped + ".mp3", the Room fileNameCandidates order)
+// %XX-decoded, stripped + ".mp3", the Room candidate order)
 // where a candidate counts only when no OTHER URL's dlMap entry
 // claims that name - and never a live download's destination.
 // The mapped branch trusts dlMap, like Room/Talks always did - no
@@ -98,7 +98,30 @@ public final class DlLanded {
                 java.io.File f = new java.io.File(dir, mapped);
                 if (f.isFile() && f.length() > 0) return mapped;
             }
-            for (String name : fileNameCandidates(url)) {
+            // Filename candidates, verbatim order: raw basename,
+            // stripped, %XX-decoded, stripped + ".mp3" when it
+            // lacks .mp3.
+            String base = url.substring(url.lastIndexOf('/') + 1);
+            String stripped = base;
+            int q = stripped.indexOf('?');
+            if (q >= 0) stripped = stripped.substring(0, q);
+            int h = stripped.indexOf('#');
+            if (h >= 0) stripped = stripped.substring(0, h);
+            String decoded = stripped;
+            try {
+                decoded = java.net.URLDecoder.decode(stripped.replace("+", "%2B"), "UTF-8");
+            } catch (Exception ignored) {}
+            String dest16 = null;
+            if (stripped.length() > 0 && !stripped.toLowerCase().endsWith(".mp3"))
+                dest16 = stripped + ".mp3";
+            String[] candidates;
+            if (decoded.equals(stripped) && stripped.equals(base))
+                candidates = dest16 == null ? new String[]{base} : new String[]{base, dest16};
+            else if (decoded.equals(stripped))
+                candidates = dest16 == null ? new String[]{base, stripped} : new String[]{base, stripped, dest16};
+            else
+                candidates = dest16 == null ? new String[]{base, stripped, decoded} : new String[]{base, stripped, decoded, dest16};
+            for (String name : candidates) {
                 if (name == null || name.length() == 0) continue;
                 if (name.equals(mapped)) continue;
                 if (excluded.contains(name)) continue;
@@ -159,26 +182,4 @@ public final class DlLanded {
         return null;
     }
 
-    // Room fileNameCandidates, verbatim order: raw basename, stripped,
-    // %XX-decoded, stripped + ".mp3" when it lacks .mp3.
-    private static String[] fileNameCandidates(String url) {
-        String base = url.substring(url.lastIndexOf('/') + 1);
-        String stripped = base;
-        int q = stripped.indexOf('?');
-        if (q >= 0) stripped = stripped.substring(0, q);
-        int h = stripped.indexOf('#');
-        if (h >= 0) stripped = stripped.substring(0, h);
-        String decoded = stripped;
-        try {
-            decoded = java.net.URLDecoder.decode(stripped.replace("+", "%2B"), "UTF-8");
-        } catch (Exception ignored) {}
-        String dest16 = null;
-        if (stripped.length() > 0 && !stripped.toLowerCase().endsWith(".mp3"))
-            dest16 = stripped + ".mp3";
-        if (decoded.equals(stripped) && stripped.equals(base))
-            return dest16 == null ? new String[]{base} : new String[]{base, dest16};
-        if (decoded.equals(stripped))
-            return dest16 == null ? new String[]{base, stripped} : new String[]{base, stripped, dest16};
-        return dest16 == null ? new String[]{base, stripped, decoded} : new String[]{base, stripped, decoded, dest16};
-    }
 }
