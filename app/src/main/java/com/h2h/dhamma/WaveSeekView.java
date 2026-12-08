@@ -919,6 +919,4 @@ public class WaveSeekView extends View {
         }
         return super.onTouchEvent(e);
     }
-
-    @Override public boolean performClick() { return super.performClick(); }
 }
