@@ -583,11 +583,6 @@ public class WaveSeekView extends View {
         if (np != progress) { progress = np; invalidate(); }
     }
 
-    private float barHeight(int i) {
-        double f = Math.abs(Math.sin(i * 1.7) * 0.6 + Math.sin(i * 0.43) * 0.4);
-        return (float) (0.18 + 0.82 * f);
-    }
-
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         int w = getWidth(), h = getHeight();
@@ -613,7 +608,8 @@ public class WaveSeekView extends View {
         for (int i = 0; i < BARS; i++) {
             float ripple = (playing || rippleStarted)
                     ? (float) (1.0 + 0.10 * rippleAmp * Math.sin(phase + i * 0.55)) : 1f; // v3.15: ramped amplitude, 0 before first play
-            float bh = h * barHeight(i) * swell * ripple;
+            double f = Math.abs(Math.sin(i * 1.7) * 0.6 + Math.sin(i * 0.43) * 0.4);
+            float bh = h * (float) (0.18 + 0.82 * f) * swell * ripple;
             if (bh > h) bh = h;
             float left = i * (bw + gap);
             float top = (h - bh) / 2f;
