@@ -1523,17 +1523,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         dlg.show();
     }
 
-    // v15.44 (slice 1935): the chosen photo's theme name for the
-    // picker row's value (null when no photo is fixed or the
-    // mapping cannot name it — the row then shows the random word).
-    private String altarPhotoName35() {
-        int fixed35 = Prefs.altarPhoto(this);
-        if (!AltarPick.isFixed(fixed35)) return null;
-        String[] names35 = new String[RoomView.THEMES.length];
-        for (int i = 0; i < names35.length; i++) names35[i] = RoomView.THEMES[i].name;
-        return AltarPick.nameForPhoto(names35, fixed35);
-    }
-
     // v15.46 (slice 1947): the auto-download scope picker — a
     // multi-choice dialog of the star favourites, current scope
     // checked (all of them while nothing is chosen). Each tap
@@ -3498,7 +3487,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // v15.44 (slice 1935): the altar row's value — the
         // chosen photo's theme name, or the random word while
         // no photo is fixed.
-        if (altarValue != null) { String n35 = altarPhotoName35(); setValueText3021(altarValue, n35 == null ? Lang.t(this, "altar_random") : n35, 4); altarValue.setTextColor(muted); altarValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); } // v16.71 (slice 3021, D2)
+        if (altarValue != null) { int fixed35 = Prefs.altarPhoto(this); String n35 = null; if (AltarPick.isFixed(fixed35)) { String[] names35 = new String[RoomView.THEMES.length]; for (int i = 0; i < names35.length; i++) names35[i] = RoomView.THEMES[i].name; n35 = AltarPick.nameForPhoto(names35, fixed35); } setValueText3021(altarValue, n35 == null ? Lang.t(this, "altar_random") : n35, 4); altarValue.setTextColor(muted); altarValue.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, btn); } // v16.71 (slice 3021, D2)
         // v16.50 (slice 2815, D3): the altar row shows the fixed
         // shrine photo itself, not just its name -- the picker's
         // own cached thumbnail (slice 2798), so no second decode.
