@@ -11433,32 +11433,6 @@ if (snd61 >= 0) currentIndex = snd61;
         return title.replaceAll("\\s+", " ").trim();
     }
 
-    // v1.81: %XX-decode a filename for use as a fallback title —
-    // only %XX sequences are touched, so a literal '+' stays '+'
-    // (URLDecoder would wrongly turn it into a space).
-    private static String decodePct(String s) {
-        int q = s.indexOf('?');
-        if (q >= 0) s = s.substring(0, q);
-        try {
-            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-            for (int i = 0; i < s.length();) {
-                char c = s.charAt(i);
-                if (c == '%' && i + 2 < s.length()) {
-                    int hi = Character.digit(s.charAt(i + 1), 16);
-                    int lo = Character.digit(s.charAt(i + 2), 16);
-                    if (hi >= 0 && lo >= 0) {
-                        baos.write(hi * 16 + lo);
-                        i += 3;
-                        continue;
-                    }
-                }
-                baos.write(String.valueOf(c).getBytes("UTF-8"));
-                i++;
-            }
-            return new String(baos.toByteArray(), "UTF-8");
-        } catch (Exception ignored) { return s; }
-    }
-
     // v2.78: premium retry fade-out — the mirror of the v2.61
     // failure fade-in. The Room retry used to snap GONE the instant
     // a new load started (a retry tap or a sayadaw switch), a hard
@@ -11619,7 +11593,32 @@ if (snd61 >= 0) currentIndex = snd61;
                         // v1.81: same fallback-title fix as the Talks
                         // chooser — decode %XX so a text-less link
                         // reads as a name, not a raw filename.
-                        if (title.length() == 0) title = decodePct(href.substring(href.lastIndexOf('/') + 1));
+                        if (title.length() == 0) {
+                            // v18.88 cleanup: former single-caller %XX helper
+                            // inlined — decode the filename as fallback title;
+                            // only %XX touched, literal '+' stays '+'.
+                            String pctS88 = href.substring(href.lastIndexOf('/') + 1);
+                            int pctQ88 = pctS88.indexOf('?');
+                            if (pctQ88 >= 0) pctS88 = pctS88.substring(0, pctQ88);
+                            try {
+                                java.io.ByteArrayOutputStream baos88 = new java.io.ByteArrayOutputStream();
+                                for (int i88 = 0; i88 < pctS88.length();) {
+                                    char c88 = pctS88.charAt(i88);
+                                    if (c88 == '%' && i88 + 2 < pctS88.length()) {
+                                        int hi88 = Character.digit(pctS88.charAt(i88 + 1), 16);
+                                        int lo88 = Character.digit(pctS88.charAt(i88 + 2), 16);
+                                        if (hi88 >= 0 && lo88 >= 0) {
+                                            baos88.write(hi88 * 16 + lo88);
+                                            i88 += 3;
+                                            continue;
+                                        }
+                                    }
+                                    baos88.write(String.valueOf(c88).getBytes("UTF-8"));
+                                    i88++;
+                                }
+                                title = new String(baos88.toByteArray(), "UTF-8");
+                            } catch (Exception ignored88) { title = pctS88; }
+                        }
                         // v1.78: same bad-link class as the Talks
                         // chooser — one illegal href threw out of
                         // this loop into the outer catch and failed
