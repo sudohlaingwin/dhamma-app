@@ -102,7 +102,16 @@ public final class DlLanded {
                 if (name == null || name.length() == 0) continue;
                 if (name.equals(mapped)) continue;
                 if (excluded.contains(name)) continue;
-                if (isClaimedByOther(map, name, url)) continue;
+                boolean claimedByOther = false;
+                try {
+                    String self = SiteHttp.identityUrl(url);
+                    java.util.Iterator<String> keys = map.keys();
+                    while (keys.hasNext()) {
+                        String k = keys.next();
+                        if (!SiteHttp.identityUrl(k).equals(self) && name.equals(map.optString(k, ""))) { claimedByOther = true; break; }
+                    }
+                } catch (Exception ignored) {}
+                if (claimedByOther) continue;
                 java.io.File f = new java.io.File(dir, name);
                 if (f.isFile() && f.length() > 0) return name;
             }
@@ -148,19 +157,6 @@ public final class DlLanded {
         String down = SiteHttp.downgrade(url);
         if (down != null && !down.equals(url) && map.containsKey(down)) return map.get(down);
         return null;
-    }
-
-    // Room fileClaimedByOther shape, over the already-read map.
-    private static boolean isClaimedByOther(org.json.JSONObject map, String filename, String url) {
-        try {
-            String self = SiteHttp.identityUrl(url);
-            java.util.Iterator<String> keys = map.keys();
-            while (keys.hasNext()) {
-                String k = keys.next();
-                if (!SiteHttp.identityUrl(k).equals(self) && filename.equals(map.optString(k, ""))) return true;
-            }
-        } catch (Exception ignored) {}
-        return false;
     }
 
     // Room fileNameCandidates, verbatim order: raw basename, stripped,
