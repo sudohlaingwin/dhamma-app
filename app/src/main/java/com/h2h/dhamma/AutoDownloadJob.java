@@ -233,7 +233,7 @@ public class AutoDownloadJob extends JobService {
         // through the same empty guard below.
         java.util.Set<String> favs = new java.util.HashSet<String>(
                 AutoDlScope.scope(Prefs.favNames(this), Prefs.autoDlChosen(this)));
-        if (favs == null || favs.isEmpty()) return;
+        if (favs.isEmpty()) return;
         // Stable order, so the 20-per-run cap always favours the
         // same sayadaws instead of HashSet order.
         java.util.List<String> names =
