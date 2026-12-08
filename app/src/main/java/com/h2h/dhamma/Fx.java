@@ -1616,7 +1616,6 @@ public class Fx {
 
     // v16.13 (slice 2399, D3): every non-overlapping occurrence of needle in hay, as start offsets — null when none. One pass, no regex (a query with regex metacharacters must match literally, never throw).
     private static java.util.ArrayList<Integer> highlightIdx(String hay, String needle) {
-        if (hay == null || needle == null || needle.length() == 0) return null;
         java.util.ArrayList<Integer> out = null;
         int from = 0;
         while (true) {
