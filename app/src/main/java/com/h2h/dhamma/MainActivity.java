@@ -2557,14 +2557,14 @@ public class MainActivity extends Activity {
         Fx.go(MainActivity.this, i);
     }
 
-    // v15.44 (slice 1936): the grid's shape for the current mode
-    // v15.98 (slice 2249): columns + spacings from the pure core for the one grid shape, then a rebind — the grid is always photo cards now.
+    // The one grid shape he ordered: 4 photo-card columns, 12dp
+    // spacings, then a rebind. (Dead list mode removed v18.09.)
     private void applyGridMode() {
         if (gridView != null) {
-            gridView.setNumColumns(GridViewMode.columns(false));
+            gridView.setNumColumns(4);
             float density36 = getResources().getDisplayMetrics().density;
-            gridView.setHorizontalSpacing((int) (GridViewMode.hSpacingDp(false) * density36 + 0.5f));
-            gridView.setVerticalSpacing((int) (GridViewMode.vSpacingDp(false) * density36 + 0.5f));
+            gridView.setHorizontalSpacing((int) (12 * density36 + 0.5f));
+            gridView.setVerticalSpacing((int) (12 * density36 + 0.5f));
         }
         if (adapter != null) adapter.notifyDataSetChanged();
     }
@@ -3244,8 +3244,8 @@ public class MainActivity extends Activity {
 
     private class SayadawAdapter extends BaseAdapter {
         // v15.98 (slice 2249): one row layout — photo cards only.
-        @Override public int getViewTypeCount() { return GridViewMode.TYPE_COUNT; }
-        @Override public int getItemViewType(int pos) { return GridViewMode.viewType(false); }
+        @Override public int getViewTypeCount() { return 1; }
+        @Override public int getItemViewType(int pos) { return 0; }
         @Override public int getCount() { return shown.size(); }
         @Override public Object getItem(int p) { return shown.get(p); }
         @Override public long getItemId(int p) { return p; }
@@ -3373,7 +3373,7 @@ public class MainActivity extends Activity {
             // sounding state.
             if (nameView != null) Fx.crossfadeTextColor(nameView, gridPlaying ? Color.parseColor("#C9A227")
                     : (night ? Color.parseColor("#FFF6E0") : Color.parseColor("#3B2314")));
-            if (nameView != null) nameView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, GridViewMode.nameSizeSp(false, cachedNameSize));
+            if (nameView != null) nameView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, cachedNameSize);
             if (nameView != null) nameView.setAlpha(1f); // v17.34 cleanup: sounding name is static gold, no pulse
             String g = s.group == null ? "" : s.group;
             // v1.92: the tap guard below already refuses a literal
@@ -3384,7 +3384,7 @@ public class MainActivity extends Activity {
             TextView groupView = v.findViewById(R.id.group);
             if (groupView != null) groupView.setText(g); // v17.37 cleanup: card count marks removed
             if (groupView != null) groupView.setTextColor(night ? Color.parseColor("#C9BBA3") : Color.parseColor("#7A6A58"));
-            if (groupView != null) groupView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, GridViewMode.groupSizeSp(false, cachedGroupSize));
+            if (groupView != null) groupView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, cachedGroupSize);
             // v2.07: staggered grid entrance — portraits fade + grow
             // in one after another, cascading across the grid.
             v.clearAnimation(); // v17.32 cleanup: entrance cascade removed
