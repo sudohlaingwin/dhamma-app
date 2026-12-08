@@ -9338,15 +9338,11 @@ if (snd61 >= 0) currentIndex = snd61;
         if (eff69 >= 0 && eff69 < talks.size()) return (eff69 + 1) % talks.size();
         return 0;
     }
-    // v15.66 (slice 2054): the minute the queued head for this talk must start at — the QueueHeadMinute core over this Room's queue. -1 = no minute (no line, a v1/v2 line, a corrupt line), so the caller falls back to the saved spot. Guards the index: peek can return -1.
-    private int queueHeadMinute54(int idx) {
-        if (idx < 0 || idx >= talks.size()) return -1;
-        return QueueHeadMinute.minuteFor(queueUrls, talks.get(idx).url);
-    }
-    // v15.66 (slice 2054): the queue-head pop with the minute — every foreground pop site funnels here: the picked index plays at its head line's minute when it carries one, else at the saved spot (playIndex's seekMs 0). The minute rides the seek argument only — talkPos is never written. playIndex's ahead-drop still drops the played line exactly once, on real play only, so a gated head stays queued through a cancel exactly as before.
+    // v15.66 (slice 2054): the queue-head pop with the minute — every foreground pop site funnels here: the picked index plays at its head line's minute when it carries one, else at the saved spot (playIndex's seekMs 0). The minute rides the seek argument only — talkPos is never written. playIndex's ahead-drop still drops the played line exactly once, on real play only, so a gated head stays queued through a cancel exactly as before. The minute is the QueueHeadMinute core over this Room's queue; -1 = no minute (no line, a v1/v2 line, a corrupt line), so the caller falls back to the saved spot. Guards the index: peek can return -1.
     private void playNextWithMinute54() {
         int nx = consumeNextIndex();
-        int m = queueHeadMinute54(nx);
+        int m = (nx < 0 || nx >= talks.size()) ? -1
+                : QueueHeadMinute.minuteFor(queueUrls, talks.get(nx).url);
         playIndex(nx, m >= 0 ? m : 0);
     }
     // v11.81: PEEK-ONLY now — the pop used to run here, BEFORE playIndex's bind check,
