@@ -8131,7 +8131,7 @@ if (snd61 >= 0) currentIndex = snd61;
                     }
                     // v15.49 (slice 1961): bookmark verbs — premium backlog #1 (v12.64) built the store, the wave pins and the list dialog, but the clock-row add/list buttons were removed (2026-10-31–11-02) and onBookmarkAdd / showBookmarkList have had no caller since, so a listener could see pins but never add a mark or open the list. They return here on the sanctioned surface — the sounding row's long-press dialog (v11.71 shape), NOT a clock-row button, NOT a header button, no new view. "Mark this minute" only while a track sounds with a real duration and a position past 0:00 (the onBookmarkAdd guard verbatim, so the offer never promises what the tap refuses); "Bookmarks" only while this talk already has marks (otherwise the dialog would only toast bm_none). Both dispatch re-check at tap time (onBookmarkAdd / showBookmarkList read fresh), so a track change while the dialog sits open stays safe.
                     if (service != null && BookmarkMenu.offerAdd(service.getDuration(), service.getEffectivePosition())) { sOpts.add(Lang.t(RoomActivity.this, "bm_add")); sKeys.add("bm_add"); }
-                    if (BookmarkMenu.offerList(Prefs.bookmarkListBoth(RoomActivity.this, st.url).size())) { sOpts.add(Lang.t(RoomActivity.this, "bm_list")); sKeys.add("bm_list"); }
+                    if (!Prefs.bookmarkListBoth(RoomActivity.this, st.url).isEmpty()) { sOpts.add(Lang.t(RoomActivity.this, "bm_list")); sKeys.add("bm_list"); }
                     final String[] sOptArr = sOpts.toArray(new String[0]);
                     final String[] sKeyArr = sKeys.toArray(new String[0]);
                     Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)

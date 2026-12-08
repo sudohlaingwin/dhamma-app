@@ -23,9 +23,4 @@ public class BookmarkMenu {
         return durMs > 0 && posMs > 0;
     }
 
-    // The list dialog only opens while the sounding talk already
-    // has marks — with none it would only toast bm_none.
-    public static boolean offerList(int markCount) {
-        return markCount > 0;
-    }
 }
