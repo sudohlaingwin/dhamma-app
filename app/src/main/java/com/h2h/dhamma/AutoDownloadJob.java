@@ -438,7 +438,18 @@ public class AutoDownloadJob extends JobService {
         // entry and are untouched; a talk deleted in-app has none
         // either (delete prunes dlMap), so an intentional delete is
         // never re-offered.
-        java.util.Set<String> dlMapKeys = dlMapKeys68();
+        // v13.71 (audit-1367 F2 repair): the URLs this app has ever
+        // enqueued (dlMap keys), read once per sayadaw check — the
+        // discriminator between "seeded, never enqueued" (no entry)
+        // and "enqueued once, never landed" (entry, no file).
+        java.util.Set<String> dlMapKeys = new java.util.HashSet<String>();
+        try {
+            org.json.JSONObject map68 = new org.json.JSONObject(
+                    getSharedPreferences("dhamma", MODE_PRIVATE)
+                            .getString("dlMap", "{}"));
+            java.util.Iterator<String> keys68 = map68.keys();
+            while (keys68.hasNext()) dlMapKeys.add(keys68.next());
+        } catch (Exception ignored) {}
         java.util.List<String> stuck = new java.util.ArrayList<String>();
         for (String u : fresh) {
             if (known.contains(u) && !skip.contains(u)
@@ -758,22 +769,6 @@ public class AutoDownloadJob extends JobService {
             }
         } catch (Exception ignored) {}
         return false;
-    }
-
-    // v13.71 (audit-1367 F2 repair): the URLs this app has ever
-    // enqueued (dlMap keys), read once per sayadaw check — the
-    // discriminator between "seeded, never enqueued" (no entry)
-    // and "enqueued once, never landed" (entry, no file).
-    private java.util.Set<String> dlMapKeys68() {
-        java.util.Set<String> out = new java.util.HashSet<String>();
-        try {
-            org.json.JSONObject map = new org.json.JSONObject(
-                    getSharedPreferences("dhamma", MODE_PRIVATE)
-                            .getString("dlMap", "{}"));
-            java.util.Iterator<String> keys = map.keys();
-            while (keys.hasNext()) out.add(keys.next());
-        } catch (Exception ignored) {}
-        return out;
     }
 
     // Candidate basenames for a URL — the chooser's isTalkDownloaded
