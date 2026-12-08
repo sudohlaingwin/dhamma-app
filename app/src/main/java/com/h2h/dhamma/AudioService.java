@@ -5569,8 +5569,29 @@ public class AudioService extends Service {
                 // so a later duplicate link with a real title can replace it
                 // (the Room loader's v12.87 rule, mirrored here).
                 boolean titleFallback13 = title13.length() == 0;
-                if (title13.length() == 0)
-                    title13 = decodePct13(href13.substring(href13.lastIndexOf('/') + 1));
+                if (title13.length() == 0) {
+                    String s13 = href13.substring(href13.lastIndexOf('/') + 1);
+                    int q13 = s13.indexOf('?');
+                    if (q13 >= 0) s13 = s13.substring(0, q13);
+                    try {
+                        java.io.ByteArrayOutputStream baos13 = new java.io.ByteArrayOutputStream();
+                        for (int i13 = 0; i13 < s13.length();) {
+                            char c13 = s13.charAt(i13);
+                            if (c13 == '%' && i13 + 2 < s13.length()) {
+                                int hi13 = Character.digit(s13.charAt(i13 + 1), 16);
+                                int lo13 = Character.digit(s13.charAt(i13 + 2), 16);
+                                if (hi13 >= 0 && lo13 >= 0) {
+                                    baos13.write(hi13 * 16 + lo13);
+                                    i13 += 3;
+                                    continue;
+                                }
+                            }
+                            baos13.write(String.valueOf(c13).getBytes("UTF-8"));
+                            i13++;
+                        }
+                        title13 = new String(baos13.toByteArray(), "UTF-8");
+                    } catch (Exception ignored) { title13 = s13; }
+                }
                 String abs13;
                 try {
                     abs13 = new java.net.URL(base13, href13.replace("&amp;", "&")
@@ -5637,29 +5658,6 @@ public class AudioService extends Service {
         } catch (Exception ignored) {}
         title13 = title13.replace("&amp;", "&");
         return title13.replaceAll("\\s+", " ").trim();
-    }
-
-    private static String decodePct13(String s13) {
-        int q13 = s13.indexOf('?');
-        if (q13 >= 0) s13 = s13.substring(0, q13);
-        try {
-            java.io.ByteArrayOutputStream baos13 = new java.io.ByteArrayOutputStream();
-            for (int i13 = 0; i13 < s13.length();) {
-                char c13 = s13.charAt(i13);
-                if (c13 == '%' && i13 + 2 < s13.length()) {
-                    int hi13 = Character.digit(s13.charAt(i13 + 1), 16);
-                    int lo13 = Character.digit(s13.charAt(i13 + 2), 16);
-                    if (hi13 >= 0 && lo13 >= 0) {
-                        baos13.write(hi13 * 16 + lo13);
-                        i13 += 3;
-                        continue;
-                    }
-                }
-                baos13.write(String.valueOf(c13).getBytes("UTF-8"));
-                i13++;
-            }
-            return new String(baos13.toByteArray(), "UTF-8");
-        } catch (Exception ignored) { return s13; }
     }
 
     // v7.58: Wi-Fi check for the background data gate — the Room's
