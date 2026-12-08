@@ -4813,28 +4813,6 @@ public class AudioService extends Service {
     // the prepare window) it is not duplicated. The exact persisted line is restored,
     // so a v2 head keeps its owner + title. Clears the record either way, so a
     // second failure (a toggle retry of the same talk) can never restore twice.
-    // v13.62 (audit-1370 N2): drop a dead queue head from its queue (lib queue when
-    // owner is null, else that sayadaw's queue). Returns true when a line was removed.
-    private boolean dropQueueHeadN2(String owner, String url) {
-        try {
-            String raw = owner == null ? Prefs.savedQueueLib(this) : Prefs.savedQueue(this, owner);
-            java.util.ArrayList<String> q = new java.util.ArrayList<String>();
-            if (raw != null && raw.length() > 0)
-                for (String l : raw.split("\n")) if (l.length() > 0) q.add(l);
-            boolean removed = false;
-            java.util.Iterator<String> it = q.iterator();
-            while (it.hasNext()) {
-                QueueEntry e = QueueEntry.parse(it.next());
-                if (e != null && SiteHttp.sameTalk(e.url, url)) { it.remove(); removed = true; }
-            }
-            if (removed) {
-                if (owner == null) Prefs.saveQueueLib(this, q);
-                else Prefs.saveQueue(this, owner, q);
-            }
-            return removed;
-        } catch (Exception ignored) { return false; }
-    }
-
     // v13.62 (audit-1370 N2): the restore below had no give-up — a dead head looped
     // forever (restore -> next advance re-picks it -> fails again). The count inside
     // restores at most twice per URL per session, then drops the head from its queue
@@ -4858,7 +4836,22 @@ public class AudioService extends Service {
             if (count > 2) {
                 // Give up: leave the dead head out of its queue (drop any line already
                 // there too) and say so — the next advance moves on to the next head.
-                dropQueueHeadN2(owner, qe.url);
+                try {
+                    String dropRaw = owner == null ? Prefs.savedQueueLib(this) : Prefs.savedQueue(this, owner);
+                    java.util.ArrayList<String> dropQ = new java.util.ArrayList<String>();
+                    if (dropRaw != null && dropRaw.length() > 0)
+                        for (String l : dropRaw.split("\n")) if (l.length() > 0) dropQ.add(l);
+                    boolean dropRemoved = false;
+                    java.util.Iterator<String> dropIt = dropQ.iterator();
+                    while (dropIt.hasNext()) {
+                        QueueEntry dropE = QueueEntry.parse(dropIt.next());
+                        if (dropE != null && SiteHttp.sameTalk(dropE.url, qe.url)) { dropIt.remove(); dropRemoved = true; }
+                    }
+                    if (dropRemoved) {
+                        if (owner == null) Prefs.saveQueueLib(this, dropQ);
+                        else Prefs.saveQueue(this, owner, dropQ);
+                    }
+                } catch (Exception ignored) {}
                 try {
                     android.widget.Toast.makeText(AudioService.this,
                             Lang.t(AudioService.this, "dl_file_gone"),
