@@ -936,55 +936,18 @@ public class DownloadedActivity extends Activity {
     // is a play surface, not a row), and any trim it does
     // only makes the next drop tap clear the stale arm.
     private String moveHeldPath = null;
-    // v4.58: queue-only view on the downloaded library — the
-    // mirror of the Room drawer's v4.55 view and the Talks
-    // chooser's v4.56 view, completing the set: the library
-    // gained queue building (v4.57) but a hand-built queue still
-    // read only as ◈ marks scattered through the shelf, never as
-    // the queue itself in play order. libQueueOnly lists just the
-    // queued files, in queue order, with the ◈ mark agreeing with
-    // the row position like the other two views. libEntryAtDisplay
-    // maps a display position back to a shelf Entry for every
-    // consumer (adapter, tap, long-press, ⋮ menu), so all verbs act
-    // on the right file; a stale slot (queue path gone from the
-    // shelf) maps to null, which every consumer guards. heal
-    // drops the view the moment the queue empties, mirroring the
-    // chooser's getCount self-heal (saveLibQueue already notifies,
-    // so the heal runs on the next layout).
-    private boolean libQueueOnly = false;
+    // v18.10 cleanup: the queue-only view entry was removed in
+    // v18.03 and libQueueOnly was never set true anywhere after
+    // that, so the display mapping is shelf order only.
     private Entry libEntryAtDisplay(int displayPos) {
-        if (!libQueueOnly) {
-            if (displayPos < 0 || displayPos >= shownDl.size()) return null;
-            return shownDl.get(displayPos);
-        }
-        if (displayPos < 0 || displayPos >= libQueueCache.size()) return null;
-        String p = libQueueCache.get(displayPos);
-        for (int i = 0; i < entries.size(); i++)
-            if (entries.get(i).file.getAbsolutePath().equals(p)) return entries.get(i);
-        return null;
+        if (displayPos < 0 || displayPos >= shownDl.size()) return null;
+        return shownDl.get(displayPos);
     }
     private int libDisplayCount() {
-        return libQueueOnly ? libQueueCache.size() : shownDl.size();
+        return shownDl.size();
     }
-    private void healLibQueueOnly() {
-        if (libQueueOnly && libQueueCache.isEmpty()) libQueueOnly = false;
-    }
-    // v10.85: the header play buttons (Random, Play All, shuffled
-    // Play All) resolved their start file from shownDl even in
-    // queue-only view, where the screen shows libQueueCache order
-    // through libEntryAtDisplay — so Play All in the queue view
-    // played the first shelf file (possibly not queued at all)
-    // instead of the queue head, and Random picked from the shelf
-    // instead of the queue. These resolve through the display
-    // mapping instead: shelf order normally, queue order (first
-    // non-stale slot) in queue-only view. Null = nothing to play.
     private Entry firstDisplayEntry() {
-        if (!libQueueOnly) return shownDl.isEmpty() ? null : shownDl.get(0);
-        for (int i = 0; i < libQueueCache.size(); i++) {
-            Entry e = libEntryAtDisplay(i);
-            if (e != null) return e;
-        }
-        return null;
+        return shownDl.isEmpty() ? null : shownDl.get(0);
     }
     // v11.51: Play All / Random / shuffled Play All used to
     // re-prepare the file that was already sounding -- play()
@@ -1309,10 +1272,6 @@ public class DownloadedActivity extends Activity {
         // after the target lookup, beside the scroll itself.
         for (int i = 0; i < shownDl.size(); i++)
             if (shownDl.get(i).file.getAbsolutePath().equals(jumpPath)) {
-                if (libQueueOnly) {
-                    libQueueOnly = false;
-                    if (adapter != null) adapter.notifyDataSetChanged();
-                }
                 jumpDone = true;
                 dlListView.setSelection(i);
                 return;
@@ -1329,10 +1288,6 @@ public class DownloadedActivity extends Activity {
             dlSearchField.setText("");
             for (int i = 0; i < shownDl.size(); i++)
                 if (shownDl.get(i).file.getAbsolutePath().equals(jumpPath)) {
-                    if (libQueueOnly) {
-                        libQueueOnly = false;
-                        if (adapter != null) adapter.notifyDataSetChanged();
-                    }
                     jumpDone = true;
                     dlListView.setSelection(i);
                     return;
@@ -1441,15 +1396,6 @@ public class DownloadedActivity extends Activity {
     // has no visible row, so nothing scrolls. Visual only.
     private void glideToDlPath(String path) {
         if (dlListView == null || path == null) return;
-        // v4.58: in queue-only view the scroll target is the queue
-        // index, not the shelf index; a file outside the queue
-        // (the playing file is never queued) has no row to glide
-        // to, so nothing scrolls.
-        if (libQueueOnly) {
-            int qi = libQueueCache.indexOf(path);
-            if (qi >= 0) dlListView.smoothScrollToPosition(qi);
-            return;
-        }
         for (int i = 0; i < shownDl.size(); i++)
             if (shownDl.get(i).file.getAbsolutePath().equals(path)) {
                 dlListView.smoothScrollToPosition(i);
@@ -1557,10 +1503,6 @@ public class DownloadedActivity extends Activity {
         // it just moves inside the found branch.
         for (int i = 0; i < shownDl.size(); i++) {
             if (shownDl.get(i).file.getAbsolutePath().equals(cur)) {
-                if (libQueueOnly) {
-                    libQueueOnly = false;
-                    if (adapter != null) adapter.notifyDataSetChanged();
-                }
                 lastSeenDlPlayingPath = cur;
                 dlListView.post(new Runnable() {
                     @Override public void run() {
@@ -2964,12 +2906,8 @@ public class DownloadedActivity extends Activity {
             @Override public void run() {
                 if (dlListView == null || isFinishing() || isDestroyed()) return;
                 int dispPos = -1;
-                if (libQueueOnly) {
-                    dispPos = libQueueCache.indexOf(path);
-                } else {
-                    for (int i = 0; i < shownDl.size(); i++)
-                        if (shownDl.get(i).file.getAbsolutePath().equals(path)) { dispPos = i; break; }
-                }
+                for (int i = 0; i < shownDl.size(); i++)
+                    if (shownDl.get(i).file.getAbsolutePath().equals(path)) { dispPos = i; break; }
                 if (dispPos < 0) return;
                 int first = dlListView.getFirstVisiblePosition();
                 android.view.View row = dlListView.getChildAt(dispPos - first);
@@ -3011,12 +2949,8 @@ public class DownloadedActivity extends Activity {
             @Override public void run() {
                 if (dlListView == null || isFinishing() || isDestroyed()) return;
                 int dispPos = -1;
-                if (libQueueOnly) {
-                    dispPos = libQueueCache.indexOf(path);
-                } else {
-                    for (int i = 0; i < shownDl.size(); i++)
-                        if (shownDl.get(i).file.getAbsolutePath().equals(path)) { dispPos = i; break; }
-                }
+                for (int i = 0; i < shownDl.size(); i++)
+                    if (shownDl.get(i).file.getAbsolutePath().equals(path)) { dispPos = i; break; }
                 if (dispPos < 0) return;
                 int first = dlListView.getFirstVisiblePosition();
                 android.view.View row = dlListView.getChildAt(dispPos - first);
@@ -3070,12 +3004,8 @@ public class DownloadedActivity extends Activity {
             @Override public void run() {
                 if (dlListView == null || isFinishing() || isDestroyed()) return;
                 int dispPos = -1;
-                if (libQueueOnly) {
-                    dispPos = libQueueCache.indexOf(path);
-                } else {
-                    for (int i = 0; i < shownDl.size(); i++)
-                        if (shownDl.get(i).file.getAbsolutePath().equals(path)) { dispPos = i; break; }
-                }
+                for (int i = 0; i < shownDl.size(); i++)
+                    if (shownDl.get(i).file.getAbsolutePath().equals(path)) { dispPos = i; break; }
                 if (dispPos < 0) return;
                 int first = dlListView.getFirstVisiblePosition();
                 android.view.View row = dlListView.getChildAt(dispPos - first);
@@ -3880,19 +3810,11 @@ public class DownloadedActivity extends Activity {
                     // every other libEntryAtDisplay consumer.
                     int dispPos = -1;
                     Entry tickEntry = null;
-                    if (libQueueOnly) {
-                        int qi = libQueueCache.indexOf(cur);
-                        if (qi >= 0) {
-                            dispPos = qi;
-                            tickEntry = libEntryAtDisplay(qi);
-                        }
-                    } else {
-                        for (int i = 0; i < shownDl.size(); i++) {
-                            if (shownDl.get(i).file.getAbsolutePath().equals(cur)) {
-                                dispPos = i;
-                                tickEntry = shownDl.get(i);
-                                break;
-                            }
+                    for (int i = 0; i < shownDl.size(); i++) {
+                        if (shownDl.get(i).file.getAbsolutePath().equals(cur)) {
+                            dispPos = i;
+                            tickEntry = shownDl.get(i);
+                            break;
                         }
                     }
                     if (tickEntry != null) {
@@ -4314,11 +4236,6 @@ public class DownloadedActivity extends Activity {
         super.onSaveInstanceState(outState);
         outState.putString("dlQuery",
                 dlSearchField != null ? dlSearchField.getText().toString() : dlQuery);
-        // v4.58: queue-only view survives rotation like the
-        // chooser's flag (v4.56); the first loadList's queue
-        // prune + the adapter's getCount heal drop it again if
-        // the queue did not survive the rebuild.
-        outState.putBoolean("libQueueOnly", libQueueOnly);
         if (dlListView != null) outState.putInt("dlScrollPos", dlListView.getFirstVisiblePosition());
         // v1.67: a row tap queued before the bind used to vanish on
         // rotation — same lost-queue class as the Room's pending tap.
@@ -4455,7 +4372,6 @@ public class DownloadedActivity extends Activity {
                     loadList();
                     return;
                 }
-                if (libQueueOnly) trimLibQueueAhead(e.file.getAbsolutePath());
                 if (service == null) {
                     pendingDlPath = e.file.getAbsolutePath();
                     pendingDlTitle = e.title;
@@ -4793,7 +4709,6 @@ public class DownloadedActivity extends Activity {
         // v1.51: restore the pre-rotation search text (see
         // onSaveInstanceState) — its listener re-runs the filter.
         if (savedInstanceState != null) {
-            libQueueOnly = savedInstanceState.getBoolean("libQueueOnly", false);
             String savedQ = savedInstanceState.getString("dlQuery", "");
             dlQuery = savedQ.trim().toLowerCase();
             // v13.16: the box text alone used to lie — setText fires
@@ -4940,10 +4855,6 @@ public class DownloadedActivity extends Activity {
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(android.text.Editable s) {
                 dlQuery = s.toString().trim().toLowerCase();
-                // v4.58: a typed search redefines the shown list,
-                // so it exits queue-only view first — the queue
-                // order is not a search result.
-                if (libQueueOnly) libQueueOnly = false;
                 dlSearchKeystroke = true;
                 applyDlFilter();
                 dlSearchKeystroke = false;
@@ -7065,7 +6976,6 @@ public class DownloadedActivity extends Activity {
         Fx.tap(DownloadedActivity.this);
         final Entry t = libEntryAtDisplay(shownPos);
         if (t == null) {
-            healLibQueueOnly();
             if (adapter != null) adapter.notifyDataSetChanged();
             return;
         }
@@ -7738,11 +7648,6 @@ public class DownloadedActivity extends Activity {
 
     private class DlAdapter extends BaseAdapter {
         @Override public int getCount() {
-            // v4.58: queue-only self-heal, mirroring the chooser's
-            // getCount — any path that emptied the queue drops the
-            // view on the next layout/notify instead of leaving an
-            // empty list behind.
-            healLibQueueOnly();
             return libDisplayCount();
         }
         @Override public Object getItem(int p) { return libEntryAtDisplay(p); }
