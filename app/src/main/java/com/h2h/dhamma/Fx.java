@@ -666,7 +666,11 @@ public class Fx {
                 dialogText3112(dlg);
                 dialogNight3117(dlg);
                 dialogRows3122(dlg);
-                dialogControls3127(dlg);
+                if (Prefs.isNight(dlg.getContext())) {
+                    android.view.Window w3127 = dlg.getWindow();
+                    if (w3127 != null)
+                        nightControls3127(w3127.getDecorView());
+                }
                 answerButton2939(dlg.getButton(
                         android.content.DialogInterface.BUTTON_POSITIVE));
                 answerButton2939(dlg.getButton(
@@ -931,12 +935,6 @@ public class Fx {
     // #C9BBA3 the message text already uses, checked
     // and focused stay gold. Recycled rows re-tint
     // beside the night-ink re-apply in dialogRows3122.
-    private static void dialogControls3127(
-            final android.app.AlertDialog dlg) {
-        if (!Prefs.isNight(dlg.getContext())) return;
-        android.view.Window w = dlg.getWindow();
-        if (w != null) nightControls3127(w.getDecorView());
-    }
     private static android.content.res.ColorStateList
             checkTint3127() {
         return new android.content.res.ColorStateList(
