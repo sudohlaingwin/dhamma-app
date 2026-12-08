@@ -1007,70 +1007,6 @@ public class DownloadedActivity extends Activity {
         glideToDlPath(path);
         return true;
     }
-    // v4.77: open the library queue-only view for a strip queue
-    // tap (ACTION_QUEUE, fresh library or onNewIntent). The queue
-    // is the hand queue pruned against this shelf
-    // (refreshLibQueueCache, same load point as loadList's own
-    // prune), so opening needs the shelf: a caller arriving
-    // before the first load keeps pendingDlQueue for the
-    // loadList tail instead of calling here, and the tail flush
-    // calls here with the shelf ready. An empty queue toasts
-    // instead of opening an empty list (queue-only getCount
-    // self-heals to the full shelf, which would read as the
-    // wrong screen); the row menu still opens the full shelf
-    // for queueing. Setting libQueueOnly before notify + jump
-    // to the head keeps the queue view from the first frame,
-    // mirroring the menu's own enter path (same toast, same
-    // head jump, same footer rebind).
-    private void openLibQueueView() {
-        if (!dlListLoaded) { pendingDlQueue = true; return; }
-        pendingDlQueue = false;
-        refreshLibQueueCache();
-        if (libQueueCache.isEmpty()) {
-            Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "queue_empty"), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // v5.88: an all-playing queue toasts like an empty one —
-        // the Room drawer's v5.87 gate, mirrored here. The
-        // strips (v5.80), this screen's footer (v5.81) and the
-        // card (v5.43) already count waiting files only, but
-        // this entry gate counted the raw pruned queue, so a
-        // service-restart play still saved in the queue (it
-        // never passed the row-tap trim) opened a queue-only
-        // view whose only row was the file already playing —
-        // the ◈ button promised a queue and delivered the
-        // current file. Playing identity is the v5.81 footer
-        // rule itself (lastKind "lib" + lastLibPath from prefs,
-        // which works before the service binds), so the gate
-        // agrees with the footer count on this same screen by
-        // construction; a Room session (lastKind "room") or a
-        // normal play (already trimmed) changes nothing, and
-        // a queue with any waiting file still opens exactly
-        // as today. Rows, marks and the queue itself are
-        // untouched; only the entry gate is waiting-only now.
-        // (This also makes the v5.80 strip comment true: it
-        // claimed an all-playing queue "toasts empty on open",
-        // which the raw gate never did until now.)
-        String playLib88 = "";
-        try {
-            android.content.SharedPreferences lsp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            if ("lib".equals(lsp.getString("lastKind", "")))
-                playLib88 = lsp.getString("lastLibPath", "");
-        } catch (Exception ignored) {}
-        boolean anyWaiting88 = false;
-        for (String p : libQueueCache)
-            if (!p.equals(playLib88)) { anyWaiting88 = true; break; }
-        if (!anyWaiting88) {
-            Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "queue_empty"), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        libQueueOnly = true;
-        if (dlListView != null) dlListView.setSelection(0);
-        if (adapter != null) adapter.notifyDataSetChanged();
-        updateTotal();
-        Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "queue_only_view"), Toast.LENGTH_SHORT).show();
-    }
     // v4.57: consume the queue head for Next / auto-advance —
     // returns the queued Entry to play, or null when the queue
     // is empty or holds only deleted files (stale heads drop
@@ -1170,14 +1106,6 @@ public class DownloadedActivity extends Activity {
     // the library session (see handleLibPrev below).
     public static final String ACTION_PREV = "com.h2h.dhamma.LIB_PREV";
     private boolean pendingDlPrev = false;
-    // v4.77: strip queue action for a library session — the mirror
-    // of Room's ACTION_QUEUE (v4.76), which the strips could never
-    // use for lib because they hid the queue button for lib
-    // sessions. A strip queue tap now sends this to the library
-    // instead of the Room; openLibQueueView below opens the
-    // library's own queue-only view (v4.58).
-    public static final String ACTION_QUEUE = "com.h2h.dhamma.LIB_QUEUE";
-    private boolean pendingDlQueue = false;
     // v7.79: foreground flag for the service's background library
     // auto-advance (the mirror of RoomActivity.topRoomSayadaw,
     // v7.74) — while the library sits foreground its 1s poll owns
@@ -1490,7 +1418,6 @@ public class DownloadedActivity extends Activity {
         }
         if (intent != null && ACTION_NEXT.equals(intent.getAction())) handleLibNext();
         if (intent != null && ACTION_PREV.equals(intent.getAction())) handleLibPrev(); // v4.23
-        if (intent != null && ACTION_QUEUE.equals(intent.getAction())) openLibQueueView(); // v4.77
     }
 
     // v1.93: the library session anchor Main's Mp3 Player nav
@@ -4420,7 +4347,6 @@ public class DownloadedActivity extends Activity {
         // on rotation, while a fresh-open Next re-fired (see onCreate).
         outState.putBoolean("pendingDlNext", pendingDlNext);
         outState.putBoolean("pendingDlPrev", pendingDlPrev); // v4.23: same rotation rule as Next
-        outState.putBoolean("pendingDlQueue", pendingDlQueue); // v4.77
         if (jumpPath != null) {
             outState.putString("jumpPath", jumpPath);
             outState.putBoolean("jumpDone", jumpDone);
@@ -4467,7 +4393,6 @@ public class DownloadedActivity extends Activity {
         if (savedInstanceState != null) {
             pendingDlNext = savedInstanceState.getBoolean("pendingDlNext", false);
             pendingDlPrev = savedInstanceState.getBoolean("pendingDlPrev", false); // v4.23
-            pendingDlQueue = savedInstanceState.getBoolean("pendingDlQueue", false); // v4.77
             String savedJump = savedInstanceState.getString("jumpPath");
             if (savedJump != null) {
                 jumpPath = savedJump;
@@ -4487,8 +4412,6 @@ public class DownloadedActivity extends Activity {
             pendingDlNext = true;
         } else if (ACTION_PREV.equals(getIntent().getAction())) { // v4.23
             pendingDlPrev = true;
-        } else if (ACTION_QUEUE.equals(getIntent().getAction())) { // v4.77
-            pendingDlQueue = true;
         }
         // v1.90: keep-screen-on was honoured on the Room and the
         // Talks chooser but never here — a long downloaded talk
@@ -6112,7 +6035,6 @@ public class DownloadedActivity extends Activity {
         tryDlFreshGlide();
         if (pendingDlNext) handleLibNext();
         if (pendingDlPrev) handleLibPrev(); // v4.23
-        if (pendingDlQueue) openLibQueueView(); // v4.77
         // v4.00: adopt the directory signature this load just
         // scanned, so the tick's live refresh never re-fires for
         // a change this load already showed (sort/delete/return

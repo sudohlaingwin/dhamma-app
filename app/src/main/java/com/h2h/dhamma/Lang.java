@@ -123,7 +123,6 @@ public class Lang {
         // v8.78: the "no queue yet" toast, hardcoded at 6 sites.
         // v8.79: the "no talk yet" toast, hardcoded at 12 Room sites.
         if ("no_talk_yet".equals(key)) return pick(i, new String[]{"တရား မရှိသေးပါ", "No talk yet", "ยังไม่มีธรรมะ", "暂无讲法", "Chưa có bài giảng", "ຍັງບໍ່ມີທຳມະ", "មិនទាន់មានធម៌", "Belum ada ceramah", "法話はまだありません", "아직 법문이 없습니다", "अभी कोई प्रवचन नहीं है", "Aún no hay charlas"});
-        if ("queue_empty".equals(key)) return pick(i, new String[]{"တန်းစီထားတာ မရှိသေးပါ", "No queue yet", "ยังไม่มีคิว", "还没有排队", "Chưa có hàng đợi", "ຍັງບໍ່ມີຄິວ", "មិនទាន់មានជួរ", "Belum ada giliran", "キューはまだありません", "아직 대기열이 없습니다", "अभी कोई कतार नहीं है", "Aún no hay cola"});
         // v8.80: the "queue changed" toast, hardcoded at 15 sites.
         if ("queue_changed".equals(key)) return pick(i, new String[]{"တန်းစီ ပြောင်းသွားပြီ — ပြန်ရွေးပါ", "Queue changed — please reselect", "คิวเปลี่ยนไปแล้ว — โปรดเลือกใหม่", "队列已更改 — 请重新选择", "Hàng đợi đã thay đổi — vui lòng chọn lại", "ຄິວປ່ຽນໄປແລ້ວ — ກະລຸນາເລືອກໃໝ່", "ជួរផ្លាស់ប្តួរ — សូមជ្រើសរើសឡើងវិញ", "Barisan berubah — sila pilih semula", "キューが変わりました — 選び直してください", "대기열이 변경되었습니다 — 다시 선택하세요", "कतार बदल गई है — कृपया फिर से चुनें", "La cola cambió — vuelve a elegir"});
         // v8.81: the "download failed" toast prefix, hardcoded at 13 sites
@@ -143,7 +142,6 @@ public class Lang {
         // v8.86: the "queue-only view" toast, hardcoded at 2 sites
         // (Downloaded only, queue-only view confirmations) — plain toast
         // at every site, no concatenation; Burmese verbatim.
-        if ("queue_only_view".equals(key)) return pick(i, new String[]{"တန်းစီထားတာပဲ ပြနေပြီ", "Already showing only the queue", "แสดงเฉพาะคิวอยู่แล้ว", "已只显示队列", "Đã chỉ hiển thị hàng đợi", "ສະແດງພຽງແຕ່ຄິວຢູ່ແລ້ວ", "កំពុងបង្ហាញតែជួររង់ចាំប៉ុណ្ណោះ", "Sudah hanya menunjukkan barisan", "キューだけをすでに表示しています", "이미 대기열만 표시하고 있습니다", "पहले से ही केवल कतार दिखाई जा रही है", "Ya solo se muestra la cola"});
         if ("fav_added".equals(key)) return pick(i, new String[]{"\u2605 \u1021\u1000\u103c\u102d\u102f\u1000\u103a\u1011\u1032 \u1011\u100a\u1037\u103a\u1015\u103c\u102e\u1038\u1015\u103c\u102e", "★ Added to favourites", "★ เพิ่มในรายการโปรดแล้ว", "★ 已加入收藏", "★ Đã thêm vào yêu thích", "★ ເພີ່ມໃນລາຍການທີ່ມັກແລ້ວ", "★ បានបន្ថែមទៅចំណូលចិត្ត", "★ Ditambah ke kegemaran", "★ お気に入りに追加しました", "★ 즐겨찾기에 추가했습니다", "★ पसंदीदा में जोड़ा गया", "★ Añadido a favoritos"});
         if ("fav_removed".equals(key)) return pick(i, new String[]{"\u2606 \u1021\u1000\u103c\u102d\u102f\u1000\u103a\u1011\u1032\u1000 \u1016\u101a\u103a\u1015\u103c\u102e\u1038\u1015\u103c\u102e", "☆ Removed from favourites", "☆ ลบออกจากรายการโปรดแล้ว", "☆ 已从收藏中移除", "☆ Đã xóa khỏi yêu thích", "☆ ລຶບອອກຈາກລາຍການທີ່ມັກແລ້ວ", "☆ បានលុបចេញពីចំណូលចិត្ត", "☆ Dibuang dari kegemaran", "☆ お気に入りから削除しました", "☆ 즐겨찾기에서 삭제했습니다", "☆ पसंदीदा से हटाया गया", "☆ Eliminado de favoritos"});
         // v8.88: the "delete failed" toast, hardcoded at 4 sites
