@@ -2273,17 +2273,6 @@ public class Fx {
         } catch (Exception ignored) {}
     }
 
-    public static String speedLabel(float s) {
-        if (s == 1.0f) return "1x";
-        if (s == 1.25f) return "1.25x";
-        if (s == 1.5f) return "1.5x";
-        if (s == 2.0f) return "2x";
-        if (s == 0.75f) return "0.75x";
-        String t = String.valueOf(s);
-        if (t.endsWith(".0")) t = t.substring(0, t.length() - 2);
-        return t + "x";
-    }
-
     // v7.49: resume-cue clock — the Room (v1.47), the service card
     // (v1.72) and the library row (v3.93) all read H:MM:SS once a
     // talk passes an hour, but the mini-strip resume cue on all

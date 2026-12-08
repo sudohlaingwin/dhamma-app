@@ -258,7 +258,7 @@ public class SettingsActivity extends Activity {
         if (rowAdChoose != null) rowAdChoose.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Fx.morph(v); showAutoDlScopeDialog47(); }
         });
-        // v15.39 (slice 1903, his order 2026-11-21: speed row REMOVED — keep/remove decision = REMOVE; the row returns only on his order. Playback still honours the stored defaultSpeed; Fx.speedLabel stays for the card suffix).
+        // v15.39 (slice 1903, his order 2026-11-21: speed row REMOVED — keep/remove decision = REMOVE; the row returns only on his order. Playback still honours the stored defaultSpeed).
         // v13.34 (Settings F5): every toggle/button listener below is
         // null-guarded like rowFont/rowLanguage above — a toggle id
         // missing from the layout used to throw at the first

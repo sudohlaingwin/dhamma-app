@@ -64,22 +64,6 @@ public class RoomActivity extends Activity {
     private boolean showRemaining = false;
     private WaveSeekView seekBar;
     private android.widget.ImageButton btnPlayPause; // v7.28: vector icon, not a text glyph
-    // v5.18: Room speed button, cached so the 500ms poll can refresh
-    // its label change-only without a findViewById every tick.
-    private Button roomSpeedBtn;
-    // v5.19: Room download button, cached so the 500ms poll can refresh
-    // its glyph/visibility change-only without a findViewById every tick.
-    private Button roomDownloadBtn;
-    // v5.20: Room favourite button, cached so the 500ms poll can refresh
-    // its glyph/visibility change-only without a findViewById every tick.
-    private Button roomFavBtn;
-    // v5.21: Room share button, cached for the same reason — the
-    // glyph never changes, only its visibility (live session or not).
-    private Button roomShareBtn;
-    // v5.23: Room repeat/shuffle buttons, cached so the 500ms poll
-    // can refresh their glyphs change-only without a findViewById
-    // every tick, mirroring the speed/download/fav/share buttons.
-    private Button roomRepeatBtn;
     private android.widget.ImageButton roomShuffleBtn; // v7.28: vector icon, not a text glyph
     // v14.64 (slice 1721): Room sleep button, cached like roomShuffleBtn above so the 500ms poll can melt its tint change-only without a findViewById every tick. Same vector-icon class (ic_sleep, warm white moon+Z).
     private android.widget.ImageButton roomSleepBtn;
@@ -3021,101 +3005,6 @@ if (snd65 >= 0) currentIndex = snd65;
     // service now remembers the running timer's minutes, so a changed
     // setting restarts the countdown; an unchanged one still never
     // restarts (returning to the Room must not silently extend it).
-    // v5.19: the Room download button's state — READY shows ⬇,
-    // QUEUED shows ⏳, anything else (already downloaded, nothing
-    // playing, library session, stale session) hides the button.
-    // Reuses the strips' own state exactly (Fx.stripDownloadState:
-    // dlMap + candidate basenames + claim guard + dlQueued), so
-    // Room, strips and Settings can never disagree, with one
-    // Room-only guard on top: the session URL must be THIS Room's
-    // current talk, so a stale previous-session talk never offers
-    // itself for download before anything has played here. Called
-    // from the 500ms poll and onResume (change-only) and at once
-    // after a tap, mirroring the v5.18 speed refresh.
-    private void refreshRoomDownloadBtn() {
-        if (roomDownloadBtn == null) return;
-        int state = Fx.STRIP_DL_HIDDEN;
-        try {
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            if (currentIndex >= 0 && currentIndex < talks.size()) {
-                String cur = talks.get(currentIndex).url;
-                String sess = Fx.stripFavUrl(sp);
-                if (cur != null && cur.equals(sess))
-                    state = Fx.stripDownloadState(RoomActivity.this, sp);
-            }
-        } catch (Exception ignored) {}
-        int wantVis = (state == Fx.STRIP_DL_HIDDEN)
-                ? View.GONE : View.VISIBLE;
-        String wantText = (state == Fx.STRIP_DL_QUEUED) ? "\u23f3" : "\u2b07";
-        if (roomDownloadBtn.getVisibility() != wantVis)
-            roomDownloadBtn.setVisibility(wantVis);
-        if (!wantText.equals(roomDownloadBtn.getText().toString()))
-            roomDownloadBtn.setText(wantText);
-    }
-
-    // v5.20: the Room favourite button's state — GONE unless this
-    // Room's current talk IS the live session (the same Room-only
-    // guard as refreshRoomDownloadBtn, so a stale previous-session
-    // talk never offers itself), otherwise ★ when the talk is in
-    // favTalks, ☆ when it is not. Reads favTalks fresh from prefs
-    // each call, so a favourite toggled on a strip or in Settings
-    // lands here without a leave/return. Called from the 500ms poll
-    // and onResume (change-only) and at once after a tap, mirroring
-    // the v5.19 download refresh.
-    private void refreshRoomFavBtn() {
-        if (roomFavBtn == null) return;
-        String url = null;
-        try {
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            if (currentIndex >= 0 && currentIndex < talks.size()) {
-                String cur = talks.get(currentIndex).url;
-                String sess = Fx.stripFavUrl(sp);
-                if (cur != null && cur.equals(sess)) url = cur;
-            }
-        } catch (Exception ignored) {}
-        String wantText = "\u2606";
-        if (url != null) {
-            try {
-                java.util.Set<String> favs = getSharedPreferences("dhamma", MODE_PRIVATE)
-                        .getStringSet("favTalks", new java.util.HashSet<String>());
-                if (favs != null && favs.contains(url)) wantText = "\u2605";
-            } catch (Exception ignored) {}
-        }
-        int wantVis = (url == null) ? View.GONE : View.VISIBLE;
-        if (roomFavBtn.getVisibility() != wantVis)
-            roomFavBtn.setVisibility(wantVis);
-        if (!wantText.equals(roomFavBtn.getText().toString()))
-            roomFavBtn.setText(wantText);
-    }
-
-    // v5.21: the Room share button's state — VISIBLE only when this
-    // Room's current talk IS the live session (the same Room-only
-    // guard as refreshRoomFavBtn/refreshRoomDownloadBtn, so a stale
-    // previous-session talk never offers itself for sharing). The
-    // glyph is static, so only visibility is change-only refreshed.
-    // Called from the 500ms poll and onResume, mirroring the fav
-    // refresh; no after-tap refresh is needed because sharing
-    // changes no state (and returning from the share sheet runs
-    // onResume anyway).
-    private void refreshRoomShareBtn() {
-        if (roomShareBtn == null) return;
-        boolean live = false;
-        try {
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            if (currentIndex >= 0 && currentIndex < talks.size()) {
-                String cur = talks.get(currentIndex).url;
-                String sess = Fx.stripFavUrl(sp);
-                live = cur != null && cur.equals(sess);
-            }
-        } catch (Exception ignored) {}
-        int wantVis = live ? View.VISIBLE : View.GONE;
-        if (roomShareBtn.getVisibility() != wantVis)
-            roomShareBtn.setVisibility(wantVis);
-    }
-
     // v5.23: the Room repeat/shuffle buttons' state — re-reads the
     // prefs into the auto-advance fields (the same reload
     // syncLiveSettings does on return), then applies the original
@@ -3129,7 +3018,6 @@ if (snd65 >= 0) currentIndex = snd65;
     private void refreshRoomRepeatShuffle() {
         repeatMode = Prefs.repeatMode(this);
         shuffleOn = Prefs.shuffleOn(this);
-        applyRepeatGlyph(roomRepeatBtn);
         applyShuffleGlyph(roomShuffleBtn);
     }
 
@@ -3141,7 +3029,6 @@ if (snd65 >= 0) currentIndex = snd65;
     private void refreshRoomRepeatShuffleNow() {
         repeatMode = Prefs.repeatMode(this);
         shuffleOn = Prefs.shuffleOn(this);
-        applyRepeatGlyph(roomRepeatBtn);
         applyShuffleGlyphNow(roomShuffleBtn);
     }
 
@@ -3318,15 +3205,6 @@ if (snd65 >= 0) currentIndex = snd65;
             applyFontSizes();
             if (langChanged) applyLangLabels();
         }
-        // v5.18: speed label on return — the poll refresh above only
-        // runs with a live session, so a speed change made in
-        // Settings while no talk is live would otherwise sit stale
-        // until the next tap. Change-only, like the poll.
-        if (roomSpeedBtn != null) {
-            String spdWant = Fx.speedLabel(Prefs.defaultSpeed(this));
-            if (!spdWant.equals(roomSpeedBtn.getText().toString()))
-                roomSpeedBtn.setText(spdWant);
-        }
         // v7.73: scan-adopt before the return refreshes — the last
         // unpatched reader in the v7.58 background-advance family.
         // The v7.70 poll comment claims onResume's own return sync
@@ -3428,9 +3306,6 @@ if (snd65 >= 0) currentIndex = snd65;
             }
             if (snd73 >= 0) currentIndex = snd73;
         }
-        refreshRoomDownloadBtn();
-        refreshRoomFavBtn();
-        refreshRoomShareBtn();
         refreshRoomRepeatShuffle();
         refreshMarkSets();
         // v1.62: the ⬇ marks never refreshed on return — a Wi-Fi
@@ -5151,17 +5026,6 @@ if (snd65 >= 0) currentIndex = snd65;
                         }
                     } catch (Exception ignored) {}
                 }
-                // v5.18: the Room speed label follows the live default
-                // speed pref on this same 500ms poll, change-only, so
-                // a speed change made in Settings or on a strip lands
-                // in the Room without a leave/return. The tap itself
-                // already refreshes the label at once; this covers
-                // every other route. Numeric label, no Lang key.
-                if (roomSpeedBtn != null) {
-                    String spdWant = Fx.speedLabel(Prefs.defaultSpeed(RoomActivity.this));
-                    if (!spdWant.equals(roomSpeedBtn.getText().toString()))
-                        roomSpeedBtn.setText(spdWant);
-                }
                 // v3.20: the per-tick label write must not clobber a
                 // dip mid-flight — it would swap the glyph early at
                 // whatever alpha the dip had reached. While a dip
@@ -5933,9 +5797,6 @@ if (snd65 >= 0) currentIndex = snd65;
                 // in the same tick instead of one tick late.
                 // The onResume call site is untouched (its own
                 // return sync already corrects the index there).
-                refreshRoomDownloadBtn();
-                refreshRoomFavBtn();
-                refreshRoomShareBtn();
                 refreshRoomRepeatShuffle();
                 if (!seeking) {
                     int dur = service.getDuration();
@@ -9308,24 +9169,6 @@ if (snd61 >= 0) currentIndex = snd61;
     // list order resumes. When the queue is empty both fall back
     // to the old list-next wrap, so every pre-queue path behaves
     // exactly as before. -1 only when there is nothing to play.
-    // v4.35: the repeat button's glyph IS its state — gold loop for
-    // the two looping modes (🔁 all, 🔂 one), grey ↻ for off. Same
-    // gold as the sayadaw header, same grey as the clock texts, so
-    // the mode reads in the altar-photo corner at a glance.
-    private void applyRepeatGlyph(android.widget.Button b) {
-        if (b == null) return;
-        if (repeatMode == 2) {
-            b.setText("🔂");
-            b.setTextColor(android.graphics.Color.parseColor("#C9A227"));
-        } else if (repeatMode == 0) {
-            b.setText("↻");
-            b.setTextColor(android.graphics.Color.parseColor("#C9BBA3"));
-        } else {
-            b.setText("🔁");
-            b.setTextColor(android.graphics.Color.parseColor("#C9A227"));
-        }
-    }
-
     // v4.36: the shuffle button's glyph IS its state — gold 🔀
     // when shuffling, grey when list order rules. Same gold/grey
     // as the repeat button above it, so the pair reads at a glance.
