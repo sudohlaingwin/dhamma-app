@@ -2895,7 +2895,6 @@ public class DownloadedActivity extends Activity {
         }
         dlStateGlyphByPath.put(path, glyph);
         Fx.flipDlStateGlyph(state, glyph, null);
-        return;
     }
 
     private void fadeSoundingDlRow() {
