@@ -1134,20 +1134,6 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
     }
 
-    // v1.19: clear play history + resume bar (downloads untouched).
-    // v12.94: reached from the "clear data" chooser.
-    private void showClearHistoryDialog() {
-Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
-                .setTitle(Lang.t(SettingsActivity.this, "dlg_hist_title"))
-                .setMessage(Lang.t(SettingsActivity.this, "dlg_hist_msg"))
-                .setPositiveButton(Lang.t(SettingsActivity.this, "btn_clear"), new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int which) {
-                        doClearHistory(AudioService.liveHasTrack);
-                    }
-                })
-                .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
-    }
-
     // v1.28: clear only the listened ✓ marks on talk rows (history,
     // favourites and downloads are untouched). v12.94: chooser-reached.
     private void showClearPlayedDialog() {
@@ -1183,7 +1169,20 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setItems(items, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         if (which == 0) showClearFavsDialog();
-                        else if (which == 1) showClearHistoryDialog();
+                        else if (which == 1) {
+                            // v1.19: clear play history + resume bar
+                            // (downloads untouched). v12.94: reached
+                            // from this "clear data" chooser.
+                            Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
+                                    .setTitle(Lang.t(SettingsActivity.this, "dlg_hist_title"))
+                                    .setMessage(Lang.t(SettingsActivity.this, "dlg_hist_msg"))
+                                    .setPositiveButton(Lang.t(SettingsActivity.this, "btn_clear"), new android.content.DialogInterface.OnClickListener() {
+                                        @Override public void onClick(android.content.DialogInterface d2, int which2) {
+                                            doClearHistory(AudioService.liveHasTrack);
+                                        }
+                                    })
+                                    .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
+                        }
                         else showClearPlayedDialog();
                     }
                 })
