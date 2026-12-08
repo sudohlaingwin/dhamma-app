@@ -2394,7 +2394,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 // Room strip's "name · mm:ss မှ ဆက်နားထောင်ရန်"
                 // shape; an unrecorded download keeps today's
                 // generic line, never a guessed name.
-                String libSd = Fx.stripLibSayadaw(SettingsActivity.this, sp);
+                String libSd = Fx.stripLibSayadaw(sp);
                 if (sb != null) sb.setText(libSd != null ? libSd + lClockTxt + Lang.t(SettingsActivity.this, "resume_from") : Lang.t(SettingsActivity.this, "downloaded_talk") + lClockTxt + Lang.t(SettingsActivity.this, "resume_from"));
                 if (tg != null) tg.setText("▶");
                 if (nx != null) Fx.crossfadeStripBtn(nx, false);
@@ -2510,7 +2510,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 // one was recorded at download time, like a Room
                 // session does above; an unrecorded download keeps
                 // today's generic line, never a guessed name.
-                String libSd = Fx.stripLibSayadaw(SettingsActivity.this, sp);
+                String libSd = Fx.stripLibSayadaw(sp);
                 subText = libSd != null ? libSd : Lang.t(SettingsActivity.this, "downloaded_talk");
             }
         }
@@ -2577,7 +2577,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // (v15.99) and the rows carry the tick, the strips never
         // did; it lands after the star and the offline mark, the
         // strip's own suffix order.
-        text += Fx.stripListenedTick(SettingsActivity.this, sp);
+        text += Fx.stripListenedTick(sp);
         // v4.72: the strip's sleep mark gains the live countdown —
         // the Room line and the Settings sleep row already showed
         // it, but every mini-player only said 😴, so a listener
@@ -2634,7 +2634,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
         // unrecorded); both resolve through syncSettingsStripPhoto's
         // catalog-map lookup, never a guessed face.
         syncSettingsStripPhoto("room".equals(kind) ? sp.getString("lastName", "")
-                : ("lib".equals(kind) ? Fx.stripLibSayadaw(SettingsActivity.this, sp) : null));
+                : ("lib".equals(kind) ? Fx.stripLibSayadaw(sp) : null));
         Fx.showStrip(strip);
     }
 

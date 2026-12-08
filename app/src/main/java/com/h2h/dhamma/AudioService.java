@@ -7124,7 +7124,7 @@ public class AudioService extends Service {
                 try {
                     android.content.SharedPreferences sp2 =
                             getSharedPreferences("dhamma", MODE_PRIVATE);
-                    String libSd = Fx.stripLibSayadaw(this, sp2);
+                    String libSd = Fx.stripLibSayadaw(sp2);
                     if (libSd != null && libSd.length() > 0
                             && libSd.equals(notiLibName) && notiLibIcon != null)
                         mb.putBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART,
@@ -7599,7 +7599,7 @@ public class AudioService extends Service {
         // download-time dlSayadaw record for this exact file, so
         // it can never be another talk's name); an unrecorded
         // download keeps today's dhammadownload.com fallback.
-        String libSd = isLibSession() ? Fx.stripLibSayadaw(this, sp) : null;
+        String libSd = isLibSession() ? Fx.stripLibSayadaw(sp) : null;
         String who = libSd != null ? libSd : ((sd.length() > 0 && resumeOk) ? sd : Lang.t(this, "notif_orig_src"));
         // v1.72: elapsed/total on the card itself (M:SS, H:MM:SS for
         // hour+ talks, same rule as the Room) — the card text is the

@@ -4510,7 +4510,7 @@ public class TalksActivity extends Activity {
                 // Room strip's "name · mm:ss မှ ဆက်နားထောင်ရန်"
                 // shape; an unrecorded download keeps today's
                 // generic line, never a guessed name.
-                String libSd = Fx.stripLibSayadaw(TalksActivity.this, rsp);
+                String libSd = Fx.stripLibSayadaw(rsp);
                 if (sb != null) sb.setText(libSd != null ? libSd + lClockTxt + Lang.t(TalksActivity.this, "resume_from") : Lang.t(TalksActivity.this, "downloaded_talk") + lClockTxt + Lang.t(TalksActivity.this, "resume_from"));
                 if (tg != null) tg.setText("▶");
                 if (nx != null) Fx.crossfadeStripBtn(nx, false);
@@ -4610,7 +4610,7 @@ public class TalksActivity extends Activity {
                 // one was recorded at download time, like a Room
                 // session does above; an unrecorded download keeps
                 // today's generic line, never a guessed name.
-                String libSd = Fx.stripLibSayadaw(TalksActivity.this, sp);
+                String libSd = Fx.stripLibSayadaw(sp);
                 subText = libSd != null ? libSd : Lang.t(TalksActivity.this, "downloaded_talk");
             }
         }
@@ -4668,7 +4668,7 @@ public class TalksActivity extends Activity {
         // (v15.99) and the rows carry the tick, the strips never
         // did; it lands after the star and the offline mark, the
         // strip's own suffix order.
-        text += Fx.stripListenedTick(TalksActivity.this, sp);
+        text += Fx.stripListenedTick(sp);
         // v4.72: the strip's sleep mark gains the live countdown —
         // the Room line and the Settings sleep row already showed
         // it, but every mini-player only said 😴, so a listener
@@ -4727,7 +4727,7 @@ public class TalksActivity extends Activity {
         // unrecorded); both resolve through syncTalksStripPhoto's
         // exact-name catalog match, never a guessed face.
         syncTalksStripPhoto("room".equals(kind) ? sp.getString("lastName", "")
-                : ("lib".equals(kind) ? Fx.stripLibSayadaw(TalksActivity.this, sp) : null));
+                : ("lib".equals(kind) ? Fx.stripLibSayadaw(sp) : null));
         Fx.showStrip(strip);
     }
 

@@ -987,7 +987,7 @@ public class MainActivity extends Activity {
                 String cur = sp.getString("lastName", "");
                 return cur.length() == 0 ? null : cur;
             }
-            if ("lib".equals(kind)) return Fx.stripLibSayadaw(this, sp);
+            if ("lib".equals(kind)) return Fx.stripLibSayadaw(sp);
             return null;
         } catch (Exception ignored) { return null; }
     }
@@ -1329,7 +1329,7 @@ public class MainActivity extends Activity {
                 // Room strip's "name · mm:ss မှ ဆက်နားထောင်ရန်"
                 // shape; an unrecorded download keeps today's
                 // generic line, never a guessed name.
-                String libSd = Fx.stripLibSayadaw(MainActivity.this, sp);
+                String libSd = Fx.stripLibSayadaw(sp);
                 if (sb != null) sb.setText(libSd != null ? libSd + lClockTxt + Lang.t(MainActivity.this, "resume_from") : Lang.t(MainActivity.this, "downloaded_talk") + lClockTxt + Lang.t(MainActivity.this, "resume_from"));
                 if (tg != null) tg.setText("▶");
                 if (nx != null) Fx.crossfadeStripBtn(nx, false);
@@ -1433,7 +1433,7 @@ public class MainActivity extends Activity {
                 // one was recorded at download time, like a Room
                 // session does above; an unrecorded download keeps
                 // today's generic line, never a guessed name.
-                String libSd = Fx.stripLibSayadaw(MainActivity.this, sp);
+                String libSd = Fx.stripLibSayadaw(sp);
                 subText = libSd != null ? libSd : Lang.t(MainActivity.this, "downloaded_talk");
             }
         }
@@ -1499,7 +1499,7 @@ public class MainActivity extends Activity {
         // (v15.99) and the rows carry the tick, the strips never
         // did; it lands after the star and the offline mark, the
         // strip's own suffix order.
-        text += Fx.stripListenedTick(MainActivity.this, sp);
+        text += Fx.stripListenedTick(sp);
         // v4.25: the mini strip names a running sleep timer — a
         // listener back on Main had no bedtime cue at all (the
         // countdown lived only in Settings and, now, the Room).
@@ -1587,7 +1587,7 @@ public class MainActivity extends Activity {
         // unrecorded); both resolve through syncStripPhoto's
         // exact-name catalog match, never a guessed face.
         syncStripPhoto("room".equals(kind) ? sp.getString("lastName", "")
-                : ("lib".equals(kind) ? Fx.stripLibSayadaw(MainActivity.this, sp) : null));
+                : ("lib".equals(kind) ? Fx.stripLibSayadaw(sp) : null));
         Fx.showStrip(strip);
     }
 

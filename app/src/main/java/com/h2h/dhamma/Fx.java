@@ -1693,7 +1693,7 @@ public class Fx {
     // the strip's own 1s tick, so a talk heard to the end gains
     // its tick within a second of finishing. No new Lang key, no
     // layout change.
-    public static String stripListenedTick(Context ctx, android.content.SharedPreferences sp) {
+    public static String stripListenedTick(android.content.SharedPreferences sp) {
         if (sp == null) return "";
         try {
             String url = stripFavUrl(sp);
@@ -1723,7 +1723,7 @@ public class Fx {
     // no dlMap entry, or a download from before v5.45 with no
     // dlSayadaw entry, resolves to null — never a guessed name —
     // so every caller keeps today's generic text for it.
-    public static String stripLibSayadaw(Context ctx, android.content.SharedPreferences sp) {
+    public static String stripLibSayadaw(android.content.SharedPreferences sp) {
         if (sp == null || !"lib".equals(sp.getString("lastKind", ""))) return null;
         try {
             String url = stripFavUrl(sp);
