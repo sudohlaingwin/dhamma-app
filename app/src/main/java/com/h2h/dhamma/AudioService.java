@@ -142,7 +142,7 @@ public class AudioService extends Service {
     // read by the Room poll, which asks the resume-mode question
     // on return. Offline files never gate: a currentUrl that is
     // not an http(s) URL is a local path, and a stream URL with
-    // a downloaded file is offline too (see needsResumeGate).
+    // a downloaded file is offline too (see refuseGatedResume).
     private String gateApprovedUrl = null;
     private String gateHeldResumeUrl = null;
     // v12.10 (B2, v12.09 deferred): the deferred autoplay advance — a natural end that
@@ -2800,27 +2800,6 @@ public class AudioService extends Service {
         }
     }
 
-    // v11.46: would resuming the held talk cost mobile data?
-    // Only a stream URL (a local path is an offline file, never
-    // gated — offlineFileFor on a path can even read null when
-    // its basename is claimed by another talk's dlMap entry, so
-    // the scheme check, not the file check, is what keeps
-    // library sessions ungated), with data saver on, off Wi-Fi,
-    // no downloaded file, and no session approval for this URL.
-    // Fail-closed like the other isWifi gates: any exception
-    // reads as gated, never as free.
-    private boolean needsResumeGate() {
-        try {
-            if (currentUrl == null || currentTitle == null) return false;
-            // v13.59 (887 F-NEW-1, F948-4): identity compare — the
-            // approval is stored under the canonical (https) form,
-            // the sounding URL may be the http retry form.
-            if (gateApprovedUrl != null && SiteHttp.sameTalk(gateApprovedUrl, currentUrl)) return false;
-            if (!currentUrl.startsWith("http://") && !currentUrl.startsWith("https://")) return false;
-            return Prefs.dataSaver(this) && !isWifi58() && offlineFileFor(currentUrl) == null;
-        } catch (Exception ignored) { return true; }
-    }
-
     // v11.46: the Room poll's handle on a refused resume — the
     // held URL, or null when no resume is gate-held. A held
     // resume stays held (and re-askable) until the listener
@@ -2895,7 +2874,7 @@ public class AudioService extends Service {
     // a held resume (if any) for the same talk is superseded.
     public void noteGateApproved(String url) {
         // v13.59 (887 F-NEW-1, F948-4): store the approval under
-        // the canonical (https) identity, so a later needsResumeGate
+        // the canonical (https) identity, so a later refuseGatedResume
         // check against the http retry form still finds it.
         gateApprovedUrl = SiteHttp.identityUrl(url);
         if (url != null && SiteHttp.sameTalk(url, gateHeldResumeUrl)) gateHeldResumeUrl = null;
@@ -2918,7 +2897,20 @@ public class AudioService extends Service {
     // paths only; onPrepared passes false — the Room poll already
     // asks there. No gate, hold or state change.
     private boolean refuseGatedResume(boolean toast) {
-        if (!needsResumeGate()) return false;
+        // v11.46 gate test, inlined (cleanup): would resuming cost
+        // mobile data? Only a stream URL (a local path is offline,
+        // never gated), data saver on, off Wi-Fi, no downloaded
+        // file, no session approval (v13.59 identity compare: the
+        // approval is canonical https, the sounding URL may be the
+        // http retry form). Fail-closed: any exception reads gated.
+        boolean gated;
+        try {
+            gated = currentUrl != null && currentTitle != null
+                    && !(gateApprovedUrl != null && SiteHttp.sameTalk(gateApprovedUrl, currentUrl))
+                    && (currentUrl.startsWith("http://") || currentUrl.startsWith("https://"))
+                    && Prefs.dataSaver(this) && !isWifi58() && offlineFileFor(currentUrl) == null;
+        } catch (Exception ignored) { gated = true; }
+        if (!gated) return false;
         gateHeldResumeUrl = currentUrl;
         showNotification(false);
         notifyState();
