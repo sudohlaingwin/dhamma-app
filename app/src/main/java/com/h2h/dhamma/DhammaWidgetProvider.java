@@ -142,9 +142,8 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
     // pause-suspended remainder has no honest wall time
     // (the Settings 2786 rule), and the one-shot's finish
     // clock already rides the sayadaw line (2804).
-    static String widgetSleepSuffixPure(boolean active, boolean endOfTalk, boolean playing,
+    static String widgetSleepSuffixPure(boolean endOfTalk, boolean playing,
                                         long remainingMs, String clockText, String endWord) {
-        if (!active) return "";
         String clock = clockText == null ? "" : clockText;
         String word = endWord == null ? "" : endWord;
         if (endOfTalk) return playing ? " 😴 " + word : " 😴 ⏸ " + word;
@@ -472,7 +471,7 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         String widgetSleep = "";
         if (markedTitle.length() > 0 && AudioService.liveSleepActive) {
             long widgetSleepRem = AudioService.liveSleepRemainingMs;
-            widgetSleep = widgetSleepSuffixPure(true, AudioService.liveSleepEndOfTalk,
+            widgetSleep = widgetSleepSuffixPure(AudioService.liveSleepEndOfTalk,
                     AudioService.livePlaying, widgetSleepRem,
                     widgetSleepRem > 0 ? AudioService.sleepClock(widgetSleepRem) : "",
                     Lang.t(context, "sleep_end"));
