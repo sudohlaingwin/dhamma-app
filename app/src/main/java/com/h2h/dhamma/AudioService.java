@@ -7672,7 +7672,7 @@ public class AudioService extends Service {
         // question). Room sessions ONLY, the v5.41 guard: a
         // library session is local by definition, so a mark there
         // would be noise. Downloaded wins over queued, the
-        // stripDownloadState rule: an offline file for the track
+        // strip rule: an offline file for the track
         // URL (offlineFileFor, map + candidates), or the track
         // itself already being that file path (an offline Room
         // session, the resumeOk form above); otherwise the

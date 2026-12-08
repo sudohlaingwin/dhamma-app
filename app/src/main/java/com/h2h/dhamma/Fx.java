@@ -1779,19 +1779,6 @@ public class Fx {
     // when no URL resolves or the title is empty, which is
     // also the share button's visibility rule on every strip.
 
-    // v4.79: mini-player download state — 0 hidden, 1 ready (⬇),
-    // 2 already queued (⏳). Room sessions only: a library session
-    // is already a local file, so there is nothing to download.
-    // The title must resolve too, since DownloadManager needs it.
-    // Downloaded wins over queued, so a file that landed hides the
-    // button even before Room's rescan prunes the dlQueued entry
-    // (the v4.01 queued-mark class). Only single-file exists()
-    // checks here, never a directory scan, so the 1s strip tick
-    // stays cheap (the v1.57 jank rule).
-    public static final int STRIP_DL_HIDDEN = 0;
-    public static final int STRIP_DL_READY = 1;
-    public static final int STRIP_DL_QUEUED = 2;
-
     // v4.79: Wi-Fi check for the strip download, mirroring Room's
     // isWifi (capabilities first, deprecated active-network info
     // only as a fallback) so the data-saver rule matches the gate.
@@ -1942,62 +1929,6 @@ public class Fx {
         return dest16 == null ? new String[]{base, stripped, decoded} : new String[]{base, stripped, decoded, dest16};
     }
 
-    public static int stripDownloadState(Context ctx, android.content.SharedPreferences sp) {
-        if (sp == null) return STRIP_DL_HIDDEN;
-        try {
-            if (!"room".equals(sp.getString("lastKind", ""))) return STRIP_DL_HIDDEN;
-            String url = stripFavUrl(sp);
-            if (url == null) return STRIP_DL_HIDDEN;
-            if (sp.getString("lastTitle", "").length() == 0) return STRIP_DL_HIDDEN;
-            org.json.JSONObject map = new org.json.JSONObject(sp.getString("dlMap", "{}"));
-            // v11.74: a talk still downloading is NOT downloaded yet —
-            // the last surface of the v11.55 (library list) / v11.56
-            // (Room rows) / v11.58 (resume strips) partial-file class.
-            // DownloadManager writes straight into Downloads/Dhamma,
-            // so the old exists()-first order read a partial file as
-            // downloaded and never reached the queued ⏳ branch below:
-            // the moment a Room download started running, the ⬇ button
-            // vanished instead of turning into ⏳. A live job's
-            // filename now reads ⏳ before any exists() check, mapped
-            // name and unclaimed candidates alike, exactly like
-            // stripResumeDownloadMark; a DM failure fails open to the
-            // old order. The 500ms Room poll already parses this JSON
-            // and stats files every tick, so one DM query is the same
-            // cost class as the sibling's 1s strip tick.
-            java.util.Set<String> inProg = stripInProgressDlFilenames(ctx, sp);
-            if (map.has(SiteHttp.identityUrl(url)) && inProg.contains(map.getString(SiteHttp.identityUrl(url))))
-                return STRIP_DL_QUEUED;
-            for (String name : stripFileNameCandidates(url)) {
-                if (!stripFileClaimedByOther(sp, name, url)
-                        && inProg.contains(name))
-                    return STRIP_DL_QUEUED;
-            }
-            // v13.66 (audit-1369 F6 length-gate pass): a 0-byte file is not
-            // downloaded — the strip used to show the download mark for a dead
-            // file while the Room (length-gated downloadedFiles set) showed no
-            // mark and the service refused to play it offline. The length()
-            // stat is the same cost class as exists() on the 1s strip tick
-            // (v1.57). stripResumeDownloadMark below carries the same gate.
-            if (map.has(SiteHttp.identityUrl(url)) && stripDownloadsFile(map.getString(SiteHttp.identityUrl(url))).exists()
-                    && stripDownloadsFile(map.getString(SiteHttp.identityUrl(url))).length() > 0)
-                return STRIP_DL_HIDDEN;
-            // v13.66: same length gate as the mapped branch above (audit-1369 F6).
-            for (String name : stripFileNameCandidates(url)) {
-                if (!stripFileClaimedByOther(sp, name, url)
-                        && stripDownloadsFile(name).exists()
-                        && stripDownloadsFile(name).length() > 0)
-                    return STRIP_DL_HIDDEN;
-            }
-            org.json.JSONArray queued = new org.json.JSONArray(sp.getString("dlQueued", "[]"));
-            for (int i = 0; i < queued.length(); i++) {
-                if (SiteHttp.sameTalk(url, queued.optString(i))) return STRIP_DL_QUEUED;
-            }
-            return STRIP_DL_READY;
-        } catch (Exception ignored) {
-            return STRIP_DL_HIDDEN;
-        }
-    }
-
     // v7.94: the dead-session resume strip's per-talk download
     // mark — the one now-playing surface with no download state
     // at all. The live strip carries the global " ⏳ N" (v4.27)
@@ -2006,7 +1937,7 @@ public class Fx {
     // ↺ strip never said whether resuming streams or plays
     // offline — the exact question a data-saver listener asks
     // before tapping. Positive-only, mirroring
-    // stripDownloadState's downloaded branch (dlMap entry, then
+    // the downloaded-branch rule (dlMap entry, then
     // unclaimed candidate filenames) so a stale or missing map
     // reads as no mark, never a guessed ⬇; queued wins over
     // nothing but loses to downloaded, the same order as the
@@ -2042,8 +1973,8 @@ public class Fx {
             android.app.DownloadManager dm = (android.app.DownloadManager)
                     ctx.getSystemService(Context.DOWNLOAD_SERVICE);
             // v12.70: filter in the provider — the v11.76 Talks shape; every
-            // resume branch rides this on the 1s strip tick (and stripDownloadState
-            // on the Room's 500ms poll) and it used to pull every download on the
+            // resume branch rides this on the 1s strip tick and it used to pull
+            // every download on the
             // main thread and discard the finished ones in Java; the status check
             // below stays as a guard.
             android.database.Cursor c = dm.query(new android.app.DownloadManager.Query()
@@ -2151,11 +2082,11 @@ public class Fx {
                         && inProg.contains(name))
                     return " \u23F3";
             }
-            // v13.66: same length gate as stripDownloadState above (audit-1369 F6).
+            // v13.66: length gate — a 0-byte file is not downloaded (audit-1369 F6).
             if (map.has(SiteHttp.identityUrl(url)) && stripDownloadsFile(map.getString(SiteHttp.identityUrl(url))).exists()
                     && stripDownloadsFile(map.getString(SiteHttp.identityUrl(url))).length() > 0)
                 return " \u2B07";
-            // v13.66: same length gate as stripDownloadState above (audit-1369 F6).
+            // v13.66: length gate — a 0-byte file is not downloaded (audit-1369 F6).
             for (String name : stripFileNameCandidates(url)) {
                 if (!stripFileClaimedByOther(sp, name, url)
                         && stripDownloadsFile(name).exists()
