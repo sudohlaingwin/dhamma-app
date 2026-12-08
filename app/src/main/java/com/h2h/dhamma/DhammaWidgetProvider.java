@@ -616,8 +616,31 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         views.setImageViewResource(R.id.wg_prev, R.drawable.ic_prev);
         views.setContentDescription(R.id.wg_prev, Lang.t(context, "wg_prev"));
 
-        views.setOnClickPendingIntent(R.id.wg_play,
-                playPendingIntent(context, hasTrack, effLastTitle));
+        // Play tap: open Main when nothing to resume, else the
+        // service ACTION_WIDGET_PLAY leg (live-toggle and
+        // dead-resume share it, so no stale intent after a kill).
+        PendingIntent wgPlayPi;
+        if ("open".equals(widgetPlayKindPure(hasTrack, effLastTitle))) {
+            Intent main = new Intent(context, MainActivity.class);
+            main.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            wgPlayPi = PendingIntent.getActivity(context, RC_WIDGET_OPEN, main,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        } else {
+            Intent play = new Intent(context, AudioService.class);
+            play.setAction(ACTION_WIDGET_PLAY);
+            // A dead service must come up as a foreground service
+            // to play; getForegroundService is the API-26+ form,
+            // getService the pre-26 form.
+            if (Build.VERSION.SDK_INT >= 26) {
+                wgPlayPi = PendingIntent.getForegroundService(context, RC_WIDGET_PLAY, play,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            } else {
+                wgPlayPi = PendingIntent.getService(context, RC_WIDGET_PLAY, play,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            }
+        }
+        views.setOnClickPendingIntent(R.id.wg_play, wgPlayPi);
         // v13.78 (slice 1070): widget Prev — the transport row's
         // missing control. Same no-UI shape as Next below (service
         // intent, foreground-service form on API 26+ — the v13.46
@@ -656,39 +679,6 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.wg_body,
                 openPendingIntent(context, sp));
         return views;
-    }
-
-    private static PendingIntent playPendingIntent(Context context,
-                                                   boolean hasTrack, String lastTitle) {
-        String kind = widgetPlayKindPure(hasTrack, lastTitle);
-        if ("open".equals(kind)) {
-            Intent main = new Intent(context, MainActivity.class);
-            main.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            return PendingIntent.getActivity(context, RC_WIDGET_OPEN, main,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        }
-        // v13.60 (F938-1): live-toggle AND dead-resume both go through
-        // ACTION_WIDGET_PLAY — the service handler toggles when a track
-        // is live and resumes the stored talk when dead. The old shape
-        // sent ACTION_TOGGLE while the service was alive, and that
-        // intent went stale across a process death: the first tap after
-        // the kill hit the trackless-toggle leg (stopSelf, silent
-        // no-op) and only the onCreate refresh swapped in the resume
-        // intent, so the second tap worked. One action, no stale leg.
-        // The notification card keeps its own ACTION_TOGGLE (rebuilt
-        // on every card post, never stale the same way).
-        Intent play = new Intent(context, AudioService.class);
-        play.setAction(ACTION_WIDGET_PLAY);
-        // A dead service must come up as a foreground service to play;
-        // getForegroundService is the API-26+ form for exactly this,
-        // getService the pre-26 form.
-        if (Build.VERSION.SDK_INT >= 26) {
-            return PendingIntent.getForegroundService(context, RC_WIDGET_PLAY, play,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        }
-        return PendingIntent.getService(context, RC_WIDGET_PLAY, play,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private static PendingIntent openPendingIntent(Context context, SharedPreferences sp) {
