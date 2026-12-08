@@ -5557,7 +5557,36 @@ public class AudioService extends Service {
                 href13 = href13.trim();
                 if (href13.indexOf('\n') >= 0 || href13.indexOf('\r') >= 0
                         || href13.indexOf('\t') >= 0) continue;
-                String title13 = cleanTitle13(m13.group(4));
+                // Cleanup v18.71: title cleaning inlined (was cleanTitle13) —
+                // strip tags, decode the entities this old site uses, collapse whitespace.
+                String title13 = m13.group(4).replaceAll("<[^>]+>", " ")
+                        .replace("&nbsp;", " ").replace("&quot;", "\"")
+                        .replace("&lt;", "<").replace("&gt;", ">").replace("&apos;", "'")
+                        .replace("&rsquo;", "'").replace("&lsquo;", "'")
+                        .replace("&rdquo;", "\"").replace("&ldquo;", "\"")
+                        .replace("&mdash;", "—").replace("&ndash;", "–")
+                        .replace("&hellip;", "…");
+                try {
+                    java.util.regex.Matcher nm13 = java.util.regex.Pattern.compile(
+                            "&#(\\d+);|&#x([0-9a-fA-F]+);").matcher(title13);
+                    StringBuffer sb13 = new StringBuffer();
+                    while (nm13.find()) {
+                        String rep13 = "";
+                        try {
+                            int code13 = nm13.group(1) != null
+                                    ? Integer.parseInt(nm13.group(1))
+                                    : Integer.parseInt(nm13.group(2), 16);
+                            rep13 = (code13 > 0 && code13 <= 0x10FFFF
+                                    && (code13 < 0xD800 || code13 > 0xDFFF))
+                                    ? new String(Character.toChars(code13)) : "";
+                        } catch (Exception ignored) {}
+                        nm13.appendReplacement(sb13, java.util.regex.Matcher.quoteReplacement(rep13));
+                    }
+                    nm13.appendTail(sb13);
+                    title13 = sb13.toString();
+                } catch (Exception ignored) {}
+                title13 = title13.replace("&amp;", "&");
+                title13 = title13.replaceAll("\\s+", " ").trim();
                 // v13.77: remember whether this title is the filename fallback,
                 // so a later duplicate link with a real title can replace it
                 // (the Room loader's v12.87 rule, mirrored here).
@@ -5617,40 +5646,6 @@ public class AudioService extends Service {
         } catch (Exception ignored) {
             return "";
         }
-    }
-
-    // v12.13: copies of RoomActivity.cleanTitle / decodePct (private static there) —
-    // strip tags, decode the entities this old site uses, collapse whitespace; %XX
-    // decode a filename for a text-less link, leaving a literal '+' alone.
-    private static String cleanTitle13(String raw13) {
-        String title13 = raw13.replaceAll("<[^>]+>", " ")
-                .replace("&nbsp;", " ").replace("&quot;", "\"")
-                .replace("&lt;", "<").replace("&gt;", ">").replace("&apos;", "'")
-                .replace("&rsquo;", "'").replace("&lsquo;", "'")
-                .replace("&rdquo;", "\"").replace("&ldquo;", "\"")
-                .replace("&mdash;", "—").replace("&ndash;", "–")
-                .replace("&hellip;", "…");
-        try {
-            java.util.regex.Matcher nm13 = java.util.regex.Pattern.compile(
-                    "&#(\\d+);|&#x([0-9a-fA-F]+);").matcher(title13);
-            StringBuffer sb13 = new StringBuffer();
-            while (nm13.find()) {
-                String rep13 = "";
-                try {
-                    int code13 = nm13.group(1) != null
-                            ? Integer.parseInt(nm13.group(1))
-                            : Integer.parseInt(nm13.group(2), 16);
-                    rep13 = (code13 > 0 && code13 <= 0x10FFFF
-                            && (code13 < 0xD800 || code13 > 0xDFFF))
-                            ? new String(Character.toChars(code13)) : "";
-                } catch (Exception ignored) {}
-                nm13.appendReplacement(sb13, java.util.regex.Matcher.quoteReplacement(rep13));
-            }
-            nm13.appendTail(sb13);
-            title13 = sb13.toString();
-        } catch (Exception ignored) {}
-        title13 = title13.replace("&amp;", "&");
-        return title13.replaceAll("\\s+", " ").trim();
     }
 
     // v7.58: Wi-Fi check for the background data gate — the Room's
