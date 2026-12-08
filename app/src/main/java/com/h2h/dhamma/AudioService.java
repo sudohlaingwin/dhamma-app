@@ -4812,7 +4812,7 @@ public class AudioService extends Service {
             String raw = owner == null ? Prefs.savedQueueLib(this) : Prefs.savedQueue(this, owner);
             java.util.ArrayList<String> q = new java.util.ArrayList<String>();
             if (raw != null && raw.length() > 0)
-                for (String l : raw.split("\n")) if (l != null && l.length() > 0) q.add(l);
+                for (String l : raw.split("\n")) if (l.length() > 0) q.add(l);
             boolean removed = false;
             java.util.Iterator<String> it = q.iterator();
             while (it.hasNext()) {
@@ -4882,7 +4882,7 @@ public class AudioService extends Service {
                 String raw = Prefs.savedQueueLib(this);
                 java.util.ArrayList<String> q = new java.util.ArrayList<String>();
                 if (raw != null && raw.length() > 0)
-                    for (String l : raw.split("\n")) if (l != null && l.length() > 0) q.add(l);
+                    for (String l : raw.split("\n")) if (l.length() > 0) q.add(l);
                 for (String l : q) {
                     QueueEntry e = QueueEntry.parse(l);
                     if (e != null && SiteHttp.sameTalk(e.url, qe.url)) return;
@@ -4893,7 +4893,7 @@ public class AudioService extends Service {
                 String raw = Prefs.savedQueue(this, owner);
                 java.util.ArrayList<String> q = new java.util.ArrayList<String>();
                 if (raw != null && raw.length() > 0)
-                    for (String l : raw.split("\n")) if (l != null && l.length() > 0) q.add(l);
+                    for (String l : raw.split("\n")) if (l.length() > 0) q.add(l);
                 for (String l : q) {
                     QueueEntry e = QueueEntry.parse(l);
                     if (e != null && SiteHttp.sameTalk(e.url, qe.url)) return;
