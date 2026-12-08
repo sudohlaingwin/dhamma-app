@@ -2175,7 +2175,18 @@ public class AudioService extends Service {
                     autoAdvanceFailsN1 = 0; autoAdvanceSkipN1.clear();
                     // v13.62 (audit-1370 N2): the talk sounds — a restored head that
                     // plays resets its consecutive-restore count.
-                    clearHeadRestoreCountN2(currentUrl);
+                    if (currentUrl != null && currentUrl.length() > 0) {
+                        headRestoreCountN2.remove(currentUrl);
+                        headRestoreCountN2.remove(SiteHttp.identityUrl(currentUrl));
+                        try {
+                            java.util.Iterator<String> itN2 = headRestoreCountN2.keySet().iterator();
+                            while (itN2.hasNext()) {
+                                String keyN2 = itN2.next();
+                                java.io.File fN2 = offlineFileFor(keyN2);
+                                if (fN2 != null && fN2.getAbsolutePath().equals(currentUrl)) itN2.remove();
+                            }
+                        } catch (Exception ignored) {}
+                    }
                     // v1.69: a pause tapped while buffering (see
                     // holdPaused) means this talk opens paused, not
                     // playing — and a paused talk never gains a sleep
@@ -4822,26 +4833,6 @@ public class AudioService extends Service {
             }
             return removed;
         } catch (Exception ignored) { return false; }
-    }
-
-    // v13.62 (audit-1370 N2): the head sounds — its failure chain is over. Clear the
-    // restore count for the sounding URL in both forms: the stream URL the queue line
-    // carries, and the offline path play() may have been given instead.
-    private void clearHeadRestoreCountN2(String url) {
-        if (url == null || url.length() == 0) return;
-        headRestoreCountN2.remove(url);
-        // v13.59 (887 F-NEW-1, F947-8): also the canonical form —
-        // the count is keyed by the https queue-line URL, but the
-        // sounding URL may be the http retry form.
-        headRestoreCountN2.remove(SiteHttp.identityUrl(url));
-        try {
-            java.util.Iterator<String> it = headRestoreCountN2.keySet().iterator();
-            while (it.hasNext()) {
-                String key = it.next();
-                java.io.File f = offlineFileFor(key);
-                if (f != null && f.getAbsolutePath().equals(url)) it.remove();
-            }
-        } catch (Exception ignored) {}
     }
 
     // v13.62 (audit-1370 N2): the restore below had no give-up — a dead head looped
