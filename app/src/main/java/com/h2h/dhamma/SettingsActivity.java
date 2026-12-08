@@ -1142,7 +1142,7 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setMessage(Lang.t(SettingsActivity.this, "dlg_hist_msg"))
                 .setPositiveButton(Lang.t(SettingsActivity.this, "btn_clear"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
-                        clearHistoryWithLiveGuard();
+                        doClearHistory(AudioService.liveHasTrack);
                     }
                 })
                 .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
@@ -2853,12 +2853,9 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
     // 3607-3609; onDestroy clears the mirror too, :4956). The old bind deferred the
     // clear to onServiceConnected with no timeout and no fallback, so a service death
     // in that window silently swallowed a confirmed clear — no clear, no toast, no
-    // error, while every other outcome in this method toasts. Now the clear always
-    // runs synchronously and always toasts, exactly like the bind-failed path did.
-    private void clearHistoryWithLiveGuard() {
-        doClearHistory(AudioService.liveHasTrack);
-    }
-
+    // error, while every other outcome in this method toasts. The dialog now calls
+    // doClearHistory(liveHasTrack) directly: the clear always runs synchronously
+    // and always toasts, exactly like the bind-failed path did.
     private void doClearHistory(boolean keepLiveAnchors) {
         android.content.SharedPreferences.Editor e =
                 getSharedPreferences("dhamma", MODE_PRIVATE).edit().remove("history");
