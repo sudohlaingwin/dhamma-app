@@ -537,18 +537,6 @@ public class WaveSeekView extends View {
         setClickable(true);
     }
 
-    // v4.13: scrub-time formatter for the drag readout (same clock
-    // shape as the Room's formatTime: m:ss, h:mm:ss past an hour).
-    // v13.51: Locale.US on the %02d calls — same Burmese-phone
-    // mixed-digit defect as Fx.fmtTime.
-    private static String fmtDragTime(int ms) {
-        int total = Math.max(0, ms / 1000);
-        if (total >= 3600)
-            return (total / 3600) + ":" + String.format(java.util.Locale.US, "%02d", (total % 3600) / 60)
-                    + ":" + String.format(java.util.Locale.US, "%02d", total % 60);
-        return (total / 60) + ":" + String.format(java.util.Locale.US, "%02d", total % 60);
-    }
-
     // v4.06: percent of duration buffered (0-100, streams only).
     // Invalidates only on change, so the 500ms Room poll costs
     // nothing once buffering settles at 100.
@@ -695,7 +683,14 @@ public class WaveSeekView extends View {
         // with the finger (dragging clears on UP/CANCEL). Clamped
         // inside the view so edge drags never clip the text.
         if (dragging && max > 0) {
-            String t = fmtDragTime(progress);
+            // Scrub-time format inline (same clock shape as the
+            // Room's formatTime: m:ss, h:mm:ss past an hour;
+            // Locale.US on the %02d calls).
+            int totalDrag = Math.max(0, progress / 1000);
+            String t = totalDrag >= 3600
+                    ? (totalDrag / 3600) + ":" + String.format(java.util.Locale.US, "%02d", (totalDrag % 3600) / 60)
+                            + ":" + String.format(java.util.Locale.US, "%02d", totalDrag % 60)
+                    : (totalDrag / 60) + ":" + String.format(java.util.Locale.US, "%02d", totalDrag % 60);
             float tw = dragTextPaint.measureText(t);
             float cx = playedFrac * w;
             if (cx < tw / 2f) cx = tw / 2f;
