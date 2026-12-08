@@ -510,7 +510,34 @@ public class AutoDownloadJob extends JobService {
         }
         int n = 0;
         for (String u : toDl) {
-            if (enqueueTalk68(u, titles.get(u), name)) {
+            // v18.87 cleanup: the Wi-Fi-only enqueue inlined here --
+            // same null/empty guard, destination naming, transport
+            // URL, notification/network rules, dlMap writes after
+            // dm.enqueue and fail-closed try/catch.
+            boolean enqueued68 = false;
+            if (u != null && u.length() > 0) {
+                String file68 = downloadFileNameFor68(u);
+                try {
+                    android.app.DownloadManager dm68 = (android.app.DownloadManager)
+                            getSystemService(Context.DOWNLOAD_SERVICE);
+                    String title68 = titles.get(u);
+                    android.app.DownloadManager.Request req68 =
+                            new android.app.DownloadManager.Request(
+                                    android.net.Uri.parse(SiteHttp.siteUrl(u)));
+                    req68.setTitle(title68 != null && title68.length() > 0 ? title68 : u);
+                    req68.setNotificationVisibility(
+                            android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    req68.setAllowedNetworkTypes(
+                            android.app.DownloadManager.Request.NETWORK_WIFI);
+                    req68.setDestinationInExternalPublicDir(
+                            android.os.Environment.DIRECTORY_DOWNLOADS,
+                            "Dhamma/" + file68);
+                    dm68.enqueue(req68);
+                    recordDownload68(u, file68, name);
+                    enqueued68 = true;
+                } catch (Exception ignored) {}
+            }
+            if (enqueued68) {
                 n++;
                 queued.add(u);
                 // v13.64 (F-1013-B-1): liveSources is null when the DM
@@ -593,40 +620,6 @@ public class AutoDownloadJob extends JobService {
             }
         }
         return null;
-    }
-
-    // Enqueue one talk on Wi-Fi only — the chooser's own enqueue
-    // shape (TalksActivity :1868 + recordTalkDownload): same
-    // NETWORK_WIFI, same Downloads/Dhamma destination naming, and
-    // the dlMap/dlSayadaw/dlQueued writes AFTER dm.enqueue, so a
-    // just-enqueued file can never be missed by the next check.
-    private boolean enqueueTalk68(String url, String title, String sayadawName) {
-        if (url == null || url.length() == 0) return false;
-        String file = downloadFileNameFor68(url);
-        try {
-            android.app.DownloadManager dm = (android.app.DownloadManager)
-                    getSystemService(Context.DOWNLOAD_SERVICE);
-            // v13.57 (TLS resilience): the download itself rides the
-            // session's transport — plain http once this launch has
-            // proven the site's TLS refused. The dlMap key below
-            // stays the https URL (identity, not transport).
-            android.app.DownloadManager.Request req =
-                    new android.app.DownloadManager.Request(
-                            android.net.Uri.parse(SiteHttp.siteUrl(url)));
-            req.setTitle(title != null && title.length() > 0 ? title : url);
-            req.setNotificationVisibility(
-                    android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            req.setAllowedNetworkTypes(
-                    android.app.DownloadManager.Request.NETWORK_WIFI);
-            req.setDestinationInExternalPublicDir(
-                    android.os.Environment.DIRECTORY_DOWNLOADS,
-                    "Dhamma/" + file);
-            dm.enqueue(req);
-            recordDownload68(url, file, sayadawName);
-            return true;
-        } catch (Exception ignored) {
-            return false;
-        }
     }
 
     private void recordDownload68(String url, String file, String sayadawName) {
