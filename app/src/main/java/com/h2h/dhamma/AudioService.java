@@ -1447,15 +1447,26 @@ public class AudioService extends Service {
         // position, but its resume spot survives in pendingSeekMs
         // (buffering) or in the saved spot (failed after prepare)
         // — capture it before stopPlayback() wipes both. Never
-        // re-save an ended talk; the >5s rule is enforced here
-        // and inside saveResumeSpotSync.
+        // re-save an ended talk; the >5s rule is enforced here.
         if (swipeUrl == null && currentUrl != null && !trackEnded) {
             int held = pendingSeekMs;
             if (held <= 5000) held = savedSeekFor(currentUrl);
             if (held > 5000) { swipeUrl = currentUrl; swipePos = held; }
         }
         try { stopPlayback(); } catch (Exception ignored) {}
-        if (swipeUrl != null) saveResumeSpotSync(swipeUrl, swipePos);
+        // v13.06: re-save the resume spot synchronously (commit) — the
+        // only writer that must survive a process kill milliseconds
+        // later, after stopPlayback() has cleared both tiers: the
+        // global lastPos/lastPosUrl pair and the per-talk map under
+        // both forms (Prefs.talkPosPutBothSync).
+        if (swipeUrl != null && swipePos > 5000) {
+            try {
+                getSharedPreferences("dhamma", MODE_PRIVATE).edit()
+                        .putInt("lastPos", swipePos)
+                        .putString("lastPosUrl", SiteHttp.identityUrl(swipeUrl)).commit();
+            } catch (Exception ignored) {}
+            Prefs.talkPosPutBothSync(this, swipeUrl, swipePos);
+        }
         try { stopForeground(true); } catch (Exception ignored) {}
         stopSelf();
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
@@ -2567,22 +2578,6 @@ public class AudioService extends Service {
     private void saveTalkPos(String url, int pos) {
         if (url == null || pos <= 5000) return;
         Prefs.talkPosPutBoth(this, url, pos);
-    }
-
-    // v13.06: re-save a resume spot synchronously (commit) — the only
-    // writer that must survive a process kill milliseconds later.
-    // Same two tiers as the checkpoint/pause path: the global
-    // lastPos/lastPosUrl pair and the per-talk map under both forms
-    // (Prefs.talkPosPutBothSync — the apply() original cannot be
-    // relied on here). Called only from onTaskRemoved, after
-    // stopPlayback() has cleared both tiers.
-    private void saveResumeSpotSync(String url, int pos) {
-        if (url == null || pos <= 5000) return;
-        try {
-            getSharedPreferences("dhamma", MODE_PRIVATE).edit()
-                    .putInt("lastPos", pos).putString("lastPosUrl", SiteHttp.identityUrl(url)).commit();
-        } catch (Exception ignored) {}
-        Prefs.talkPosPutBothSync(this, url, pos);
     }
 
     // v5.34: drop one talk's spot under both its forms — the mirror
