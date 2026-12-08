@@ -994,7 +994,7 @@ public class Prefs {
     // saved spots the whole blob parsed as one line, parseInt
     // failed on it, and every caller got an empty set, so the
     // v5.69/v5.70 ↺ header counts always read zero. Now "\n".
-    public static java.util.Set<String> talkPosKeysOver(Context c, int minPos) {
+    public static java.util.Set<String> talkPosKeysOver(Context c) {
         // v13.66: lazy-once legacy http-row migration (slice 1052).
         migrateLegacyHttpRows66(c);
         java.util.Set<String> out = new java.util.HashSet<String>();
@@ -1005,7 +1005,7 @@ public class Prefs {
                 int t = line.indexOf('\t');
                 if (t <= 0) continue;
                 try {
-                    if (Integer.parseInt(line.substring(t + 1)) > minPos) {
+                    if (Integer.parseInt(line.substring(t + 1)) > 5000) {
                         // v13.65 (F-978-A-4): a legacy http-only spot must
                         // count for the https catalog URL too — the resume
                         // header undercounts it otherwise.

@@ -3216,7 +3216,7 @@ public class MainActivity extends Activity {
         try {
             java.util.Set<String> played = getSharedPreferences("dhamma", MODE_PRIVATE)
                     .getStringSet("playedTalks", null);
-            java.util.Set<String> resumeKeys = Prefs.talkPosKeysOver(this, 5000);
+            java.util.Set<String> resumeKeys = Prefs.talkPosKeysOver(this);
             if (list != null) {
                 for (Sayadaw s : list) {
                     if (s == null || s.url == null || s.url.length() == 0) continue;
