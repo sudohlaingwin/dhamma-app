@@ -7452,31 +7452,13 @@ public class DownloadedActivity extends Activity {
     // nothing, never a guessed link. Returns "" on a miss so
     // DlPlAdd.canOffer refuses the tap, like histStreamUrlFor
     // on History (the 2095 shape).
-    private String dlStreamUrlFor(String fileName) {
-        if (fileName == null || fileName.length() == 0) return "";
-        try {
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            org.json.JSONObject map =
-                    new org.json.JSONObject(sp.getString("dlMap", "{}"));
-            java.util.Iterator<String> keys = map.keys();
-            String hit = null;
-            int matches = 0;
-            while (keys.hasNext()) {
-                String k = keys.next();
-                if (fileName.equals(map.optString(k, ""))) { hit = k; matches++; }
-            }
-            return matches == 1 ? hit : "";
-        } catch (Exception ignored) { return ""; }
-    }
-
     // v15.73 (slice 2097): "Add to playlist" — the row menu's
     // playlist verb (the Room's showPlaylistAddDialog, v12.65–
     // v12.80, on this screen's menu; the Room's dialog has no
     // entry point of its own on this screen — the library menu
     // mirrors its flow, it does not call the dialog):
     // re-resolve the row to its stream URL at tap time
-    // (dlStreamUrlFor — the offer and the tap can never
+    // (the dlMap reverse lookup below — the offer and the tap can never
     // disagree), toast talk_no_longer_in_list when the file
     // no longer resolves (the share-file precedent on this
     // screen), take the owner from the download-time record
@@ -7502,7 +7484,25 @@ public class DownloadedActivity extends Activity {
     // library-screen concept.
     private void addToPlaylistDl(final Entry t) {
         if (t == null || t.file == null) return;
-        final String streamUrl = dlStreamUrlFor(t.file.getName());
+        String resolved97 = "";
+        String fileName97 = t.file.getName();
+        if (fileName97 != null && fileName97.length() != 0) {
+            try {
+                android.content.SharedPreferences sp =
+                        getSharedPreferences("dhamma", MODE_PRIVATE);
+                org.json.JSONObject map =
+                        new org.json.JSONObject(sp.getString("dlMap", "{}"));
+                java.util.Iterator<String> keys = map.keys();
+                String hit = null;
+                int matches = 0;
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    if (fileName97.equals(map.optString(k, ""))) { hit = k; matches++; }
+                }
+                if (matches == 1) resolved97 = hit;
+            } catch (Exception ignored) {}
+        }
+        final String streamUrl = resolved97;
         if (!DlPlAdd.canOffer(streamUrl)) {
             android.widget.Toast.makeText(DownloadedActivity.this,
                     Lang.t(DownloadedActivity.this, "talk_no_longer_in_list"),
