@@ -1114,26 +1114,6 @@ android.view.View settingsStripPrev = findViewById(R.id.nowStripPrev);
         }
     }
 
-    // v1.30: clear favourite sayadaws + favourite talks in one tap
-    // (history, listened marks and downloads are untouched). v12.94:
-    // reached from the single "clear data" row's chooser, not its own button.
-    private void showClearFavsDialog() {
-Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
-                .setTitle(Lang.t(SettingsActivity.this, "dlg_favs_title"))
-                .setMessage(Lang.t(SettingsActivity.this, "dlg_favs_msg"))
-                .setPositiveButton(Lang.t(SettingsActivity.this, "btn_clear"), new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int which) {
-                        getSharedPreferences("dhamma", MODE_PRIVATE).edit()
-                                .remove("favs").remove("favTalks").apply();
-                        android.widget.Toast.makeText(SettingsActivity.this,
-                                Lang.t(SettingsActivity.this, "toast_favs"), android.widget.Toast.LENGTH_SHORT).show();
-                        // v10.11: live-sync family, Settings clear-favourites leg of v10.02 — this is the only site that clears favTalks, and it never synced the live service, so a PAUSED sounding talk that had been favourited kept its ★ on the notification card until the next tap (rebuilds run every 15s only while playing, never while paused; the card reads favTalks at rebuild time). Reset-all already syncs but never clears favs, so it never covered this. syncLiveService binds with flag 0, never starts a stopped service, and a rebuild with no star change paints the identical card.
-                        syncLiveService();
-                    }
-                })
-                .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
-    }
-
     // v12.94: one "clear data" row replaces the three clear buttons —
     // a chooser names the three clears, each opening its own confirm
     // dialog above (same titles, messages, toasts and clears as before).
@@ -1151,7 +1131,25 @@ Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
                 .setTitle(Lang.t(this, "clear_data"))
                 .setItems(items, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
-                        if (which == 0) showClearFavsDialog();
+                        if (which == 0) {
+                            // v1.30: clear favourite sayadaws + favourite talks in one tap
+                            // (history, listened marks and downloads are untouched). v12.94:
+                            // reached from this "clear data" chooser.
+                            Fx.answered(new android.app.AlertDialog.Builder(SettingsActivity.this)
+                                    .setTitle(Lang.t(SettingsActivity.this, "dlg_favs_title"))
+                                    .setMessage(Lang.t(SettingsActivity.this, "dlg_favs_msg"))
+                                    .setPositiveButton(Lang.t(SettingsActivity.this, "btn_clear"), new android.content.DialogInterface.OnClickListener() {
+                                        @Override public void onClick(android.content.DialogInterface d2, int which2) {
+                                            getSharedPreferences("dhamma", MODE_PRIVATE).edit()
+                                                    .remove("favs").remove("favTalks").apply();
+                                            android.widget.Toast.makeText(SettingsActivity.this,
+                                                    Lang.t(SettingsActivity.this, "toast_favs"), android.widget.Toast.LENGTH_SHORT).show();
+                                            // v10.11: live-sync family, Settings clear-favourites leg of v10.02 — this is the only site that clears favTalks, and it never synced the live service, so a PAUSED sounding talk that had been favourited kept its ★ on the notification card until the next tap (rebuilds run every 15s only while playing, never while paused; the card reads favTalks at rebuild time). Reset-all already syncs but never clears favs, so it never covered this. syncLiveService binds with flag 0, never starts a stopped service, and a rebuild with no star change paints the identical card.
+                                            syncLiveService();
+                                        }
+                                    })
+                                    .setNegativeButton(Lang.t(SettingsActivity.this, "btn_no_clear"), null));
+                        }
                         else if (which == 1) {
                             // v1.19: clear play history + resume bar
                             // (downloads untouched). v12.94: reached
