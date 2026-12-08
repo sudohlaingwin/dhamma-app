@@ -1350,23 +1350,8 @@ public class Prefs {
         // helper above can find it, so a finish/dismiss by stream
         // URL left it behind and re-downloading the talk
         // resurrected the old minute (the v8.30 class, one step
-        // further out). See talkPosRemovePathCandidates below.
-        talkPosRemovePathCandidates(c, url);
-    }
-
-    // v11.83: drop path-form resume spots for a stream URL whose
-    // file has no dlMap link. Candidate basenames are the
-    // offlineFileFor set (base / stripped / decoded); a basename
-    // another URL claims in dlMap is skipped (the v8.50
-    // exactly-one rule, mirroring localPathFor's
-    // fileClaimedByOther guard). Same-file identity: two talks
-    // sharing one basename in one directory ARE one file on disk,
-    // so the spot belongs to that file — removing it when any of
-    // its talks finishes matches the app's file-identity model
-    // everywhere else. Stream URLs only: a path argument's own
-    // line is already removed by talkPosRemove above.
-    private static void talkPosRemovePathCandidates(Context c, String url) {
-        if (url == null || url.startsWith("/")) return;
+        // further out).
+        if (url != null && !url.startsWith("/")) {
         try {
             String base = url.substring(url.lastIndexOf('/') + 1);
             String stripped = base;
@@ -1393,7 +1378,7 @@ public class Prefs {
             String dhammaDir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
                     android.os.Environment.DIRECTORY_DOWNLOADS), "Dhamma").getAbsolutePath() + "/";
             String raw = sp(c).getString(TALK_POS_KEY, "");
-            if (raw.length() == 0) return;
+            if (raw.length() > 0) {
             StringBuilder sb = new StringBuilder();
             boolean changed = false;
             for (String line : raw.split("\n")) {
@@ -1414,7 +1399,9 @@ public class Prefs {
                 if (sb.length() == 0) sp(c).edit().remove(TALK_POS_KEY).apply();
                 else sp(c).edit().putString(TALK_POS_KEY, sb.toString()).apply();
             }
+            }
         } catch (Exception ignored) {}
+        }
     }
 
     public static void talkPosRemove(Context c, String url) {
