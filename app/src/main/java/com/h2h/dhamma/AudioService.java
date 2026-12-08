@@ -75,12 +75,6 @@ public class AudioService extends Service {
     // so a stale check never pauses a talk that came back on top.
     public static final String ACTION_AUTO_PAUSE = "com.h2h.dhamma.AUTO_PAUSE";
 
-    public interface Listener {
-        void onStateChanged(boolean playing, String title);
-        void onError(String message);
-        void onTrackEnded();
-    }
-
     // v5.26: NEW channel id — the old "playback" channel was created
     // IMPORTANCE_LOW back in v1.1 and Android ignores every later
     // re-creation, so its LOW importance was frozen forever. A new
@@ -1052,7 +1046,6 @@ public class AudioService extends Service {
     private boolean holdPaused = false;
     private float speed = 1.0f;
     private boolean prepared;
-    private Listener listener;
     private Handler sleepHandler = new Handler();
     private Runnable sleepRunnable;
     // v4.82: one-shot "stop at end of talk" sleep — a session-only flag,
@@ -1751,12 +1744,10 @@ public class AudioService extends Service {
         return START_STICKY;
     }
 
-    public void setListener(Listener l) { listener = l; }
-
     // v14.20 (audit-1369 L2): failure-line key for a prepare failure.
     // Local path (never http) -> the accurate file-gone line; anything
     // else (a stream URL, or null) -> the internet line. Used by the
-    // onError listener and the setDataSource catch in play().
+    // onError toast and the setDataSource catch in play().
     private static String playFailedKey1420(String u) {
         return (u != null && !u.startsWith("http")) ? "dl_file_gone" : "play_failed_internet";
     }
@@ -2056,7 +2047,6 @@ public class AudioService extends Service {
                 // (same idiom as :2085) and must run BEFORE the N1
                 // re-advance below, or it would kill the retried talk.
                 try { if (player != null) player.reset(); } catch (Exception ignored) {}
-                if (listener != null) listener.onError(Lang.t(AudioService.this, "dl_file_gone"));
                 try {
                     android.widget.Toast.makeText(AudioService.this,
                             Lang.t(AudioService.this, "dl_file_gone"), android.widget.Toast.LENGTH_LONG).show();
@@ -2390,10 +2380,9 @@ public class AudioService extends Service {
                     // the Room rewrote — or a history clear — is never clobbered.
                     if (pendingForwardBefore14 != null) restorePendingForward14();
 
-                    // v1.40: the Room never sets a listener, so a failed
-                    // stream used to stall silently with no message at
-                    // all — say so out loud from the service itself.
-                    if (listener != null) listener.onError(Lang.t(AudioService.this, playFailedKey1420(currentUrl)));
+                    // v1.40: a failed stream used to stall silently
+                    // with no message at all — say so out loud from
+                    // the service itself.
                     try {
                         android.widget.Toast.makeText(AudioService.this,
                                 Lang.t(AudioService.this, playFailedKey1420(currentUrl)), android.widget.Toast.LENGTH_LONG).show();
@@ -2454,7 +2443,6 @@ public class AudioService extends Service {
                     markPlayedForCurrent();
                     showNotification(false);
                     notifyState();
-                    if (listener != null) listener.onTrackEnded();
                     advanceInBackground58(false);
                     advanceLibInBackground79(false);
                 }
@@ -2483,12 +2471,10 @@ public class AudioService extends Service {
             livePlaying = false; // v4.16
             liveBuffering = false; // v13.94 (F-920 F-NEW-5): a failed setDataSource never loads
 
-            if (listener != null) listener.onError(Lang.t(AudioService.this, "play_failed_prefix") + e.getMessage());
-            // v11.01: the v1.40 onError path toasts directly because no
-            // screen ever sets a service listener (verified: no
-            // setListener call in any activity) — but this
-            // setDataSource-failure catch only notified that listener,
-            // so a play that failed before preparing (e.g. a file
+            // v11.01: the v1.40 onError path toasts directly, but
+            // this setDataSource-failure catch only notified a
+            // service listener no screen ever set, so a play that
+            // failed before preparing (e.g. a file
             // deleted between the exists-check and play) died with no
             // message at all: strips showed paused, retry silently
             // failed again. Toast the same generic line onError uses
@@ -6249,7 +6235,6 @@ public class AudioService extends Service {
     }
 
     private void notifyState() {
-        if (listener != null) listener.onStateChanged(isPlaying(), currentTitle);
         // v12.67: widget push — every state edge re-renders the
         // home-screen widget (play / prepared / completion /
         // toggle / pause / resume / stats flush). Not called from
