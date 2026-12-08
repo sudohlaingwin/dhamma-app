@@ -4598,20 +4598,9 @@ if (snd65 >= 0) currentIndex = snd65;
     // pre-bind tap (service null) simply pends until the bind
     // replay plays it.
     private void requestThemeForTalk(String url) {
-        if (isThemeConfirmed(url)) rollThemeForTalk(url);
+        if (service != null && isCurrentTalk(url)
+                && !service.isBuffering() && !service.hasTrackError()) rollThemeForTalk(url);
         else pendingThemeUrl = url;
-    }
-
-    // v12.51: is this talk confirmed sounding — bound, the
-    // service's current talk (stream or offline-file form via
-    // isCurrentTalk), prepared (not still buffering — a buffering
-    // talk has set its URL but not yet sounded), and not failed.
-    // A prepared-but-held talk (pause tapped while buffering, or
-    // a gate-refused resume) counts: its stream loaded and it
-    // sounds on resume, while the old talk is already gone.
-    private boolean isThemeConfirmed(String url) {
-        return service != null && isCurrentTalk(url)
-                && !service.isBuffering() && !service.hasTrackError();
     }
 
     // v12.51: the poll's confirmation of a pending theme roll —
