@@ -505,7 +505,28 @@ public class UpdateChecker {
             blockBtn.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     Fx.tap(activity);
-                    onUpdateButton(activity);
+                    if (downloading) return;
+                    if (downloadFailed) {
+                        downloadFailed = false;
+                        downloadedFile = null;
+                        startDownload(activity);
+                        return;
+                    }
+                    if (downloadedFile != null && downloadedFile.exists()) {
+                        fireInstaller(activity);
+                        return;
+                    }
+                    if (!canInstall(activity)) {
+                        waitingForPermission = true;
+                        try {
+                            Intent it = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:" + activity.getPackageName()));
+                            activity.startActivity(it);
+                        } catch (Exception ignored) {}
+                        refreshBlockUi(activity);
+                        return;
+                    }
+                    startDownload(activity);
                 }
             });
         }
@@ -514,31 +535,6 @@ public class UpdateChecker {
         try {
             blockDialog.show();
         } catch (Exception ignored) {}
-    }
-
-    private static void onUpdateButton(Activity activity) {
-        if (downloading) return;
-        if (downloadFailed) {
-            downloadFailed = false;
-            downloadedFile = null;
-            startDownload(activity);
-            return;
-        }
-        if (downloadedFile != null && downloadedFile.exists()) {
-            fireInstaller(activity);
-            return;
-        }
-        if (!canInstall(activity)) {
-            waitingForPermission = true;
-            try {
-                Intent it = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + activity.getPackageName()));
-                activity.startActivity(it);
-            } catch (Exception ignored) {}
-            refreshBlockUi(activity);
-            return;
-        }
-        startDownload(activity);
     }
 
     private static boolean canInstall(Context ctx) {
