@@ -2320,24 +2320,6 @@ public class RoomActivity extends Activity {
             sp.edit().putString("handoverBack21", sb.toString()).apply();
         } catch (Exception ignored) {}
     }
-    private String[] handoverBackFor21(String url) {
-        try {
-            if (url == null || url.length() == 0) return null;
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            String raw = sp.getString("handoverBack21", "");
-            if (raw == null || raw.length() == 0) return null;
-            String[] parts = raw.split("\\n");
-            for (int i = parts.length - 1; i >= 0; i--) {
-                if (parts[i] == null || !parts[i].startsWith(url + "\t")) continue;
-                String rest = parts[i].substring(url.length() + 1);
-                int tab = rest.indexOf('\t');
-                if (tab < 0) return new String[]{rest, ""};
-                return new String[]{rest.substring(0, tab), rest.substring(tab + 1)};
-            }
-        } catch (Exception ignored) {}
-        return null;
-    }
     // One-line Next-path gate: true when a foreign handover just
     // fired (the caller must not also advance in this list).
     private boolean tryForeignHandover() {
@@ -9614,7 +9596,32 @@ if (snd61 >= 0) currentIndex = snd61;
                 // the loop keeps pruning, exactly as before; a
                 // record naming this sayadaw cannot be a handover
                 // target, so it prunes too.
-                String[] back21 = handoverBackFor21(u);
+                // Handover record lookup, inline: newest matching
+                // "url TAB sayadaw TAB title" line wins; no record
+                // (or any failure) leaves back21 null and the loop
+                // keeps pruning, exactly as before.
+                String[] back21 = null;
+                try {
+                    if (u != null && u.length() > 0) {
+                        android.content.SharedPreferences sp21 =
+                                getSharedPreferences("dhamma", MODE_PRIVATE);
+                        String raw21 = sp21.getString("handoverBack21", "");
+                        if (raw21 != null && raw21.length() > 0) {
+                            String[] parts21 = raw21.split("\\n");
+                            for (int i21 = parts21.length - 1; i21 >= 0; i21--) {
+                                if (parts21[i21] == null
+                                        || !parts21[i21].startsWith(u + "\t")) continue;
+                                String rest21 = parts21[i21].substring(u.length() + 1);
+                                int tab21 = rest21.indexOf('\t');
+                                back21 = tab21 < 0
+                                        ? new String[]{rest21, ""}
+                                        : new String[]{rest21.substring(0, tab21),
+                                                rest21.substring(tab21 + 1)};
+                                break;
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {}
                 if (back21 != null && back21[0].length() > 0
                         && !back21[0].equals(sayadawName)) {
                     if (handoverToForeignTalk(
