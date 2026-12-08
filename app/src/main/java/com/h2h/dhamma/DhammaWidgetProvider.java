@@ -302,9 +302,8 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
     // is NOT a resume (the Play handler's skip-dead-files
     // discipline v11.66); a live track rides currentIsFile, not
     // this branch.
-    static boolean widgetLibResumePure(boolean hasTrack, String lastKind,
+    static boolean widgetLibResumePure(String lastKind,
                                        String libPath, boolean libFileExists) {
-        if (hasTrack) return false;
         if (!"lib".equals(lastKind)) return false;
         if (clean67(libPath).length() == 0) return false;
         return libFileExists;
@@ -716,7 +715,7 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
             boolean lpExists = false;
             try { lpExists = lp.length() > 0 && new java.io.File(lp).isFile() && new java.io.File(lp).length() > 0; }
             catch (Exception ignored) {}
-            libResume = widgetLibResumePure(false, lk, lp, lpExists);
+            libResume = widgetLibResumePure(lk, lp, lpExists);
             if (libResume) libJumpPath = lp;
         }
         String kind = widgetOpenKindPure(lastPage, resumeOk, currentIsFile, libResume);
