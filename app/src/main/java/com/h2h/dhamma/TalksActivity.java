@@ -5353,7 +5353,32 @@ public class TalksActivity extends Activity {
             // ..." instead of a readable name. Decode the
             // %XX escapes (and drop any query string) so
             // the fallback reads like a title, not a URL.
-            if (title.length() == 0) title = decodePct(href.substring(href.lastIndexOf('/') + 1));
+            if (title.length() == 0) {
+                // v18.89 cleanup: former single-caller %XX helper
+                // inlined — decode the filename as fallback title;
+                // only %XX touched, literal '+' stays '+'.
+                String pctS89 = href.substring(href.lastIndexOf('/') + 1);
+                int pctQ89 = pctS89.indexOf('?');
+                if (pctQ89 >= 0) pctS89 = pctS89.substring(0, pctQ89);
+                try {
+                    java.io.ByteArrayOutputStream baos89 = new java.io.ByteArrayOutputStream();
+                    for (int i89 = 0; i89 < pctS89.length();) {
+                        char c89 = pctS89.charAt(i89);
+                        if (c89 == '%' && i89 + 2 < pctS89.length()) {
+                            int hi89 = Character.digit(pctS89.charAt(i89 + 1), 16);
+                            int lo89 = Character.digit(pctS89.charAt(i89 + 2), 16);
+                            if (hi89 >= 0 && lo89 >= 0) {
+                                baos89.write(hi89 * 16 + lo89);
+                                i89 += 3;
+                                continue;
+                            }
+                        }
+                        baos89.write(String.valueOf(c89).getBytes("UTF-8"));
+                        i89++;
+                    }
+                    title = new String(baos89.toByteArray(), "UTF-8");
+                } catch (Exception ignored89) { title = pctS89; }
+            }
             // v1.78: one bad link used to kill the whole
             // list — a single href with a space or other
             // illegal character threw out of this loop
@@ -5536,32 +5561,6 @@ public class TalksActivity extends Activity {
         } catch (Exception ignored) {}
         title = title.replace("&amp;", "&");
         return title.replaceAll("\\s+", " ").trim();
-    }
-
-    // v1.81: %XX-decode a filename for use as a fallback title —
-    // only %XX sequences are touched, so a literal '+' stays '+'
-    // (URLDecoder would wrongly turn it into a space).
-    private static String decodePct(String s) {
-        int q = s.indexOf('?');
-        if (q >= 0) s = s.substring(0, q);
-        try {
-            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-            for (int i = 0; i < s.length();) {
-                char c = s.charAt(i);
-                if (c == '%' && i + 2 < s.length()) {
-                    int hi = Character.digit(s.charAt(i + 1), 16);
-                    int lo = Character.digit(s.charAt(i + 2), 16);
-                    if (hi >= 0 && lo >= 0) {
-                        baos.write(hi * 16 + lo);
-                        i += 3;
-                        continue;
-                    }
-                }
-                baos.write(String.valueOf(c).getBytes("UTF-8"));
-                i++;
-            }
-            return new String(baos.toByteArray(), "UTF-8");
-        } catch (Exception ignored) { return s; }
     }
 
     // v2.79: premium Talks retry fade-out — the mirror of the
