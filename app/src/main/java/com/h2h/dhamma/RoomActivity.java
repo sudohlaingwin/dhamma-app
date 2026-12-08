@@ -380,20 +380,8 @@ public class RoomActivity extends Activity {
     // already returns in the sequential case via list-next.
     // Rotation saves/restores the stack with prevHistory; a fresh
     // Room starts empty, like prevHistory. Stale entries (gone
-    // from a reloaded list) are pruned lazily by forwardTopIndex26.
+    // from a reloaded list) are pruned lazily on the next peek.
     private java.util.ArrayList<String> forwardHistory = new java.util.ArrayList<String>();
-    private int forwardTopIndex26() {
-        boolean pruned27 = false;
-        while (!forwardHistory.isEmpty()) {
-            String u = forwardHistory.get(forwardHistory.size() - 1);
-            int fi = talkIndexForUrl(u);
-            if (fi >= 0) { if (pruned27) saveForwardHistory27(); return fi; }
-            forwardHistory.remove(forwardHistory.size() - 1);
-            pruned27 = true;
-        }
-        if (pruned27) saveForwardHistory27();
-        return -1;
-    }
     // v8.27: persist the forward stack for the background
     // advance -- the service cannot see this Room's memory,
     // so every mutation writes the stack (newline-joined
@@ -8683,8 +8671,8 @@ if (snd61 >= 0) currentIndex = snd61;
                 java.util.ArrayList<String> rh = savedInstanceState.getStringArrayList("prevHistory");
                 if (rh != null) prevHistory = rh;
                 // v8.26: the forward stack travels with the back
-                // stack; stale entries are pruned lazily by
-                // forwardTopIndex26 on the next peek, as before.
+                // stack; stale entries are pruned lazily on the
+                // next peek, as before.
                 java.util.ArrayList<String> fh26 = savedInstanceState.getStringArrayList("forwardHistory");
                 if (fh26 != null) forwardHistory = fh26;
                 // v4.96: restore the filter view with the list; a
@@ -9224,7 +9212,16 @@ if (snd61 >= 0) currentIndex = snd61;
         // so a data-gate stop, a preview or a poll tick loses
         // nothing, and Up Next / the mark / the preview name the
         // same talk the next tap will play.
-        int fwd26 = forwardTopIndex26();
+        int fwd26 = -1;
+        boolean pruned27 = false;
+        while (!forwardHistory.isEmpty()) {
+            String fu = forwardHistory.get(forwardHistory.size() - 1);
+            int fi = talkIndexForUrl(fu);
+            if (fi >= 0) { fwd26 = fi; break; }
+            forwardHistory.remove(forwardHistory.size() - 1);
+            pruned27 = true;
+        }
+        if (pruned27) saveForwardHistory27();
         // v13.52 (audit-1374 F-B): a forward top naming the failed talk
         // is skipped, not returned — after a history-back the talk just
         // left can be the dead one, and Next must advance past it. The
