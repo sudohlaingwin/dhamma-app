@@ -1822,16 +1822,6 @@ public class DownloadedActivity extends Activity {
                     .remove("libRedoTrail").apply();
         } catch (Exception ignored) {}
     }
-    private void pushLibRedo17(String path) {
-        try {
-            if (path == null || path.length() == 0) return;
-            java.util.ArrayList<String> stack = loadLibRedo17();
-            if (!stack.isEmpty() && stack.get(stack.size() - 1).equals(path)) return;
-            stack.add(path);
-            while (stack.size() > 50) stack.remove(0);
-            saveLibRedo17(stack);
-        } catch (Exception ignored) {}
-    }
     private Entry popLibRedo17(String cur) {
         try {
             if (cur == null || cur.length() == 0) return null;
@@ -1999,7 +1989,16 @@ public class DownloadedActivity extends Activity {
             // what the next Next must return to (Room v8.26); cur
             // is still the pre-step file here, consume only moved
             // the trail pointers, and the play below has not run.
-            pushLibRedo17(cur);
+            try {
+                if (cur != null && cur.length() > 0) {
+                    java.util.ArrayList<String> redoStack = loadLibRedo17();
+                    if (redoStack.isEmpty() || !redoStack.get(redoStack.size() - 1).equals(cur)) {
+                        redoStack.add(cur);
+                        while (redoStack.size() > 50) redoStack.remove(0);
+                        saveLibRedo17(redoStack);
+                    }
+                }
+            } catch (Exception ignored) {}
             String tTitle = null;
             for (Entry e : entries)
                 if (e.file.getAbsolutePath().equals(trailPrev)) { tTitle = e.title; break; }
