@@ -3907,7 +3907,31 @@ public class TalksActivity extends Activity {
         // screen again, exactly once. A rotation loses the stash
         // (instance state), but autoUrl stays unconsumed, so the
         // restored path still auto-opens.
-        if (landingDeferred) flushDeferredLanding();
+        if (landingDeferred) {
+            landingDeferred = false;
+            String pendingFerr = pendingLandingFerr;
+            pendingLandingFerr = null;
+            boolean pendingEmpty = pendingLandingEmpty;
+            pendingLandingEmpty = false;
+            String pendingReason = pendingLandingReason;
+            pendingLandingReason = null;
+            boolean pendingCached = pendingLandingCached;
+            pendingLandingCached = false;
+            if (pendingFerr != null) {
+                String fmsg = (pendingReason == null
+                        ? Lang.t(TalksActivity.this, "talks_fetch_failed_long")
+                        : Lang.t(TalksActivity.this, pendingReason));
+                if (pendingCached) fmsg = fmsg + "\n"
+                        + Lang.t(TalksActivity.this, "cached_list_note");
+                android.widget.Toast.makeText(TalksActivity.this,
+                        fmsg,
+                        android.widget.Toast.LENGTH_LONG).show();
+            } else if (pendingEmpty)
+                android.widget.Toast.makeText(TalksActivity.this,
+                        Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
+                        android.widget.Toast.LENGTH_LONG).show();
+            autoOpenFromLanding(pendingFerr);
+        }
     }
 
     // v13.89 (slice 1081): the chooser header photo ring — one boolean
@@ -6182,38 +6206,4 @@ public class TalksActivity extends Activity {
         return opened;
     }
 
-    // v13.24 (T2): flush a load landing's user-facing effects that
-    // were deferred because the load finished while this screen was
-    // paused (Home press). The flag clears before anything fires, so
-    // a second onResume never re-fires; the stashed ferr is captured
-    // before the fields clear, so the auto-open sees the same
-    // failure/clean state the landing saw.
-    private void flushDeferredLanding() {
-        landingDeferred = false;
-        String pendingFerr = pendingLandingFerr;
-        pendingLandingFerr = null;
-        boolean pendingEmpty = pendingLandingEmpty;
-        pendingLandingEmpty = false;
-        // v13.57: the stashed reason + cached flag flush with the
-        // deferred toast, so a Home-press landing shows the same
-        // message it would have shown while resumed.
-        String pendingReason = pendingLandingReason;
-        pendingLandingReason = null;
-        boolean pendingCached = pendingLandingCached;
-        pendingLandingCached = false;
-        if (pendingFerr != null) {
-            String fmsg = (pendingReason == null
-                    ? Lang.t(TalksActivity.this, "talks_fetch_failed_long")
-                    : Lang.t(TalksActivity.this, pendingReason));
-            if (pendingCached) fmsg = fmsg + "\n"
-                    + Lang.t(TalksActivity.this, "cached_list_note");
-            android.widget.Toast.makeText(TalksActivity.this,
-                    fmsg,
-                    android.widget.Toast.LENGTH_LONG).show();
-        } else if (pendingEmpty)
-            android.widget.Toast.makeText(TalksActivity.this,
-                    Lang.t(TalksActivity.this, "talks_none_for_sayadaw"),
-                    android.widget.Toast.LENGTH_LONG).show();
-        autoOpenFromLanding(pendingFerr);
-    }
 }
