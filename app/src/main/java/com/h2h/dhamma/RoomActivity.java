@@ -2364,15 +2364,6 @@ public class RoomActivity extends Activity {
         if (e == null) return false;
         return handoverToForeignTalk(e);
     }
-    private void restoreSavedQueue() {
-        if (!queueUrls.isEmpty()) return;
-        java.util.ArrayList<String> restored = filterSavedQueue(Prefs.savedQueue(this, sayadawName));
-        if (!restored.isEmpty()) {
-            queueUrls = restored;
-            lastQueueUrls03 = new java.util.ArrayList<String>(restored); // v12.03 snapshot
-            if (adapter != null) adapter.notifyDataSetChanged();
-        }
-    }
     // v4.47: re-sync the hand queue on return — the Talks chooser's ⋮
     // menu (v4.47) writes the same per-sayadaw prefs key this Room
     // saves to, so a queue built while browsing while this Room sat
@@ -11783,7 +11774,14 @@ if (snd61 >= 0) currentIndex = snd61;
                         // restores from the bundle and never reaches
                         // this load completion; an empty queue or a
                         // different sayadaw restores nothing).
-                        restoreSavedQueue();
+                        if (queueUrls.isEmpty()) {
+                            java.util.ArrayList<String> restored = filterSavedQueue(Prefs.savedQueue(RoomActivity.this, sayadawName));
+                            if (!restored.isEmpty()) {
+                                queueUrls = restored;
+                                lastQueueUrls03 = new java.util.ArrayList<String>(restored); // v12.03 snapshot
+                                if (adapter != null) adapter.notifyDataSetChanged();
+                            }
+                        }
                         // v12.01 R1: sync the hand queue on load completion too — the
                         // v12.00 audit's AMBIGUOUS-2, confirmed: a Room whose list load
                         // failed (talks empty) restores saved queue Q1 here, the user
