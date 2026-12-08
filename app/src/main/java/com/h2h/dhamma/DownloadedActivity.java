@@ -692,21 +692,20 @@ public class DownloadedActivity extends Activity {
     // keep08 is the set of paths this call just added, not in the saved
     // read yet (the dialog tail computes it as the post-verb minus
     // pre-verb diff); every other caller passes null (take / trim /
-    // move add nothing new, so nothing of theirs is kept). adopt08 is
-    // always true here -- there is no handover/replace-the-key path on
-    // the library key; the parameter stays for symmetry with the Room
-    // funnel and to make a future replace caller choose explicitly.
+    // move add nothing new, so nothing of theirs is kept). Adoption
+    // always runs here -- there is no handover/replace-the-key path
+    // on the library key.
     // The signature itself changed (no no-arg overload) so a future
     // edit that adds a queue entry must choose a keep explicitly
     // instead of silently losing the addition to the drop.
     private void saveLibQueue(java.util.ArrayList<String> q,
-                              java.util.Set<String> keep08, boolean adopt08) {
+                              java.util.Set<String> keep08) {
         // v12.08: capture the caller's pre-mutation order + moved set
         // BEFORE the drop/adopt below mutates q -- the LCS compares the
         // last synced snapshot against what THIS call is about to save.
         java.util.Set<String> moved08 = null;
         java.util.Set<String> callerSet08 = new java.util.HashSet<String>(q);
-        if (adopt08) moved08 = movedLibUrls08(lastSyncedLibQueue08,
+        moved08 = movedLibUrls08(lastSyncedLibQueue08,
                 new java.util.ArrayList<String>(q));
         // v12.08: (1) re-read prefs and drop entries the other window
         // already popped -- the v12.00 audit's slice-B NOTE-2, now in
@@ -782,56 +781,54 @@ public class DownloadedActivity extends Activity {
                 if (keep08 != null && keep08.contains(p08)) continue;
                 if (!savedPaths08.contains(p08)) q.remove(i08);
             }
-            if (adopt08) {
-                java.util.Map<String, Integer> order08 = new java.util.HashMap<String, Integer>();
+            java.util.Map<String, Integer> order08 = new java.util.HashMap<String, Integer>();
+            for (int i08 = 0; i08 < savedList08.size(); i08++) {
+                String p08 = savedList08.get(i08);
+                if (p08.length() > 0 && !order08.containsKey(p08)) order08.put(p08, Integer.valueOf(i08));
+            }
+            for (String p08 : savedList08) {
+                if (p08.length() == 0) continue;
+                if (q.contains(p08)) continue;
+                if (removed08.contains(p08)) continue;
+                if (!new java.io.File(p08).isFile()) continue;
+                int at08 = q.size();
+                Integer pos08 = order08.get(p08);
+                if (pos08 != null) {
+                    for (int j08 = 0; j08 < q.size(); j08++) {
+                        Integer pj08 = order08.get(q.get(j08));
+                        if (pj08 != null && pj08.intValue() > pos08.intValue()) { at08 = j08; break; }
+                    }
+                }
+                q.add(at08, p08);
+            }
+            if (moved08 != null) {
+                java.util.Map<String, Integer> rank08 = new java.util.HashMap<String, Integer>();
                 for (int i08 = 0; i08 < savedList08.size(); i08++) {
                     String p08 = savedList08.get(i08);
-                    if (p08.length() > 0 && !order08.containsKey(p08)) order08.put(p08, Integer.valueOf(i08));
+                    if (p08.length() > 0 && !rank08.containsKey(p08)) rank08.put(p08, Integer.valueOf(i08));
                 }
-                for (String p08 : savedList08) {
-                    if (p08.length() == 0) continue;
-                    if (q.contains(p08)) continue;
-                    if (removed08.contains(p08)) continue;
-                    if (!new java.io.File(p08).isFile()) continue;
-                    int at08 = q.size();
-                    Integer pos08 = order08.get(p08);
-                    if (pos08 != null) {
-                        for (int j08 = 0; j08 < q.size(); j08++) {
-                            Integer pj08 = order08.get(q.get(j08));
-                            if (pj08 != null && pj08.intValue() > pos08.intValue()) { at08 = j08; break; }
-                        }
-                    }
-                    q.add(at08, p08);
+                java.util.ArrayList<String> merged08 = new java.util.ArrayList<String>();
+                for (int i08 = 0; i08 < q.size(); i08++) merged08.add(null);
+                java.util.ArrayList<String> rest08 = new java.util.ArrayList<String>();
+                for (int i08 = 0; i08 < q.size(); i08++) {
+                    String p08 = q.get(i08);
+                    if (p08.length() == 0 || !callerSet08.contains(p08) || moved08.contains(p08) || !rank08.containsKey(p08)) merged08.set(i08, p08);
+                    else rest08.add(p08);
                 }
-                if (moved08 != null) {
-                    java.util.Map<String, Integer> rank08 = new java.util.HashMap<String, Integer>();
-                    for (int i08 = 0; i08 < savedList08.size(); i08++) {
-                        String p08 = savedList08.get(i08);
-                        if (p08.length() > 0 && !rank08.containsKey(p08)) rank08.put(p08, Integer.valueOf(i08));
+                java.util.Collections.sort(rest08, new java.util.Comparator<String>() {
+                    @Override public int compare(String a, String b) {
+                        Integer ra = rank08.get(a);
+                        Integer rb = rank08.get(b);
+                        int ia = ra == null ? Integer.MAX_VALUE : ra.intValue();
+                        int ib = rb == null ? Integer.MAX_VALUE : rb.intValue();
+                        return ia < ib ? -1 : (ia > ib ? 1 : 0);
                     }
-                    java.util.ArrayList<String> merged08 = new java.util.ArrayList<String>();
-                    for (int i08 = 0; i08 < q.size(); i08++) merged08.add(null);
-                    java.util.ArrayList<String> rest08 = new java.util.ArrayList<String>();
-                    for (int i08 = 0; i08 < q.size(); i08++) {
-                        String p08 = q.get(i08);
-                        if (p08.length() == 0 || !callerSet08.contains(p08) || moved08.contains(p08) || !rank08.containsKey(p08)) merged08.set(i08, p08);
-                        else rest08.add(p08);
-                    }
-                    java.util.Collections.sort(rest08, new java.util.Comparator<String>() {
-                        @Override public int compare(String a, String b) {
-                            Integer ra = rank08.get(a);
-                            Integer rb = rank08.get(b);
-                            int ia = ra == null ? Integer.MAX_VALUE : ra.intValue();
-                            int ib = rb == null ? Integer.MAX_VALUE : rb.intValue();
-                            return ia < ib ? -1 : (ia > ib ? 1 : 0);
-                        }
-                    });
-                    int r08 = 0;
-                    for (int i08 = 0; i08 < merged08.size(); i08++)
-                        if (merged08.get(i08) == null) merged08.set(i08, rest08.get(r08++));
-                    q.clear();
-                    q.addAll(merged08);
-                }
+                });
+                int r08 = 0;
+                for (int i08 = 0; i08 < merged08.size(); i08++)
+                    if (merged08.get(i08) == null) merged08.set(i08, rest08.get(r08++));
+                q.clear();
+                q.addAll(merged08);
             }
         } catch (Exception ignored) {}
         Prefs.saveQueueLib(DownloadedActivity.this, q);
@@ -1033,7 +1030,7 @@ public class DownloadedActivity extends Activity {
             if (match80 != null) { found80 = match80; libQueueCache.remove(i); break; }
             libQueueCache.remove(i);
         }
-        saveLibQueue(libQueueCache, null, true);
+        saveLibQueue(libQueueCache, null);
         return found80;
     }
     // v4.57: jumping to a queued file drops the queue ahead of
@@ -1045,7 +1042,7 @@ public class DownloadedActivity extends Activity {
         int idx = libQueueCache.indexOf(path);
         if (idx < 0) return;
         for (int i = idx; i >= 0; i--) libQueueCache.remove(i);
-        saveLibQueue(libQueueCache, null, true);
+        saveLibQueue(libQueueCache, null);
     }
     private android.widget.EditText dlSearchField;
     private android.view.View dlClearBtn; // v15.33 (slice 1837): the library search clear ✕
@@ -4958,7 +4955,7 @@ public class DownloadedActivity extends Activity {
                     q2.remove(moveHeldPath);
                     q2.add(q2.indexOf(tappedPath), moveHeldPath);
                     moveHeldPath = null;
-                    saveLibQueue(q2, null, true);
+                    saveLibQueue(q2, null);
                     updateTotal();
                     Toast.makeText(DownloadedActivity.this, Lang.t(DownloadedActivity.this, "moved_item") + heldTitle, Toast.LENGTH_SHORT).show();
                     return;
@@ -7464,7 +7461,7 @@ public class DownloadedActivity extends Activity {
                         }
                         java.util.Set<String> addedKeep08 = new java.util.HashSet<String>();
                         for (String p08 : q) if (!preQ08.contains(p08)) addedKeep08.add(p08);
-                        saveLibQueue(q, addedKeep08, true);
+                        saveLibQueue(q, addedKeep08);
                         // v4.66: a queue built from this menu used to
                         // leave the footer stale until the next
                         // loadList — the same class v4.65 fixed on
