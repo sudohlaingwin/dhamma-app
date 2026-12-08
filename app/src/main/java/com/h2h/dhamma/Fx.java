@@ -663,7 +663,46 @@ public class Fx {
         if (dlg == null) return dlg;
         dlg.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
             @Override public void onShow(android.content.DialogInterface d) {
-                dialogText3112(dlg);
+                // v16.87 (slice 3112, D1-D5): dialog-text font step --
+                // the dialog title, message and buttons take the
+                // user's font-size setting like every other surface
+                // (search fields 14/16/20 since long ago, the dialog
+                // name fields since v16.86); they were platform-sized
+                // on every screen (Main/Talks/Downloaded/Room/
+                // Settings dialogs alike, list screens inherit).
+                // Title 18/20/24, message 14/16/20, buttons 13/14/17:
+                // at the default step each equals today's platform
+                // size, so only small/large-text listeners see the
+                // dialog finally match their setting. The title id
+                // is internal, resolved by name with a null guard;
+                // a missing view is simply left platform-sized.
+                    int f = Prefs.fontSize(dlg.getContext());
+                float title = f == 0 ? 18 : (f == 1 ? 20 : 24);
+                float msg = f == 0 ? 14 : (f == 1 ? 16 : 20);
+                float btn = f == 0 ? 13 : (f == 1 ? 14 : 17);
+                int tid = dlg.getContext().getResources()
+                        .getIdentifier("alertTitle", "id", "android");
+                if (tid != 0) {
+                    android.view.View t = dlg.findViewById(tid);
+                    if (t instanceof android.widget.TextView)
+                        ((android.widget.TextView) t).setTextSize(
+                                android.util.TypedValue.COMPLEX_UNIT_SP,
+                                title);
+                }
+                android.view.View m = dlg.findViewById(
+                        android.R.id.message);
+                if (m instanceof android.widget.TextView)
+                    ((android.widget.TextView) m).setTextSize(
+                            android.util.TypedValue.COMPLEX_UNIT_SP, msg);
+                int[] which = {
+                        android.content.DialogInterface.BUTTON_POSITIVE,
+                        android.content.DialogInterface.BUTTON_NEGATIVE,
+                        android.content.DialogInterface.BUTTON_NEUTRAL};
+                for (int w : which) {
+                    android.widget.Button b = dlg.getButton(w);
+                    if (b != null) b.setTextSize(
+                            android.util.TypedValue.COMPLEX_UNIT_SP, btn);
+                }
                 dialogNight3117(dlg);
                 dialogRows3122(dlg);
                 if (Prefs.isNight(dlg.getContext())) {
@@ -708,50 +747,6 @@ public class Fx {
         android.app.AlertDialog dlg = dialogAnswer(b.create());
         dlg.show();
         return dlg;
-    }
-
-    // v16.87 (slice 3112, D1-D5): dialog-text font step --
-    // the dialog title, message and buttons take the
-    // user's font-size setting like every other surface
-    // (search fields 14/16/20 since long ago, the dialog
-    // name fields since v16.86); they were platform-sized
-    // on every screen (Main/Talks/Downloaded/Room/
-    // Settings dialogs alike, list screens inherit).
-    // Title 18/20/24, message 14/16/20, buttons 13/14/17:
-    // at the default step each equals today's platform
-    // size, so only small/large-text listeners see the
-    // dialog finally match their setting. The title id
-    // is internal, resolved by name with a null guard;
-    // a missing view is simply left platform-sized.
-    private static void dialogText3112(
-            final android.app.AlertDialog dlg) {
-        int f = Prefs.fontSize(dlg.getContext());
-        float title = f == 0 ? 18 : (f == 1 ? 20 : 24);
-        float msg = f == 0 ? 14 : (f == 1 ? 16 : 20);
-        float btn = f == 0 ? 13 : (f == 1 ? 14 : 17);
-        int tid = dlg.getContext().getResources()
-                .getIdentifier("alertTitle", "id", "android");
-        if (tid != 0) {
-            android.view.View t = dlg.findViewById(tid);
-            if (t instanceof android.widget.TextView)
-                ((android.widget.TextView) t).setTextSize(
-                        android.util.TypedValue.COMPLEX_UNIT_SP,
-                        title);
-        }
-        android.view.View m = dlg.findViewById(
-                android.R.id.message);
-        if (m instanceof android.widget.TextView)
-            ((android.widget.TextView) m).setTextSize(
-                    android.util.TypedValue.COMPLEX_UNIT_SP, msg);
-        int[] which = {
-                android.content.DialogInterface.BUTTON_POSITIVE,
-                android.content.DialogInterface.BUTTON_NEGATIVE,
-                android.content.DialogInterface.BUTTON_NEUTRAL};
-        for (int w : which) {
-            android.widget.Button b = dlg.getButton(w);
-            if (b != null) b.setTextSize(
-                    android.util.TypedValue.COMPLEX_UNIT_SP, btn);
-        }
     }
 
     // v16.88 (slice 3117, D1-D5): night dialog surface --
