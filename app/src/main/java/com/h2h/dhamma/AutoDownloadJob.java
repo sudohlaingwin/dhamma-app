@@ -480,7 +480,34 @@ public class AutoDownloadJob extends JobService {
         // filter, and a failed enqueue must be retried, never
         // forgotten.
         java.util.List<String> mark = new java.util.ArrayList<String>();
-        for (String u : fresh) if (isLandedFile68(u, liveSources, queued, expected68)) mark.add(u);
+        for (String u : fresh) {
+            // v18.85 cleanup: the landed check inlined here --
+            // same null guard, live/queued
+            // three-form exclusion, mapped-then-unclaimed-candidate
+            // complete-file legs and fail-closed try/catch.
+            boolean landed68 = false;
+            if (u != null) {
+                try {
+                    if ((liveSources == null || !containsUrlForm68(liveSources, u))
+                            && (queued == null || !containsUrlForm68(queued, u))) {
+                        java.io.File dir68 = new java.io.File(
+                                android.os.Environment.getExternalStoragePublicDirectory(
+                                        android.os.Environment.DIRECTORY_DOWNLOADS),
+                                "Dhamma");
+                        String mapped68 = mappedFileName68(u);
+                        if (mapped68 != null && isCompleteFile68(new java.io.File(dir68, mapped68), u, expected68))
+                            landed68 = true;
+                        else {
+                            for (String name68 : fileNameCandidates68(u)) {
+                                if (fileClaimedByOther68(name68, u)) continue;
+                                if (isCompleteFile68(new java.io.File(dir68, name68), u, expected68)) { landed68 = true; break; }
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+            if (landed68) mark.add(u);
+        }
         int n = 0;
         for (String u : toDl) {
             if (enqueueTalk68(u, titles.get(u), name)) {
@@ -721,48 +748,6 @@ public class AutoDownloadJob extends JobService {
             if (mapped != null && isCompleteFile68(new java.io.File(dir, mapped), url, expected68))
                 return true;
             // v13.66: same length gate as the mapped branch above (audit-1369 F8).
-            for (String name : fileNameCandidates68(url)) {
-                if (fileClaimedByOther68(name, url)) continue;
-                if (isCompleteFile68(new java.io.File(dir, name), url, expected68)) return true;
-            }
-        } catch (Exception ignored) {}
-        return false;
-    }
-
-    // v13.71 (audit-1367 F2): has this talk verifiably landed — a
-    // non-zero file on disk with no live DownloadManager job and no
-    // queue mark behind it? The file legs mirror
-    // isDownloadedOrQueued68 (mapped name wins, then unclaimed
-    // candidates, both length-gated v13.66 F8); the live/queued
-    // exclusion is what separates a finished file from a partial one
-    // still downloading (a partial is already non-zero). A URL that
-    // only ever seeded is never landed here — it stays known from
-    // the seed, untouched. v14.21 (audit-1369 L1): the file legs also
-    // require completeness now -- a truncated partial is not landed,
-    // so it is neither marked known nor skipped, and the next run
-    // re-offers it.
-    private boolean isLandedFile68(String url,
-            java.util.Set<String> liveSources,
-            java.util.Set<String> queued,
-            java.util.Map<String, Long> expected68) {
-        if (url == null) return false;
-        try {
-            // v14.92 (slice 1750): the live/queued exclusion reads
-            // the three-form rule — the twin of the
-            // isDownloadedOrQueued68 leg above. A scheme-mismatched
-            // live job or queue mark missed the exclusion, so a
-            // partial file still downloading (already non-zero) read
-            // as landed and the talk was marked known while its
-            // download was still live.
-            if (liveSources != null && containsUrlForm68(liveSources, url)) return false;
-            if (queued != null && containsUrlForm68(queued, url)) return false;
-            java.io.File dir = new java.io.File(
-                    android.os.Environment.getExternalStoragePublicDirectory(
-                            android.os.Environment.DIRECTORY_DOWNLOADS),
-                    "Dhamma");
-            String mapped = mappedFileName68(url);
-            if (mapped != null && isCompleteFile68(new java.io.File(dir, mapped), url, expected68))
-                return true;
             for (String name : fileNameCandidates68(url)) {
                 if (fileClaimedByOther68(name, url)) continue;
                 if (isCompleteFile68(new java.io.File(dir, name), url, expected68)) return true;

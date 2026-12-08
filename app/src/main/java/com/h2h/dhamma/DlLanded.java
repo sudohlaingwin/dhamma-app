@@ -65,7 +65,7 @@ public final class DlLanded {
     // as landed while the job is still live). The v8.40/v8.50 rules
     // are unchanged: a name claimed by a DIFFERENT talk's key still
     // v14.92 (slice 1750): the job's own checks are fixed now
-    // (AutoDownloadJob isDownloadedOrQueued68 / isLandedFile68 /
+    // (AutoDownloadJob isDownloadedOrQueued68 / the landed check /
     // pruneStaleDlQueued68 read containsUrlForm68 — raw, canonical
     // https, downgraded http — and isCompleteFile68 reads its
     // expected total by the canonical form as a second leg) — the
