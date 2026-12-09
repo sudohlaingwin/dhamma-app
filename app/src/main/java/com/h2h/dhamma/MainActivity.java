@@ -3184,14 +3184,16 @@ public class MainActivity extends Activity {
     // same pass over the shown list. Same body, same cost per
     // call — one prefs read per sayadaw in the passed list,
     // never per row.
-    private java.util.Set<String> computeNewDotUrls(java.util.List<Sayadaw> list) {
+    // v19.14 cleanup: the single-caller dot-set pass lives inline
+    // here (was computeNewDotUrls(shown)); same pass, same cost.
+    private void refreshGridNewDots() {
         java.util.Set<String> dots = new java.util.HashSet<String>();
         try {
             java.util.Set<String> played = getSharedPreferences("dhamma", MODE_PRIVATE)
                     .getStringSet("playedTalks", null);
             java.util.Set<String> resumeKeys = Prefs.talkPosKeysOver(this);
-            if (list != null) {
-                for (Sayadaw s : list) {
+            if (shown != null) {
+                for (Sayadaw s : shown) {
                     if (s == null || s.url == null || s.url.length() == 0) continue;
                     java.util.Set<String> news = TalkListCache.loadNewSet(this, s.url);
                     // v16.12 (slice 2385, D3): count the unseen-new the dot gate tests — the hasUnseenNew membership test, counted instead of short-circuited, so count > 0 <=> dot present and the number can never disagree with its own dot. (The Talks sheet's PlayNewPick gate additionally excludes the sounding talk — the grid count deliberately follows the DOT gate, not the sheet's, so card number and card dot always agree.)
@@ -3208,11 +3210,7 @@ public class MainActivity extends Activity {
                 }
             }
         } catch (Exception ignored) {}
-        return dots;
-    }
-
-    private void refreshGridNewDots() {
-        gridNewSayadawUrls = computeNewDotUrls(shown);
+        gridNewSayadawUrls = dots;
     }
 
     private class SayadawAdapter extends BaseAdapter {
