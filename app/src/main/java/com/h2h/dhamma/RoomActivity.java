@@ -1983,7 +1983,30 @@ public class RoomActivity extends Activity {
                             || !e.sayadaw.equals(sayadawName)))) continue;
             if (cur != null && SiteHttp.sameTalk(e.url, cur)) continue;
             if (isSoundingTalk(e.url)) continue;
-            if (e.isV2() && isSoundingForeignTalk(e.url, e.sayadaw)) continue;
+            // Cleanup v18.98: former single-caller isSoundingForeignTalk inlined here — a v2 foreign entry already sounding (bound: isCurrentTalk; unbound: live room session whose lastName is the entry's owner sayadaw and lastUrl matches stream or downloaded-file form) is skipped, never returned as waiting.
+            if (e.isV2()) {
+                boolean soundingForeign = false;
+                if (service != null) soundingForeign = isCurrentTalk(e.url);
+                else if (AudioService.liveSession && AudioService.liveHasTrack
+                        && e.sayadaw != null && e.sayadaw.length() != 0) {
+                    try {
+                        android.content.SharedPreferences sp =
+                                getSharedPreferences("dhamma", MODE_PRIVATE);
+                        if ("room".equals(sp.getString("lastKind", ""))
+                                && e.sayadaw.equals(sp.getString("lastName", ""))) {
+                            String last = sp.getString("lastUrl", "");
+                            if (last != null && last.length() != 0) {
+                                if (SiteHttp.sameTalk(last, e.url)) soundingForeign = true;
+                                else {
+                                    String local = localPathFor(e.url);
+                                    soundingForeign = local != null && local.equals(last);
+                                }
+                            }
+                        }
+                    } catch (Exception ignored) { soundingForeign = false; }
+                }
+                if (soundingForeign) continue;
+            }
             // v13.52 (audit-1374 F1): explicit failed-talk skip — bound
             // it is a no-op today (cur already names it), but the skip
             // no longer depends on the sounding identity alone, and
@@ -4404,44 +4427,6 @@ if (snd65 >= 0) currentIndex = snd65;
             return local != null && local.equals(last);
         } catch (Exception ignored) { return false; }
     }
-
-    // v11.32: foreign-aware unbound-window sounding mirror for the
-    // foreign dialog's play-next tap-time check below — the
-    // follow-up the v11.31 run named. Bound, this is
-    // isCurrentTalk exactly, so the normal path is unchanged
-    // (stream or downloaded-file form, any session kind).
-    // Unbound, the v11.29 mirror must NOT be reused: it requires
-    // lastName == this Room's sayadaw, so a foreign session never
-    // mirrors and a foreign row that started sounding while its
-    // dialog sat open passed the v11.12 tap-time check, was moved
-    // before the first waiting entry and replayed after the next
-    // talk — the library v11.27 / Room v11.29 defect, in foreign
-    // form. A foreign talk sounding in its own Room writes
-    // lastKind "room" + lastName = its own sayadaw, so this
-    // mirror takes the row's owner (ffe.sayadaw) instead of
-    // sayadawName, with the same liveSession + liveHasTrack +
-    // lastUrl (stream or downloaded-file form) gates. A library
-    // session is deliberately NOT mirrored: it never writes
-    // lastName, so its lastName pref is stale and cannot prove
-    // ownership — bound, isCurrentTalk still catches a
-    // library-sounding foreign file.
-    private boolean isSoundingForeignTalk(String url, String ownerSayadaw) {
-        if (service != null) return isCurrentTalk(url);
-        if (!AudioService.liveSession || !AudioService.liveHasTrack) return false;
-        if (ownerSayadaw == null || ownerSayadaw.length() == 0) return false;
-        try {
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            if (!"room".equals(sp.getString("lastKind", ""))) return false;
-            if (!ownerSayadaw.equals(sp.getString("lastName", ""))) return false;
-            String last = sp.getString("lastUrl", "");
-            if (last == null || last.length() == 0) return false;
-            if (SiteHttp.sameTalk(last, url)) return true;
-            String local = localPathFor(url);
-            return local != null && local.equals(last);
-        } catch (Exception ignored) { return false; }
-    }
-
 
     // Every talk change picks a different photorealistic shrine photo,
     // unless the settings toggle (v1.40) froze the opening photo.
