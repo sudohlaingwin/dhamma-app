@@ -2205,7 +2205,26 @@ public class MainActivity extends Activity {
                 @Override public void onItemClick(android.widget.AdapterView<?> p, android.view.View v, int pos, long id) {
                     int hit2353 = pos - talkResultsList2353.getHeaderViewsCount();
                     if (hit2353 < 0 || hit2353 >= talkHits2353.size()) return;
-                    openTalkHit2353(talkHits2353.get(hit2353), v);
+                    // Cleanup v18.97: former single-caller openTalkHit2353 inlined here — a result tap jumps to that talk (sayadaw found in catalog by stored name; TalksActivity autoUrl auto-opens Room; missing name toasts talk_no_longer_in_list).
+                    TalkIndex.Entry entry2353 = talkHits2353.get(hit2353);
+                    if (entry2353 == null) return;
+                    Sayadaw target2353 = null;
+                    for (Sayadaw s : all) {
+                        if (s != null && s.name != null && s.name.equals(entry2353.sayadaw)) { target2353 = s; break; }
+                    }
+                    if (target2353 == null || target2353.url == null || target2353.url.length() == 0) {
+                        android.widget.Toast.makeText(MainActivity.this, Lang.t(MainActivity.this, "talk_no_longer_in_list"), android.widget.Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    android.content.Intent i = new android.content.Intent(MainActivity.this, TalksActivity.class);
+                    i.putExtra("name", target2353.name);
+                    i.putExtra("group", target2353.group);
+                    i.putExtra("url", target2353.url);
+                    i.putExtra("photo", target2353.photo == null ? "" : target2353.photo);
+                    i.putExtra("autoUrl", entry2353.url);
+                    Fx.morph(v);
+                    Fx.tap(MainActivity.this);
+                    Fx.go(MainActivity.this, i);
                 }
             });
         }
@@ -2930,28 +2949,6 @@ public class MainActivity extends Activity {
                 }
             }
         }
-    }
-
-    // v16.11 (slice 2353): a result tap jumps to that talk — the sayadaw is found in the catalog by the index's stored name (the same name Main sent the chooser), and TalksActivity's existing autoUrl extra auto-opens the Room for the talk once the chooser loads (the shipped jump-to-talk path: Room/notification re-opens use it too); a name the catalog no longer holds toasts the chooser's own "no longer in the list" line instead of opening a dead chooser. The chooser itself is never shown first — the tap plays the found talk, the streaming-standard search behaviour.
-    private void openTalkHit2353(TalkIndex.Entry hit2353, android.view.View v) {
-        if (hit2353 == null) return;
-        Sayadaw target2353 = null;
-        for (Sayadaw s : all) {
-            if (s != null && s.name != null && s.name.equals(hit2353.sayadaw)) { target2353 = s; break; }
-        }
-        if (target2353 == null || target2353.url == null || target2353.url.length() == 0) {
-            android.widget.Toast.makeText(this, Lang.t(this, "talk_no_longer_in_list"), android.widget.Toast.LENGTH_SHORT).show();
-            return;
-        }
-        android.content.Intent i = new android.content.Intent(MainActivity.this, TalksActivity.class);
-        i.putExtra("name", target2353.name);
-        i.putExtra("group", target2353.group);
-        i.putExtra("url", target2353.url);
-        i.putExtra("photo", target2353.photo == null ? "" : target2353.photo);
-        i.putExtra("autoUrl", hit2353.url);
-        Fx.morph(v);
-        Fx.tap(MainActivity.this);
-        Fx.go(MainActivity.this, i);
     }
 
     private void refreshNoResults(boolean animate, String key) {
