@@ -5335,7 +5335,51 @@ public class TalksActivity extends Activity {
             // stripped URL can never poison a newline-joined store,
             // so the skip is unnecessary for this class.
             href = href.replace("\t", "").replace("\n", "").replace("\r", "");
-            String title = cleanTitle(m.group(4));
+            // v18.95 cleanup: former single-caller cleanTitle inlined —
+            // strip tags/entities from the raw link text as title.
+            String title;
+            {
+                    String titleClean95 = m.group(4).replaceAll("<[^>]+>", " ")
+                            .replace("&nbsp;", " ").replace("&quot;", "\"")
+                            .replace("&lt;", "<").replace("&gt;", ">").replace("&apos;", "'")
+                            // v1.90: named entities beyond the five hardcoded ones
+                            // used to render literally in titles (&rsquo; etc. on
+                            // this old site) — map the common punctuation ones
+                            // before the numeric decode and the final &amp; pass.
+                            .replace("&rsquo;", "'").replace("&lsquo;", "'")
+                            .replace("&rdquo;", "\"").replace("&ldquo;", "\"")
+                            .replace("&mdash;", "—").replace("&ndash;", "–")
+                            .replace("&hellip;", "…");
+                    try {
+                        Matcher nm = Pattern.compile("&#(\\d+);|&#x([0-9a-fA-F]+);").matcher(titleClean95);
+                        StringBuffer sb = new StringBuffer();
+                        while (nm.find()) {
+                            // v1.95: one bad code used to kill the whole decode
+                            // — an overflowing number (&#9999999999;) throws in
+                            // parseInt and the outer catch dropped every other
+                            // &#...; in the title too, like the v1.79 surrogate
+                            // case. Parse per code, so only that code is lost.
+                            String rep = "";
+                            try {
+                                int code = nm.group(1) != null
+                                        ? Integer.parseInt(nm.group(1))
+                                        : Integer.parseInt(nm.group(2), 16);
+                                // v1.79: a surrogate code point (&#55296; etc) used
+                                // to throw inside toChars and drop the WHOLE entity
+                                // decode — the title kept every raw &#...; code.
+                                // Skip just that code; the rest still decode.
+                                rep = (code > 0 && code <= 0x10FFFF
+                                        && (code < 0xD800 || code > 0xDFFF))
+                                        ? new String(Character.toChars(code)) : "";
+                            } catch (Exception ignored) {}
+                            nm.appendReplacement(sb, Matcher.quoteReplacement(rep));
+                        }
+                        nm.appendTail(sb);
+                        titleClean95 = sb.toString();
+                    } catch (Exception ignored) {}
+                    titleClean95 = titleClean95.replace("&amp;", "&");
+                    title = titleClean95.replaceAll("\\s+", " ").trim();
+            }
             // v12.85: remember whether this title is the filename
             // fallback, so a later duplicate link with a real title
             // can replace it (see the dedup below).
@@ -5512,48 +5556,6 @@ public class TalksActivity extends Activity {
         return out;
     }
 
-    private static String cleanTitle(String raw) {
-        String title = raw.replaceAll("<[^>]+>", " ")
-                .replace("&nbsp;", " ").replace("&quot;", "\"")
-                .replace("&lt;", "<").replace("&gt;", ">").replace("&apos;", "'")
-                // v1.90: named entities beyond the five hardcoded ones
-                // used to render literally in titles (&rsquo; etc. on
-                // this old site) — map the common punctuation ones
-                // before the numeric decode and the final &amp; pass.
-                .replace("&rsquo;", "'").replace("&lsquo;", "'")
-                .replace("&rdquo;", "\"").replace("&ldquo;", "\"")
-                .replace("&mdash;", "—").replace("&ndash;", "–")
-                .replace("&hellip;", "…");
-        try {
-            Matcher nm = Pattern.compile("&#(\\d+);|&#x([0-9a-fA-F]+);").matcher(title);
-            StringBuffer sb = new StringBuffer();
-            while (nm.find()) {
-                // v1.95: one bad code used to kill the whole decode
-                // — an overflowing number (&#9999999999;) throws in
-                // parseInt and the outer catch dropped every other
-                // &#...; in the title too, like the v1.79 surrogate
-                // case. Parse per code, so only that code is lost.
-                String rep = "";
-                try {
-                    int code = nm.group(1) != null
-                            ? Integer.parseInt(nm.group(1))
-                            : Integer.parseInt(nm.group(2), 16);
-                    // v1.79: a surrogate code point (&#55296; etc) used
-                    // to throw inside toChars and drop the WHOLE entity
-                    // decode — the title kept every raw &#...; code.
-                    // Skip just that code; the rest still decode.
-                    rep = (code > 0 && code <= 0x10FFFF
-                            && (code < 0xD800 || code > 0xDFFF))
-                            ? new String(Character.toChars(code)) : "";
-                } catch (Exception ignored) {}
-                nm.appendReplacement(sb, Matcher.quoteReplacement(rep));
-            }
-            nm.appendTail(sb);
-            title = sb.toString();
-        } catch (Exception ignored) {}
-        title = title.replace("&amp;", "&");
-        return title.replaceAll("\\s+", " ").trim();
-    }
 
     // v2.79: premium Talks retry fade-out — the mirror of the
     // Room's v2.78 fade-out. The Talks retry used to snap GONE the
