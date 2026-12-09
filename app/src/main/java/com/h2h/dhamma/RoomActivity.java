@@ -1608,7 +1608,55 @@ public class RoomActivity extends Activity {
                 .setItems(items50, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         if (ChooserPlAdd.isNewRow(which, names50.size())) {
-                            showNewPlaylistDrawer(streamUrl, title50, sdF50);
+                            // cleanup v19.04: new-playlist dialog inlined here (was showNewPlaylistDrawer, single caller); behaviour unchanged.
+                            final android.widget.EditText et04 = new android.widget.EditText(RoomActivity.this);
+                            et04.setHint(Lang.t(RoomActivity.this, "pl_name_hint"));
+                            et04.setSingleLine(true);
+                            // v16.60 (slice 2912, D3): the name field takes
+                            // the title's own 24dp dialog inset (the platform
+                            // custom panel pads nothing, so the bare field
+                            // touched the dialog edges) and the search
+                            // fields' font step (14/16/20).
+                            int f04 = Prefs.fontSize(RoomActivity.this);
+                            et04.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                                    f04 == 0 ? 14 : (f04 == 1 ? 16 : 20));
+                            float d04 = RoomActivity.this.getResources().getDisplayMetrics().density;
+                            android.widget.FrameLayout wrap04 =
+                                    new android.widget.FrameLayout(RoomActivity.this);
+                            wrap04.setPadding((int) (24 * d04), (int) (8 * d04),
+                                    (int) (24 * d04), (int) (4 * d04));
+                            wrap04.addView(et04);
+                            Fx.answered(new android.app.AlertDialog.Builder(RoomActivity.this)
+                                    .setTitle(Lang.t(RoomActivity.this, "pl_new"))
+                                    .setView(wrap04)
+                                    .setPositiveButton(Lang.t(RoomActivity.this, "pl_create"),
+                                            new android.content.DialogInterface.OnClickListener() {
+                                        @Override public void onClick(android.content.DialogInterface d, int which) {
+                                            String name04 = et04.getText().toString().trim();
+                                            if (name04.length() == 0) {
+                                                android.widget.Toast.makeText(RoomActivity.this,
+                                                        Lang.t(RoomActivity.this, "pl_name_hint"),
+                                                        android.widget.Toast.LENGTH_SHORT).show();
+                                                return;
+                                            }
+                                            if (name04.length() > 40) name04 = name04.substring(0, 40);
+                                            boolean created04 = Prefs.playlistCreate(RoomActivity.this, name04);
+                                            java.util.List<String> held04 = Prefs.playlistNames(RoomActivity.this);
+                                            String limit04 = ChooserPlAdd.limitToastKey(created04,
+                                                    held04.contains(name04), held04.size());
+                                            if (limit04 != null) {
+                                                android.widget.Toast.makeText(RoomActivity.this,
+                                                        Lang.t(RoomActivity.this, limit04),
+                                                        android.widget.Toast.LENGTH_SHORT).show();
+                                                return;
+                                            }
+                                            int r04 = Prefs.playlistAdd(RoomActivity.this, name04, streamUrl, sdF50, title50);
+                                            android.widget.Toast.makeText(RoomActivity.this,
+                                                    Lang.t(RoomActivity.this, ChooserPlAdd.toastKey(r04)),
+                                                    android.widget.Toast.LENGTH_SHORT).show();
+                                        }
+                                    })
+                                    .setNegativeButton(Lang.t(RoomActivity.this, "btn_no_clear"), null));
                             return;
                         }
                         int r50 = Prefs.playlistAdd(RoomActivity.this,
@@ -1620,57 +1668,6 @@ public class RoomActivity extends Activity {
                 }));
     }
 
-    // v15.82 (slice 2150): the "new list" dialog for the playlist verb — the Room's showNewPlaylistDialog (v12.80), on the drawer dialog: a name field (pl_name_hint), a Create button (pl_create) and a cancel (btn_no_clear); an empty name re-prompts with the hint toast; the name caps at 40 chars (PLAYLIST_MAX_NAME); create is a no-op for an existing name, so a repeat name just adds to that list; at the 20-list cap a genuinely new name toasts pl_limit (ChooserPlAdd.limitToastKey), any other create failure pl_no_create — neither falls through to the add (the v12.80 leg). The add toasts the same v12.80 result as the choose dialog.
-    private void showNewPlaylistDrawer(final String url, final String title, final String sd) {
-        final android.widget.EditText et50 = new android.widget.EditText(this);
-        et50.setHint(Lang.t(this, "pl_name_hint"));
-        et50.setSingleLine(true);
-        // v16.60 (slice 2912, D3): the name field takes
-        // the title's own 24dp dialog inset (the platform
-        // custom panel pads nothing, so the bare field
-        // touched the dialog edges) and the search
-        // fields' font step (14/16/20).
-        int f50 = Prefs.fontSize(this);
-        et50.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
-                f50 == 0 ? 14 : (f50 == 1 ? 16 : 20));
-        float d50 = getResources().getDisplayMetrics().density;
-        android.widget.FrameLayout wrap50 =
-                new android.widget.FrameLayout(this);
-        wrap50.setPadding((int) (24 * d50), (int) (8 * d50),
-                (int) (24 * d50), (int) (4 * d50));
-        wrap50.addView(et50);
-        Fx.answered(new android.app.AlertDialog.Builder(this)
-                .setTitle(Lang.t(this, "pl_new"))
-                .setView(wrap50)
-                .setPositiveButton(Lang.t(this, "pl_create"),
-                        new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int which) {
-                        String name50 = et50.getText().toString().trim();
-                        if (name50.length() == 0) {
-                            android.widget.Toast.makeText(RoomActivity.this,
-                                    Lang.t(RoomActivity.this, "pl_name_hint"),
-                                    android.widget.Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        if (name50.length() > 40) name50 = name50.substring(0, 40);
-                        boolean created50 = Prefs.playlistCreate(RoomActivity.this, name50);
-                        java.util.List<String> held50 = Prefs.playlistNames(RoomActivity.this);
-                        String limit50 = ChooserPlAdd.limitToastKey(created50,
-                                held50.contains(name50), held50.size());
-                        if (limit50 != null) {
-                            android.widget.Toast.makeText(RoomActivity.this,
-                                    Lang.t(RoomActivity.this, limit50),
-                                    android.widget.Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        int r50 = Prefs.playlistAdd(RoomActivity.this, name50, url, sd, title);
-                        android.widget.Toast.makeText(RoomActivity.this,
-                                Lang.t(RoomActivity.this, ChooserPlAdd.toastKey(r50)),
-                                android.widget.Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
-    }
 
     // v15.82 (slice 2153): "Play from here" — the drawer in-list dialog's first play verb (the 1942 Talks chooser shape, on the Room's own display mapping and queue): queue this talk + every shown talk below it AND play the anchor now, so a run starts mid-list in one tap. The guards mirror the chooser (empty list / no shown talk / anchor gone refuse with the same words), the anchor is re-resolved from dt at tap time (the v13.13 rule — the dialog can sit open across a filter rebuild, so the captured position may have moved), an anchor filtered out of view falls back to the anchor alone (the v13.04 shape), never a stale range; the 700ms debounce runs on its own clock (an invalid tap never consumes the window, v12.28 rule); the run is picked by the 1942 pure core (PlayFromHere.pick + anchorIndex — the sounding talk and already-queued talks stay where they are) over the drawer's own display order (drawerDisplayCount / drawerTalkIndex, the queue-from-here handler's mapping); the keep set carries every new URL through the funnel's stale drop (saveQueue BEFORE the play step, so the run is persisted before playIndex's own save re-reads prefs — a data-gate cancel then leaves a queued run, not a lost tap); the count toast is the queue-from-here toast, shown before the play step so a gate question cannot swallow it; the anchor plays through playIndex (the row-tap resume rule — savedPosFor, never 0), unless it sounds by tap time, in which case the run still queues and only the play is skipped (the 1942 anchorSounds rule). The fresh-play ahead-drop (v4.43/v13.52) is the row tap's own rule: pre-existing queue lines ahead of the anchor drop, the run below survives and auto-advances. No row fade (the queue-from-here handler has none); the bar follows at once (v14.53). Play from here landed in slice 2153.
     private void playFromHereDrawer(final Talk dt) {
