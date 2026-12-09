@@ -815,24 +815,7 @@ public class MainActivity extends Activity {
     // and the open reads as landing directly on the sounding
     // sayadaw. No new UI element, no mark, Main spec untouched
     // (App Name + search + Day/Night + 4-col grid + bottom nav).
-    private void landOnPlayingSayadawOnFreshOpen() {
-        if (gridView == null || shown.isEmpty()) return;
-        // v10.43: bound-trackless stop — liveSession stays true but the mirror is false, so never land on a stopped talk's card.
-        if (!AudioService.liveSession || !AudioService.liveHasTrack) return;
-        try {
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            if (!"room".equals(sp.getString("lastKind", ""))) return;
-            String cur = sp.getString("lastName", "");
-            if (cur.length() == 0) return;
-            for (int i = 0; i < shown.size(); i++) {
-                if (cur.equals(shown.get(i).name)) {
-                    gridView.setSelection(i);
-                    break;
-                }
-            }
-        } catch (Exception ignored) {}
-    }
+    // v18.99: landOnPlayingSayadawOnFreshOpen inlined into onCreate fresh-open branch (behaviour unchanged).
 
     // v15.98 (slice 2254): the jump button + its helpers are gone on his order.
     // v3.97: Main return-glide to a changed sayadaw — the mirror of
@@ -2342,7 +2325,25 @@ public class MainActivity extends Activity {
             int scrollPos = savedInstanceState.getInt("scrollPos", 0);
             if (gridView != null && scrollPos > 0 && scrollPos < shown.size()) gridView.setSelection(scrollPos);
         } else {
-            landOnPlayingSayadawOnFreshOpen();
+            // v18.99: inlined landOnPlayingSayadawOnFreshOpen
+            landFresh: {
+                if (gridView == null || shown.isEmpty()) break landFresh;
+                // v10.43: bound-trackless stop — liveSession stays true but the mirror is false, so never land on a stopped talk's card.
+                if (!AudioService.liveSession || !AudioService.liveHasTrack) break landFresh;
+                try {
+                    android.content.SharedPreferences sp =
+                            getSharedPreferences("dhamma", MODE_PRIVATE);
+                    if (!"room".equals(sp.getString("lastKind", ""))) break landFresh;
+                    String cur = sp.getString("lastName", "");
+                    if (cur.length() == 0) break landFresh;
+                    for (int i = 0; i < shown.size(); i++) {
+                        if (cur.equals(shown.get(i).name)) {
+                            gridView.setSelection(i);
+                            break;
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
         }
         applyThemeAndFont();
         // v2.07: launch fade — a cold start fades the main screen in
