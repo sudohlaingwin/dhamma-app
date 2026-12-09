@@ -343,7 +343,15 @@ public class GlassBlur {
                     v.setVisibility(vis);
                     captureCanvas.restore();
                 }
-                boxBlur(blurred, BLUR_RADIUS, blurA, blurB);
+                // v19.08 cleanup: boxBlur inlined here -- same
+                // two-iteration separable box blur in place on the
+                // small bitmap, reusing the caller's scratch buffers.
+                blurred.getPixels(blurA, 0, w, 0, 0, w, h);
+                boxBlurPass(blurA, blurB, w, h, BLUR_RADIUS, true);
+                boxBlurPass(blurB, blurA, w, h, BLUR_RADIUS, false);
+                boxBlurPass(blurA, blurB, w, h, BLUR_RADIUS, true);
+                boxBlurPass(blurB, blurA, w, h, BLUR_RADIUS, false);
+                blurred.setPixels(blurA, 0, w, 0, 0, w, h);
                 drawable.setBitmap(blurred, SCALE);
                 v.invalidate();
             } catch (Throwable t) {
@@ -530,17 +538,6 @@ public class GlassBlur {
     // arrays are the caller's reused buffers (v13.05), never allocated
     // per capture.
     // ------------------------------------------------------------------
-    private static void boxBlur(Bitmap bmp, int radius, int[] src, int[] tmp) {
-        int w = bmp.getWidth();
-        int h = bmp.getHeight();
-        bmp.getPixels(src, 0, w, 0, 0, w, h);
-        boxBlurPass(src, tmp, w, h, radius, true);
-        boxBlurPass(tmp, src, w, h, radius, false);
-        boxBlurPass(src, tmp, w, h, radius, true);
-        boxBlurPass(tmp, src, w, h, radius, false);
-        bmp.setPixels(src, 0, w, 0, 0, w, h);
-    }
-
     private static void boxBlurPass(int[] in, int[] out, int w, int h,
                                     int radius, boolean horizontal) {
         int div = radius * 2 + 1;
