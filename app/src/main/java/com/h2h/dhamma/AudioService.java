@@ -2472,7 +2472,66 @@ public class AudioService extends Service {
                     // stays exactly as it is. Matched case: no-op
                     // duplicate of the branch above.
                     clearTalkPos(currentUrl);
-                    markPlayedForCurrent();
+                    // v19.13 cleanup: mark the finished talk played inline
+                    // (service-level mark, formerly a single-caller helper;
+                    // canonical identity + exactly-one dlMap match unchanged).
+                    markPlayed13: try {
+                        if (currentUrl == null || currentUrl.length() == 0) break markPlayed13;
+                        // v13.59 (887 F-NEW-1, F947-7): bank the played mark
+                        // under the canonical (https) identity — the drawer
+                        // checks https URLs.
+                        String key = SiteHttp.identityUrl(currentUrl);
+                        if (currentUrl.startsWith("/")) {
+                            // Library file: playedTalks is keyed by stream URL,
+                            // so reverse the dlMap exactly like the library end
+                            // block (v4.29); a file with no entry simply has
+                            // no URL key to mark.
+                            // v8.42: exactly-one match, never the first match —
+                            // the v8.41 strip rule, extended to the played mark
+                            // it deliberately deferred. A dual claim (two talks
+                            // mapped to one file, creatable by the delivered
+                            // v8.39) made the old first-match mark the WRONG
+                            // talk played: the file's audio is the talk that
+                            // landed last, yet the first claimant earned the
+                            // ✓ while the heard talk stayed unlistened. An
+                            // ambiguous file now earns no ✓ at all (the
+                            // library end block below is fixed the same way,
+                            // so the service mark cannot be re-added there),
+                            // and a single-claim file marks exactly as before.
+                            String fn = new java.io.File(currentUrl).getName();
+                            org.json.JSONObject map = new org.json.JSONObject(
+                                    getSharedPreferences("dhamma", MODE_PRIVATE).getString("dlMap", "{}"));
+                            java.util.Iterator<String> keys = map.keys();
+                            String hit = null;
+                            int matches = 0;
+                            while (keys.hasNext()) {
+                                String u = keys.next();
+                                if (fn.equals(map.optString(u, ""))) { hit = u; matches++; }
+                            }
+                            if (matches != 1) break markPlayed13;
+                            // v14.86 (slice 1744): bank the canonical (https)
+                            // identity of the dlMap hit, not the hit itself —
+                            // the hit is the dlMap KEY, and a file downloaded by
+                            // the delivered v13.57 build from an http-spelled
+                            // talk keeps its legacy http key forever (the v13.66
+                            // migration does NOT migrate dlMap keys), while
+                            // playedTalks holds canonical https and every reader
+                            // compares canonical (Room drawer v14.83, Talks
+                            // chooser v14.84, Downloaded cache v14.85). The raw
+                            // bank planted an http row the cache missed on the
+                            // next loadList, so a library file heard to the end
+                            // in the background lost its tick on reload and never
+                            // showed it in the chooser or drawer — the last
+                            // member of the played class; the stream leg above
+                            // banks canonical since v13.59.
+                            key = SiteHttp.identityUrl(hit);
+                        }
+                        android.content.SharedPreferences pp =
+                                getSharedPreferences("dhamma", MODE_PRIVATE);
+                        java.util.Set<String> played = new java.util.HashSet<String>(
+                                pp.getStringSet("playedTalks", new java.util.HashSet<String>()));
+                        if (played.add(key)) pp.edit().putStringSet("playedTalks", played).apply();
+                    } catch (Exception ignored) {}
                     showNotification(false);
                     notifyState();
                     advanceInBackground58(false);
@@ -6287,82 +6346,6 @@ public class AudioService extends Service {
                         .putString("lastPosUrl", "").apply();
                 clearTalkPos(currentUrl); // v5.34: finished/stopped talks resume from the start
             }
-        } catch (Exception ignored) {}
-    }
-
-    // v7.21: mark the finished talk played HERE, at the service
-    // level — the only end consumers used to be the Room and
-    // library polls, and neither runs while the listener sits on
-    // Main or Talks (Fx.go finishes the Room, and the strips only
-    // sync state). A talk that ended while away was never marked:
-    // its ✓ never landed, and the unlistened batch verbs (v6.58 /
-    // v7.04 / v7.05) kept treating a fully heard talk as fresh.
-    // Worse, a strip/notification Play tap on the ended track
-    // reaches resume(), which clears trackEnded (v1.55 replay
-    // rule) before any poll can consume it, so the end was lost
-    // for good unless the talk was heard to the end a second time.
-    // onCompletion is the one place that fires for every natural
-    // end regardless of foreground screen, so the mark lands here;
-    // the Room/library blocks keep their own marks (set add =
-    // no-op duplicate) and still own auto-advance + toasts, which
-    // need their lists and stay activity-side.
-    private void markPlayedForCurrent() {
-        try {
-            if (currentUrl == null || currentUrl.length() == 0) return;
-            // v13.59 (887 F-NEW-1, F947-7): bank the played mark
-            // under the canonical (https) identity — the drawer
-            // checks https URLs.
-            String key = SiteHttp.identityUrl(currentUrl);
-            if (currentUrl.startsWith("/")) {
-                // Library file: playedTalks is keyed by stream URL,
-                // so reverse the dlMap exactly like the library end
-                // block (v4.29); a file with no entry simply has
-                // no URL key to mark.
-                // v8.42: exactly-one match, never the first match —
-                // the v8.41 strip rule, extended to the played mark
-                // it deliberately deferred. A dual claim (two talks
-                // mapped to one file, creatable by the delivered
-                // v8.39) made the old first-match mark the WRONG
-                // talk played: the file's audio is the talk that
-                // landed last, yet the first claimant earned the
-                // ✓ while the heard talk stayed unlistened. An
-                // ambiguous file now earns no ✓ at all (the
-                // library end block below is fixed the same way,
-                // so the service mark cannot be re-added there),
-                // and a single-claim file marks exactly as before.
-                String fn = new java.io.File(currentUrl).getName();
-                org.json.JSONObject map = new org.json.JSONObject(
-                        getSharedPreferences("dhamma", MODE_PRIVATE).getString("dlMap", "{}"));
-                java.util.Iterator<String> keys = map.keys();
-                String hit = null;
-                int matches = 0;
-                while (keys.hasNext()) {
-                    String u = keys.next();
-                    if (fn.equals(map.optString(u, ""))) { hit = u; matches++; }
-                }
-                if (matches != 1) return;
-                // v14.86 (slice 1744): bank the canonical (https)
-                // identity of the dlMap hit, not the hit itself —
-                // the hit is the dlMap KEY, and a file downloaded by
-                // the delivered v13.57 build from an http-spelled
-                // talk keeps its legacy http key forever (the v13.66
-                // migration does NOT migrate dlMap keys), while
-                // playedTalks holds canonical https and every reader
-                // compares canonical (Room drawer v14.83, Talks
-                // chooser v14.84, Downloaded cache v14.85). The raw
-                // bank planted an http row the cache missed on the
-                // next loadList, so a library file heard to the end
-                // in the background lost its tick on reload and never
-                // showed it in the chooser or drawer — the last
-                // member of the played class; the stream leg above
-                // banks canonical since v13.59.
-                key = SiteHttp.identityUrl(hit);
-            }
-            android.content.SharedPreferences pp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            java.util.Set<String> played = new java.util.HashSet<String>(
-                    pp.getStringSet("playedTalks", new java.util.HashSet<String>()));
-            if (played.add(key)) pp.edit().putStringSet("playedTalks", played).apply();
         } catch (Exception ignored) {}
     }
 

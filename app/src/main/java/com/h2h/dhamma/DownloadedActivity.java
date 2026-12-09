@@ -137,7 +137,7 @@ public class DownloadedActivity extends Activity {
     // un-mark verbs could not clear a canonical mark at all
     // (their raw remove missed it) while the mark verbs re-offered
     // an already-marked file. The AudioService library-file leg
-    // (markPlayedForCurrent, key = hit) still banks raw — its
+    // (service played-mark, key = hit) still banks raw — its
     // slice follows, one activity per slice. The tick snapshots
     // above stay raw copies for the same stored-vs-stored reason.
     private java.util.Set<String> libFavFiles = new java.util.HashSet<String>();
