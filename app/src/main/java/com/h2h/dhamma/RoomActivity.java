@@ -1401,26 +1401,6 @@ public class RoomActivity extends Activity {
         seekBar.setBookmarks(Prefs.bookmarkListBoth(this, url));
     }
 
-    private void onBookmarkAdd() {
-        String url = bookmarkTalkUrl();
-        int dur = service == null ? 0 : service.getDuration();
-        int pos = service == null ? 0 : service.getEffectivePosition();
-        if (url == null || url.length() == 0 || dur <= 0 || pos <= 0) {
-            android.widget.Toast.makeText(this, Lang.t(this, "no_talk_yet"),
-                    android.widget.Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (Prefs.bookmarkAddBoth(this, url, pos)) {
-            refreshBookmarkTicks();
-            android.widget.Toast.makeText(this,
-                    "🔖 " + formatTime(pos) + " " + Lang.t(this, "bm_added"),
-                    android.widget.Toast.LENGTH_SHORT).show();
-        } else {
-            android.widget.Toast.makeText(this, Lang.t(this, "bm_exists"),
-                    android.widget.Toast.LENGTH_SHORT).show();
-        }
-    }
-
     // v15.33 (slice 1834): the bookmark-list dialog's row-delete landing — the mutation + rebind + pin refresh + toast + dismiss-if-empty that used to run inline in the ✕ tap. Called from the collapse animation's end (the row melts first, the list lands after) and from the defensive immediate path (row unmeasured). Removal is by VALUE (the bookmark's ms): two rows deleting in flight can never shift each other's index, and it matches the Prefs.bookmarkRemoveBoth semantic the tap already uses. The wave pin fades out here via refreshBookmarkTicks (v15.32/1832), timed to the row finishing its leave — not at tap time, so row and pin leave together.
     private void removeBookmarkRowNow(final java.util.ArrayList<Integer> marks,
             final android.widget.BaseAdapter bmAdapter, int ms,
@@ -8084,8 +8064,24 @@ if (snd61 >= 0) currentIndex = snd61;
                                     } else if ("dl_btn_download".equals(sKeyArr[which])) {
                                         enqueueRoomDownload(st);
                                     } else if ("bm_add".equals(sKeyArr[which])) {
-                                        // v15.49 (slice 1961): mark this minute — the v12.64 add, wired for the first time since the clock-row removal. onBookmarkAdd re-checks duration/position and toasts bm_exists on a near-duplicate, so a stale offer can never mis-mark.
-                                        onBookmarkAdd();
+                                        // v15.49 (slice 1961): mark this minute — the v12.64 add, wired for the first time since the clock-row removal. Re-checks duration/position and toasts bm_exists on a near-duplicate, so a stale offer can never mis-mark. (v19.00 cleanup: former single-caller onBookmarkAdd inlined here verbatim.)
+                                        {
+                                            String bmUrl = bookmarkTalkUrl();
+                                            int bmDur = service == null ? 0 : service.getDuration();
+                                            int bmPos = service == null ? 0 : service.getEffectivePosition();
+                                            if (bmUrl == null || bmUrl.length() == 0 || bmDur <= 0 || bmPos <= 0) {
+                                                android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "no_talk_yet"),
+                                                        android.widget.Toast.LENGTH_SHORT).show();
+                                            } else if (Prefs.bookmarkAddBoth(RoomActivity.this, bmUrl, bmPos)) {
+                                                refreshBookmarkTicks();
+                                                android.widget.Toast.makeText(RoomActivity.this,
+                                                        "🔖 " + formatTime(bmPos) + " " + Lang.t(RoomActivity.this, "bm_added"),
+                                                        android.widget.Toast.LENGTH_SHORT).show();
+                                            } else {
+                                                android.widget.Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "bm_exists"),
+                                                        android.widget.Toast.LENGTH_SHORT).show();
+                                            }
+                                        }
                                     } else if ("bm_list".equals(sKeyArr[which])) {
                                         // v15.49 (slice 1961): open this talk's bookmark list — the v12.64 dialog (tap a row to jump, ✕ to delete, v15.33 melt). showBookmarkList re-reads the marks fresh and toasts bm_none if the last mark was deleted while the dialog sat open.
                                         showBookmarkList();
