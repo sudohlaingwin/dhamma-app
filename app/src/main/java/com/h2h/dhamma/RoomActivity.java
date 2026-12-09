@@ -2827,60 +2827,6 @@ public class RoomActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
-    private void togglePlayingFav() {
-        if (talks == null || talks.isEmpty() || currentIndex < 0 || currentIndex >= talks.size()) {
-            Toast.makeText(this, Lang.t(this, "no_talk_yet"), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // v7.65: scan-adopt before mutating — the v7.60/v7.61/v7.62
-        // window again: after a v7.58 background advance, a held
-        // altar finger landing before the v7.59 return poll tick
-        // would favourite/unfavourite the FINISHED talk, since
-        // currentIndex still names it while the shrine already
-        // shows the sounding one. Adopt the scan-proven sounding
-        // index first (stream or offline-file form via
-        // isCurrentTalk); a scan miss keeps the old behaviour
-        // exactly, and the normal path is a no-op.
-        if (currentIndex >= 0) {
-            int snd65 = -1;
-            for (int si65 = 0; si65 < talks.size(); si65++)
-                if (isCurrentTalk(talks.get(si65).url)) { snd65 = si65; break; }
-            // v8.19: adopt-push — a display/step adopt landing in the pre-poll-tick window after a hidden advance used to move the index without recording the talk left behind, so the v8.06/v8.08/v8.18 correctors never fired for it (their !isCurrentTalk guard saw the sounding talk already) and a later Previous skipped it, the v8.18 swipe failure on the fav/drawer/share/preview/button paths. Drain-or-push exactly like the correctors, only when the adopt actually moves a valid index; a scan miss or a no-op adopt keeps the old behaviour exactly.
-if (snd65 >= 0 && snd65 != currentIndex && currentIndex >= 0 && currentIndex < talks.size()) {
-    if (!drainHiddenTrail08(talks.get(currentIndex).url)) pushPrevHistory16(talks.get(currentIndex).url);
-}
-if (snd65 >= 0) currentIndex = snd65;
-        }
-        Talk t = talks.get(currentIndex);
-        try {
-            android.content.SharedPreferences sp = getSharedPreferences("dhamma", MODE_PRIVATE);
-            java.util.Set<String> cur = sp.getStringSet("favTalks", new java.util.HashSet<String>());
-            java.util.Set<String> next = new java.util.HashSet<String>(cur);
-            boolean nowFav;
-            // v13.66 (slice 1052): bank the canonical (https) form —
-            // a foreign http queue-line talk in the list planted http
-            // here, splitting the favourite so the star never cleared.
-            String favUrl66 = SiteHttp.identityUrl(t.url);
-            if (next.contains(favUrl66)) { next.remove(favUrl66); nowFav = false; }
-            else { next.add(favUrl66); nowFav = true; }
-            sp.edit().putStringSet("favTalks", next).apply();
-            // v10.22: paused-card star sync, altar-long-press leg of v10.02 —
-            // the drawer-menu flips all rebuild the card when the flipped
-            // talk is the sounding one, but this funnel (the altar hold
-            // that stars the PLAYING talk itself) never did, so a paused
-            // card kept its old star until the next tap. Same guard
-            // shape: rebuild at once only when the flipped URL is the
-            // sounding one; refreshNotification is a no-op with no track,
-            // and a rebuild with no star change paints the identical card.
-            // v10.25: route through the shared helper — the bound-only guard above missed
-            // the pre-bind / post-disconnect windows (see the helper note).
-            refreshCardIfFlipped1025(t.url);
-            refreshMarkSets();
-            if (adapter != null) adapter.notifyDataSetChanged();
-            Fx.tap(this);
-            Toast.makeText(this, Lang.t(this, nowFav ? "fav_added" : "fav_removed"), Toast.LENGTH_SHORT).show();
-        } catch (Exception ignored) {}
-    }
 
     // v15.34 (slice 1844): favourite burst — a gold ★ pops at the
     // finger when the altar hold stars the playing talk, a warm muted ☆
@@ -7119,7 +7065,58 @@ if (snd68 >= 0) currentIndex = snd68;
                                 if (!downActive || longFired) return;
                                 if (isPlayListPanelOpen()) return;
                                 longFired = true;
-                                togglePlayingFav();
+                                if (talks == null || talks.isEmpty() || currentIndex < 0 || currentIndex >= talks.size()) {
+                                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, "no_talk_yet"), Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+                                // v7.65: scan-adopt before mutating — the v7.60/v7.61/v7.62
+                                // window again: after a v7.58 background advance, a held
+                                // altar finger landing before the v7.59 return poll tick
+                                // would favourite/unfavourite the FINISHED talk, since
+                                // currentIndex still names it while the shrine already
+                                // shows the sounding one. Adopt the scan-proven sounding
+                                // index first (stream or offline-file form via
+                                // isCurrentTalk); a scan miss keeps the old behaviour
+                                // exactly, and the normal path is a no-op.
+                                if (currentIndex >= 0) {
+                                    int snd65 = -1;
+                                    for (int si65 = 0; si65 < talks.size(); si65++)
+                                        if (isCurrentTalk(talks.get(si65).url)) { snd65 = si65; break; }
+                                    // v8.19: adopt-push — a display/step adopt landing in the pre-poll-tick window after a hidden advance used to move the index without recording the talk left behind, so the v8.06/v8.08/v8.18 correctors never fired for it (their !isCurrentTalk guard saw the sounding talk already) and a later Previous skipped it, the v8.18 swipe failure on the fav/drawer/share/preview/button paths. Drain-or-push exactly like the correctors, only when the adopt actually moves a valid index; a scan miss or a no-op adopt keeps the old behaviour exactly.
+                                if (snd65 >= 0 && snd65 != currentIndex && currentIndex >= 0 && currentIndex < talks.size()) {
+                                if (!drainHiddenTrail08(talks.get(currentIndex).url)) pushPrevHistory16(talks.get(currentIndex).url);
+                                }
+                                if (snd65 >= 0) currentIndex = snd65;
+                                }
+                                Talk t = talks.get(currentIndex);
+                                try {
+                                    android.content.SharedPreferences sp = RoomActivity.this.getSharedPreferences("dhamma", RoomActivity.MODE_PRIVATE);
+                                    java.util.Set<String> cur = sp.getStringSet("favTalks", new java.util.HashSet<String>());
+                                    java.util.Set<String> next = new java.util.HashSet<String>(cur);
+                                    boolean nowFav;
+                                    // v13.66 (slice 1052): bank the canonical (https) form —
+                                    // a foreign http queue-line talk in the list planted http
+                                    // here, splitting the favourite so the star never cleared.
+                                    String favUrl66 = SiteHttp.identityUrl(t.url);
+                                    if (next.contains(favUrl66)) { next.remove(favUrl66); nowFav = false; }
+                                    else { next.add(favUrl66); nowFav = true; }
+                                    sp.edit().putStringSet("favTalks", next).apply();
+                                    // v10.22: paused-card star sync, altar-long-press leg of v10.02 —
+                                    // the drawer-menu flips all rebuild the card when the flipped
+                                    // talk is the sounding one, but this funnel (the altar hold
+                                    // that stars the PLAYING talk itself) never did, so a paused
+                                    // card kept its old star until the next tap. Same guard
+                                    // shape: rebuild at once only when the flipped URL is the
+                                    // sounding one; refreshNotification is a no-op with no track,
+                                    // and a rebuild with no star change paints the identical card.
+                                    // v10.25: route through the shared helper — the bound-only guard above missed
+                                    // the pre-bind / post-disconnect windows (see the helper note).
+                                    refreshCardIfFlipped1025(t.url);
+                                    refreshMarkSets();
+                                    if (adapter != null) adapter.notifyDataSetChanged();
+                                    Fx.tap(RoomActivity.this);
+                                    Toast.makeText(RoomActivity.this, Lang.t(RoomActivity.this, nowFav ? "fav_added" : "fav_removed"), Toast.LENGTH_SHORT).show();
+                                } catch (Exception ignored) {}
                             }
                         };
                         v.postDelayed(pendingLongPress, 600);
