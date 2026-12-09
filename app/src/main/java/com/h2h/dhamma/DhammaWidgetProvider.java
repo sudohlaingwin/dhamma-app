@@ -676,59 +676,58 @@ public class DhammaWidgetProvider extends AppWidgetProvider {
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         }
         views.setOnClickPendingIntent(R.id.wg_next, nextPi);
-        views.setOnClickPendingIntent(R.id.wg_body,
-                openPendingIntent(context, sp));
+        PendingIntent wgBodyPi;
+        {
+            String lastPageWg = sp.getString("lastPage", "");
+            boolean resumeOkWg = widgetResumeOk(sp);
+            String liveUrlWg = AudioService.liveUrl;
+            boolean currentIsFileWg = false;
+            try {
+                currentIsFileWg = AudioService.liveHasTrack && liveUrlWg != null
+                        && new java.io.File(liveUrlWg).isFile();
+            } catch (Exception ignored) {}
+            // v12.83 (sim1299 FINDING A): a dead service with valid
+            // library anchors opens the library on the heard file —
+            // the widget shows that talk and Play resumes it, so the
+            // body tap must land on it too instead of the stale Room
+            // talk. The jump path is the library file itself (the
+            // live track's path is null when the service is dead).
+            boolean libResumeWg = false;
+            String libJumpPathWg = null;
+            if (!AudioService.liveHasTrack) {
+                String lkWg = sp.getString("lastKind", "");
+                String lpWg = sp.getString("lastLibPath", "");
+                boolean lpExistsWg = false;
+                try { lpExistsWg = lpWg.length() > 0 && new java.io.File(lpWg).isFile() && new java.io.File(lpWg).length() > 0; }
+                catch (Exception ignored) {}
+                libResumeWg = widgetLibResumePure(lkWg, lpWg, lpExistsWg);
+                if (libResumeWg) libJumpPathWg = lpWg;
+            }
+            String kindWg = widgetOpenKindPure(lastPageWg, resumeOkWg, currentIsFileWg, libResumeWg);
+            Intent openWg;
+            if ("room".equals(kindWg)) {
+                openWg = new Intent(context, RoomActivity.class);
+                openWg.putExtra("name", sp.getString("lastName", ""));
+                openWg.putExtra("group", sp.getString("lastGroup", ""));
+                openWg.putExtra("url", lastPageWg);
+                openWg.putExtra("photo", sp.getString("lastPhoto", ""));
+                openWg.putExtra("autoUrl", sp.getString("lastUrl", ""));
+                // v13.09 (widget F8): the autoTitle extra is dropped —
+                // RoomActivity v11.75 deleted it (read nowhere; the
+                // load-completion auto-play keys off autoUrl only).
+            } else if ("library".equals(kindWg)) {
+                openWg = new Intent(context, DownloadedActivity.class);
+                openWg.putExtra("jumpPath", libResumeWg ? libJumpPathWg : liveUrlWg);
+            } else {
+                openWg = new Intent(context, MainActivity.class);
+            }
+            openWg.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            wgBodyPi = PendingIntent.getActivity(context, RC_WIDGET_OPEN, openWg,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
+        views.setOnClickPendingIntent(R.id.wg_body, wgBodyPi);
         return views;
-    }
-
-    private static PendingIntent openPendingIntent(Context context, SharedPreferences sp) {
-        String lastPage = sp.getString("lastPage", "");
-        boolean resumeOk = widgetResumeOk(sp);
-        String liveUrl = AudioService.liveUrl;
-        boolean currentIsFile = false;
-        try {
-            currentIsFile = AudioService.liveHasTrack && liveUrl != null
-                    && new java.io.File(liveUrl).isFile();
-        } catch (Exception ignored) {}
-        // v12.83 (sim1299 FINDING A): a dead service with valid
-        // library anchors opens the library on the heard file —
-        // the widget shows that talk and Play resumes it, so the
-        // body tap must land on it too instead of the stale Room
-        // talk. The jump path is the library file itself (the
-        // live track's path is null when the service is dead).
-        boolean libResume = false;
-        String libJumpPath = null;
-        if (!AudioService.liveHasTrack) {
-            String lk = sp.getString("lastKind", "");
-            String lp = sp.getString("lastLibPath", "");
-            boolean lpExists = false;
-            try { lpExists = lp.length() > 0 && new java.io.File(lp).isFile() && new java.io.File(lp).length() > 0; }
-            catch (Exception ignored) {}
-            libResume = widgetLibResumePure(lk, lp, lpExists);
-            if (libResume) libJumpPath = lp;
-        }
-        String kind = widgetOpenKindPure(lastPage, resumeOk, currentIsFile, libResume);
-        Intent open;
-        if ("room".equals(kind)) {
-            open = new Intent(context, RoomActivity.class);
-            open.putExtra("name", sp.getString("lastName", ""));
-            open.putExtra("group", sp.getString("lastGroup", ""));
-            open.putExtra("url", lastPage);
-            open.putExtra("photo", sp.getString("lastPhoto", ""));
-            open.putExtra("autoUrl", sp.getString("lastUrl", ""));
-            // v13.09 (widget F8): the autoTitle extra is dropped —
-            // RoomActivity v11.75 deleted it (read nowhere; the
-            // load-completion auto-play keys off autoUrl only).
-        } else if ("library".equals(kind)) {
-            open = new Intent(context, DownloadedActivity.class);
-            open.putExtra("jumpPath", libResume ? libJumpPath : liveUrl);
-        } else {
-            open = new Intent(context, MainActivity.class);
-        }
-        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        return PendingIntent.getActivity(context, RC_WIDGET_OPEN, open,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     // Glue for widgetResumeOkPure: the liveUrl / file / basename
