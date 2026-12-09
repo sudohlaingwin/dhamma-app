@@ -11380,49 +11380,6 @@ if (snd61 >= 0) currentIndex = snd61;
         }
     }
 
-    private static String cleanTitle(String raw) {
-        String title = raw.replaceAll("<[^>]+>", " ")
-                .replace("&nbsp;", " ").replace("&quot;", "\"")
-                .replace("&lt;", "<").replace("&gt;", ">").replace("&apos;", "'")
-                // v1.90: named entities beyond the five hardcoded ones
-                // used to render literally in titles (&rsquo; etc. on
-                // this old site) — map the common punctuation ones
-                // before the numeric decode and the final &amp; pass.
-                .replace("&rsquo;", "'").replace("&lsquo;", "'")
-                .replace("&rdquo;", "\"").replace("&ldquo;", "\"")
-                .replace("&mdash;", "—").replace("&ndash;", "–")
-                .replace("&hellip;", "…");
-        try {
-            Matcher nm = Pattern.compile("&#(\\d+);|&#x([0-9a-fA-F]+);").matcher(title);
-            StringBuffer sb = new StringBuffer();
-            while (nm.find()) {
-                // v1.95: one bad code used to kill the whole decode
-                // — an overflowing number (&#9999999999;) throws in
-                // parseInt and the outer catch dropped every other
-                // &#...; in the title too, like the v1.79 surrogate
-                // case. Parse per code, so only that code is lost.
-                String rep = "";
-                try {
-                    int code = nm.group(1) != null
-                            ? Integer.parseInt(nm.group(1))
-                            : Integer.parseInt(nm.group(2), 16);
-                    // v1.79: a surrogate code point (&#55296; etc) used
-                    // to throw inside toChars and drop the WHOLE entity
-                    // decode — the title kept every raw &#...; code.
-                    // Skip just that code; the rest still decode.
-                    rep = (code > 0 && code <= 0x10FFFF
-                            && (code < 0xD800 || code > 0xDFFF))
-                            ? new String(Character.toChars(code)) : "";
-                } catch (Exception ignored) {}
-                nm.appendReplacement(sb, Matcher.quoteReplacement(rep));
-            }
-            nm.appendTail(sb);
-            title = sb.toString();
-        } catch (Exception ignored) {}
-        title = title.replace("&amp;", "&");
-        return title.replaceAll("\\s+", " ").trim();
-    }
-
     // v2.78: premium retry fade-out — the mirror of the v2.61
     // failure fade-in. The Room retry used to snap GONE the instant
     // a new load started (a retry tap or a sayadaw switch), a hard
@@ -11575,7 +11532,51 @@ if (snd61 >= 0) currentIndex = snd61;
                         // stripped URL can never poison a newline-joined store,
                         // so the skip is unnecessary for this class.
                         href = href.replace("\t", "").replace("\n", "").replace("\r", "");
-                        String title = cleanTitle(m.group(4));
+                        // v18.96 cleanup: former single-caller title-cleaner inlined —
+                        // strip tags/entities from the raw link text as title.
+                        String title;
+                        {
+                            String titleClean96 = m.group(4).replaceAll("<[^>]+>", " ")
+                                    .replace("&nbsp;", " ").replace("&quot;", "\"")
+                                    .replace("&lt;", "<").replace("&gt;", ">").replace("&apos;", "'")
+                                    // v1.90: named entities beyond the five hardcoded ones
+                                    // used to render literally in titles (&rsquo; etc. on
+                                    // this old site) — map the common punctuation ones
+                                    // before the numeric decode and the final &amp; pass.
+                                    .replace("&rsquo;", "'").replace("&lsquo;", "'")
+                                    .replace("&rdquo;", "\"").replace("&ldquo;", "\"")
+                                    .replace("&mdash;", "—").replace("&ndash;", "–")
+                                    .replace("&hellip;", "…");
+                            try {
+                                Matcher nm96 = Pattern.compile("&#(\\d+);|&#x([0-9a-fA-F]+);").matcher(titleClean96);
+                                StringBuffer sb96 = new StringBuffer();
+                                while (nm96.find()) {
+                                    // v1.95: one bad code used to kill the whole decode
+                                    // — an overflowing number (&#9999999999;) throws in
+                                    // parseInt and the outer catch dropped every other
+                                    // &#...; in the title too, like the v1.79 surrogate
+                                    // case. Parse per code, so only that code is lost.
+                                    String rep96 = "";
+                                    try {
+                                        int code96 = nm96.group(1) != null
+                                                ? Integer.parseInt(nm96.group(1))
+                                                : Integer.parseInt(nm96.group(2), 16);
+                                        // v1.79: a surrogate code point (&#55296; etc) used
+                                        // to throw inside toChars and drop the WHOLE entity
+                                        // decode — the title kept every raw &#...; code.
+                                        // Skip just that code; the rest still decode.
+                                        rep96 = (code96 > 0 && code96 <= 0x10FFFF
+                                                && (code96 < 0xD800 || code96 > 0xDFFF))
+                                                ? new String(Character.toChars(code96)) : "";
+                                    } catch (Exception ignored96) {}
+                                    nm96.appendReplacement(sb96, Matcher.quoteReplacement(rep96));
+                                }
+                                nm96.appendTail(sb96);
+                                titleClean96 = sb96.toString();
+                            } catch (Exception ignored96) {}
+                            titleClean96 = titleClean96.replace("&amp;", "&");
+                            title = titleClean96.replaceAll("\\s+", " ").trim();
+                        }
                         // v12.87: remember whether this title is the filename
                         // fallback, so a later duplicate link with a real title
                         // can replace it (see the dedup below).
