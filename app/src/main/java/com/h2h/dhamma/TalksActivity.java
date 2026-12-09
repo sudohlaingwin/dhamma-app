@@ -2134,7 +2134,55 @@ public class TalksActivity extends Activity {
                 .setItems(items01, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         if (ChooserPlAdd.isNewRow(which, names01.size())) {
-                            showNewPlaylistChooser(streamUrl, title01, sdF01);
+                            // cleanup v19.03: new-playlist dialog inlined here (was showNewPlaylistChooser, single caller); behaviour unchanged.
+                            final android.widget.EditText et01 = new android.widget.EditText(TalksActivity.this);
+                            et01.setHint(Lang.t(TalksActivity.this, "pl_name_hint"));
+                            et01.setSingleLine(true);
+                            // v16.60 (slice 2912, D3): the name field takes
+                            // the title's own 24dp dialog inset (the platform
+                            // custom panel pads nothing, so the bare field
+                            // touched the dialog edges) and the search
+                            // fields' font step (14/16/20).
+                            int f01 = Prefs.fontSize(TalksActivity.this);
+                            et01.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                                    f01 == 0 ? 14 : (f01 == 1 ? 16 : 20));
+                            float d01 = TalksActivity.this.getResources().getDisplayMetrics().density;
+                            android.widget.FrameLayout wrap01 =
+                                    new android.widget.FrameLayout(TalksActivity.this);
+                            wrap01.setPadding((int) (24 * d01), (int) (8 * d01),
+                                    (int) (24 * d01), (int) (4 * d01));
+                            wrap01.addView(et01);
+                            Fx.answered(new android.app.AlertDialog.Builder(TalksActivity.this)
+                                    .setTitle(Lang.t(TalksActivity.this, "pl_new"))
+                                    .setView(wrap01)
+                                    .setPositiveButton(Lang.t(TalksActivity.this, "pl_create"),
+                                            new android.content.DialogInterface.OnClickListener() {
+                                        @Override public void onClick(android.content.DialogInterface d, int which) {
+                                            String name01 = et01.getText().toString().trim();
+                                            if (name01.length() == 0) {
+                                                android.widget.Toast.makeText(TalksActivity.this,
+                                                        Lang.t(TalksActivity.this, "pl_name_hint"),
+                                                        android.widget.Toast.LENGTH_SHORT).show();
+                                                return;
+                                            }
+                                            if (name01.length() > 40) name01 = name01.substring(0, 40);
+                                            boolean created01 = Prefs.playlistCreate(TalksActivity.this, name01);
+                                            java.util.List<String> held01 = Prefs.playlistNames(TalksActivity.this);
+                                            String limit01 = ChooserPlAdd.limitToastKey(created01,
+                                                    held01.contains(name01), held01.size());
+                                            if (limit01 != null) {
+                                                android.widget.Toast.makeText(TalksActivity.this,
+                                                        Lang.t(TalksActivity.this, limit01),
+                                                        android.widget.Toast.LENGTH_SHORT).show();
+                                                return;
+                                            }
+                                            int r01 = Prefs.playlistAdd(TalksActivity.this, name01, streamUrl, sdF01, title01);
+                                            android.widget.Toast.makeText(TalksActivity.this,
+                                                    Lang.t(TalksActivity.this, ChooserPlAdd.toastKey(r01)),
+                                                    android.widget.Toast.LENGTH_SHORT).show();
+                                        }
+                                    })
+                                    .setNegativeButton(Lang.t(TalksActivity.this, "btn_no_clear"), null));
                             return;
                         }
                         int r01 = Prefs.playlistAdd(TalksActivity.this,
@@ -2144,58 +2192,6 @@ public class TalksActivity extends Activity {
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }
                 }));
-    }
-
-    // v15.74 (slice 2101): the "new list" dialog for the playlist verb — the Room's showNewPlaylistDialog (v12.80), on the chooser dialog: a name field (pl_name_hint), a Create button (pl_create) and a cancel (btn_no_clear); an empty name re-prompts with the hint toast; the name caps at 40 chars (PLAYLIST_MAX_NAME); create is a no-op for an existing name, so a repeat name just adds to that list; at the 20-list cap a genuinely new name toasts pl_limit (ChooserPlAdd.limitToastKey), any other create failure pl_no_create — neither falls through to the add (the v12.80 leg). The add toasts the same v12.80 result as the choose dialog.
-    private void showNewPlaylistChooser(final String url, final String title, final String sd) {
-        final android.widget.EditText et01 = new android.widget.EditText(this);
-        et01.setHint(Lang.t(this, "pl_name_hint"));
-        et01.setSingleLine(true);
-        // v16.60 (slice 2912, D3): the name field takes
-        // the title's own 24dp dialog inset (the platform
-        // custom panel pads nothing, so the bare field
-        // touched the dialog edges) and the search
-        // fields' font step (14/16/20).
-        int f01 = Prefs.fontSize(this);
-        et01.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
-                f01 == 0 ? 14 : (f01 == 1 ? 16 : 20));
-        float d01 = getResources().getDisplayMetrics().density;
-        android.widget.FrameLayout wrap01 =
-                new android.widget.FrameLayout(this);
-        wrap01.setPadding((int) (24 * d01), (int) (8 * d01),
-                (int) (24 * d01), (int) (4 * d01));
-        wrap01.addView(et01);
-        Fx.answered(new android.app.AlertDialog.Builder(this)
-                .setTitle(Lang.t(this, "pl_new"))
-                .setView(wrap01)
-                .setPositiveButton(Lang.t(this, "pl_create"),
-                        new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int which) {
-                        String name01 = et01.getText().toString().trim();
-                        if (name01.length() == 0) {
-                            android.widget.Toast.makeText(TalksActivity.this,
-                                    Lang.t(TalksActivity.this, "pl_name_hint"),
-                                    android.widget.Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        if (name01.length() > 40) name01 = name01.substring(0, 40);
-                        boolean created01 = Prefs.playlistCreate(TalksActivity.this, name01);
-                        java.util.List<String> held01 = Prefs.playlistNames(TalksActivity.this);
-                        String limit01 = ChooserPlAdd.limitToastKey(created01,
-                                held01.contains(name01), held01.size());
-                        if (limit01 != null) {
-                            android.widget.Toast.makeText(TalksActivity.this,
-                                    Lang.t(TalksActivity.this, limit01),
-                                    android.widget.Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        int r01 = Prefs.playlistAdd(TalksActivity.this, name01, url, sd, title);
-                        android.widget.Toast.makeText(TalksActivity.this,
-                                Lang.t(TalksActivity.this, ChooserPlAdd.toastKey(r01)),
-                                android.widget.Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
     }
 
     @Override
