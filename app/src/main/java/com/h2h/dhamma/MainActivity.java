@@ -2228,7 +2228,85 @@ public class MainActivity extends Activity {
         if (gridView != null) gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
                 if (pos < 0 || pos >= shown.size()) return;
-                openSayadawCard(shown.get(pos), v);
+                // v19.09 cleanup: grid-tap routing inlined here (was openSayadawCard) — no-link refusal, sounding card -> Room, library session -> Downloaded, else Talks chooser; Fx.morph/tap/go preserved verbatim.
+                Sayadaw sCard = shown.get(pos);
+                if (sCard.url == null || sCard.url.length() == 0 || "null".equals(sCard.url)) {
+                    Toast.makeText(MainActivity.this, Lang.t(MainActivity.this, "no_sayadaw_page"), Toast.LENGTH_LONG).show();
+                    return;
+                }
+                // v4.15: tapping the sounding sayadaw's own card
+                // goes straight to the Room (streaming "tap
+                // now-playing goes to the player") instead of the
+                // Talks chooser — every other card still opens its
+                // chooser. The Room's own re-entry rule (v1.56)
+                // keeps the playing talk put instead of restarting
+                // it, so this is a return, never a replay.
+                String sounding = MainActivity.this.soundingSayadawName();
+                if (sounding != null && sounding.equals(sCard.name)) {
+                    android.content.SharedPreferences sp =
+                            MainActivity.this.getSharedPreferences("dhamma", MainActivity.MODE_PRIVATE);
+                    Intent i = new Intent(MainActivity.this, RoomActivity.class);
+                    i.putExtra("name", sCard.name);
+                    i.putExtra("group", sCard.group);
+                    i.putExtra("url", sCard.url);
+                    i.putExtra("photo", sCard.photo == null ? "" : sCard.photo);
+                    i.putExtra("autoUrl", sp.getString("lastUrl", ""));
+                    Fx.morph(v);
+                    Fx.tap(MainActivity.this);
+                    Fx.go(MainActivity.this, i);
+                    return;
+                }
+                // v13.12 (M5, sim1324): a library session sounds too —
+                // the card breathes and shows the EQ badge for it (v15.33,
+                // slice 1838 — the "▶ " prefix retired), so tapping it
+                // must return to the library, not the Talks chooser.
+                // The visual twin is the same name the grid's ▶ mark
+                // and pulse use, so the tap can never disagree with
+                // what the card shows; the Room branch above already
+                // returned for a room session. Same jumpPath glide as
+                // the strip tap — a live session glides only, never
+                // auto-plays. A file gone from disk falls through to
+                // the chooser below, which is still useful.
+                android.content.SharedPreferences spLib =
+                        MainActivity.this.getSharedPreferences("dhamma", MainActivity.MODE_PRIVATE);
+                if ("lib".equals(spLib.getString("lastKind", ""))
+                        && AudioService.liveSession && AudioService.liveHasTrack
+                        && !AudioService.liveEnded) {
+                    String soundingVisual = MainActivity.this.soundingSayadawNameVisual();
+                    if (soundingVisual != null && soundingVisual.equals(sCard.name)) {
+                        String lp = spLib.getString("lastLibPath", "");
+                        if (lp.length() > 0 && new java.io.File(lp).isFile()) {
+                            Fx.morph(v);
+                            Fx.tap(MainActivity.this);
+                            Intent li = new Intent(MainActivity.this, DownloadedActivity.class);
+                            li.putExtra("jumpPath", lp);
+                            Fx.go(MainActivity.this, li);
+                            return;
+                        }
+                    }
+                }
+                Intent i = new Intent(MainActivity.this, TalksActivity.class);
+                i.putExtra("name", sCard.name);
+                i.putExtra("group", sCard.group);
+                i.putExtra("url", sCard.url);
+                i.putExtra("photo", sCard.photo == null ? "" : sCard.photo);
+                // v2.39: grid-card click beat — the card squashed under
+                // the finger (v2.08 press) but a tap landing on it had
+                // no beat of its own, unlike nav (v2.36), Settings
+                // choices (v2.37) and Talks rows (v2.38), so the app's
+                // entry action — opening a sayadaw's talks — felt
+                // flatter than every other tap. It now pops with the
+                // shared Fx.morph beat (v2.09) before Fx.go's
+                // navigation: the press squash's UP spring-back is
+                // replaced by the morph exactly as on nav, and the
+                // beat reads through the transition because Main stays
+                // in the back stack while it fades out (nav_out 250ms)
+                // under the Talks fade-in (300ms). The no-link refusal
+                // path returns before it, so a dead tap never reads
+                // as a successful one.
+                Fx.morph(v);
+                Fx.tap(MainActivity.this);
+                Fx.go(MainActivity.this, i);
             }
         });
 
@@ -2484,92 +2562,7 @@ public class MainActivity extends Activity {
     }
 
     private void applyFilter() { applyFilter(false); }
-    // v13.74 (slice 1065): grid-tap routing extracted verbatim into
-    // this helper so the favourites-shelf chips share it: no-link
-    // refusal, sounding card -> Room, library session ->
-    // Downloaded, else the Talks chooser. Both taps on the same
-    // sayadaw can now never disagree. One addition: the long-press
-    // handler's bounds guard (a tap with a stale position returns
-    // instead of crashing the grid bind).
-    private void openSayadawCard(Sayadaw s, android.view.View v) {
-        if (s.url == null || s.url.length() == 0 || "null".equals(s.url)) {
-            Toast.makeText(MainActivity.this, Lang.t(MainActivity.this, "no_sayadaw_page"), Toast.LENGTH_LONG).show();
-            return;
-        }
-        // v4.15: tapping the sounding sayadaw's own card
-        // goes straight to the Room (streaming "tap
-        // now-playing goes to the player") instead of the
-        // Talks chooser — every other card still opens its
-        // chooser. The Room's own re-entry rule (v1.56)
-        // keeps the playing talk put instead of restarting
-        // it, so this is a return, never a replay.
-        String sounding = soundingSayadawName();
-        if (sounding != null && sounding.equals(s.name)) {
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            Intent i = new Intent(MainActivity.this, RoomActivity.class);
-            i.putExtra("name", s.name);
-            i.putExtra("group", s.group);
-            i.putExtra("url", s.url);
-            i.putExtra("photo", s.photo == null ? "" : s.photo);
-            i.putExtra("autoUrl", sp.getString("lastUrl", ""));
-            Fx.morph(v);
-            Fx.tap(MainActivity.this);
-            Fx.go(MainActivity.this, i);
-            return;
-        }
-        // v13.12 (M5, sim1324): a library session sounds too —
-        // the card breathes and shows the EQ badge for it (v15.33,
-        // slice 1838 — the "▶ " prefix retired), so tapping it
-        // must return to the library, not the Talks chooser.
-        // The visual twin is the same name the grid's ▶ mark
-        // and pulse use, so the tap can never disagree with
-        // what the card shows; the Room branch above already
-        // returned for a room session. Same jumpPath glide as
-        // the strip tap — a live session glides only, never
-        // auto-plays. A file gone from disk falls through to
-        // the chooser below, which is still useful.
-        android.content.SharedPreferences spLib =
-                getSharedPreferences("dhamma", MODE_PRIVATE);
-        if ("lib".equals(spLib.getString("lastKind", ""))
-                && AudioService.liveSession && AudioService.liveHasTrack
-                && !AudioService.liveEnded) {
-            String soundingVisual = soundingSayadawNameVisual();
-            if (soundingVisual != null && soundingVisual.equals(s.name)) {
-                String lp = spLib.getString("lastLibPath", "");
-                if (lp.length() > 0 && new java.io.File(lp).isFile()) {
-                    Fx.morph(v);
-                    Fx.tap(MainActivity.this);
-                    Intent li = new Intent(MainActivity.this, DownloadedActivity.class);
-                    li.putExtra("jumpPath", lp);
-                    Fx.go(MainActivity.this, li);
-                    return;
-                }
-            }
-        }
-        Intent i = new Intent(MainActivity.this, TalksActivity.class);
-        i.putExtra("name", s.name);
-        i.putExtra("group", s.group);
-        i.putExtra("url", s.url);
-        i.putExtra("photo", s.photo == null ? "" : s.photo);
-        // v2.39: grid-card click beat — the card squashed under
-        // the finger (v2.08 press) but a tap landing on it had
-        // no beat of its own, unlike nav (v2.36), Settings
-        // choices (v2.37) and Talks rows (v2.38), so the app's
-        // entry action — opening a sayadaw's talks — felt
-        // flatter than every other tap. It now pops with the
-        // shared Fx.morph beat (v2.09) before Fx.go's
-        // navigation: the press squash's UP spring-back is
-        // replaced by the morph exactly as on nav, and the
-        // beat reads through the transition because Main stays
-        // in the back stack while it fades out (nav_out 250ms)
-        // under the Talks fade-in (300ms). The no-link refusal
-        // path returns before it, so a dead tap never reads
-        // as a successful one.
-        Fx.morph(v);
-        Fx.tap(MainActivity.this);
-        Fx.go(MainActivity.this, i);
-    }
+    // v19.09 cleanup: openSayadawCard inlined into the grid item-click listener above.
 
     // v15.98 (slice 2251): the shelf + fav-new row are gone on his order.
     // v15.98 (slice 2253): the recent searches + their helpers are gone on his order.
