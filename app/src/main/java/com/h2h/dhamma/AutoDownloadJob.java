@@ -591,7 +591,40 @@ public class AutoDownloadJob extends JobService {
                             android.os.Environment.DIRECTORY_DOWNLOADS,
                             "Dhamma/" + file68);
                     dm68.enqueue(req68);
-                    recordDownload68(u, file68, name);
+                    // v19.06 cleanup: recordDownload68 inlined here -- same
+                    // DlLock-serialised dlMap/dlSayadaw/dlQueued record,
+                    // canonical URL form and single apply().
+                    synchronized (DlLock.LOCK) {
+                    try {
+                        String url68 = SiteHttp.identityUrl(u);
+                        android.content.SharedPreferences sp68 =
+                                getSharedPreferences("dhamma", MODE_PRIVATE);
+                        org.json.JSONObject map68 = new org.json.JSONObject(
+                                sp68.getString("dlMap", "{}"));
+                        map68.put(url68, file68);
+                        String sayStr70 = null;
+                        if (name != null && name.length() > 0) {
+                            try {
+                                org.json.JSONObject sm68 = new org.json.JSONObject(
+                                        sp68.getString("dlSayadaw", "{}"));
+                                sm68.put(url68, name);
+                                sayStr70 = sm68.toString();
+                            } catch (Exception ignored) {}
+                        }
+                        org.json.JSONArray queued68 = new org.json.JSONArray(
+                                sp68.getString("dlQueued", "[]"));
+                        boolean found68 = false;
+                        for (int i68 = 0; i68 < queued68.length(); i68++) {
+                            if (SiteHttp.sameTalk(url68, queued68.optString(i68))) { found68 = true; break; }
+                        }
+                        if (!found68) queued68.put(url68);
+                        android.content.SharedPreferences.Editor ed70 = sp68.edit()
+                                .putString("dlMap", map68.toString())
+                                .putString("dlQueued", queued68.toString());
+                        if (sayStr70 != null) ed70.putString("dlSayadaw", sayStr70);
+                        ed70.apply();
+                    } catch (Exception ignored) {}
+                    }
                     enqueued68 = true;
                 } catch (Exception ignored) {}
             }
@@ -678,57 +711,6 @@ public class AutoDownloadJob extends JobService {
             }
         }
         return null;
-    }
-
-    private void recordDownload68(String url, String file, String sayadawName) {
-        // v13.68 (audit-1369 F11): dlMap/dlSayadaw/dlQueued read-modify-write - serialize on DlLock.LOCK (see DlLock).
-        synchronized (DlLock.LOCK) {
-        try {
-            // v13.71 (slice 1057): bank the canonical (https) form —
-            // the Fx.stripEnqueueDownload shape (v13.67); a
-            // sounding-URL caller must never plant an http
-            // dlMap/dlSayadaw/dlQueued row.
-            url = SiteHttp.identityUrl(url);
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            org.json.JSONObject map = new org.json.JSONObject(
-                    sp.getString("dlMap", "{}"));
-            map.put(url, file);
-            String sayStr70 = null;
-            if (sayadawName != null && sayadawName.length() > 0) {
-                try {
-                    org.json.JSONObject sm = new org.json.JSONObject(
-                            sp.getString("dlSayadaw", "{}"));
-                    sm.put(url, sayadawName);
-                    sayStr70 = sm.toString();
-                } catch (Exception ignored) {}
-            }
-            org.json.JSONArray queued = new org.json.JSONArray(
-                    sp.getString("dlQueued", "[]"));
-            boolean found = false;
-            for (int i = 0; i < queued.length(); i++) {
-                if (SiteHttp.sameTalk(url, queued.optString(i))) { found = true; break; }
-            }
-            if (!found) queued.put(url);
-            // v13.65 (audit-1370 C4): dlMap + dlQueued land in ONE apply() —
-            // the Fx.stripEnqueueDownload shape. Three separate applies used
-            // to tear: a death between them left the hourglass mark without
-            // its filename (or the filename without its mark), and the two
-            // disagreed until a prune.
-            // v13.70 (audit-1369 F10): dlSayadaw joins that same apply now -
-            // the C4 pass left it in its own apply, so a death between the
-            // two still tore the record (filename + mark without its
-            // sayadaw; invisible, every reader falls back, but torn all
-            // the same). The sayadaw string is built first, in its own
-            // try exactly as before, so a corrupt dlSayadaw JSON still
-            // cannot block the record.
-            android.content.SharedPreferences.Editor ed70 = sp.edit()
-                    .putString("dlMap", map.toString())
-                    .putString("dlQueued", queued.toString());
-            if (sayStr70 != null) ed70.putString("dlSayadaw", sayStr70);
-            ed70.apply();
-        } catch (Exception ignored) {}
-        }
     }
 
     // v14.92 (slice 1750): three-form set membership — a URL
