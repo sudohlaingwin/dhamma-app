@@ -578,7 +578,71 @@ public class UpdateChecker {
                     out = new File(dir, APK_NAME);
                     for (int attempt = 1; attempt <= MAX_ATTEMPTS && !ok && !downloadCancel; attempt++) {
                         try {
-                            ok = downloadOnce(pendingUrl, out)
+                            // v19.11 cleanup: single-caller download helper inlined
+                            // here (one attempt; read timeout = stall window,
+                            // caller retries) — behaviour unchanged.
+                            boolean dlOk11 = false;
+                            dlOnce11: {
+                            HttpURLConnection c = null;
+                            InputStream in = null;
+                            FileOutputStream fos = null;
+                            try {
+                                String cur = pendingUrl;
+                                for (int hops = 0; hops < 5; hops++) {
+                                    c = (HttpURLConnection) new URL(cur).openConnection();
+                                    c.setConnectTimeout(10000);
+                                    c.setReadTimeout(STALL_MS);
+                                    c.setInstanceFollowRedirects(false);
+                                    c.setRequestProperty("User-Agent", "DhammaApp");
+                                    int code = c.getResponseCode();
+                                    if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                                        String loc = c.getHeaderField("Location");
+                                        c.disconnect();
+                                        c = null;
+                                        if (loc == null) { dlOk11 = false; break dlOnce11; }
+                                        // v13.19 (F11): a relative Location ("/x.apk") is
+                                        // not a URL — resolve it against the current URL
+                                        // instead of dying on every attempt.
+                                        try {
+                                            cur = new URL(new URL(cur), loc).toString();
+                                        } catch (Exception ignored) {
+                                            dlOk11 = false; break dlOnce11;
+                                        }
+                                        continue;
+                                    }
+                                    if (code != 200) { dlOk11 = false; break dlOnce11; }
+                                    break;
+                                }
+                                if (c == null) { dlOk11 = false; break dlOnce11; }
+                                long total = c.getContentLengthLong();
+                                in = c.getInputStream();
+                                fos = new FileOutputStream(out);
+                                byte[] buf = new byte[8192];
+                                long done = 0;
+                                int n;
+                                while (!downloadCancel && (n = in.read(buf)) != -1) {
+                                    fos.write(buf, 0, n);
+                                    done += n;
+                                    // v13.19 (F14): when the server hides Content-Length
+                                    // (chunked body) the bar used to sit at 0% for the
+                                    // whole download — post from the release asset's known
+                                    // size (pendingSize, v13.10 F3) instead, capped at 99%
+                                    // until the caller verifies the finished file.
+                                    if (total > 0) postProgress((int) (done * 100 / total));
+                                    else if (pendingSize > 0)
+                                        postProgress(Math.min(99, (int) (done * 100 / pendingSize)));
+                                }
+                                fos.getFD().sync();
+                                // v13.19 (F7): an empty chunked body (done == 0, no length)
+                                // used to count as a success — it is not a download.
+                                dlOk11 = total <= 0 ? done > 0 : done == total;
+                            } finally {
+                                try { if (fos != null) fos.close(); } catch (Exception ignored) {}
+                                try { if (in != null) in.close(); } catch (Exception ignored) {}
+                                if (c != null) c.disconnect();
+                            }
+                            }
+                            ok = dlOk11
                                     && (pendingSize <= 0 || out.length() == pendingSize);
                         } catch (Exception ignored) {
                             ok = false;
@@ -621,69 +685,6 @@ public class UpdateChecker {
                 }
             }
         }).start();
-    }
-
-    // One download attempt. Read timeout = stall window: 20s with no bytes
-    // throws, and the caller retries (3 attempts, like the 3D updater).
-    private static boolean downloadOnce(String url, File out) throws Exception {
-        HttpURLConnection c = null;
-        InputStream in = null;
-        FileOutputStream fos = null;
-        try {
-            String cur = url;
-            for (int hops = 0; hops < 5; hops++) {
-                c = (HttpURLConnection) new URL(cur).openConnection();
-                c.setConnectTimeout(10000);
-                c.setReadTimeout(STALL_MS);
-                c.setInstanceFollowRedirects(false);
-                c.setRequestProperty("User-Agent", "DhammaApp");
-                int code = c.getResponseCode();
-                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
-                    String loc = c.getHeaderField("Location");
-                    c.disconnect();
-                    c = null;
-                    if (loc == null) return false;
-                    // v13.19 (F11): a relative Location ("/x.apk") is
-                    // not a URL — resolve it against the current URL
-                    // instead of dying on every attempt.
-                    try {
-                        cur = new URL(new URL(cur), loc).toString();
-                    } catch (Exception ignored) {
-                        return false;
-                    }
-                    continue;
-                }
-                if (code != 200) return false;
-                break;
-            }
-            if (c == null) return false;
-            long total = c.getContentLengthLong();
-            in = c.getInputStream();
-            fos = new FileOutputStream(out);
-            byte[] buf = new byte[8192];
-            long done = 0;
-            int n;
-            while (!downloadCancel && (n = in.read(buf)) != -1) {
-                fos.write(buf, 0, n);
-                done += n;
-                // v13.19 (F14): when the server hides Content-Length
-                // (chunked body) the bar used to sit at 0% for the
-                // whole download — post from the release asset's known
-                // size (pendingSize, v13.10 F3) instead, capped at 99%
-                // until the caller verifies the finished file.
-                if (total > 0) postProgress((int) (done * 100 / total));
-                else if (pendingSize > 0)
-                    postProgress(Math.min(99, (int) (done * 100 / pendingSize)));
-            }
-            fos.getFD().sync();
-            // v13.19 (F7): an empty chunked body (done == 0, no length)
-            // used to count as a success — it is not a download.
-            return total <= 0 ? done > 0 : done == total;
-        } finally {
-            try { if (fos != null) fos.close(); } catch (Exception ignored) {}
-            try { if (in != null) in.close(); } catch (Exception ignored) {}
-            if (c != null) c.disconnect();
-        }
     }
 
     private static void postProgress(final int p) {
