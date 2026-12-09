@@ -7517,7 +7517,55 @@ public class DownloadedActivity extends Activity {
                 .setItems(items97, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         if (DlPlAdd.isNewRow(which, names97.size())) {
-                            showNewPlaylistDl(streamUrl, title97, sdF97);
+                            // cleanup v19.02: new-playlist dialog inlined here (was showNewPlaylistDl, single caller); behaviour unchanged.
+                            final android.widget.EditText et97 = new android.widget.EditText(DownloadedActivity.this);
+                            et97.setHint(Lang.t(DownloadedActivity.this, "pl_name_hint"));
+                            et97.setSingleLine(true);
+                            // v16.60 (slice 2912, D3): the name field takes
+                            // the title's own 24dp dialog inset (the platform
+                            // custom panel pads nothing, so the bare field
+                            // touched the dialog edges) and the search
+                            // fields' font step (14/16/20).
+                            int f97 = Prefs.fontSize(DownloadedActivity.this);
+                            et97.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                                    f97 == 0 ? 14 : (f97 == 1 ? 16 : 20));
+                            float d97 = DownloadedActivity.this.getResources().getDisplayMetrics().density;
+                            android.widget.FrameLayout wrap97 =
+                                    new android.widget.FrameLayout(DownloadedActivity.this);
+                            wrap97.setPadding((int) (24 * d97), (int) (8 * d97),
+                                    (int) (24 * d97), (int) (4 * d97));
+                            wrap97.addView(et97);
+                            Fx.answered(new android.app.AlertDialog.Builder(DownloadedActivity.this)
+                                    .setTitle(Lang.t(DownloadedActivity.this, "pl_new"))
+                                    .setView(wrap97)
+                                    .setPositiveButton(Lang.t(DownloadedActivity.this, "pl_create"),
+                                            new android.content.DialogInterface.OnClickListener() {
+                                        @Override public void onClick(android.content.DialogInterface d, int which) {
+                                            String name97 = et97.getText().toString().trim();
+                                            if (name97.length() == 0) {
+                                                android.widget.Toast.makeText(DownloadedActivity.this,
+                                                        Lang.t(DownloadedActivity.this, "pl_name_hint"),
+                                                        android.widget.Toast.LENGTH_SHORT).show();
+                                                return;
+                                            }
+                                            if (name97.length() > 40) name97 = name97.substring(0, 40);
+                                            boolean created97 = Prefs.playlistCreate(DownloadedActivity.this, name97);
+                                            java.util.List<String> held97 = Prefs.playlistNames(DownloadedActivity.this);
+                                            String limit97 = DlPlAdd.limitToastKey(created97,
+                                                    held97.contains(name97), held97.size());
+                                            if (limit97 != null) {
+                                                android.widget.Toast.makeText(DownloadedActivity.this,
+                                                        Lang.t(DownloadedActivity.this, limit97),
+                                                        android.widget.Toast.LENGTH_SHORT).show();
+                                                return;
+                                            }
+                                            int r97 = Prefs.playlistAdd(DownloadedActivity.this, name97, streamUrl, sdF97, title97);
+                                            android.widget.Toast.makeText(DownloadedActivity.this,
+                                                    Lang.t(DownloadedActivity.this, DlPlAdd.toastKey(r97)),
+                                                    android.widget.Toast.LENGTH_SHORT).show();
+                                        }
+                                    })
+                                    .setNegativeButton(Lang.t(DownloadedActivity.this, "btn_no_clear"), null));
                             return;
                         }
                         int r97 = Prefs.playlistAdd(DownloadedActivity.this,
@@ -7529,68 +7577,6 @@ public class DownloadedActivity extends Activity {
                 }));
     }
 
-    // v15.73 (slice 2097): the "new list" dialog for the
-    // playlist verb — the Room's showNewPlaylistDialog
-    // (v12.80), on this screen: a name field (pl_name_hint),
-    // a Create button (pl_create) and a cancel (btn_no_clear);
-    // an empty name re-prompts with the hint toast; the name
-    // caps at 40 chars (PLAYLIST_MAX_NAME); create is a
-    // no-op for an existing name, so a repeat name just adds
-    // to that list; at the 20-list cap a genuinely new name
-    // toasts pl_limit (DlPlAdd.limitToastKey), any other
-    // create failure pl_no_create — neither falls through to
-    // the add (the v12.80 leg). The add toasts the same
-    // v12.80 result as the choose dialog.
-    private void showNewPlaylistDl(final String url, final String title, final String sd) {
-        final android.widget.EditText et97 = new android.widget.EditText(this);
-        et97.setHint(Lang.t(this, "pl_name_hint"));
-        et97.setSingleLine(true);
-        // v16.60 (slice 2912, D3): the name field takes
-        // the title's own 24dp dialog inset (the platform
-        // custom panel pads nothing, so the bare field
-        // touched the dialog edges) and the search
-        // fields' font step (14/16/20).
-        int f97 = Prefs.fontSize(this);
-        et97.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
-                f97 == 0 ? 14 : (f97 == 1 ? 16 : 20));
-        float d97 = getResources().getDisplayMetrics().density;
-        android.widget.FrameLayout wrap97 =
-                new android.widget.FrameLayout(this);
-        wrap97.setPadding((int) (24 * d97), (int) (8 * d97),
-                (int) (24 * d97), (int) (4 * d97));
-        wrap97.addView(et97);
-        Fx.answered(new android.app.AlertDialog.Builder(this)
-                .setTitle(Lang.t(this, "pl_new"))
-                .setView(wrap97)
-                .setPositiveButton(Lang.t(this, "pl_create"),
-                        new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int which) {
-                        String name97 = et97.getText().toString().trim();
-                        if (name97.length() == 0) {
-                            android.widget.Toast.makeText(DownloadedActivity.this,
-                                    Lang.t(DownloadedActivity.this, "pl_name_hint"),
-                                    android.widget.Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        if (name97.length() > 40) name97 = name97.substring(0, 40);
-                        boolean created97 = Prefs.playlistCreate(DownloadedActivity.this, name97);
-                        java.util.List<String> held97 = Prefs.playlistNames(DownloadedActivity.this);
-                        String limit97 = DlPlAdd.limitToastKey(created97,
-                                held97.contains(name97), held97.size());
-                        if (limit97 != null) {
-                            android.widget.Toast.makeText(DownloadedActivity.this,
-                                    Lang.t(DownloadedActivity.this, limit97),
-                                    android.widget.Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        int r97 = Prefs.playlistAdd(DownloadedActivity.this, name97, url, sd, title);
-                        android.widget.Toast.makeText(DownloadedActivity.this,
-                                Lang.t(DownloadedActivity.this, DlPlAdd.toastKey(r97)),
-                                android.widget.Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton(Lang.t(this, "btn_no_clear"), null));
-    }
 
     private class DlAdapter extends BaseAdapter {
         @Override public int getCount() {
