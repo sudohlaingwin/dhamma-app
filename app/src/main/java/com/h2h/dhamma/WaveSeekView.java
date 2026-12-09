@@ -400,12 +400,6 @@ public class WaveSeekView extends View {
         sleepFading = f;
         applyRippleTarget();
     }
-    // Paused dim (v4.13) applies instantly.
-    private void applyDim(int ia) {
-        playedPaint.setAlpha(ia);
-        bufferedPaint.setAlpha(ia);
-        restPaint.setAlpha(ia);
-    }
     private boolean playing = false;
     private final Runnable waveTick = new Runnable() {
         @Override public void run() {
@@ -424,7 +418,12 @@ public class WaveSeekView extends View {
         // view lands dim even when the poll's first call matches
         // the default flag. The error-flat (v4.10) and the frozen
         // pause shape are untouched — only their brightness moves.
-        applyDim(p ? 255 : 140);
+        // v19.07 cleanup: applyDim inlined here -- same instant
+        // paused-dim paint alphas, applied on every call.
+        int dimAlpha = p ? 255 : 140;
+        playedPaint.setAlpha(dimAlpha);
+        bufferedPaint.setAlpha(dimAlpha);
+        restPaint.setAlpha(dimAlpha);
         if (p == playing) return;
         if (!p) {
             // v2.76: freeze the phase before flipping, so the next
