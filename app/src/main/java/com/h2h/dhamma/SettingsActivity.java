@@ -1644,7 +1644,7 @@ android.view.View settingsStripPrev = findViewById(R.id.nowStripPrev);
     // branch in v11.86 and Room (v11.85) / Library (v12.14) /
     // Main (v12.15) followed: all four enqueue sites record
     // dlMap at-or-before dlQueued (Room recordDownloadFile
-    // before addQueuedDownload, Talks recordTalkDownload, Fx
+    // before addQueuedDownload, Talks download record, Fx
     // stripEnqueueDownload in one edit), so a map-less entry is
     // a legacy remnant or torn write whose job is dead — drop it
     // when none of its filename candidates names a live job, the

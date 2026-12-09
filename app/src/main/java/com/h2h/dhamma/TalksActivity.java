@@ -404,7 +404,7 @@ public class TalksActivity extends Activity {
                         // could never be pruned above, so its ⏳ stuck forever and every
                         // batch verb skipped it as "already queued". Both enqueue sites
                         // record the map first, so a map-less entry is a legacy remnant
-                        // (or a torn write — recordTalkDownload writes dlMap/dlSayadaw/
+                        // (or a torn write — the download record writes dlMap/dlSayadaw/
                         // dlQueued as three separate apply() calls) whose job is dead;
                         // drop it when none of its filename candidates names a live job.
                         // A live job's candidates always match, and a failed query keeps
@@ -1540,59 +1540,6 @@ public class TalksActivity extends Activity {
         return false;
     }
 
-    // v11.70: record a chooser-enqueued download -- dlMap (the name
-    // above), dlSayadaw (this chooser knows it, like the Room's
-    // recordDownloadFile) and the dlQueued mark, written together so
-    // no later check can see a queue entry without its filename.
-    // v13.70 (audit-1369 F10): all three keys now land in ONE apply
-    // below, so the guarantee above holds for dlSayadaw too - the C4
-    // pass (v13.65) had joined dlMap + dlQueued only, leaving
-    // dlSayadaw in its own apply.
-    private void recordTalkDownload(String url, String file) {
-        // v13.68 (audit-1369 F11): dlMap/dlSayadaw/dlQueued read-modify-write - serialize on DlLock.LOCK (see DlLock).
-        synchronized (DlLock.LOCK) {
-        try {
-            // v13.71 (slice 1057): bank the canonical (https) form —
-            // the Fx.stripEnqueueDownload shape (v13.67); a
-            // sounding-URL caller must never plant an http
-            // dlMap/dlSayadaw/dlQueued row.
-            url = SiteHttp.identityUrl(url);
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("dhamma", MODE_PRIVATE);
-            org.json.JSONObject map = new org.json.JSONObject(sp.getString("dlMap", "{}"));
-            map.put(url, file);
-            String sayStr70 = null;
-            if (sayadawName != null && sayadawName.length() > 0) {
-                try {
-                    org.json.JSONObject sm = new org.json.JSONObject(sp.getString("dlSayadaw", "{}"));
-                    sm.put(url, sayadawName);
-                    sayStr70 = sm.toString();
-                } catch (Exception ignored) {}
-            }
-            org.json.JSONArray queued = new org.json.JSONArray(sp.getString("dlQueued", "[]"));
-            boolean found = false;
-            for (int i = 0; i < queued.length(); i++) {
-                if (SiteHttp.sameTalk(url, queued.optString(i))) { found = true; break; }
-            }
-            if (!found) queued.put(url);
-            // v13.65 (audit-1370 C4): dlMap + dlQueued land in ONE apply() —
-            // the Fx.stripEnqueueDownload shape. Three separate applies used
-            // to tear: a death between them left the hourglass mark without
-            // its filename (or the filename without its mark), and the two
-            // disagreed until a prune.
-            // (F10, see the header above): dlSayadaw joins that same apply
-            // now - the sayadaw string is built first, in its own try
-            // exactly as before, so a corrupt dlSayadaw JSON still cannot
-            // block the record.
-            android.content.SharedPreferences.Editor ed70 = sp.edit()
-                    .putString("dlMap", map.toString())
-                    .putString("dlQueued", queued.toString());
-            if (sayStr70 != null) ed70.putString("dlSayadaw", sayStr70);
-            ed70.apply();
-        } catch (Exception ignored) {}
-        }
-    }
-
     private boolean isTalkDownloaded(String url) {
         try {
             java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
@@ -2684,7 +2631,52 @@ public class TalksActivity extends Activity {
                                             req70.setAllowedNetworkTypes(android.app.DownloadManager.Request.NETWORK_WIFI);
                                             req70.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "Dhamma/" + file70);
                                             dm70.enqueue(req70);
-                                            recordTalkDownload(dt.url, file70);
+                                            // v19.12 cleanup: record the chooser-enqueued download inline
+                                            // (was single-caller helper) — dlMap, dlSayadaw and
+                                            // dlQueued in one apply under DlLock, fail-closed inner
+                                            // try/catch preserved so a record failure never toasts.
+                                            // v13.68 (audit-1369 F11): dlMap/dlSayadaw/dlQueued read-modify-write - serialize on DlLock.LOCK (see DlLock).
+                                            synchronized (DlLock.LOCK) {
+                                            try {
+                                                // v13.71 (slice 1057): bank the canonical (https) form —
+                                                // the Fx.stripEnqueueDownload shape (v13.67); a
+                                                // sounding-URL caller must never plant an http
+                                                // dlMap/dlSayadaw/dlQueued row.
+                                                String url70 = SiteHttp.identityUrl(dt.url);
+                                                android.content.SharedPreferences sp =
+                                                        getSharedPreferences("dhamma", MODE_PRIVATE);
+                                                org.json.JSONObject map = new org.json.JSONObject(sp.getString("dlMap", "{}"));
+                                                map.put(url70, file70);
+                                                String sayStr70 = null;
+                                                if (sayadawName != null && sayadawName.length() > 0) {
+                                                    try {
+                                                        org.json.JSONObject sm = new org.json.JSONObject(sp.getString("dlSayadaw", "{}"));
+                                                        sm.put(url70, sayadawName);
+                                                        sayStr70 = sm.toString();
+                                                    } catch (Exception ignored) {}
+                                                }
+                                                org.json.JSONArray queued = new org.json.JSONArray(sp.getString("dlQueued", "[]"));
+                                                boolean found = false;
+                                                for (int i = 0; i < queued.length(); i++) {
+                                                    if (SiteHttp.sameTalk(url70, queued.optString(i))) { found = true; break; }
+                                                }
+                                                if (!found) queued.put(url70);
+                                                // v13.65 (audit-1370 C4): dlMap + dlQueued land in ONE apply() —
+                                                // the Fx.stripEnqueueDownload shape. Three separate applies used
+                                                // to tear: a death between them left the hourglass mark without
+                                                // its filename (or the filename without its mark), and the two
+                                                // disagreed until a prune.
+                                                // (F10, see the header above): dlSayadaw joins that same apply
+                                                // now - the sayadaw string is built first, in its own try
+                                                // exactly as before, so a corrupt dlSayadaw JSON still cannot
+                                                // block the record.
+                                                android.content.SharedPreferences.Editor ed70 = sp.edit()
+                                                        .putString("dlMap", map.toString())
+                                                        .putString("dlQueued", queued.toString());
+                                                if (sayStr70 != null) ed70.putString("dlSayadaw", sayStr70);
+                                                ed70.apply();
+                                            } catch (Exception ignored) {}
+                                            }
                                         } catch (Exception e) {
                                             android.widget.Toast.makeText(TalksActivity.this,
                                                     Lang.t(TalksActivity.this, "download_failed") + Fx.errDetail(e), android.widget.Toast.LENGTH_LONG).show();
@@ -2720,7 +2712,7 @@ public class TalksActivity extends Activity {
                                             android.widget.Toast.makeText(TalksActivity.this,
                                                     Lang.t(TalksActivity.this, "dl_room_wifi_queued"), android.widget.Toast.LENGTH_LONG).show();
                                     } else if ("del_one_btn".equals(dKeyArr[which])) {
-                                        // v15.53 (slice 1984): delete this downloaded file — the library's single-row delete (doDelete) in chooser form: the confirm is the library's own (del_one_title + the talk title + del_one_btn / del_btn_no), and the positive button mirrors its rules. Tap-time re-checks, the v11.70/v11.14 pattern: a file deleted externally while the dialog sat open refreshes the marks and toasts dl_file_gone, never a guessed delete; the file resolves through TalkFileShare.resolve (the 1956 gate — canonical-path containment + isFile), so a name that no longer resolves to a file on disk toasts dl_file_gone too. Sounding by tap time (the v11.12 window) stops the session first with the ACTION_STOP intent (the library v1.56/v11.73 rule; Talks never binds, so the stop goes as the intent, the 7442 pattern). A queued URL is pruned from the hand queue first (the library v4.58 rule). On a successful delete the dlMap rows for this talk are pruned — all three key forms (the slice core's pruneKeys, the v14.88 rule) under DlLock like recordTalkDownload, one apply — then the marks refresh, the header and the row melt (the v15.28 melt), and the toast is dl_deleted_done; a failed delete toasts delete_failed and changes nothing.
+                                        // v15.53 (slice 1984): delete this downloaded file — the library's single-row delete (doDelete) in chooser form: the confirm is the library's own (del_one_title + the talk title + del_one_btn / del_btn_no), and the positive button mirrors its rules. Tap-time re-checks, the v11.70/v11.14 pattern: a file deleted externally while the dialog sat open refreshes the marks and toasts dl_file_gone, never a guessed delete; the file resolves through TalkFileShare.resolve (the 1956 gate — canonical-path containment + isFile), so a name that no longer resolves to a file on disk toasts dl_file_gone too. Sounding by tap time (the v11.12 window) stops the session first with the ACTION_STOP intent (the library v1.56/v11.73 rule; Talks never binds, so the stop goes as the intent, the 7442 pattern). A queued URL is pruned from the hand queue first (the library v4.58 rule). On a successful delete the dlMap rows for this talk are pruned — all three key forms (the slice core's pruneKeys, the v14.88 rule) under DlLock like the download record, one apply — then the marks refresh, the header and the row melt (the v15.28 melt), and the toast is dl_deleted_done; a failed delete toasts delete_failed and changes nothing.
                                         Fx.answered(new android.app.AlertDialog.Builder(TalksActivity.this)
                                                 .setTitle(Lang.t(TalksActivity.this, "del_one_title"))
                                                 .setMessage(dt.title)
