@@ -2005,47 +2005,6 @@ public class RoomActivity extends Activity {
         if (sayadawName != null && e.sayadaw.equals(sayadawName)) return null;
         return e;
     }
-    // Bundled-catalog lookup for a handover target: group, page
-    // URL and portrait for a sayadaw name, or null when the name
-    // has no catalog entry (then the handover refuses, queue
-    // intact, instead of opening a session with no page).
-    // Same asset + field pattern as Main.loadCatalog and
-    // AudioService.photoUrlForSayadaw; parsed on demand, so no
-    // new cache can go stale.
-    private String[] catalogEntryForSayadaw(String name) {
-        if (name == null || name.length() == 0) return null;
-        java.io.InputStream in = null;
-        try {
-            in = getAssets().open("sayadaws.json");
-            java.io.ByteArrayOutputStream baos =
-                    new java.io.ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int read;
-            while ((read = in.read(buf)) > 0) baos.write(buf, 0, read);
-            org.json.JSONArray arr = new org.json.JSONArray(
-                    new String(baos.toByteArray(), "UTF-8"));
-            for (int i = 0; i < arr.length(); i++) {
-                // v13.30 (Catalog F3): a bad row must not hide every
-                // sayadaw after it — skip a non-object entry instead
-                // of aborting the whole loop out of getJSONObject.
-                org.json.JSONObject o;
-                try { o = arr.getJSONObject(i); } catch (Exception ignored) { continue; }
-                if (!name.equals(o.optString("name", ""))) continue;
-                String group = o.optString("group", "");
-                String page = o.isNull("page_url") ? ""
-                        : o.optString("page_url", "");
-                String photo = o.isNull("photo_url") ? ""
-                        : o.optString("photo_url", "");
-                if (photo.length() == 0 && !o.isNull("photo"))
-                    photo = o.optString("photo", "");
-                return new String[]{group, page, photo};
-            }
-        } catch (Exception ignored) {
-        } finally {
-            if (in != null) { try { in.close(); } catch (Exception ignored) {} }
-        }
-        return null;
-    }
     // v15.42 (slice 1925): the new-set for a foreign sayadaw,
     // resolved by name through the bundled catalog (page at
     // index 1) and loaded from the same TalkListCache store
@@ -2072,7 +2031,49 @@ public class RoomActivity extends Activity {
     // before the reload, and the (d) filter keeps it on every
     // later sync. False only on a catalog miss, queue untouched.
     private boolean handoverToForeignTalk(QueueEntry e) {
-        String[] cat = catalogEntryForSayadaw(e.sayadaw);
+        // Bundled-catalog lookup for the handover target, inlined
+        // (v19.01 cleanup): group, page URL and portrait for the
+        // foreign sayadaw name, or null on a catalog miss (then the
+        // handover refuses below, queue intact). Same asset + field
+        // pattern as Main.loadCatalog; parsed on demand, so no new
+        // cache can go stale.
+        String[] cat = null;
+        {
+            String catName = e.sayadaw;
+            if (catName != null && catName.length() != 0) {
+                java.io.InputStream in = null;
+                try {
+                    in = getAssets().open("sayadaws.json");
+                    java.io.ByteArrayOutputStream baos =
+                            new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[8192];
+                    int read;
+                    while ((read = in.read(buf)) > 0) baos.write(buf, 0, read);
+                    org.json.JSONArray arr = new org.json.JSONArray(
+                            new String(baos.toByteArray(), "UTF-8"));
+                    for (int i = 0; i < arr.length(); i++) {
+                        // v13.30 (Catalog F3): a bad row must not hide
+                        // every sayadaw after it — skip a non-object
+                        // entry instead of aborting the whole loop.
+                        org.json.JSONObject o;
+                        try { o = arr.getJSONObject(i); } catch (Exception ignored) { continue; }
+                        if (!catName.equals(o.optString("name", ""))) continue;
+                        String group = o.optString("group", "");
+                        String page = o.isNull("page_url") ? ""
+                                : o.optString("page_url", "");
+                        String photo = o.isNull("photo_url") ? ""
+                                : o.optString("photo_url", "");
+                        if (photo.length() == 0 && !o.isNull("photo"))
+                            photo = o.optString("photo", "");
+                        cat = new String[]{group, page, photo};
+                        break;
+                    }
+                } catch (Exception ignored) {
+                } finally {
+                    if (in != null) { try { in.close(); } catch (Exception ignored) {} }
+                }
+            }
+        }
         if (cat == null || cat[1].length() == 0) {
             Toast.makeText(RoomActivity.this,
                     Lang.t(RoomActivity.this, "sayadaw_list_not_found"),
