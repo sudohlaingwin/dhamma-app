@@ -1421,39 +1421,6 @@ public class RoomActivity extends Activity {
         }
     }
 
-    // v15.49 (slice 1963): mark the pressed minute — the wave
-    // long-press twin of onBookmarkAdd. The minute comes from the
-    // finger's x on the wave, not the live position, so a mark
-    // can be dropped anywhere on the talk (ahead of the playhead
-    // included) while the talk keeps playing where it was: the
-    // view already cancelled the drag through
-    // onCancelTrackingTouch before this runs, so no seek is
-    // committed and no settle hold is armed. The guard is the
-    // onBookmarkAdd guard with the pressed ms in place of the
-    // live position (WaveLongPress.offerAdd); a near-duplicate
-    // toasts bm_exists exactly like the dialog verb, and a fresh
-    // mark fades its gold pin in via refreshBookmarkTicks (the
-    // v15.32 arrival fade). The toast wording is onBookmarkAdd's
-    // verbatim — one add verb, one voice.
-    private void onBookmarkAddAt(int ms) {
-        String url = bookmarkTalkUrl();
-        int dur = service == null ? 0 : service.getDuration();
-        if (url == null || url.length() == 0 || !WaveLongPress.offerAdd(dur, ms)) {
-            android.widget.Toast.makeText(this, Lang.t(this, "no_talk_yet"),
-                    android.widget.Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (Prefs.bookmarkAddBoth(this, url, ms)) {
-            refreshBookmarkTicks();
-            android.widget.Toast.makeText(this,
-                    "🔖 " + formatTime(ms) + " " + Lang.t(this, "bm_added"),
-                    android.widget.Toast.LENGTH_SHORT).show();
-        } else {
-            android.widget.Toast.makeText(this, Lang.t(this, "bm_exists"),
-                    android.widget.Toast.LENGTH_SHORT).show();
-        }
-    }
-
     // v15.33 (slice 1834): the bookmark-list dialog's row-delete landing — the mutation + rebind + pin refresh + toast + dismiss-if-empty that used to run inline in the ✕ tap. Called from the collapse animation's end (the row melts first, the list lands after) and from the defensive immediate path (row unmeasured). Removal is by VALUE (the bookmark's ms): two rows deleting in flight can never shift each other's index, and it matches the Prefs.bookmarkRemoveBoth semantic the tap already uses. The wave pin fades out here via refreshBookmarkTicks (v15.32/1832), timed to the row finishing its leave — not at tap time, so row and pin leave together.
     private void removeBookmarkRowNow(final java.util.ArrayList<Integer> marks,
             final android.widget.BaseAdapter bmAdapter, int ms,
@@ -7724,7 +7691,30 @@ if (snd68 >= 0) currentIndex = snd68;
                 // view already cancelled the drag (bar + clocks
                 // restored from the live service, no seek), so
                 // this only marks the pressed minute.
-                onBookmarkAddAt(ms);
+                // v18.94 cleanup: former single-caller helper inlined
+                // — same guard (WaveLongPress.offerAdd on pressed ms),
+                // same toasts, gold pin fades in via
+                // refreshBookmarkTicks (v15.32 arrival fade).
+                String bmUrl94 = bookmarkTalkUrl();
+                int bmDur94 = service == null ? 0 : service.getDuration();
+                if (bmUrl94 == null || bmUrl94.length() == 0
+                        || !WaveLongPress.offerAdd(bmDur94, ms)) {
+                    android.widget.Toast.makeText(RoomActivity.this,
+                            Lang.t(RoomActivity.this, "no_talk_yet"),
+                            android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (Prefs.bookmarkAddBoth(RoomActivity.this, bmUrl94, ms)) {
+                    refreshBookmarkTicks();
+                    android.widget.Toast.makeText(RoomActivity.this,
+                            "🔖 " + formatTime(ms) + " "
+                                    + Lang.t(RoomActivity.this, "bm_added"),
+                            android.widget.Toast.LENGTH_SHORT).show();
+                } else {
+                    android.widget.Toast.makeText(RoomActivity.this,
+                            Lang.t(RoomActivity.this, "bm_exists"),
+                            android.widget.Toast.LENGTH_SHORT).show();
+                }
             }
             @Override public void onCancelTrackingTouch(WaveSeekView s) {
                 // v7.99: a system-cancelled wave drag commits
